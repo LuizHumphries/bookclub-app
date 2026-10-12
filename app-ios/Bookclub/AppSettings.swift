@@ -3610,39 +3610,39 @@ struct BookclubCopy {
         localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
     }
     var changelogTitle: String { localized("What’s new", "Novidades") }
-    var changelogIntroTitle: String { localized("Two big ones this time", "Duas novidades chegaram!!!") }
+    var changelogIntroTitle: String { localized("Your reading streak, grown up", "Sua sequência de leitura, mais completa") }
     var changelogIntroBody: String {
         localized(
-            "Reactions and Past Books just arrived. A short tour — stop any time.",
-            "Reações e Livros Lidos chegaram. Um tour curto — pare quando quiser."
+            "A calendar, a flame that grows, and new badges just arrived. A short tour — stop any time.",
+            "Um calendário, uma chama que cresce e novas conquistas chegaram. Um tour curto — pare quando quiser."
         )
     }
-    var changelogReactionsTitle: String { localized("Reactions, right on the page", "Reações, direto na página") }
-    var changelogReactionsBody: String {
+    var changelogCalendarTitle: String { localized("Every reading day, at a glance", "Cada dia de leitura, num relance") }
+    var changelogCalendarBody: String {
         localized(
-            "React to any page with an image, a few words, a GIF, or an emoji.",
-            "Reaja a qualquer página com imagem, texto, GIF ou emoji."
+            "Page through your months and see each day you read marked on the calendar.",
+            "Navegue pelos meses e veja cada dia em que você leu marcado no calendário."
         )
     }
-    var changelogControlTitle: String { localized("Reactions you control", "Reações sob seu controle") }
-    var changelogControlBody: String {
+    var changelogFlameTitle: String { localized("A flame that grows with you", "Uma chama que cresce com você") }
+    var changelogFlameBody: String {
         localized(
-            "Choose who sees each one — and edit, hide, or remove it anytime.",
-            "Escolha quem vê cada uma — e edite, oculte ou remova quando quiser."
+            "From ember to flame, blaze, inferno, and legend — it glows brighter the longer your streak runs.",
+            "De brasa a chama, labareda, inferno e lenda — ela brilha mais quanto maior for a sua sequência."
         )
     }
-    var changelogPastTitle: String { localized("The books you’ve already read", "Os livros que vocês já leram") }
-    var changelogPastBody: String {
+    var changelogBackdateTitle: String { localized("Read yesterday? Log it", "Leu ontem? Registre") }
+    var changelogBackdateBody: String {
         localized(
-            "Past Books keeps your club’s whole history, free of the club-book rules.",
-            "Livros Lidos guarda todo o histórico do clube, sem as regras dos livros do clube."
+            "Add a day from the past week when it connects to a day you already logged.",
+            "Adicione um dia da última semana quando ele se conectar a um dia que você já registrou."
         )
     }
-    var changelogWhoTitle: String { localized("Who read it, and when", "Quem leu, e quando") }
-    var changelogWhoBody: String {
+    var changelogBadgesTitle: String { localized("Badges for every milestone", "Conquistas para cada marco") }
+    var changelogBadgesBody: String {
         localized(
-            "Mark each past read by member, with the date it was finished.",
-            "Marque cada leitura por membro, com a data em que foi concluída."
+            "Earn a badge from 3 days up to a full year, and choose whether to be notified.",
+            "Ganhe uma conquista de 3 dias até um ano inteiro, e escolha se quer ser avisado."
         )
     }
     func changelogStepCounter(_ step: Int, total: Int) -> String {

@@ -261,30 +261,30 @@ private struct EntranceRise: ViewModifier {
 
 private enum WhatIsNewStep: Int, CaseIterable, Identifiable {
     case intro
-    case reactions
-    case control
-    case past
-    case who
+    case calendar
+    case flame
+    case backdate
+    case badges
 
     var id: Int { rawValue }
 
     func title(copy: BookclubCopy) -> String {
         switch self {
         case .intro: return copy.changelogIntroTitle
-        case .reactions: return copy.changelogReactionsTitle
-        case .control: return copy.changelogControlTitle
-        case .past: return copy.changelogPastTitle
-        case .who: return copy.changelogWhoTitle
+        case .calendar: return copy.changelogCalendarTitle
+        case .flame: return copy.changelogFlameTitle
+        case .backdate: return copy.changelogBackdateTitle
+        case .badges: return copy.changelogBadgesTitle
         }
     }
 
     func body(copy: BookclubCopy) -> String {
         switch self {
         case .intro: return copy.changelogIntroBody
-        case .reactions: return copy.changelogReactionsBody
-        case .control: return copy.changelogControlBody
-        case .past: return copy.changelogPastBody
-        case .who: return copy.changelogWhoBody
+        case .calendar: return copy.changelogCalendarBody
+        case .flame: return copy.changelogFlameBody
+        case .backdate: return copy.changelogBackdateBody
+        case .badges: return copy.changelogBadgesBody
         }
     }
 
@@ -292,14 +292,14 @@ private enum WhatIsNewStep: Int, CaseIterable, Identifiable {
         "\(title(copy: copy)). \(body(copy: copy))"
     }
 
-    /// v2 artwork is text-free and locale-neutral, so one asset per step regardless of language.
+    /// v3 artwork is text-free and locale-neutral, so one asset per step regardless of language.
     func artworkName(language: AppLanguage) -> String {
         switch self {
-        case .intro: return "bookclub-update-v2-intro"
-        case .reactions: return "bookclub-update-v2-reactions"
-        case .control: return "bookclub-update-v2-control"
-        case .past: return "bookclub-update-v2-past"
-        case .who: return "bookclub-update-v2-who"
+        case .intro: return "bookclub-update-v3-intro"
+        case .calendar: return "bookclub-update-v3-calendar"
+        case .flame: return "bookclub-update-v3-flame"
+        case .backdate: return "bookclub-update-v3-backdate"
+        case .badges: return "bookclub-update-v3-badges"
         }
     }
 }

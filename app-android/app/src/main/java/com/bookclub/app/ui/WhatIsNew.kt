@@ -58,15 +58,15 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 /**
- * The five beats of release v1. The first is an invitation rather than a feature, so its footer
+ * The five beats of release v3. The first is an invitation rather than a feature, so its footer
  * reads Dismiss / Check updates; the rest read Back / Next, and the last one Back / Done.
  */
 private enum class WhatIsNewStep {
     Intro,
-    Reactions,
-    Control,
-    Past,
-    Who,
+    Calendar,
+    Flame,
+    Backdate,
+    Badges,
     ;
 
     val index: Int get() = ordinal
@@ -369,26 +369,26 @@ private fun shouldAnimateChangelogEntrance(): Boolean {
 private val WhatIsNewStep.titleKey: String
     get() = when (this) {
         WhatIsNewStep.Intro -> "changelogIntroTitle"
-        WhatIsNewStep.Reactions -> "changelogReactionsTitle"
-        WhatIsNewStep.Control -> "changelogControlTitle"
-        WhatIsNewStep.Past -> "changelogPastTitle"
-        WhatIsNewStep.Who -> "changelogWhoTitle"
+        WhatIsNewStep.Calendar -> "changelogCalendarTitle"
+        WhatIsNewStep.Flame -> "changelogFlameTitle"
+        WhatIsNewStep.Backdate -> "changelogBackdateTitle"
+        WhatIsNewStep.Badges -> "changelogBadgesTitle"
     }
 
 private val WhatIsNewStep.bodyKey: String
     get() = when (this) {
         WhatIsNewStep.Intro -> "changelogIntroBody"
-        WhatIsNewStep.Reactions -> "changelogReactionsBody"
-        WhatIsNewStep.Control -> "changelogControlBody"
-        WhatIsNewStep.Past -> "changelogPastBody"
-        WhatIsNewStep.Who -> "changelogWhoBody"
+        WhatIsNewStep.Calendar -> "changelogCalendarBody"
+        WhatIsNewStep.Flame -> "changelogFlameBody"
+        WhatIsNewStep.Backdate -> "changelogBackdateBody"
+        WhatIsNewStep.Badges -> "changelogBadgesBody"
     }
 
-// v2 artwork is text-free and locale-neutral, so a single drawable serves both languages.
+// v3 artwork is text-free and locale-neutral, so a single drawable serves both languages.
 private fun artworkFor(step: WhatIsNewStep, language: ProductLanguage): Int = when (step) {
-    WhatIsNewStep.Intro -> R.drawable.bookclub_update_v2_intro
-    WhatIsNewStep.Reactions -> R.drawable.bookclub_update_v2_reactions
-    WhatIsNewStep.Control -> R.drawable.bookclub_update_v2_control
-    WhatIsNewStep.Past -> R.drawable.bookclub_update_v2_past
-    WhatIsNewStep.Who -> R.drawable.bookclub_update_v2_who
+    WhatIsNewStep.Intro -> R.drawable.bookclub_update_v3_intro
+    WhatIsNewStep.Calendar -> R.drawable.bookclub_update_v3_calendar
+    WhatIsNewStep.Flame -> R.drawable.bookclub_update_v3_flame
+    WhatIsNewStep.Backdate -> R.drawable.bookclub_update_v3_backdate
+    WhatIsNewStep.Badges -> R.drawable.bookclub_update_v3_badges
 }

@@ -1,0 +1,22 @@
+Subject: Bookclub 0.9: your reading streak, grown up
+Preheader: A reading calendar, a flame that grows, and badges for every milestone.
+
+Your reading streak, grown up.
+
+Bookclub 0.9 is here with a reading calendar, a flame that grows with your streak, and badges for every milestone. Update the app to see it.
+
+What’s new:
+- Calendar: page through your months and see every day you read.
+- Flame: it grows from ember to flame, blaze, inferno, and legend as your streak runs.
+- Badges: milestones from 3 days up to a full year, with optional notifications.
+
+Read yesterday but forgot to log it? You can now add a day from the past week, as long as it connects to a day you already logged.
+
+A short tour opens the first time you launch the update.
+
+See what’s new:
+https://readingbookclub.app/archive/
+
+You’re receiving this Bookclub product update.
+Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}
+{{{BUSINESS_ADDRESS}}}
