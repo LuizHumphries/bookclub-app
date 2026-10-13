@@ -1787,7 +1787,7 @@ struct BookPageSheet: View {
                 Button(copy.bookFinishAction) {
                     save(page: entry.pageCount, finishing: true)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
                 .frame(minHeight: BookclubSpace.tapTarget)
                 .disabled(entry.isFinished || isSaving)
             }
