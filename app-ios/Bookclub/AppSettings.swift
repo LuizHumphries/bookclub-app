@@ -2750,6 +2750,15 @@ struct BookclubCopy {
     }
     var clubVaultYourNotes: String { localized("Your notes", "Suas notas") }
     var clubVaultAddNote: String { localized("Add note", "Adicionar nota") }
+    var clubVaultAddReview: String { localized("Add review", "Adicionar resenha") }
+    var clubVaultReviewUpdated: String { localized("Review updated", "Resenha atualizada") }
+    var clubVaultReviewsEmptyTitle: String { localized("No reviews yet", "Ainda não há resenhas") }
+    var clubVaultReviewsEmptyBody: String {
+        localized(
+            "Be the first to say how this book landed.",
+            "Seja o primeiro a dizer como este livro te atingiu."
+        )
+    }
     var clubVaultPersonalRatingTitle: String { localized("Your rating", "Sua avaliação") }
     var clubVaultPersonalEditBody: String {
         localized(
@@ -3273,14 +3282,26 @@ struct BookclubCopy {
 
     var bookRatingTitle: String { localized("Your rating", "Sua nota") }
     var bookRatingEmpty: String { localized("Not rated", "Sem nota") }
-    var bookNotesTitle: String { localized("Your notes", "Suas anotações") }
+    var bookNotesTitle: String { localized("Notes and Reviews", "Anotações e resenhas") }
+    var bookTabNotes: String { localized("Notes", "Anotações") }
+    var bookTabReviews: String { localized("Reviews", "Resenhas") }
+    var bookCreateReview: String { localized("Write your review", "Escrever sua resenha") }
     var bookNotesLoading: String { localized("Loading your notes…", "Carregando suas anotações…") }
     var bookNotesEmpty: String {
         localized(
-            "What do you have to say about this book?",
-            "O que você tem a dizer sobre este livro?"
+            "A line that stayed with you? Keep it here.",
+            "Uma frase que ficou com você? Guarde aqui."
         )
     }
+    var bookReviewsEmpty: String {
+        localized(
+            "How did this book land? Say it once, keep it forever.",
+            "Como este livro te atingiu? Diga uma vez, guarde para sempre."
+        )
+    }
+    var bookViewMore: String { localized("View more", "Ver mais") }
+    var bookWriteNote: String { localized("Write note", "Escrever anotação") }
+    var bookEditReviewShort: String { localized("Edit review", "Editar resenha") }
     var bookNotePlaceholder: String { localized("Write your note", "Escreva sua anotação") }
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
     var bookCreateNote: String { localized("Create your note", "Criar sua anotação") }
@@ -3668,6 +3689,13 @@ struct BookclubCopy {
         localized(
             "Earn a badge from 3 days up to a full year, and choose whether to be notified.",
             "Ganhe uma conquista de 3 dias até um ano inteiro, e escolha se quer ser avisado."
+        )
+    }
+    var changelogReviewsTitle: String { localized("Notes and reviews", "Notas e resenhas") }
+    var changelogReviewsBody: String {
+        localized(
+            "Jot a short note or write a full review, then keep it private, share it with a club, or post it anonymously on the book page.",
+            "Escreva uma nota curta ou uma resenha completa e deixe privada, compartilhe com um clube ou publique de forma anônima na página do livro."
         )
     }
     func changelogStepCounter(_ step: Int, total: Int) -> String {

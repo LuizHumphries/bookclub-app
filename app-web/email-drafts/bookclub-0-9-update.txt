@@ -9,13 +9,14 @@ What’s new:
 - Calendar: page through your months and see every day you read.
 - Flame: it grows from ember to flame, blaze, inferno, and legend as your streak runs.
 - Badges: milestones from 3 days up to a full year, with optional notifications.
+- Notes and reviews: write a short note or a full review on any book, and share it with a club or anonymously on the book page.
 
 Read yesterday but forgot to log it? You can now add a day from the past week, as long as it connects to a day you already logged.
 
 A short tour opens the first time you launch the update.
 
 See what’s new:
-https://readingbookclub.app/archive/
+https://readingbookclub.app/archive/#release-title-0-9
 
 You’re receiving this Bookclub product update.
 Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}

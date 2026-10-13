@@ -846,6 +846,8 @@ data class CommunityNote(
     val restricted: Boolean = false,
     val createdAt: String = "",
     val updatedAt: String = "",
+    /** `note` or `review`: they share one list, newest first, and the kind only drives a label. */
+    val kind: String = "note",
 )
 
 sealed interface SafetyReportTarget {

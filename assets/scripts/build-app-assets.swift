@@ -61,6 +61,16 @@ let whatsNewMasters: [WhatsNewMaster] = [
 ]
 let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
     (
+        "illustration/review-nook-light.png",
+        "ReviewNookLight",
+        "review_nook_light"
+    ),
+    (
+        "illustration/review-nook-dark.png",
+        "ReviewNookDark",
+        "review_nook_dark"
+    ),
+    (
         "illustration/page-backdrop-home-light.png",
         "PageBackdropHomeLight",
         "page_backdrop_home_light"

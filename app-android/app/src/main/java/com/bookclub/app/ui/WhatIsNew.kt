@@ -58,7 +58,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 /**
- * The five beats of release v3. The first is an invitation rather than a feature, so its footer
+ * The six beats of release v3. The first is an invitation rather than a feature, so its footer
  * reads Dismiss / Check updates; the rest read Back / Next, and the last one Back / Done.
  */
 private enum class WhatIsNewStep {
@@ -67,6 +67,7 @@ private enum class WhatIsNewStep {
     Flame,
     Backdate,
     Badges,
+    Reviews,
     ;
 
     val index: Int get() = ordinal
@@ -373,6 +374,7 @@ private val WhatIsNewStep.titleKey: String
         WhatIsNewStep.Flame -> "changelogFlameTitle"
         WhatIsNewStep.Backdate -> "changelogBackdateTitle"
         WhatIsNewStep.Badges -> "changelogBadgesTitle"
+        WhatIsNewStep.Reviews -> "changelogReviewsTitle"
     }
 
 private val WhatIsNewStep.bodyKey: String
@@ -382,6 +384,7 @@ private val WhatIsNewStep.bodyKey: String
         WhatIsNewStep.Flame -> "changelogFlameBody"
         WhatIsNewStep.Backdate -> "changelogBackdateBody"
         WhatIsNewStep.Badges -> "changelogBadgesBody"
+        WhatIsNewStep.Reviews -> "changelogReviewsBody"
     }
 
 // v3 artwork is text-free and locale-neutral, so a single drawable serves both languages.
@@ -391,4 +394,6 @@ private fun artworkFor(step: WhatIsNewStep, language: ProductLanguage): Int = wh
     WhatIsNewStep.Flame -> R.drawable.bookclub_update_v3_flame
     WhatIsNewStep.Backdate -> R.drawable.bookclub_update_v3_backdate
     WhatIsNewStep.Badges -> R.drawable.bookclub_update_v3_badges
+    // No dedicated art yet: the review page borrows the opening illustration.
+    WhatIsNewStep.Reviews -> R.drawable.bookclub_update_v3_intro
 }

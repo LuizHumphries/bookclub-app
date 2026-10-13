@@ -452,11 +452,17 @@ class ProductRepository(private val client: ApiClient) {
             ),
         )
 
-    suspend fun listBookCommunityNotes(bookId: String, page: Int, limit: Int = 20): PagedResponse<CommunityNote> =
+    suspend fun listBookCommunityNotes(
+        bookId: String,
+        page: Int,
+        limit: Int = 20,
+        kind: String? = null,
+    ): PagedResponse<CommunityNote> =
         client.executeDecoded(
             OperationId.LIST_BOOK_COMMUNITY_NOTES,
             pathParameters = mapOf("id" to bookId),
-            queryParameters = listOf("page" to page.toString(), "limit" to limit.toString()),
+            queryParameters = listOf("page" to page.toString(), "limit" to limit.toString()) +
+                listOfNotNull(kind?.let { "kind" to it }),
         )
 
     suspend fun addUserBook(externalId: String, mutationId: String = mutationId()): UserBook =

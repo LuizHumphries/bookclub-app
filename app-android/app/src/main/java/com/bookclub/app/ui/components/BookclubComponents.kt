@@ -1109,6 +1109,8 @@ fun BookclubChip(
         Surface(
             modifier = if (allowsMultiline) {
                 Modifier.fillMaxWidth().heightIn(min = BookclubSpace.chipHeight)
+            } else if (fillsWidth) {
+                Modifier.fillMaxWidth().height(BookclubSpace.chipHeight)
             } else {
                 Modifier.height(BookclubSpace.chipHeight)
             },

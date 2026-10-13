@@ -590,6 +590,23 @@ enum BookclubRadius {
     static let avatarRing: CGFloat = 2
 }
 
+/// `components.nookArt` — the blurred writing-nook wash at the top of the note and review sheets.
+enum BookclubNookArtMetric {
+    static let height: CGFloat = 240
+    static let blurRadius: CGFloat = 10
+    static let opacity: Double = 0.3
+}
+
+/// `components.reviewPreview` — the clamped review on the book page.
+enum BookclubReviewMetric {
+    static let previewMaxHeight: CGFloat = 132
+    static let previewFadeHeight: CGFloat = 48
+    static let clubClampLines = 6
+    static let clubClampCharacters = 320
+    static let clubPreviewLines = 9
+    static let clubPreviewCharacters = 325
+}
+
 /// `components.clubReactionCard` — image crop, card geometry, and capsule metrics.
 enum BookclubClubReactionCardMetric {
     static let minimumHeight: CGFloat = 120

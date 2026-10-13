@@ -265,6 +265,7 @@ private enum WhatIsNewStep: Int, CaseIterable, Identifiable {
     case flame
     case backdate
     case badges
+    case reviews
 
     var id: Int { rawValue }
 
@@ -275,6 +276,7 @@ private enum WhatIsNewStep: Int, CaseIterable, Identifiable {
         case .flame: return copy.changelogFlameTitle
         case .backdate: return copy.changelogBackdateTitle
         case .badges: return copy.changelogBadgesTitle
+        case .reviews: return copy.changelogReviewsTitle
         }
     }
 
@@ -285,6 +287,7 @@ private enum WhatIsNewStep: Int, CaseIterable, Identifiable {
         case .flame: return copy.changelogFlameBody
         case .backdate: return copy.changelogBackdateBody
         case .badges: return copy.changelogBadgesBody
+        case .reviews: return copy.changelogReviewsBody
         }
     }
 
@@ -300,6 +303,8 @@ private enum WhatIsNewStep: Int, CaseIterable, Identifiable {
         case .flame: return "bookclub-update-v3-flame"
         case .backdate: return "bookclub-update-v3-backdate"
         case .badges: return "bookclub-update-v3-badges"
+        // No dedicated art yet: the review page borrows the opening illustration.
+        case .reviews: return "bookclub-update-v3-intro"
         }
     }
 }

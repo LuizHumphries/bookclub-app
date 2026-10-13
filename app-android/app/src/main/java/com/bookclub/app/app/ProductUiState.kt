@@ -305,6 +305,10 @@ sealed interface ProductSheet {
         val userBookId: String,
         val clubId: String,
         val clubBookId: String,
+        val kind: String = com.bookclub.app.core.product.AnnotationKind.NOTE,
+        /** Set when editing the viewer's existing review; null composes a new annotation. */
+        val editingAnnotationId: String? = null,
+        val initialText: String = "",
     ) : ProductSheet
     data object EditName : ProductSheet
     data object ChangePassword : ProductSheet
