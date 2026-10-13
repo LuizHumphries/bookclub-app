@@ -151,6 +151,8 @@ data class LibraryUiState(
     val annotationAudienceLoadingIds: Set<String> = emptySet(),
     /** UserBook annotation detail requests that are still hydrating. */
     val notesLoadingIds: Set<String> = emptySet(),
+    /** Books where creating a review hit REVIEW_ALREADY_EXISTS; the page offers to edit it. */
+    val reviewConflictIds: Set<String> = emptySet(),
 )
 
 /**
@@ -303,6 +305,10 @@ sealed interface ProductSheet {
         val userBookId: String,
         val clubId: String,
         val clubBookId: String,
+        val kind: String = com.bookclub.app.core.product.AnnotationKind.NOTE,
+        /** Set when editing the viewer's existing review; null composes a new annotation. */
+        val editingAnnotationId: String? = null,
+        val initialText: String = "",
     ) : ProductSheet
     data object EditName : ProductSheet
     data object ChangePassword : ProductSheet

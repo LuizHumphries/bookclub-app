@@ -24,7 +24,8 @@ struct UserBookView: View {
     @State private var isConfirmingNoteDelete = false
     @State private var noteToDelete: BookNoteDeletion?
     @State private var readingRecordToDelete: APIReadingRecord?
-    @State private var isComposingNote = false
+    @State private var composerTarget: NoteComposerTarget?
+    @State private var annotationTab = UserBookAnnotationKind.note
     @State private var audienceOptions: [ClubBookAudienceOption] = []
     @State private var isShowingAudiencePicker = false
     @State private var isLoadingAudienceOptions = false
@@ -32,6 +33,8 @@ struct UserBookView: View {
     @State private var audiencePickerAnnotationID: String?
     @State private var audiencePickerInitialShared = false
     @State private var isShowingAllNotes = false
+    @State private var isShowingReview = false
+    @State private var reviewFullHeight: CGFloat = 0
     @State private var errorMessage: String?
     @State private var isWorking = false
     @State private var notesLoadFailed = false
@@ -100,10 +103,25 @@ struct UserBookView: View {
         .sheet(isPresented: $isShowingAllNotes) {
             allNotesSheet()
         }
-        .sheet(isPresented: $isComposingNote) {
-            BookNoteComposerSheet(copy: copy, bookTitle: entry?.title ?? "") { text, sharesWithCommunity in
-                await saveNewNote(text, sharesWithCommunity: sharesWithCommunity)
-            }
+        .sheet(isPresented: $isShowingReview) {
+            reviewSheet()
+        }
+        .sheet(item: $composerTarget) { target in
+            BookNoteComposerSheet(
+                copy: copy,
+                bookTitle: entry?.title ?? "",
+                editing: target.annotation,
+                canWriteReview: entry?.reviewAnnotation == nil,
+                initialKind: target.initialKind,
+                onSave: { text, kind, sharesWithCommunity in
+                    await saveNote(text, kind: kind, sharesWithCommunity: sharesWithCommunity, editing: target.annotation)
+                },
+                onEditExistingReview: {
+                    if let review = entry?.reviewAnnotation {
+                        composerTarget = NoteComposerTarget(annotation: review)
+                    }
+                }
+            )
             .bookclubSheet([.medium, .large])
         }
     }
@@ -148,6 +166,52 @@ struct UserBookView: View {
         .bookclubSheet([.medium, .large])
     }
 
+    /// Composer from inside a "view more" sheet: dismiss it first, since one presenter cannot
+    /// stack a second sheet over a sibling.
+    private func presentComposer(_ target: NoteComposerTarget) {
+        guard isShowingAllNotes || isShowingReview else {
+            composerTarget = target
+            return
+        }
+        isShowingAllNotes = false
+        isShowingReview = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            composerTarget = target
+        }
+    }
+
+    private func reviewSheet() -> some View {
+        NavigationStack {
+            ScrollView {
+                if let review = entry?.reviewAnnotation {
+                    Text(review.text ?? "")
+                        .bookclubText(.bodyMdStrong)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(BookclubSpace.containerMargin)
+                }
+            }
+            .background { BookclubNookArtBackground() }
+            .navigationTitle(copy.bookReviewTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(copy.bookEditReviewShort) {
+                        if let review = entry?.reviewAnnotation {
+                            presentComposer(NoteComposerTarget(annotation: review))
+                        }
+                    }
+                    .accessibilityIdentifier("review.sheet.edit")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteAudienceDone) { isShowingReview = false }
+                }
+            }
+        }
+        .bookclubSheet([.medium, .large])
+    }
+
     private func allNotesSheet() -> some View {
         NavigationStack {
             ScrollView {
@@ -158,9 +222,14 @@ struct UserBookView: View {
                     .padding(BookclubSpace.containerMargin)
                 }
             }
+            .background { BookclubNookArtBackground() }
             .navigationTitle(copy.bookNotesAllTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(copy.bookWriteNote) { presentComposer(NoteComposerTarget(annotation: nil)) }
+                        .accessibilityIdentifier("notes.write")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(copy.bookNoteAudienceDone) { isShowingAllNotes = false }
                 }
@@ -824,56 +893,60 @@ struct UserBookView: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             notesHeader(entry)
 
-            BookclubCard(padding: BookclubSpace.cardPadding) {
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    if !entry.notesLoaded {
-                        if notesLoadFailed {
-                            BookclubNotice(text: copy.bookLoadFailed, isError: true)
-                            Button(copy.libraryRetry) { Task { await loadNotes() } }
-                                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm))
-                        } else {
-                            BookclubNotice(text: copy.bookNotesLoading, leading: .progress)
-                        }
-                    } else if entry.notes.isEmpty {
-                        Text(copy.bookNotesEmpty)
-                            .bookclubText(.bodyMd)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        noteRows(entry, limit: Self.noteCap)
-                        if entry.notes.count > Self.noteCap {
-                            Button {
-                                isShowingAllNotes = true
-                            } label: {
-                                HStack {
-                                    Text(copy.bookNotesSeeAll(entry.notes.count))
-                                        .bookclubText(.labelBold)
-                                        .foregroundStyle(BookclubColor.onSurface)
-                                    Spacer(minLength: 0)
-                                    Image(systemName: "chevron.right")
-                                        .bookclubIcon(BookclubIcon.sm)
-                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                }
-                                .frame(minHeight: BookclubSpace.tapTarget)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(BookclubPressStyle())
-                            .accessibilityIdentifier("notes.see-all")
-                        }
-                    }
-
-                    Button(copy.bookCreateNote) {
-                        isComposingNote = true
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, fullWidth: true))
-                    .disabled(!entry.notesLoaded || isWorking)
-                    .accessibilityIdentifier("note.create")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .disabled(isWorking)
+            Picker(copy.bookNotesTitle, selection: $annotationTab) {
+                Text(copy.bookTabNotes).tag(UserBookAnnotationKind.note)
+                Text(copy.bookTabReviews).tag(UserBookAnnotationKind.review)
             }
-            .confirmationDialog(
-                copy.bookDeleteNoteTitle,
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("annotations.tab")
+
+            if annotationTab == .review {
+                reviewCard(entry)
+            } else {
+                BookclubCard(padding: BookclubSpace.cardPadding) {
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                        if !entry.notesLoaded {
+                            if notesLoadFailed {
+                                BookclubNotice(text: copy.bookLoadFailed, isError: true)
+                                Button(copy.libraryRetry) { Task { await loadNotes() } }
+                                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm))
+                            } else {
+                                BookclubNotice(text: copy.bookNotesLoading, leading: .progress)
+                            }
+                        } else if entry.notes.isEmpty {
+                            Text(copy.bookNotesEmpty)
+                                .bookclubText(.bodyMd)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            noteRows(entry, limit: Self.noteCap)
+                        }
+
+                        if entry.notes.isEmpty {
+                            Button(copy.bookCreateNote) {
+                                composerTarget = NoteComposerTarget(annotation: nil)
+                            }
+                            .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, fullWidth: true))
+                            .disabled(!entry.notesLoaded || isWorking)
+                            .accessibilityIdentifier("note.create")
+                        } else {
+                            annotationFooter(
+                                viewMore: entry.notes.count > Self.noteCap
+                                    ? { isShowingAllNotes = true } : nil,
+                                viewMoreID: "notes.see-all",
+                                writeLabel: copy.bookWriteNote,
+                                writeID: "note.create",
+                                isEnabled: entry.notesLoaded && !isWorking
+                            ) { composerTarget = NoteComposerTarget(annotation: nil) }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .disabled(isWorking)
+                }
+            }
+        }
+        .confirmationDialog(
+                isDeletingReview ? copy.bookDeleteReviewTitle : copy.bookDeleteNoteTitle,
                 isPresented: Binding(
                     get: { isConfirmingNoteDelete && !isShowingAllNotes },
                     set: { isConfirmingNoteDelete = $0 }
@@ -882,7 +955,142 @@ struct UserBookView: View {
             ) {
                 noteDeleteDialogActions()
             } message: {
-                Text(copy.bookDeleteNoteBody)
+                Text(isDeletingReview ? copy.bookDeleteReviewBody : copy.bookDeleteNoteBody)
+            }
+    }
+
+    // MARK: Review
+
+    private var isDeletingReview: Bool {
+        guard let id = noteToDelete?.annotationID else { return false }
+        return entry?.reviewAnnotation?.annotationId == id
+    }
+
+    /// The review clamped to a fixed height; overflow fades into the card instead of cutting off.
+    private func reviewPreview(_ text: String, accent: BookclubAccent) -> some View {
+        Text(text)
+            .bookclubText(.bodyMdStrong)
+            .foregroundStyle(accent.ink)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear.preference(key: ReviewHeightKey.self, value: proxy.size.height)
+                }
+            )
+            .frame(maxWidth: .infinity, maxHeight: BookclubReviewMetric.previewMaxHeight, alignment: .topLeading)
+            .clipped()
+            .overlay(alignment: .bottom) {
+                if reviewFullHeight > BookclubReviewMetric.previewMaxHeight {
+                    LinearGradient(
+                        colors: [accent.fill.opacity(0), accent.fill],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: BookclubReviewMetric.previewFadeHeight)
+                    .allowsHitTesting(false)
+                }
+            }
+            .onPreferenceChange(ReviewHeightKey.self) { reviewFullHeight = $0 }
+            .contentShape(Rectangle())
+    }
+
+    /// "View more" on the left (only when there is more), the write action on the right.
+    private func annotationFooter(
+        viewMore: (() -> Void)?,
+        viewMoreID: String,
+        writeLabel: String,
+        writeID: String,
+        isEnabled: Bool,
+        write: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: BookclubSpace.stackSm) {
+            if let viewMore {
+                Button(copy.bookViewMore, action: viewMore)
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                    .accessibilityIdentifier(viewMoreID)
+            }
+            Spacer(minLength: 0)
+            Button(writeLabel, action: write)
+                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                .disabled(!isEnabled)
+                .accessibilityIdentifier(writeID)
+        }
+    }
+
+    /// The reader's one review, on the Reviews tab with an emphasized card. Tapping the text
+    /// edits it; the kind itself never changes. Before one exists the tab invites writing it.
+    @ViewBuilder
+    private func reviewCard(_ entry: LibraryBook) -> some View {
+        if let review = entry.reviewAnnotation {
+            let accent = BookclubAccent.lagoon
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubCard(padding: BookclubSpace.stackSm, fill: accent.fill) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                            Button {
+                                composerTarget = NoteComposerTarget(annotation: review)
+                            } label: {
+                                reviewPreview(review.text ?? "", accent: accent)
+                            }
+                            .buttonStyle(BookclubPressStyle())
+                            .accessibilityHint(copy.bookReviewEdit)
+                            .accessibilityIdentifier("review.edit")
+
+                            Button {
+                                noteToDelete = BookNoteDeletion(
+                                    index: 0,
+                                    notes: entry.notes,
+                                    annotationID: review.annotationId
+                                )
+                                isConfirmingNoteDelete = true
+                            } label: {
+                                Image(systemName: "trash")
+                                    .bookclubIcon(BookclubIcon.sm)
+                                    .foregroundStyle(accent.ink)
+                                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(BookclubPressStyle(scale: 0.9))
+                            .disabled(isWorking)
+                            .accessibilityLabel(copy.bookDeleteReview)
+                        }
+
+                        audienceChip(
+                            for: review,
+                            audience: review.audience,
+                            accent: accent,
+                            in: entry
+                        )
+
+                        annotationFooter(
+                            viewMore: reviewFullHeight > BookclubReviewMetric.previewMaxHeight
+                                ? { isShowingReview = true } : nil,
+                            viewMoreID: "review.see-all",
+                            writeLabel: copy.bookEditReviewShort,
+                            writeID: "review.write",
+                            isEnabled: !isWorking
+                        ) { composerTarget = NoteComposerTarget(annotation: review) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        } else {
+            BookclubCard(padding: BookclubSpace.cardPadding) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    Text(copy.bookReviewsEmpty)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Button(copy.bookCreateReview) {
+                        composerTarget = NoteComposerTarget(annotation: nil, initialKind: .review)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, fullWidth: true))
+                    .disabled(!entry.notesLoaded || isWorking)
+                    .accessibilityIdentifier("review.create")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -916,12 +1124,13 @@ struct UserBookView: View {
     @ViewBuilder
     private func noteDeleteDialogActions() -> some View {
         if let deletion = noteToDelete {
-            Button(copy.bookDeleteNote, role: .destructive) {
+            Button(isDeletingReview ? copy.bookDeleteReview : copy.bookDeleteNote, role: .destructive) {
+                let wasReview = isDeletingReview
                 noteToDelete = nil
                 run(
                     confirming: true,
-                    successMessage: copy.bookNoteDeleted,
-                    failureMessage: copy.bookNoteDeleteFailed,
+                    successMessage: wasReview ? copy.bookReviewDeleted : copy.bookNoteDeleted,
+                    failureMessage: wasReview ? copy.bookReviewDeleteFailed : copy.bookNoteDeleteFailed,
                     showsFailureToast: true
                 ) {
                     try await store.deleteNote(deletion, for: bookID)
@@ -933,7 +1142,7 @@ struct UserBookView: View {
 
     @ViewBuilder
     private func noteRows(_ entry: LibraryBook, limit: Int?) -> some View {
-        let textAnnotations = entry.noteAnnotations.filter { $0.text != nil }
+        let textAnnotations = entry.noteAnnotations.filter { $0.kind == .note && $0.text != nil }
         let visible = Array(entry.notes.enumerated()).prefix(limit ?? entry.notes.count)
         ForEach(Array(visible), id: \.offset) { index, note in
             noteRow(
@@ -1071,26 +1280,48 @@ struct UserBookView: View {
         return shared && !isPrivate ? base + copy.bookNoteAudienceAnonymousSuffix : base
     }
 
-    /// New notes start visible to all the reader's clubs, as before; the composer's switch
-    /// only decides whether the same note is also shown, anonymously, on the book page.
-    private func saveNewNote(_ text: String, sharesWithCommunity: Bool) async -> Bool {
-        guard !isWorking else { return false }
+    /// New notes and reviews start visible to all the reader's clubs, as before; the composer's
+    /// switch only decides whether the same text is also shown, anonymously, on the book page.
+    /// Editing changes the text only: kind and audience are untouched.
+    private func saveNote(
+        _ text: String,
+        kind: UserBookAnnotationKind,
+        sharesWithCommunity: Bool,
+        editing annotation: APIUserBookAnnotation?
+    ) async -> NoteSaveResult {
+        guard !isWorking else { return .failed }
         errorMessage = nil
         isWorking = true
         defer { isWorking = false }
         do {
-            try await store.addNote(
-                text,
-                for: bookID,
-                audience: .allClubs,
-                sharedWithCommunity: sharesWithCommunity
-            )
+            if let annotation {
+                try await store.updateAnnotationText(text, annotationID: annotation.annotationId, for: bookID)
+            } else {
+                try await store.addNote(
+                    text,
+                    kind: kind,
+                    for: bookID,
+                    audience: .allClubs,
+                    sharedWithCommunity: sharesWithCommunity
+                )
+            }
             toasts.show(copy.savedToast)
-            return true
+            return .saved
         } catch {
+            if kind == .review, isReviewAlreadyExists(error) {
+                // The server (or a stale local list) says a review exists: pick it up so the
+                // composer can offer to edit it instead of surfacing a raw error.
+                await loadNotes()
+                return .reviewExists
+            }
             toasts.show(copy.bookUpdateFailed, isError: true)
-            return false
+            return .failed
         }
+    }
+
+    private func isReviewAlreadyExists(_ error: Error) -> Bool {
+        if case BookNoteDeletionError.reviewAlreadyExists = error { return true }
+        return (error as? APIClientError)?.errorCode?.rawValue == "REVIEW_ALREADY_EXISTS"
     }
 
     private func openAudiencePicker(
@@ -1679,26 +1910,75 @@ struct PersonalBookLoadingState: View {
     }
 }
 
-/// "Create your note": a text area and one switch. The note itself always stays with the
-/// reader's clubs; the switch only adds an anonymous copy on the book's page.
+/// Which annotation the composer sheet works on: nil creates, otherwise edits its text.
+private struct NoteComposerTarget: Identifiable {
+    let id = UUID()
+    let annotation: APIUserBookAnnotation?
+    var initialKind: UserBookAnnotationKind = .note
+}
+
+private enum NoteSaveResult {
+    case saved
+    case failed
+    case reviewExists
+}
+
+/// "Create your note": a Note | Review choice, a text area with its live counter, and one
+/// switch. The note itself always stays with the reader's clubs; the switch only adds an
+/// anonymous copy on the book's page. Editing keeps the annotation's kind, so no choice.
 private struct BookNoteComposerSheet: View {
     let copy: BookclubCopy
     let bookTitle: String
-    let onSave: (String, Bool) async -> Bool
+    let editing: APIUserBookAnnotation?
+    let canWriteReview: Bool
+    let onSave: (String, UserBookAnnotationKind, Bool) async -> NoteSaveResult
+    let onEditExistingReview: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
+    @State private var text: String
+    @State private var kind: UserBookAnnotationKind
     @State private var sharesWithCommunity = false
     @State private var isSaving = false
+    @State private var reviewExists = false
     @FocusState private var isFocused: Bool
 
+    init(
+        copy: BookclubCopy,
+        bookTitle: String,
+        editing: APIUserBookAnnotation?,
+        canWriteReview: Bool,
+        initialKind: UserBookAnnotationKind = .note,
+        onSave: @escaping (String, UserBookAnnotationKind, Bool) async -> NoteSaveResult,
+        onEditExistingReview: @escaping () -> Void
+    ) {
+        self.copy = copy
+        self.bookTitle = bookTitle
+        self.editing = editing
+        self.canWriteReview = canWriteReview
+        self.onSave = onSave
+        self.onEditExistingReview = onEditExistingReview
+        _text = State(initialValue: editing?.text ?? "")
+        _kind = State(initialValue: editing?.kind ?? (canWriteReview ? initialKind : .note))
+    }
+
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var count: Int { trimmed.unicodeScalars.count }
+    private var isOverLimit: Bool { count > kind.characterLimit }
+
+    private var title: String {
+        switch (editing != nil, kind) {
+        case (true, .review): copy.bookReviewEdit
+        case (true, .note): copy.bookEditNoteTitle
+        case (false, .review): copy.bookNewReviewTitle
+        case (false, .note): copy.bookNewNoteTitle
+        }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 VStack(alignment: .leading, spacing: BookclubSpace.metadataOptical) {
-                    Text(copy.bookNewNoteTitle)
+                    Text(title)
                         .bookclubText(.headlineSm)
                         .foregroundStyle(BookclubColor.onSurface)
                     Text(bookTitle)
@@ -1707,53 +1987,121 @@ private struct BookNoteComposerSheet: View {
                         .lineLimit(1)
                 }
 
-                BookclubField(
-                    label: copy.bookNotesTitle,
-                    placeholder: copy.bookNotePlaceholder,
-                    text: $text,
-                    inputAccessibilityIdentifier: "note.composer.text",
-                    isFocused: isFocused,
-                    submitLabel: .return,
-                    inputAutocapitalization: .sentences,
-                    axis: .vertical,
-                    lineLimit: 4...8,
-                    minHeight: BookclubSpace.controlHeight * 2,
-                    fieldAlignment: .topLeading
-                )
-                .focused($isFocused)
-                .disabled(isSaving)
+                if editing == nil, canWriteReview {
+                    Picker(copy.bookNoteKindPicker, selection: $kind) {
+                        Text(copy.bookKindNote).tag(UserBookAnnotationKind.note)
+                        Text(copy.bookKindReview).tag(UserBookAnnotationKind.review)
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(isSaving)
+                    .accessibilityIdentifier("note.composer.kind")
+                }
 
-                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                    Toggle(copy.shareWithCommunityLabel, isOn: $sharesWithCommunity)
-                        .bookclubText(.labelBold)
-                        .tint(BookclubColor.primary)
-                        .disabled(isSaving)
-                        .accessibilityIdentifier("note.share-community.draft")
-                    Text(copy.shareWithCommunityHelp)
+                VStack(alignment: .trailing, spacing: BookclubSpace.micro) {
+                    BookclubField(
+                        label: kind == .review ? copy.bookReviewLabel : copy.bookKindNote,
+                        placeholder: kind == .review ? copy.bookReviewPlaceholder : copy.bookNotePlaceholder,
+                        text: $text,
+                        inputAccessibilityIdentifier: "note.composer.text",
+                        isFocused: isFocused,
+                        submitLabel: .return,
+                        inputAutocapitalization: .sentences,
+                        axis: .vertical,
+                        lineLimit: 4...8,
+                        minHeight: BookclubSpace.controlHeight * 2,
+                        fieldAlignment: .topLeading
+                    )
+                    .focused($isFocused)
+                    .disabled(isSaving)
+
+                    Text(copy.bookTextCounter(count: count, max: kind.characterLimit))
                         .bookclubText(.labelSm)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(isOverLimit ? BookclubColor.error : BookclubColor.onSurfaceVariant)
+                        .monospacedDigit()
+                        .accessibilityIdentifier("note.composer.counter")
+                }
+
+                if editing == nil {
+                    VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                        Toggle(copy.shareWithCommunityLabel, isOn: $sharesWithCommunity)
+                            .bookclubText(.labelBold)
+                            .tint(BookclubColor.primary)
+                            .disabled(isSaving)
+                            .accessibilityIdentifier("note.share-community.draft")
+                        Text(copy.shareWithCommunityHelp)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if reviewExists {
+                    BookclubNotice(text: copy.bookReviewExists, isError: true)
+                    Button(copy.bookReviewEdit, action: onEditExistingReview)
+                        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, fullWidth: true))
+                        .accessibilityIdentifier("note.composer.edit-review")
                 }
 
                 Button(copy.bookNoteSave) {
                     guard !isSaving else { return }
                     isSaving = true
+                    reviewExists = false
                     Task {
-                        let didSave = await onSave(trimmed, sharesWithCommunity)
+                        let result = await onSave(trimmed, kind, sharesWithCommunity)
                         isSaving = false
-                        if didSave { dismiss() }
+                        switch result {
+                        case .saved: dismiss()
+                        case .reviewExists: reviewExists = true
+                        case .failed: break
+                        }
                     }
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true, isLoading: isSaving))
-                .disabled(trimmed.isEmpty || isSaving)
+                .disabled(trimmed.isEmpty || isOverLimit || isSaving)
                 .accessibilityIdentifier("note.composer.save")
             }
             .padding(BookclubSpace.containerMargin)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .background(BookclubColor.surface)
+        .background { BookclubNookArtBackground() }
+        .animation(.easeInOut(duration: 0.2), value: kind)
         .interactiveDismissDisabled(isSaving)
         .onAppear { isFocused = true }
+    }
+}
+
+private struct ReviewHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// The writing-nook artwork, blurred and faint along the top edge of a sheet.
+struct BookclubNookArtBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            BookclubColor.surface
+            Color.clear
+                .frame(height: BookclubNookArtMetric.height)
+                .overlay(alignment: .top) {
+                    Image(colorScheme == .dark ? "ReviewNookDark" : "ReviewNookLight")
+                        .resizable()
+                        .scaledToFill()
+                }
+                .clipped()
+                .blur(radius: BookclubNookArtMetric.blurRadius)
+                .opacity(BookclubNookArtMetric.opacity)
+                .mask(
+                    LinearGradient(
+                        colors: [BookclubColor.surface, BookclubColor.surface.opacity(0)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .accessibilityHidden(true)
+        }
+        .ignoresSafeArea()
     }
 }

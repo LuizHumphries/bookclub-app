@@ -113,6 +113,8 @@ class MainActivity : ComponentActivity() {
                     loadUserBookAnnotations = sessionViewModel::loadUserBookAnnotations,
                     setBookNotes = sessionViewModel::setBookNotes,
                     setBookNotesAudience = sessionViewModel::setBookNotesAudience,
+                    addBookReview = sessionViewModel::addBookReview,
+                    updateBookReviewText = sessionViewModel::updateBookReviewText,
                     setBookNoteSharedWithCommunity = sessionViewModel::setBookNoteSharedWithCommunity,
                     loadCommunityNotes = sessionViewModel::loadCommunityNotes,
                     loadCommunityNotesPage = sessionViewModel::loadCommunityNotesPage,

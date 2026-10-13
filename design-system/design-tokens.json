@@ -533,6 +533,23 @@
       "border": "none",
       "accentRule": "Only a card that is one book or one Club may use its stable accent pair; an accent never carries status meaning."
     },
+    "nookArt": {
+      "placement": "Top edge of the note/review composer sheet and of the view-more sheets; the sheet surface shows through below the fade.",
+      "assets": { "light": "assets/illustration/review-nook-light.png", "dark": "assets/illustration/review-nook-dark.png" },
+      "height": 240,
+      "blurRadius": 10,
+      "opacity": 0.3,
+      "fade": "Linear mask from the sheet surface at the top to transparent at the bottom edge of the art."
+    },
+    "reviewPreview": {
+      "placement": "Reviews tab of Notes and Reviews: one review, clamped, with a fade into the card and a View more / Edit review footer.",
+      "maxHeight": 132,
+      "fadeHeight": 48,
+      "clubClampLines": 6,
+      "clubClampCharacters": 320,
+      "clubPreviewLines": 9,
+      "clubPreviewCharacters": 325
+    },
     "clubReactionCard": {
       "placement": "A distinct Reactions section immediately after the complete Notes/Annotations feed, inside the same 20pt/dp page insets; use the shared page-section gap before the section and shared section-title/content gap within it.",
       "sectionTitleCopyKey": "clubReactionsTitle",

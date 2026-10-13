@@ -544,6 +544,29 @@ object BookclubSideArt {
     const val readingVerticalAnchor = 0.80f
 }
 
+/** `components.nookArt`: the blurred writing-nook art behind the composer and "view more" sheets. */
+object BookclubNookArtMetric {
+    val height = 240.dp
+    val blurRadius = 10.dp
+    const val opacity = 0.3f
+
+    /** Android draws its own sheet handle over the art; iOS uses the system one. */
+    val handleWidth = 32.dp
+    val handleHeight = 4.dp
+    val handleTop = 12.dp
+    val contentTopInset = 40.dp
+}
+
+/** `components.reviewPreview`: the clamped review card on the book page. */
+object BookclubReviewMetric {
+    val previewMaxHeight = 132.dp
+    val previewFadeHeight = 48.dp
+    const val clubClampLines = 6
+    const val clubClampCharacters = 320
+    const val clubPreviewLines = 9
+    const val clubPreviewCharacters = 325
+}
+
 /** `components.clubReactionCard`: crop, geometry, capsule, and shadow measurements. */
 object BookclubClubReactionCardMetric {
     val minimumHeight = 120.dp

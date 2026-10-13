@@ -49,6 +49,8 @@ internal fun clubReactionLabelOpacity(increasedContrast: Boolean): Float =
 internal fun ClubReactionsCard(
     label: String,
     modifier: Modifier = Modifier,
+    artwork: Int = R.drawable.club_reactions_card,
+    artworkAlignmentY: Float = BookclubClubReactionCardMetric.artworkAlignmentY,
 ) {
     val context = LocalContext.current
     val accessibilityManager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
@@ -76,12 +78,12 @@ internal fun ClubReactionsCard(
             .background(BookclubClubReactionCardColor.fallback),
     ) {
         Image(
-            painter = painterResource(R.drawable.club_reactions_card),
+            painter = painterResource(artwork),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = BiasAlignment(
                 horizontalBias = BookclubClubReactionCardMetric.artworkAlignmentX,
-                verticalBias = BookclubClubReactionCardMetric.artworkAlignmentY,
+                verticalBias = artworkAlignmentY,
             ),
             modifier = Modifier.matchParentSize(),
         )

@@ -53,6 +53,8 @@ import com.bookclub.app.core.product.PageReactionMutationRequest
 import com.bookclub.app.core.product.PageReactionTarget
 import com.bookclub.app.core.product.PageReactionVisibility
 import com.bookclub.app.core.product.hasAtMostCodePoints
+import com.bookclub.app.core.product.AnnotationKind
+import com.bookclub.app.core.product.noteTexts
 import com.bookclub.app.core.product.pageReactionContainsPage
 import com.bookclub.app.core.product.shouldCelebrateFirstReaction
 import com.bookclub.app.core.product.MembershipMutation
@@ -908,7 +910,7 @@ class SessionViewModel(
                                     row.copy(
                                         userBook = row.userBook.copy(
                                             annotations = annotations,
-                                            notes = annotations.mapNotNull { it.text },
+                                            notes = annotations.noteTexts(),
                                         ),
                                         notesLoadFailed = false,
                                     )
@@ -2652,11 +2654,24 @@ class SessionViewModel(
         }
     }
 
+    /** A book has at most one review; the composer hides the option once one exists. */
+    fun addBookReview(
+        userBookId: String,
+        text: String,
+        audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
+        sharedWithCommunity: Boolean = false,
+    ) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+        if (entry?.userBook?.annotations == null) return
+        addBookNote(userBookId, text, audience, sharedWithCommunity, AnnotationKind.REVIEW)
+    }
+
     private fun addBookNote(
         userBookId: String,
         text: String,
         audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
         sharedWithCommunity: Boolean = false,
+        kind: String = AnnotationKind.NOTE,
     ) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || userBookId in mutableState.value.product.library.mutatingIds) return
@@ -2665,7 +2680,8 @@ class SessionViewModel(
         val intent = userBookAnnotationCreateIntent(
             userBookId,
             trimmed,
-            if (shares) "${audience.mutationKey}:community" else audience.mutationKey,
+            (if (shares) "${audience.mutationKey}:community" else audience.mutationKey) +
+                if (kind == AnnotationKind.REVIEW) ":review" else "",
         )
         val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
@@ -2676,6 +2692,7 @@ class SessionViewModel(
                     text = trimmed,
                     audience = audience,
                     sharedWithCommunity = shares,
+                    kind = kind,
                     mutationId = mutationId,
                 )
             }.onSuccess { annotation ->
@@ -2698,8 +2715,54 @@ class SessionViewModel(
                 )
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)
-                setLibraryError(userBookId, error, "bookUpdateFailed")
-                showToast("bookUpdateFailed")
+                if (kind == AnnotationKind.REVIEW && isReviewAlreadyExists(error)) {
+                    // Another device already wrote the review: pull it in and offer to edit it.
+                    sessionRunCatching { productRepository.listUserBookAnnotations(userBookId) }
+                        .onSuccess { annotations -> annotations.forEach { applyAnnotation(userBookId, it) } }
+                    setLibraryError(userBookId, copy.text("bookReviewExists", mutableState.value.language))
+                    mutableState.update { current ->
+                        val library = current.product.library
+                        current.copy(product = current.product.copy(
+                            library = library.copy(reviewConflictIds = library.reviewConflictIds + userBookId),
+                        ))
+                    }
+                } else {
+                    setLibraryError(userBookId, error, "bookUpdateFailed")
+                    showToast("bookUpdateFailed")
+                }
+            }
+        }
+    }
+
+    private fun isReviewAlreadyExists(error: Throwable): Boolean =
+        ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+            ?.code?.rawValue == "REVIEW_ALREADY_EXISTS"
+
+    /** Replaces the text of the viewer's own review; the audience is left as saved. */
+    fun updateBookReviewText(userBookId: String, annotationId: String, text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || userBookId in mutableState.value.product.library.mutatingIds) return
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        if (entry.noteAnnotations.none { it.annotationId == annotationId && it.isReview }) return
+        val intent = userBookAnnotationUpdateIntent(userBookId, annotationId, "text:${trimmed.hashCode()}")
+        val mutationId = mutationIdOrNull(intent) ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.updateUserBookAnnotation(
+                    userBookId = userBookId,
+                    annotationId = annotationId,
+                    text = trimmed,
+                    mutationId = mutationId,
+                )
+            }.onSuccess { updated ->
+                mutationIntents.complete(intent)
+                applyAnnotation(userBookId, updated)
+                finishLibraryMutation(userBookId, copy.text("clubVaultReviewUpdated", mutableState.value.language))
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, error, "bookNotePrivacySaveFailed")
+                showToast("bookNotePrivacySaveFailed")
             }
         }
     }
@@ -2848,7 +2911,7 @@ class SessionViewModel(
             return
         }
         val normalizedCommentary = commentary?.trim()?.takeIf(String::isNotEmpty)
-        if (normalizedCommentary != null && !normalizedCommentary.hasAtMostCodePoints(2_000)) {
+        if (normalizedCommentary != null && !normalizedCommentary.hasAtMostCodePoints(AnnotationKind.NOTE_MAX_CODE_POINTS)) {
             setLibraryError(userBookId, copy.text("reactionsSaveFailed", current.language))
             showToast("reactionsSaveFailed")
             return
@@ -3001,7 +3064,9 @@ class SessionViewModel(
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
         if (entry?.userBook?.annotations == null) return
         val currentNotes = entry.notes
-        if (deletion.remainingNotes(currentNotes) == null || deletion.annotationId.isNullOrBlank()) {
+        // A review is not in the notes list, so only a note's snapshot is validated.
+        val deletesReview = entry.noteAnnotations.any { it.annotationId == deletion.annotationId && it.isReview }
+        if ((!deletesReview && deletion.remainingNotes(currentNotes) == null) || deletion.annotationId.isNullOrBlank()) {
             setLibraryError(userBookId, copy.text("bookNoteDeleteFailed", mutableState.value.language))
             showToast("bookNoteDeleteFailed")
             return
@@ -3354,11 +3419,15 @@ class SessionViewModel(
         }
     }
 
+    /** Notes and reviews page separately, so a reviews list lives under its own key. */
+    private fun communityNotesKey(bookId: String, kind: String?) = if (kind == null) bookId else "$bookId#$kind"
+
     /** Starts over from page one. A reload makes any older in-flight request stale. */
-    fun loadCommunityNotes(bookId: String) {
-        val generation = (communityNotesGenerations[bookId] ?: 0L) + 1L
-        communityNotesGenerations[bookId] = generation
-        updateCommunityNotes(bookId) {
+    fun loadCommunityNotes(bookId: String, kind: String? = null) {
+        val key = communityNotesKey(bookId, kind)
+        val generation = (communityNotesGenerations[key] ?: 0L) + 1L
+        communityNotesGenerations[key] = generation
+        updateCommunityNotes(key) {
             it.copy(
                 phase = CommunityNotesPhase.Loading,
                 sheetPage = 1,
@@ -3368,11 +3437,11 @@ class SessionViewModel(
         }
         viewModelScope.launch {
             sessionRunCatching {
-                productRepository.listBookCommunityNotes(bookId, 1, COMMUNITY_NOTES_PAGE_SIZE)
+                productRepository.listBookCommunityNotes(bookId, 1, COMMUNITY_NOTES_PAGE_SIZE, kind)
             }.onSuccess { page ->
-                if (communityNotesGenerations[bookId] != generation) return@onSuccess
+                if (communityNotesGenerations[key] != generation) return@onSuccess
                 val notes = page.items.distinctBy(CommunityNote::noteId)
-                updateCommunityNotes(bookId) {
+                updateCommunityNotes(key) {
                     it.copy(
                         notes = notes,
                         phase = CommunityNotesPhase.Loaded,
@@ -3383,17 +3452,18 @@ class SessionViewModel(
                     )
                 }
             }.onFailure { error ->
-                if (communityNotesGenerations[bookId] != generation) return@onFailure
-                settleCommunityNotesFailure(bookId, error, isFirstPage = true)
+                if (communityNotesGenerations[key] != generation) return@onFailure
+                settleCommunityNotesFailure(key, error, isFirstPage = true)
             }
         }
     }
 
     /** Reopens the sheet on the cached first page so a page the reader left on never reappears. */
-    fun resetCommunityNotesSheet(bookId: String) {
+    fun resetCommunityNotesSheet(bookId: String, kind: String? = null) {
+        val key = communityNotesKey(bookId, kind)
         // A page still in flight from the last time the sheet was open must not land on this one.
-        communityNotesSheetTokens[bookId] = (communityNotesSheetTokens[bookId] ?: 0L) + 1L
-        updateCommunityNotes(bookId) {
+        communityNotesSheetTokens[key] = (communityNotesSheetTokens[key] ?: 0L) + 1L
+        updateCommunityNotes(key) {
             it.copy(
                 sheetNotes = it.notes,
                 sheetPage = 1,
@@ -3405,19 +3475,20 @@ class SessionViewModel(
     }
 
     /** Shows one page of the "See more notes" sheet; the page that was showing stays until the new one arrives. */
-    fun loadCommunityNotesPage(bookId: String, page: Int) {
-        val state = mutableState.value.product.communityNotes[bookId] ?: return
+    fun loadCommunityNotesPage(bookId: String, page: Int, kind: String? = null) {
+        val key = communityNotesKey(bookId, kind)
+        val state = mutableState.value.product.communityNotes[key] ?: return
         if (state.phase != CommunityNotesPhase.Loaded || state.isLoadingSheet) return
         if (page < 1 || page > state.sheetPageCount) return
-        val generation = communityNotesGenerations[bookId] ?: return
-        val sheetToken = communityNotesSheetTokens[bookId] ?: 0L
-        updateCommunityNotes(bookId) { it.copy(isLoadingSheet = true, sheetFailed = false) }
+        val generation = communityNotesGenerations[key] ?: return
+        val sheetToken = communityNotesSheetTokens[key] ?: 0L
+        updateCommunityNotes(key) { it.copy(isLoadingSheet = true, sheetFailed = false) }
         viewModelScope.launch {
             sessionRunCatching {
-                productRepository.listBookCommunityNotes(bookId, page, COMMUNITY_NOTES_PAGE_SIZE)
+                productRepository.listBookCommunityNotes(bookId, page, COMMUNITY_NOTES_PAGE_SIZE, kind)
             }.onSuccess { response ->
-                if (communityNotesGenerations[bookId] != generation || (communityNotesSheetTokens[bookId] ?: 0L) != sheetToken) return@onSuccess
-                updateCommunityNotes(bookId) {
+                if (communityNotesGenerations[key] != generation || (communityNotesSheetTokens[key] ?: 0L) != sheetToken) return@onSuccess
+                updateCommunityNotes(key) {
                     val refreshed = it.copy(
                         sheetNotes = response.items.distinctBy(CommunityNote::noteId),
                         sheetHasNextPage = response.hasNextPage,
@@ -3434,17 +3505,17 @@ class SessionViewModel(
                     )
                 }
             }.onFailure { error ->
-                if (communityNotesGenerations[bookId] != generation || (communityNotesSheetTokens[bookId] ?: 0L) != sheetToken) return@onFailure
-                updateCommunityNotes(bookId) { it.copy(isLoadingSheet = false) }
-                settleCommunityNotesFailure(bookId, error, isFirstPage = false)
+                if (communityNotesGenerations[key] != generation || (communityNotesSheetTokens[key] ?: 0L) != sheetToken) return@onFailure
+                updateCommunityNotes(key) { it.copy(isLoadingSheet = false) }
+                settleCommunityNotesFailure(key, error, isFirstPage = false)
             }
         }
     }
 
     /** A 404 is terminal: the book is gone, so nothing already shown for it is kept. */
-    private fun settleCommunityNotesFailure(bookId: String, error: Throwable, isFirstPage: Boolean) {
+    private fun settleCommunityNotesFailure(key: String, error: Throwable, isFirstPage: Boolean) {
         val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
-        updateCommunityNotes(bookId) { current ->
+        updateCommunityNotes(key) { current ->
             when {
                 code == "NOT_FOUND" -> current.copy(
                     notes = emptyList(),
@@ -3463,12 +3534,12 @@ class SessionViewModel(
         }
     }
 
-    private fun updateCommunityNotes(bookId: String, transform: (CommunityNotesUiState) -> CommunityNotesUiState) {
+    private fun updateCommunityNotes(key: String, transform: (CommunityNotesUiState) -> CommunityNotesUiState) {
         mutableState.update { current ->
             val notes = current.product.communityNotes
             current.copy(
                 product = current.product.copy(
-                    communityNotes = notes + (bookId to transform(notes[bookId] ?: CommunityNotesUiState())),
+                    communityNotes = notes + (key to transform(notes[key] ?: CommunityNotesUiState())),
                 )
             )
         }
@@ -6979,6 +7050,7 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors + (id to message),
+                        reviewConflictIds = library.reviewConflictIds - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     )
                 )
@@ -6994,6 +7066,7 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors - id,
+                        reviewConflictIds = library.reviewConflictIds - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     ),
                     toast = toast ?: current.product.toast,
@@ -7149,7 +7222,7 @@ class SessionViewModel(
                     .sortedByDescending(UserBookAnnotation::createdAt)
                 entry.copy(userBook = entry.userBook.copy(
                     annotations = annotations,
-                    notes = annotations.mapNotNull { it.text },
+                    notes = annotations.noteTexts(),
                 ))
             }
             current.copy(product = current.product.copy(library = current.product.library.copy(entries = entries)))
@@ -7164,7 +7237,7 @@ class SessionViewModel(
                     .filterNot { it.annotationId == annotationId }
                 entry.copy(userBook = entry.userBook.copy(
                     annotations = annotations,
-                    notes = annotations.mapNotNull { it.text },
+                    notes = annotations.noteTexts(),
                 ))
             }
             current.copy(product = current.product.copy(library = current.product.library.copy(entries = entries)))

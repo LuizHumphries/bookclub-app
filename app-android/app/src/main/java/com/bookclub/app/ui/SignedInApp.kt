@@ -179,6 +179,8 @@ fun SignedInApp(
                 sheet = sheet,
                 blocksDismissal = blocksDismissal,
                 issuedInviteId = issuedInvite?.invitation?.id,
+                showsDragHandle = !(sheet is ProductSheet.NoteEditor &&
+                    sheet.kind == com.bookclub.app.core.product.AnnotationKind.REVIEW),
                 onDismissRequest = {
                     if (!blocksDismissal) {
                         if (sheet == ProductSheet.EnterClub) {
@@ -310,6 +312,8 @@ internal fun ProductSheetHost(
     sheet: ProductSheet,
     blocksDismissal: Boolean,
     issuedInviteId: String? = null,
+    /** False when the sheet draws its own handle over full-bleed art. */
+    showsDragHandle: Boolean = true,
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -337,6 +341,11 @@ internal fun ProductSheetHost(
             sheetState = modalSheetState,
             onDismissRequest = {
                 if (!latestBlocksDismissal) onDismissRequest()
+            },
+            dragHandle = if (showsDragHandle) {
+                { androidx.compose.material3.BottomSheetDefaults.DragHandle() }
+            } else {
+                null
             },
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }) {

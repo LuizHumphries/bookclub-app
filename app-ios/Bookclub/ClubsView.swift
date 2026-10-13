@@ -643,8 +643,12 @@ struct APIClubBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
     let visibility: String
     let notesRestricted: Bool
     let profileRestricted: Bool
+    /// Absent on older payloads, which only ever carried notes.
+    var kind: UserBookAnnotationKind? = nil
 
     var id: String { annotationId }
+
+    var isReview: Bool { kind == .review }
 
     var membershipId: String { author.membershipId }
 

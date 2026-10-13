@@ -92,7 +92,7 @@ service-account credential.
 
 Authenticated engagement settings also carry the monotonic
 `lastPresentedChangelogSequence`. When that marker is behind the current app sequence, the shell
-keeps a localized four-step What’s new modal pending and advances the marker only from the final
+keeps a localized five-step What’s new modal pending and advances the marker only from the final
 completion action through the authenticated engagement PATCH (the server applies
 greatest(existing, supplied)). The modal is a raised ~76% surface with persistent dots and
 swipe/Next navigation, appears once per account/sequence only after higher-priority native

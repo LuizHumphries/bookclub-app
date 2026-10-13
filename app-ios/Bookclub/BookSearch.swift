@@ -272,11 +272,39 @@ struct CommunityNote: Equatable, Identifiable, Sendable, Decodable {
     let restricted: Bool
     let createdAt: String
     let updatedAt: String
+    /// Notes and reviews share one list, newest first; the kind only drives a label.
+    let kind: UserBookAnnotationKind
 
     var id: String { noteID }
 
+    init(
+        noteID: String,
+        text: String?,
+        restricted: Bool,
+        createdAt: String,
+        updatedAt: String,
+        kind: UserBookAnnotationKind = .note
+    ) {
+        self.noteID = noteID
+        self.text = text
+        self.restricted = restricted
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.kind = kind
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        noteID = try c.decode(String.self, forKey: .noteID)
+        text = try c.decodeIfPresent(String.self, forKey: .text)
+        restricted = try c.decode(Bool.self, forKey: .restricted)
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        updatedAt = try c.decode(String.self, forKey: .updatedAt)
+        kind = try c.decodeIfPresent(UserBookAnnotationKind.self, forKey: .kind) ?? .note
+    }
+
     private enum CodingKeys: String, CodingKey {
-        case noteID = "noteId", text, restricted, createdAt, updatedAt
+        case noteID = "noteId", text, restricted, createdAt, updatedAt, kind
     }
 }
 
@@ -335,14 +363,19 @@ final class BookSearchService {
         ).value
     }
 
-    func communityNotes(bookID: String, page: Int, limit: Int = 20) async throws -> CommunityNotesPage {
+    func communityNotes(
+        bookID: String,
+        page: Int,
+        limit: Int = 20,
+        kind: UserBookAnnotationKind? = nil
+    ) async throws -> CommunityNotesPage {
         let safeID = bookID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? bookID
         return try await client.get(
             path: "v1/books/\(safeID)/community-notes",
             query: [
                 URLQueryItem(name: "page", value: String(page)),
                 URLQueryItem(name: "limit", value: String(limit))
-            ],
+            ] + (kind.map { [URLQueryItem(name: "kind", value: $0.rawValue)] } ?? []),
             cachePolicy: .reloadIgnoringLocalCacheData,
             response: CommunityNotesPage.self,
             authenticated: true

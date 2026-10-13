@@ -32,8 +32,8 @@ REACTION_ID = "00000000-0000-4000-8000-000000000009"
 COMMUNITY_BOOK_ID = "00000000-0000-4000-8000-00000000000a"
 CROWD_BOOK_ID = "00000000-0000-4000-8000-00000000000b"
 # Keep the fixture's onboarding response aligned with the current native clients.
-# iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 2.
-CURRENT_CHANGELOG_SEQUENCE = 2
+# iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 3.
+CURRENT_CHANGELOG_SEQUENCE = 3
 
 
 MILESTONE_NOTIFICATIONS = {"enabled": True}

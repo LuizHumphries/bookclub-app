@@ -215,20 +215,32 @@ struct CommunityNotesSection: View {
     let services: BookCommunityServices
 
     @Environment(AppSettings.self) private var settings
-    @State private var model: CommunityNotesModel
+    @State private var noteModel: CommunityNotesModel
+    @State private var reviewModel: CommunityNotesModel
+    @State private var tab: UserBookAnnotationKind = .note
     @State private var reportTarget: SafetyReportTarget?
+    @State private var openedReview: CommunityNote?
     @State private var isShowingAll = false
 
-    /// The page shows a handful; the rest lives in a sheet so a popular book does not
-    /// turn its own screen into a feed.
+    /// The page shows a handful of notes and a single review; the rest lives in a sheet so
+    /// a popular book does not turn its own screen into a feed.
     static let previewCount = 3
+    static let reviewPreviewCount = 1
+
+    private var model: CommunityNotesModel { tab == .review ? reviewModel : noteModel }
+    private var inlineCount: Int { tab == .review ? Self.reviewPreviewCount : Self.previewCount }
 
     init(bookID: String, services: BookCommunityServices) {
         self.services = services
         let notes = services.notes
-        _model = State(
+        _noteModel = State(
             initialValue: CommunityNotesModel(bookID: bookID) { id, page, limit in
-                try await notes.communityNotes(bookID: id, page: page, limit: limit)
+                try await notes.communityNotes(bookID: id, page: page, limit: limit, kind: .note)
+            }
+        )
+        _reviewModel = State(
+            initialValue: CommunityNotesModel(bookID: bookID) { id, page, limit in
+                try await notes.communityNotes(bookID: id, page: page, limit: limit, kind: .review)
             }
         )
     }
@@ -245,9 +257,16 @@ struct CommunityNotesSection: View {
             content
         }
         .accessibilityIdentifier("community-notes")
-        .task { await model.reload() }
+        .task {
+            async let notes: Void = noteModel.reload()
+            async let reviews: Void = reviewModel.reload()
+            _ = await (notes, reviews)
+        }
         .sheet(item: reportTargetBinding(inNotesSheet: false)) { target in
             SafetyReportSheet(target: target, service: services.safety)
+        }
+        .sheet(item: openedReviewBinding(inNotesSheet: false)) { note in
+            openedReviewSheet(note)
         }
         .sheet(isPresented: $isShowingAll) {
             allNotesSheet
@@ -262,6 +281,39 @@ struct CommunityNotesSection: View {
         )
     }
 
+    private func openedReviewBinding(inNotesSheet: Bool) -> Binding<CommunityNote?> {
+        Binding(
+            get: { isShowingAll == inNotesSheet ? openedReview : nil },
+            set: { openedReview = $0 }
+        )
+    }
+
+    private func openedReviewSheet(_ note: CommunityNote) -> some View {
+        NavigationStack {
+            BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
+                noteRow(note, isFull: true)
+            }
+            .navigationTitle(copy.bookTabReviews)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteAudienceDone) { openedReview = nil }
+                }
+            }
+        }
+        .bookclubSheet([.large])
+        .accessibilityIdentifier("community-notes.review-sheet")
+    }
+
+    private var kindPicker: some View {
+        Picker(copy.communityNotesTitle, selection: $tab) {
+            Text(copy.bookTabNotes).tag(UserBookAnnotationKind.note)
+            Text(copy.bookTabReviews).tag(UserBookAnnotationKind.review)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("community-notes.tab")
+    }
+
     private var allNotesSheet: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -269,6 +321,8 @@ struct CommunityNotesSection: View {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                     // A new page starts at its first note, not where the Next button was.
                     Color.clear.frame(height: 0).id("community-notes.sheet.top")
+                    kindPicker
+                        .onChange(of: tab) { model.resetSheet() }
                     ForEach(model.sheetNotes) { note in
                         noteRow(note)
                     }
@@ -294,6 +348,9 @@ struct CommunityNotesSection: View {
         }
         .sheet(item: reportTargetBinding(inNotesSheet: true)) { target in
             SafetyReportSheet(target: target, service: services.safety)
+        }
+        .sheet(item: openedReviewBinding(inNotesSheet: true)) { note in
+            openedReviewSheet(note)
         }
         .bookclubSheet([.large])
         .accessibilityIdentifier("community-notes.sheet")
@@ -355,16 +412,23 @@ struct CommunityNotesSection: View {
             }
             .accessibilityIdentifier("community-notes.error")
         case .loaded:
-            if model.notes.isEmpty {
+            if noteModel.notes.isEmpty && reviewModel.notes.isEmpty {
                 Text(copy.communityNotesEmpty)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .accessibilityIdentifier("community-notes.empty")
             } else {
-                ForEach(model.notes.prefix(Self.previewCount)) { note in
+                kindPicker
+                if model.notes.isEmpty {
+                    Text(copy.communityNotesEmpty)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .accessibilityIdentifier("community-notes.empty")
+                }
+                ForEach(model.notes.prefix(inlineCount)) { note in
                     noteRow(note)
                 }
-                if model.notes.count > Self.previewCount || model.hasNextPage || (model.total ?? 0) > Self.previewCount {
+                if model.notes.count > inlineCount || model.hasNextPage || (model.total ?? 0) > inlineCount {
                     Button { model.resetSheet(); isShowingAll = true } label: {
                         HStack {
                             Text(copy.communityNotesSeeMore)
@@ -386,10 +450,14 @@ struct CommunityNotesSection: View {
     }
 
     /// No author, avatar or club: the API sends none and a note must stay anonymous.
-    private func noteRow(_ note: CommunityNote) -> some View {
+    private func noteRow(_ note: CommunityNote, isFull: Bool = false) -> some View {
         // Colour comes from the note itself (stable per id), never from who wrote it.
         let isRestricted = note.restricted || note.text == nil
         let accent = BookclubAccent.forKey(note.noteID)
+        // A review in a list is a short, blurred-out preview that opens the whole text.
+        let previews = !isFull && note.kind == .review
+        let scalars = note.text?.unicodeScalars.count ?? 0
+        let isCut = previews && scalars > BookclubReviewMetric.clubPreviewCharacters
         return HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
             // A reader's voice: a quote mark gives the note life without naming anyone.
             if !isRestricted {
@@ -405,14 +473,42 @@ struct CommunityNotesSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("community-note.restricted.\(note.noteID)")
             } else if let text = note.text {
-                Text(text)
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("community-note.\(note.noteID)")
+                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                    if note.kind == .review {
+                        Text(copy.bookKindReview)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(accent.ink)
+                    }
+                    Text(isCut ? String(String.UnicodeScalarView(text.unicodeScalars.prefix(BookclubReviewMetric.clubPreviewCharacters))).trimmingCharacters(in: .whitespacesAndNewlines) : text)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .mask {
+                            if isCut {
+                                VStack(spacing: 0) {
+                                    Color.black
+                                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                                        .frame(height: BookclubReviewMetric.previewFadeHeight)
+                                }
+                            } else {
+                                Color.black
+                            }
+                        }
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("community-note.\(note.noteID)")
+                    if isCut {
+                        Button(copy.bookViewMore) { openedReview = note }
+                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                            .accessibilityIdentifier("community-note.view-more.\(note.noteID)")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if isCut { openedReview = note }
+                }
 
+                if !isFull {
                 Button {
                     reportTarget = .communityNote(bookID: model.bookID, noteID: note.noteID)
                 } label: {
@@ -426,6 +522,7 @@ struct CommunityNotesSection: View {
                 .accessibilityLabel(copy.safetyReportAction)
                 .accessibilityHint(copy.communityNotesReportHint)
                 .accessibilityIdentifier("community-note.report.\(note.noteID)")
+                }
             }
         }
         .padding(BookclubSpace.s2)

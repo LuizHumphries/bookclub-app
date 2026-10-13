@@ -1,6 +1,8 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.core.product.AnnotationKind
 import com.bookclub.app.core.product.CatalogBook
+import com.bookclub.app.core.product.UserBookAnnotation
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
@@ -113,6 +115,38 @@ class PersonalBookScreenTest {
         assertEquals(
             UserBookAnnotationAudience.AllClubs,
             defaultClubVaultNoteAudience(emptyList(), "club-book-a"),
+        )
+    }
+
+    private fun entryWith(vararg annotations: UserBookAnnotation) = LibraryEntry(
+        userBook = UserBook(
+            id = "book-1",
+            book = CatalogBook(id = "catalog-1", title = "The Book"),
+            annotations = annotations.toList(),
+        ),
+        currentRecord = null,
+        history = emptyList(),
+    )
+
+    @Test
+    fun notesListExcludesReviewsAndExposesTheSingleReview() {
+        val entry = entryWith(
+            UserBookAnnotation("a-1", "book-1", text = "note one"),
+            UserBookAnnotation("a-2", "book-1", text = "my review", kind = AnnotationKind.REVIEW),
+            UserBookAnnotation("a-3", "book-1", text = "note two"),
+        )
+
+        assertEquals(listOf("note one", "note two"), entry.notes)
+        assertEquals("a-2", entry.reviewAnnotation?.annotationId)
+    }
+
+    @Test
+    fun reviewOptionIsOfferedOnlyWhileNoReviewExists() {
+        assertEquals(null, entryWith(UserBookAnnotation("a-1", "book-1", text = "n")).reviewAnnotation)
+        assertTrue(
+            entryWith(
+                UserBookAnnotation("a-2", "book-1", text = "r", kind = AnnotationKind.REVIEW),
+            ).reviewAnnotation != null,
         )
     }
 }

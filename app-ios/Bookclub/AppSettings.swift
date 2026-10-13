@@ -2750,6 +2750,15 @@ struct BookclubCopy {
     }
     var clubVaultYourNotes: String { localized("Your notes", "Suas notas") }
     var clubVaultAddNote: String { localized("Add note", "Adicionar nota") }
+    var clubVaultAddReview: String { localized("Add review", "Adicionar resenha") }
+    var clubVaultReviewUpdated: String { localized("Review updated", "Resenha atualizada") }
+    var clubVaultReviewsEmptyTitle: String { localized("No reviews yet", "Ainda não há resenhas") }
+    var clubVaultReviewsEmptyBody: String {
+        localized(
+            "Be the first to say how this book landed.",
+            "Seja o primeiro a dizer como este livro te atingiu."
+        )
+    }
     var clubVaultPersonalRatingTitle: String { localized("Your rating", "Sua avaliação") }
     var clubVaultPersonalEditBody: String {
         localized(
@@ -3273,14 +3282,26 @@ struct BookclubCopy {
 
     var bookRatingTitle: String { localized("Your rating", "Sua nota") }
     var bookRatingEmpty: String { localized("Not rated", "Sem nota") }
-    var bookNotesTitle: String { localized("Your notes", "Suas anotações") }
+    var bookNotesTitle: String { localized("Notes and Reviews", "Anotações e resenhas") }
+    var bookTabNotes: String { localized("Notes", "Anotações") }
+    var bookTabReviews: String { localized("Reviews", "Resenhas") }
+    var bookCreateReview: String { localized("Write your review", "Escrever sua resenha") }
     var bookNotesLoading: String { localized("Loading your notes…", "Carregando suas anotações…") }
     var bookNotesEmpty: String {
         localized(
-            "What do you have to say about this book?",
-            "O que você tem a dizer sobre este livro?"
+            "A line that stayed with you? Keep it here.",
+            "Uma frase que ficou com você? Guarde aqui."
         )
     }
+    var bookReviewsEmpty: String {
+        localized(
+            "How did this book land? Say it once, keep it forever.",
+            "Como este livro te atingiu? Diga uma vez, guarde para sempre."
+        )
+    }
+    var bookViewMore: String { localized("View more", "Ver mais") }
+    var bookWriteNote: String { localized("Write note", "Escrever anotação") }
+    var bookEditReviewShort: String { localized("Edit review", "Editar resenha") }
     var bookNotePlaceholder: String { localized("Write your note", "Escreva sua anotação") }
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
     var bookCreateNote: String { localized("Create your note", "Criar sua anotação") }
@@ -3348,6 +3369,31 @@ struct BookclubCopy {
     var bookNoteDeleted: String { localized("Note deleted", "Anotação excluída") }
     var bookNoteDeleteFailed: String {
         localized("We couldn't delete this note. Try again.", "Não foi possível excluir esta anotação. Tente de novo.")
+    }
+    var bookReviewTitle: String { localized("Your review", "Sua resenha") }
+    var bookNewReviewTitle: String { localized("New review", "Nova resenha") }
+    func bookTextCounter(count: Int, max: Int) -> String { "\(count) / \(max)" }
+    var bookReviewLabel: String { localized("Review", "Resenha") }
+    var bookReviewPlaceholder: String { localized("Write your review", "Escreva sua resenha") }
+    var bookReviewEdit: String { localized("Edit your review", "Editar sua resenha") }
+    var bookEditNoteTitle: String { localized("Edit note", "Editar anotação") }
+    var bookNoteKindPicker: String { localized("Type", "Tipo") }
+    var bookKindNote: String { localized("Note", "Anotação") }
+    var bookKindReview: String { localized("Review", "Resenha") }
+    var bookReviewExists: String {
+        localized(
+            "You already have a review for this book. Edit it instead.",
+            "Você já tem uma resenha deste livro. Edite-a."
+        )
+    }
+    var bookDeleteReview: String { localized("Delete review", "Excluir resenha") }
+    var bookDeleteReviewTitle: String { localized("Delete this review?", "Excluir esta resenha?") }
+    var bookDeleteReviewBody: String {
+        localized("This review will be permanently deleted.", "Esta resenha será excluída e não poderá ser recuperada.")
+    }
+    var bookReviewDeleted: String { localized("Review deleted", "Resenha excluída") }
+    var bookReviewDeleteFailed: String {
+        localized("We couldn't delete this review. Try again.", "Não foi possível excluir esta resenha. Tente de novo.")
     }
 
     var bookStatusReading: String { localized("Reading", "Lendo") }
@@ -3610,39 +3656,46 @@ struct BookclubCopy {
         localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
     }
     var changelogTitle: String { localized("What’s new", "Novidades") }
-    var changelogIntroTitle: String { localized("Two big ones this time", "Duas novidades chegaram!!!") }
+    var changelogIntroTitle: String { localized("Your reading streak, grown up", "Sua sequência de leitura, mais completa") }
     var changelogIntroBody: String {
         localized(
-            "Reactions and Past Books just arrived. A short tour — stop any time.",
-            "Reações e Livros Lidos chegaram. Um tour curto — pare quando quiser."
+            "A calendar, a flame that grows, new badges, and now short notes and full reviews. A short tour — stop any time.",
+            "Um calendário, uma chama que cresce, novas conquistas e agora anotações curtas e resenhas completas. Um tour curto — pare quando quiser."
         )
     }
-    var changelogReactionsTitle: String { localized("Reactions, right on the page", "Reações, direto na página") }
-    var changelogReactionsBody: String {
+    var changelogCalendarTitle: String { localized("Every reading day, at a glance", "Cada dia de leitura, num relance") }
+    var changelogCalendarBody: String {
         localized(
-            "React to any page with an image, a few words, a GIF, or an emoji.",
-            "Reaja a qualquer página com imagem, texto, GIF ou emoji."
+            "Page through your months and see each day you read marked on the calendar.",
+            "Navegue pelos meses e veja cada dia em que você leu marcado no calendário."
         )
     }
-    var changelogControlTitle: String { localized("Reactions you control", "Reações sob seu controle") }
-    var changelogControlBody: String {
+    var changelogFlameTitle: String { localized("A flame that grows with you", "Uma chama que cresce com você") }
+    var changelogFlameBody: String {
         localized(
-            "Choose who sees each one — and edit, hide, or remove it anytime.",
-            "Escolha quem vê cada uma — e edite, oculte ou remova quando quiser."
+            "From ember to flame, blaze, inferno, and legend — it glows brighter the longer your streak runs.",
+            "De brasa a chama, labareda, inferno e lenda — ela brilha mais quanto maior for a sua sequência."
         )
     }
-    var changelogPastTitle: String { localized("The books you’ve already read", "Os livros que vocês já leram") }
-    var changelogPastBody: String {
+    var changelogBackdateTitle: String { localized("Read yesterday? Log it", "Leu ontem? Registre") }
+    var changelogBackdateBody: String {
         localized(
-            "Past Books keeps your club’s whole history, free of the club-book rules.",
-            "Livros Lidos guarda todo o histórico do clube, sem as regras dos livros do clube."
+            "Add a day from the past week when it connects to a day you already logged.",
+            "Adicione um dia da última semana quando ele se conectar a um dia que você já registrou."
         )
     }
-    var changelogWhoTitle: String { localized("Who read it, and when", "Quem leu, e quando") }
-    var changelogWhoBody: String {
+    var changelogBadgesTitle: String { localized("Badges for every milestone", "Conquistas para cada marco") }
+    var changelogBadgesBody: String {
         localized(
-            "Mark each past read by member, with the date it was finished.",
-            "Marque cada leitura por membro, com a data em que foi concluída."
+            "Earn a badge from 3 days up to a full year, and choose whether to be notified.",
+            "Ganhe uma conquista de 3 dias até um ano inteiro, e escolha se quer ser avisado."
+        )
+    }
+    var changelogReviewsTitle: String { localized("Notes and reviews", "Notas e resenhas") }
+    var changelogReviewsBody: String {
+        localized(
+            "Jot a short note or write a full review, then keep it private, share it with a club, or post it anonymously on the book page.",
+            "Escreva uma nota curta ou uma resenha completa e deixe privada, compartilhe com um clube ou publique de forma anônima na página do livro."
         )
     }
     func changelogStepCounter(_ step: Int, total: Int) -> String {
@@ -4101,6 +4154,7 @@ struct BookclubCopy {
         case "PASSWORD_TOO_SHORT": return passwordTooShort
         case "PAYLOAD_TOO_LARGE": return apiErrorPayloadTooLarge
         case "READING_RECORD_CONNECTED": return apiErrorReadingConnected
+        case "REVIEW_ALREADY_EXISTS": return bookReviewExists
         case "SERVICE_UNAVAILABLE": return apiErrorBadGateway
         case "SHARED_READING_DEADLINE": return apiErrorRoundDeadline
         case "SHARED_READING_DEADLINE_PASSED": return sharedReadingDeadlinePassed

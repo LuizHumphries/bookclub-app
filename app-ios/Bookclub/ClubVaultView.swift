@@ -41,7 +41,13 @@ struct ClubVaultView: View {
     @State private var safetyReportAnnotation: APIClubBookAnnotation?
     @State private var isEditingPage = false
     @State private var noteComposerContext: ClubVaultNoteContext?
+    @State private var vaultTab: UserBookAnnotationKind = .note
+    @State private var isShowingAllEntries = false
+    @State private var openedReview: OpenedClubReview?
+    @State private var allEntriesPage = 1
     @State private var isPreparingNote = false
+    /// Which of the two add buttons was tapped, so only that one shows the spinner.
+    @State private var preparingFromEmptyState = false
     @State private var notePreparationError: String?
     @State private var isPersonalMutationInFlight = false
     @State private var personalMutationError: String?
@@ -256,23 +262,20 @@ struct ClubVaultView: View {
                 store: store,
                 copy: copy,
                 onSaved: { audience in
-                    toasts.show(copy.bookNoteSaved(for: noteAudienceSummary(audience, options: context.audienceOptions)))
+                    if let audience {
+                        toasts.show(copy.bookNoteSaved(for: noteAudienceSummary(audience, options: context.audienceOptions)))
+                    } else {
+                        toasts.show(copy.clubVaultReviewUpdated)
+                    }
                 }
             )
             .bookclubSheet([.medium, .large])
         }
-        .sheet(isPresented: $isShowingSafetyReport) {
-            if let annotation = safetyReportAnnotation {
-                SafetyReportSheet(
-                    target: .sharedNote(
-                        clubID: clubID,
-                        clubBookID: clubBookID,
-                        membershipID: annotation.membershipId,
-                        annotationID: annotation.annotationId
-                    ),
-                    service: service.contractService
-                )
-            }
+        .sheet(isPresented: safetyReportBinding(inEntriesSheet: false)) {
+            safetyReportSheet
+        }
+        .sheet(isPresented: $isShowingAllEntries) {
+            allEntriesSheet
         }
         .sheet(isPresented: $isShowingWithdrawal, onDismiss: {
             guard let coordinator = withdrawalCoordinator else { return }
@@ -460,6 +463,13 @@ struct ClubVaultView: View {
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 notesSectionHeader
 
+                Picker(copy.bookNotesTitle, selection: $vaultTab) {
+                    Text(copy.bookTabNotes).tag(UserBookAnnotationKind.note)
+                    Text(copy.bookTabReviews).tag(UserBookAnnotationKind.review)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("club.annotations.tab")
+
                 if let notePreparationError {
                     BookclubNotice(text: notePreparationError, isError: true)
                 }
@@ -570,6 +580,29 @@ struct ClubVaultView: View {
         }
     }
 
+    /// One review per member: once the reader has one, the review tab edits it.
+    private var viewerHasReview: Bool { localBook?.reviewAnnotation != nil }
+
+    private var addActionLabel: String {
+        switch vaultTab {
+        case .note: copy.clubVaultAddNote
+        case .review: viewerHasReview ? copy.bookEditReviewShort : copy.clubVaultAddReview
+        }
+    }
+
+    /// Members who have something to show on the selected tab. Rating-only members stay
+    /// on Notes (as "still reading" / stars) so the roster does not vanish; the Reviews
+    /// tab lists only those who wrote one.
+    private var tabEntries: [APIClubBookShared] {
+        entries.filter { entry in
+            let hasReview = entry.annotations.contains { $0.isReview && !$0.notesRestricted && $0.text != nil }
+            switch vaultTab {
+            case .review: return hasReview
+            case .note: return !hasReview || entry.annotations.contains { !$0.isReview } || entry.annotations.isEmpty
+            }
+        }
+    }
+
     @ViewBuilder
     private var notesSectionHeader: some View {
         HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
@@ -578,7 +611,7 @@ struct ClubVaultView: View {
                 .foregroundStyle(BookclubGrade.goldDeep)
                 .accessibilityHidden(true)
 
-            Text(copy.clubVaultTitle)
+            Text(copy.bookNotesTitle)
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
                 .accessibilityAddTraits(.isHeader)
@@ -587,20 +620,21 @@ struct ClubVaultView: View {
 
             if let localBook {
                 Button {
-                    prepareNoteComposer(for: localBook)
+                    preparingFromEmptyState = false
+                    prepareNoteComposer(for: localBook, kind: vaultTab)
                 } label: {
-                    Text(copy.clubVaultAddNote)
+                    Text(addActionLabel)
                 }
                 .buttonStyle(
                     BookclubButtonStyle(
                         variant: .text,
                         size: .sm,
                         fullWidth: false,
-                        isLoading: isPreparingNote
+                        isLoading: isPreparingNote && !preparingFromEmptyState
                     )
                 )
-                .disabled(isPreparingNote || isPersonalMutationInFlight)
                 .accessibilityHint(copy.bookNoteAudienceTitle)
+                .accessibilityIdentifier(vaultTab == .review ? "club.review.create" : "club.note.create")
             }
         }
     }
@@ -833,8 +867,8 @@ struct ClubVaultView: View {
         }
     }
 
-    private func prepareNoteComposer(for entry: LibraryBook) {
-        guard !isPreparingNote, let currentBook = book else { return }
+    private func prepareNoteComposer(for entry: LibraryBook, kind: UserBookAnnotationKind) {
+        guard !isPreparingNote, !isPersonalMutationInFlight, let currentBook = book else { return }
         isPreparingNote = true
         notePreparationError = nil
 
@@ -858,6 +892,9 @@ struct ClubVaultView: View {
                     clubID: clubID,
                     clubBookID: clubBookID,
                     clubName: clubSnapshot?.club.name,
+                    kind: kind,
+                    editing: kind == .review ? hydrated.reviewAnnotation : nil,
+                    initialRating: hydrated.rating,
                     audienceOptions: options,
                     initialAudience: clubVaultDefaultNoteAudience(
                         options: options,
@@ -937,28 +974,42 @@ struct ClubVaultView: View {
                 if let vaultError {
                     BookclubNotice(text: vaultError, isError: true)
                 }
-                if entries.isEmpty {
-                    // intentionally no CTA: the shared vault is read-only; personal note editing is exposed by the nearby Your notes action when available.
+                if tabEntries.isEmpty {
                     BookclubEmptyState(
-                        title: copy.clubVaultEmptyTitle,
-                        message: copy.clubVaultEmptyBody,
-                        glyph: "quote.bubble",
-                        accent: .amber
+                        title: vaultTab == .review ? copy.clubVaultReviewsEmptyTitle : copy.clubVaultEmptyTitle,
+                        message: vaultTab == .review ? copy.clubVaultReviewsEmptyBody : copy.clubVaultEmptyBody,
+                        glyph: vaultTab == .review ? "star.bubble" : "quote.bubble",
+                        accent: vaultTab == .review ? .lagoon : .amber
                     ) {
-                        EmptyView()
+                        if let localBook {
+                            Button(addActionLabel) {
+                                preparingFromEmptyState = true
+                                prepareNoteComposer(for: localBook, kind: vaultTab)
+                            }
+                            .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, isLoading: isPreparingNote && preparingFromEmptyState))
+                        }
                     }
                 } else {
                     let viewerMembershipID = clubSnapshot?.club.viewerMembership?.id
                     let viewerTrackedPages = viewerActiveReading?.trackedPages
-                    ForEach(entries) { entry in
+                    ForEach(tabEntries.prefix(1)) { entry in
                         ClubVaultEntry(
                             entry: entry,
+                            kind: vaultTab,
                             copy: copy,
                             isViewer: entry.membershipId == viewerMembershipID,
                             viewerRating: localBook?.rating,
                             viewerTrackedPages: viewerTrackedPages,
                             onReport: reportAnnotation
                         )
+                    }
+                    if tabEntries.count > 1 {
+                        Button(copy.bookViewMore) {
+                            allEntriesPage = 1
+                            isShowingAllEntries = true
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                        .accessibilityIdentifier("club.annotations.view-more")
                     }
                 }
             }
@@ -975,6 +1026,150 @@ struct ClubVaultView: View {
         ) {
             Button(copy.clubRetry) { Task { await load() } }
                 .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+        }
+    }
+
+    /// A report opens from whichever sheet is on top, since a sheet cannot stack from its parent.
+    private func safetyReportBinding(inEntriesSheet: Bool) -> Binding<Bool> {
+        Binding(
+            get: { isShowingSafetyReport && isShowingAllEntries == inEntriesSheet },
+            set: { isShowingSafetyReport = $0 }
+        )
+    }
+
+    @ViewBuilder
+    private var safetyReportSheet: some View {
+        if let annotation = safetyReportAnnotation {
+            SafetyReportSheet(
+                target: .sharedNote(
+                    clubID: clubID,
+                    clubBookID: clubBookID,
+                    membershipID: annotation.membershipId,
+                    annotationID: annotation.annotationId
+                ),
+                service: service.contractService
+            )
+        }
+    }
+
+    private static let entriesPageSize = 5
+
+    private var allEntriesPageCount: Int {
+        max(1, (tabEntries.count + Self.entriesPageSize - 1) / Self.entriesPageSize)
+    }
+
+    /// Every member's entry for the selected tab, five per page, so the club page itself
+    /// only ever shows one.
+    private var allEntriesSheet: some View {
+        let page = min(max(allEntriesPage, 1), allEntriesPageCount)
+        let start = (page - 1) * Self.entriesPageSize
+        let pageEntries = Array(tabEntries.dropFirst(start).prefix(Self.entriesPageSize))
+        let viewerMembershipID = clubSnapshot?.club.viewerMembership?.id
+        return NavigationStack {
+            ScrollViewReader { proxy in
+                BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
+                    VStack(alignment: .leading, spacing: BookclubSpace.gutter) {
+                        Color.clear.frame(height: 0).id("club.entries.sheet.top")
+                        ForEach(pageEntries) { entry in
+                            ClubVaultEntry(
+                                entry: entry,
+                                kind: vaultTab,
+                                copy: copy,
+                                isViewer: entry.membershipId == viewerMembershipID,
+                                viewerRating: localBook?.rating,
+                                viewerTrackedPages: viewerActiveReading?.trackedPages,
+                                reviewDisplay: .preview(open: { annotation in
+                                    openedReview = OpenedClubReview(entry: entry, annotationID: annotation.id)
+                                }),
+                                onReport: reportAnnotation
+                            )
+                        }
+                        if allEntriesPageCount > 1 {
+                            entriesPager(page: page)
+                        }
+                    }
+                }
+                .onChange(of: allEntriesPage) {
+                    proxy.scrollTo("club.entries.sheet.top", anchor: .top)
+                }
+            }
+            .navigationTitle(vaultTab == .review ? copy.bookTabReviews : copy.bookTabNotes)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteAudienceDone) { isShowingAllEntries = false }
+                }
+            }
+        }
+        .sheet(isPresented: safetyReportBinding(inEntriesSheet: true)) {
+            safetyReportSheet
+        }
+        .sheet(item: $openedReview) { opened in
+            openedReviewSheet(opened)
+        }
+        .bookclubSheet([.large])
+        .accessibilityIdentifier("club.entries.sheet")
+    }
+
+    private func openedReviewSheet(_ opened: OpenedClubReview) -> some View {
+        let viewerMembershipID = clubSnapshot?.club.viewerMembership?.id
+        return NavigationStack {
+            BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
+                ClubVaultEntry(
+                    entry: opened.entry,
+                    kind: .review,
+                    copy: copy,
+                    isViewer: opened.entry.membershipId == viewerMembershipID,
+                    viewerRating: localBook?.rating,
+                    viewerTrackedPages: viewerActiveReading?.trackedPages,
+                    reviewDisplay: .full(annotationID: opened.annotationID),
+                    onReport: reportAnnotation
+                )
+            }
+            .navigationTitle(copy.bookTabReviews)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteAudienceDone) { openedReview = nil }
+                }
+            }
+        }
+        .bookclubSheet([.large])
+        .accessibilityIdentifier("club.review.sheet")
+    }
+
+    private func entriesPager(page: Int) -> some View {
+        let previous = Button { allEntriesPage = page - 1 } label: {
+            Label(copy.communityNotesPreviousPage, systemImage: "chevron.left")
+        }
+        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+        .disabled(page <= 1)
+        .accessibilityIdentifier("club.entries.previous")
+        let label = Text(copy.homePageOf(page, allEntriesPageCount))
+            .bookclubText(.labelBold)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("club.entries.page")
+        let next = Button { allEntriesPage = page + 1 } label: {
+            Label(copy.communityNotesNextPage, systemImage: "chevron.right")
+                .labelStyle(.titleAndIcon)
+        }
+        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+        .disabled(page >= allEntriesPageCount)
+        .accessibilityIdentifier("club.entries.next")
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: BookclubSpace.stackSm) {
+                previous
+                label
+                next
+            }
+            VStack(spacing: BookclubSpace.stackSm) {
+                label
+                HStack(spacing: BookclubSpace.stackSm) {
+                    previous
+                    next
+                }
+            }
         }
     }
 
@@ -1247,10 +1442,14 @@ private struct ClubVaultNoteContext: Identifiable {
     let clubID: String
     let clubBookID: String
     let clubName: String?
+    let kind: UserBookAnnotationKind
+    /// The reader's existing review, when this sheet edits it instead of creating one.
+    let editing: APIUserBookAnnotation?
+    let initialRating: Double?
     let audienceOptions: [ClubBookAudienceOption]
     let initialAudience: UserBookAnnotationAudience
 
-    var id: String { "\(userBookID):\(clubBookID)" }
+    var id: String { "\(userBookID):\(clubBookID):\(kind.rawValue)" }
 }
 
 /// A Club-local note starts scoped to this Club only when the server has confirmed
@@ -1276,12 +1475,15 @@ private struct ClubVaultNoteSheet: View {
     let context: ClubVaultNoteContext
     let store: LibraryStore
     let copy: BookclubCopy
-    let onSaved: (UserBookAnnotationAudience) -> Void
+    /// Nil when an existing review's text was edited (no audience was chosen).
+    let onSaved: (UserBookAnnotationAudience?) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var draft = ""
+    @State private var draft: String
+    @State private var rating: Double?
     @State private var audienceMode: AudienceMode
     @State private var selectedClubBookIDs: Set<String>
+    @State private var sharesWithCommunity = false
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var isConfirmingDiscard = false
@@ -1290,9 +1492,11 @@ private struct ClubVaultNoteSheet: View {
         context: ClubVaultNoteContext,
         store: LibraryStore,
         copy: BookclubCopy,
-        onSaved: @escaping (UserBookAnnotationAudience) -> Void
+        onSaved: @escaping (UserBookAnnotationAudience?) -> Void
     ) {
         self.context = context
+        _draft = State(initialValue: context.editing?.text ?? "")
+        _rating = State(initialValue: context.initialRating)
         self.store = store
         self.copy = copy
         self.onSaved = onSaved
@@ -1324,10 +1528,21 @@ private struct ClubVaultNoteSheet: View {
         }
     }
 
+    private var isEditing: Bool { context.editing != nil }
+    private var isReview: Bool { context.kind == .review }
+
+    private var sheetTitle: String {
+        switch (isEditing, context.kind) {
+        case (true, _): copy.bookReviewEdit
+        case (false, .review): copy.bookNewReviewTitle
+        case (false, .note): copy.bookNewNoteTitle
+        }
+    }
+
     private var canSave: Bool {
         !trimmedDraft.isEmpty &&
-            trimmedDraft.unicodeScalars.count <= 2_000 &&
-            audience != nil &&
+            trimmedDraft.unicodeScalars.count <= context.kind.characterLimit &&
+            (isEditing || audience != nil) &&
             !isSaving
     }
 
@@ -1337,6 +1552,20 @@ private struct ClubVaultNoteSheet: View {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
                     contextCard
 
+                    if isReview {
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            Text(copy.bookRatingTitle)
+                                .bookclubText(.labelBold)
+                                .foregroundStyle(BookclubColor.onSurface)
+                            BookclubRatingStars(
+                                rating: rating,
+                                onChange: isSaving ? nil : { rating = $0 },
+                                accessibilityLabel: copy.bookRatingTitle
+                            )
+                        }
+                    }
+
+                    if !isEditing {
                     VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                         Text(copy.bookNoteAudienceTitle)
                             .bookclubText(.labelBold)
@@ -1376,10 +1605,25 @@ private struct ClubVaultNoteSheet: View {
                                 }
                             }
                         }
+
+                        if audienceMode != .privateNotes {
+                            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                                Toggle(copy.shareWithCommunityLabel, isOn: $sharesWithCommunity)
+                                    .bookclubText(.labelBold)
+                                    .tint(BookclubColor.primary)
+                                    .disabled(isSaving)
+                                    .accessibilityIdentifier("note.share-community.draft")
+                                Text(copy.shareWithCommunityHelp)
+                                    .bookclubText(.labelSm)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
                     }
 
                     VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                        Text(copy.bookNotePlaceholder)
+                        Text(isReview ? copy.bookReviewLabel : copy.bookNotePlaceholder)
                             .bookclubText(.labelBold)
                             .foregroundStyle(BookclubColor.onSurface)
 
@@ -1390,7 +1634,17 @@ private struct ClubVaultNoteSheet: View {
                             .padding(BookclubSpace.s1)
                             .background(BookclubColor.surfaceContainerHigh)
                             .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                            .accessibilityLabel(copy.bookNotePlaceholder)
+                            .accessibilityLabel(isReview ? copy.bookReviewPlaceholder : copy.bookNotePlaceholder)
+                            .accessibilityIdentifier("club.note.composer.text")
+
+                        Text(copy.bookTextCounter(count: trimmedDraft.unicodeScalars.count, max: context.kind.characterLimit))
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(
+                                trimmedDraft.unicodeScalars.count > context.kind.characterLimit
+                                    ? BookclubColor.error : BookclubColor.onSurfaceVariant
+                            )
+                            .monospacedDigit()
+                            .frame(maxWidth: .infinity, alignment: .trailing)
                     }
 
                     if let errorMessage {
@@ -1401,7 +1655,8 @@ private struct ClubVaultNoteSheet: View {
                 .padding(.vertical, BookclubSpace.stackMd)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(copy.clubVaultAddNote)
+            .background { BookclubNookArtBackground() }
+            .navigationTitle(sheetTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1476,15 +1731,33 @@ private struct ClubVaultNoteSheet: View {
     }
 
     private func save() async {
-        guard canSave, let audience else { return }
+        guard canSave else { return }
         isSaving = true
         errorMessage = nil
         do {
             guard store.book(id: context.userBookID)?.userBook.annotations != nil else {
                 throw BookNoteDeletionError.unavailable
             }
-            _ = try await store.addNote(trimmedDraft, for: context.userBookID, audience: audience)
-            onSaved(audience)
+            if isReview, rating != context.initialRating {
+                _ = try await store.setRating(rating, for: context.userBookID)
+            }
+            if let editing = context.editing {
+                _ = try await store.updateAnnotationText(
+                    trimmedDraft,
+                    annotationID: editing.annotationId,
+                    for: context.userBookID
+                )
+                onSaved(nil)
+            } else if let audience {
+                _ = try await store.addNote(
+                    trimmedDraft,
+                    kind: context.kind,
+                    for: context.userBookID,
+                    audience: audience,
+                    sharedWithCommunity: sharesWithCommunity
+                )
+                onSaved(audience)
+            }
             dismiss()
         } catch is CancellationError {
             isSaving = false
@@ -1688,13 +1961,36 @@ private struct ClubVaultProgress: View {
     }
 }
 
+/// How a review is laid out: clamped on the club page, a short tappable preview in the
+/// View more list, or the whole text in the detail sheet the preview opens.
+private enum ClubReviewDisplay {
+    case inline
+    case preview(open: (APIClubBookAnnotation) -> Void)
+    case full(annotationID: String)
+}
+
+private extension ClubReviewDisplay {
+    var isFull: Bool { if case .full = self { true } else { false } }
+    var openAction: ((APIClubBookAnnotation) -> Void)? {
+        if case .preview(let open) = self { open } else { nil }
+    }
+}
+
+private struct OpenedClubReview: Identifiable {
+    let entry: APIClubBookShared
+    let annotationID: String
+    var id: String { annotationID }
+}
+
 /// One member's verdict: who, how far, what they gave it, what they wrote.
 private struct ClubVaultEntry: View {
     let entry: APIClubBookShared
+    let kind: UserBookAnnotationKind
     let copy: BookclubCopy
     let isViewer: Bool
     let viewerRating: Double?
     let viewerTrackedPages: Int?
+    var reviewDisplay: ClubReviewDisplay = .inline
     let onReport: (APIClubBookAnnotation) -> Void
 
     private var name: String {
@@ -1707,6 +2003,13 @@ private struct ClubVaultEntry: View {
     /// their avatar and the same colour on every launch.
     private var accent: BookclubAccent { BookclubAccent.forKey(name) }
     private var displayedRating: Double? { isViewer ? viewerRating : entry.rating }
+    private var reviewAnnotations: [APIClubBookAnnotation] {
+        entry.annotations.filter { annotation in
+            guard annotation.isReview, !annotation.notesRestricted, annotation.text != nil else { return false }
+            if case .full(let id) = reviewDisplay { return annotation.id == id }
+            return true
+        }
+    }
     private var displayedTrackedPages: Int? { isViewer ? viewerTrackedPages : entry.trackedPages }
 
     var body: some View {
@@ -1760,14 +2063,26 @@ private struct ClubVaultEntry: View {
                     BookclubNotice(text: copy.clubVaultNotesRestrictedNotice, tone: .info)
                 }
 
-                if entry.annotations.isEmpty {
+                if kind == .review {
+                    ForEach(reviewAnnotations) { annotation in
+                        ClubVaultReview(
+                            text: annotation.text ?? "",
+                            accent: accent,
+                            viewMoreLabel: copy.bookViewMore,
+                            display: reviewDisplay,
+                            reportLabel: isViewer || reviewDisplay.isFull ? nil : copy.safetyReportNotesAction,
+                            onReport: isViewer || reviewDisplay.isFull ? nil : { onReport(annotation) },
+                            onOpen: reviewDisplay.openAction.map { open in { open(annotation) } }
+                        )
+                    }
+                } else if entry.annotations.isEmpty {
                     // Compatibility previews may still provide only presentation text.
                     // The live annotation projection always carries IDs for reporting.
                     ForEach(Array(entry.notes.enumerated()), id: \.offset) { _, note in
                         ClubVaultNote(text: note, accent: accent)
                     }
                 } else {
-                    ForEach(entry.annotations.filter { !$0.notesRestricted && $0.text != nil }) { annotation in
+                    ForEach(entry.annotations.filter { !$0.isReview && !$0.notesRestricted && $0.text != nil }) { annotation in
                         let reportLabel = isViewer ? nil : copy.safetyReportNotesAction
                         let reportAction: (() -> Void)? = isViewer ? nil : { onReport(annotation) }
                         ClubVaultNote(
@@ -1784,6 +2099,91 @@ private struct ClubVaultEntry: View {
     }
 }
 
+/// A member's review: the same colour block as a note, but set apart by a quote glyph.
+/// On the club page it clamps with a "View more" that opens the rest in place; in the
+/// View more list it is only a short preview that opens the full review in its own sheet.
+private struct ClubVaultReview: View {
+    let text: String
+    let accent: BookclubAccent
+    let viewMoreLabel: String
+    let display: ClubReviewDisplay
+    let reportLabel: String?
+    let onReport: (() -> Void)?
+    let onOpen: (() -> Void)?
+
+    @State private var isExpanded = false
+    private var isLong: Bool { text.unicodeScalars.count > BookclubReviewMetric.clubClampCharacters }
+    private var isPreview: Bool { onOpen != nil }
+    private var shownText: String {
+        guard isPreview, text.unicodeScalars.count > BookclubReviewMetric.clubPreviewCharacters else { return text }
+        let head = String(String.UnicodeScalarView(text.unicodeScalars.prefix(BookclubReviewMetric.clubPreviewCharacters)))
+        return head.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    private var isCut: Bool { isPreview && text.unicodeScalars.count > BookclubReviewMetric.clubPreviewCharacters }
+    private var lineLimit: Int? {
+        if isPreview { return BookclubReviewMetric.clubPreviewLines }
+        if display.isFull || isExpanded || !isLong { return nil }
+        return BookclubReviewMetric.clubClampLines
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                Image(systemName: "quote.opening")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(accent.ink.opacity(0.6))
+                    .accessibilityHidden(true)
+                Text(shownText)
+                    .bookclubText(.bodyLg)
+                    .foregroundStyle(accent.ink)
+                    .lineLimit(lineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .mask {
+                        if isCut {
+                            VStack(spacing: 0) {
+                                Color.black
+                                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: BookclubReviewMetric.previewFadeHeight)
+                            }
+                        } else {
+                            Color.black
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if isPreview { onOpen?() } else if isLong { isExpanded = true }
+                    }
+                if let onReport, let reportLabel {
+                    Menu {
+                        Button(reportLabel, systemImage: "flag", action: onReport)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .bookclubIcon(BookclubIcon.sm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                    }
+                    .accessibilityLabel(reportLabel)
+                }
+            }
+            if isPreview {
+                if isCut {
+                    Button(viewMoreLabel) { onOpen?() }
+                        .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                        .accessibilityIdentifier("club.review.view-more")
+                }
+            } else if isLong && !isExpanded && !display.isFull {
+                Button(viewMoreLabel) { isExpanded = true }
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                    .accessibilityIdentifier("club.review.view-more")
+            }
+        }
+        .padding(BookclubSpace.stackSm)
+        .background(accent.messageFill)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.reactionMessage, style: .continuous))
+    }
+}
+
 /// A note, as its writer's own block of colour. Viewer notes use the same row and accent
 /// treatment as every other Club-visible annotation; only the display-only rating/progress
 /// override differs because shared metadata omits those fields.
@@ -1794,28 +2194,38 @@ private struct ClubVaultEntry: View {
 private struct ClubVaultNote: View {
     let text: String
     let accent: BookclubAccent?
+    let reviewLabel: String?
     let reportLabel: String?
     let onReport: (() -> Void)?
 
     init(
         text: String,
         accent: BookclubAccent?,
+        reviewLabel: String? = nil,
         reportLabel: String? = nil,
         onReport: (() -> Void)? = nil
     ) {
         self.text = text
         self.accent = accent
+        self.reviewLabel = reviewLabel
         self.reportLabel = reportLabel
         self.onReport = onReport
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            Text(text)
-                .bookclubText(.bodyLg)
-                .foregroundStyle(accent?.ink ?? BookclubColor.onSurface)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                if let reviewLabel {
+                    Text(reviewLabel)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(accent?.ink ?? BookclubColor.onSurfaceVariant)
+                }
+                Text(text)
+                    .bookclubText(.bodyLg)
+                    .foregroundStyle(accent?.ink ?? BookclubColor.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if let onReport, let reportLabel {
                 Menu {
@@ -1844,6 +2254,9 @@ func clubReactionLabelOpacity(reducingTransparency: Bool, highContrast: Bool) ->
 /// Decorative artwork and a localized label; the containing NavigationLink owns the action.
 struct ClubReactionsCard: View {
     let label: String
+    var artwork: String = "ClubReactionsCard"
+    var artworkWidthToHeight: CGFloat = BookclubClubReactionCardMetric.artworkWidthToHeight
+    var artworkFocalY: CGFloat = BookclubClubReactionCardMetric.artworkFocalY
 
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -1892,21 +2305,21 @@ struct ClubReactionsCard: View {
             GeometryReader { geometry in
                 let size = geometry.size
                 let scaledHeight = max(
-                    size.width / BookclubClubReactionCardMetric.artworkWidthToHeight,
+                    size.width / artworkWidthToHeight,
                     size.height
                 )
-                let scaledWidth = scaledHeight * BookclubClubReactionCardMetric.artworkWidthToHeight
+                let scaledWidth = scaledHeight * artworkWidthToHeight
                 let overflow = max(0, scaledHeight - size.height)
 
                 ZStack {
                     BookclubClubReactionCardColor.fallback
 
-                    Image("ClubReactionsCard")
+                    Image(artwork)
                         .resizable()
                         .frame(width: scaledWidth, height: scaledHeight)
                         .position(
                             x: size.width * BookclubClubReactionCardMetric.artworkFocalX,
-                            y: scaledHeight / 2 - overflow * BookclubClubReactionCardMetric.artworkFocalY
+                            y: scaledHeight / 2 - overflow * artworkFocalY
                         )
                         .accessibilityHidden(true)
 

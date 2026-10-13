@@ -61,6 +61,8 @@ data class UserBookAnnotation(
     val readingRecordId: String? = null,
     val text: String? = null,
     val reaction: String? = null,
+    /** "note" or "review"; older payloads omit it, which reads as a note. */
+    val kind: String = AnnotationKind.NOTE,
     val visibility: String = "all_clubs",
     val clubBookIds: List<String> = emptyList(),
     val page: Int? = null,
@@ -70,6 +72,8 @@ data class UserBookAnnotation(
     /** Older payloads omit it, which reads as not shared. Only meaningful for non-private notes. */
     val sharedWithCommunity: Boolean = false,
 ) {
+    val isReview: Boolean get() = kind == AnnotationKind.REVIEW
+
     /** The switch is offered where the server accepts it: never for a private note. */
     val canShareWithCommunity: Boolean
         get() = UserBookAnnotationVisibility.fromWire(visibility).isSharableWithCommunity
@@ -83,6 +87,17 @@ data class UserBookAnnotation(
             )
         }.getOrNull()
 }
+
+object AnnotationKind {
+    const val NOTE = "note"
+    const val REVIEW = "review"
+    const val NOTE_MAX_CODE_POINTS = 200
+    const val REVIEW_MAX_CODE_POINTS = 2_000
+}
+
+/** Note texts in server order; the one review per book is presented separately. */
+fun List<UserBookAnnotation>.noteTexts(): List<String> =
+    filterNot { it.isReview }.mapNotNull { it.text }
 
 enum class UserBookAnnotationVisibility(val wireValue: String) {
     AllClubs("all_clubs"),
@@ -247,7 +262,7 @@ data class EngagementSettings(
 
 /** Version bundled in the client and compared with the server's monotonic marker. */
 object ChangelogPresentation {
-    const val CurrentSequence = 2
+    const val CurrentSequence = 3
 }
 
 /** Session-local modal lifecycle; the server marker remains the durable source of truth. */
@@ -729,6 +744,7 @@ data class SharedClubBookAnnotation(
     val author: SharedClubBookAnnotationAuthor,
     val text: String? = null,
     val reaction: String? = null,
+    val kind: String = AnnotationKind.NOTE,
     val page: Int? = null,
     val totalPagesSnapshot: Int? = null,
     val createdAt: String = "",
@@ -738,6 +754,7 @@ data class SharedClubBookAnnotation(
     val profileRestricted: Boolean = false,
 ) {
     val membershipId: String get() = author.membershipId
+    val isReview: Boolean get() = kind == AnnotationKind.REVIEW
 
     val user: ClubUser
         get() {
@@ -829,6 +846,8 @@ data class CommunityNote(
     val restricted: Boolean = false,
     val createdAt: String = "",
     val updatedAt: String = "",
+    /** `note` or `review`: they share one list, newest first, and the kind only drives a label. */
+    val kind: String = "note",
 )
 
 sealed interface SafetyReportTarget {
@@ -1011,7 +1030,9 @@ data class LibraryEntry(
     val notesLoadFailed: Boolean = false,
 ) {
     val noteAnnotations: List<UserBookAnnotation> get() = userBook.annotations.orEmpty()
-    val notes: List<String> get() = userBook.annotations?.mapNotNull { it.text } ?: userBook.notes.orEmpty()
+    /** The reader's single review for this book, if any; excluded from [notes]. */
+    val reviewAnnotation: UserBookAnnotation? get() = noteAnnotations.firstOrNull { it.isReview }
+    val notes: List<String> get() = userBook.annotations?.noteTexts() ?: userBook.notes.orEmpty()
     val notesLoaded: Boolean get() = userBook.annotations != null || userBook.notes != null
     val id: String get() = userBook.id
     val book: CatalogBook get() = userBook.book

@@ -121,6 +121,7 @@ class ProductCopy private constructor(
             "OWNERSHIP_TRANSFER_REQUIRED" -> "deleteOwnsClub"
             "PAGE_COUNT_EXCEEDED" -> "apiErrorPageCountExceeded"
             "PAGE_REACTION_ALREADY_EXISTS" -> "apiErrorBadRequest"
+            "REVIEW_ALREADY_EXISTS" -> "bookReviewExists"
             "PAGE_REACTION_LIMIT_REACHED" -> "apiErrorPageReactionLimit"
             "PAGE_REACTION_MEDIA_QUOTA_EXCEEDED" -> "apiErrorPageReactionMediaQuota"
             "PASSWORD_TOO_LONG" -> "apiErrorPasswordTooLong"
