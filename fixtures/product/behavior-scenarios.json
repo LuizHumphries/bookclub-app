@@ -350,7 +350,7 @@
       "given": ["Library uses its two-column grid", "books may have one-line or wrapped titles", "books may have remote art with different intrinsic aspect ratios, typeset fallbacks, or loading placeholders"],
       "action": "render loaded books or their skeletons",
       "expect": ["use two equal columns with a 12pt/dp gap", "inset every cover horizontally by 12pt/dp within a card with 12pt/dp padding", "give remote art, fallback art, and skeletons the same 2:3 cover slot", "place every title in an exact two-line label-bold slot and every author in an exact one-line label-sm slot with a 4pt/dp gap", "align author, footer, progress, and card-bottom guides for one-line and wrapped titles", "give Reading, Finished, and Want to read the same 18pt/dp base footer uniformly scaled for accessibility", "render progress on an 8pt/dp track", "retain the 56pt/dp list cover geometry"],
-      "iosEvidence": ["LibraryTile", "LibraryLoadingState", "ParityGoldenTests.testLibraryGridCoverSlotIgnoresRemoteImageAspectRatio", "ParityGoldenTests.testLibraryGridCardsAlignAcrossOneAndTwoLineTitles"],
+      "iosEvidence": ["LibraryTile", "LibraryLoadingState", "ParityViewTests.testLibraryGridCoverSlotIgnoresRemoteImageAspectRatio", "ParityViewTests.testLibraryGridCardsAlignAcrossOneAndTwoLineTitles"],
       "androidEvidence": ["LibraryTile", "LibraryLoadingState", "BookclubLibraryCardMetric"]
     },
     {
@@ -377,7 +377,7 @@
       "given": ["a Club has no current reading for the viewer"],
       "action": "render the Club in Home or the Clubs list",
       "expect": ["when the Club collection is empty, invite the viewer to open the Club to plan their next read", "when books exist but the viewer has no current reading, invite the viewer to open the Club to see its books", "do not imply the Club collection has no selected book", "allow either message to wrap", "omit the Clubs-list trailing chevron while preserving the whole-card detail action", "make the Clubs enter action a compact labeled Link action"],
-      "iosEvidence": ["ClubRow", "HomeView", "BookclubCopy.clubNoBooksYet", "BookclubCopy.clubNoBookYet", "ParityGoldenTests"],
+      "iosEvidence": ["ClubRow", "HomeView", "BookclubCopy.clubNoBooksYet", "BookclubCopy.clubNoBookYet"],
       "androidEvidence": ["ClubListRow", "ClubsScreen", "ProductCopy.text", "ParityScreenshotPreviews"]
     },
     {
@@ -386,7 +386,7 @@
       "given": ["page progress spans zero through completion"],
       "action": "render a reading ring or bar",
       "expect": ["use existing sunset below 25%, amber from 25%, cobalt from 50%, and mint from 75%", "keep the page or percentage readable independently of color", "retain mint progress-card and ring-track roles"],
-      "iosEvidence": ["BookclubReadingProgress", "BookclubReadingDial", "BookclubProgressBar", "ParityGoldenTests"]
+      "iosEvidence": ["BookclubReadingProgress", "BookclubReadingDial", "BookclubProgressBar"]
     },
     {
       "id": "reading.completion-feedback",
@@ -394,7 +394,7 @@
       "given": ["saving the final page completes the reading"],
       "action": "show and dismiss completion",
       "expect": ["say Reading complete / Leitura concluída and invite a rating or note", "show the completed book's centered pages-read and elapsed-days recap when those values are available", "show a centered day-streak stat only when a personal streak value is available; never infer it from elapsed duration", "animate one short capsule burst outward and down, fading every particle to zero opacity", "show the same completed result without burst or scale under Reduce Motion", "use full-width medium solid Reread book and outlined Undo completion buttons with 12pt between them", "confirm Undo completion before resetting to page zero"],
-      "iosEvidence": ["BookclubFinishCelebration", "BookclubCompletionStatsRow", "BookclubCompletionBurst", "UserBookView.finishedPanel", "ParityGoldenTests"],
+      "iosEvidence": ["BookclubFinishCelebration", "BookclubCompletionStatsRow", "BookclubCompletionBurst", "UserBookView.finishedPanel"],
       "androidEvidence": ["BookclubFinishCelebration", "BookclubCompletionStatsRow"]
     },
     {
@@ -420,7 +420,7 @@
       "given": ["a reader opens authentication, account editing, or Club create/settings"],
       "action": "render form fields and rule controls",
       "expect": ["use existing label-bold and on-surface-variant roles", "use 8pt label-to-control gaps and 24pt between field groups", "give Club image, name, description, rules, policy, and duration labels the same hierarchy", "reserve no blank error row", "show and wrap actual field errors when present"],
-      "iosEvidence": ["BookclubField", "CreateClubView", "ClubSettingsView", "ClubDurationField", "SignInView", "CreateAccountView", "EditNameSheet", "ParityGoldenTests"]
+      "iosEvidence": ["BookclubField", "CreateClubView", "ClubSettingsView", "ClubDurationField", "SignInView", "CreateAccountView", "EditNameSheet"]
     },
     {
       "id": "reading.history-preserved-on-reread",
@@ -452,7 +452,7 @@
       "given": ["the Club book Notes/Annotations section is displayed"],
       "action": "render the Club book view",
       "expect": ["show one separately titled Reactions section after the complete Club annotations feed using shared page-section and title-to-content spacing", "expose the localized See all / Ver todas capsule as one accessible navigation target", "resolve a typed ClubBook Reactions route and load the complete annotation chain without undocumented page filters", "render the same shared card in the personal book's own Reactions section after Notes, not inside the Annotations subsection"],
-      "iosEvidence": ["ClubVaultView.content", "ClubReactionsCard", "ReactionsView", "ParityGoldenTests.testIOSProductGoldensMatchCurrentViews"],
+      "iosEvidence": ["ClubVaultView.content", "ClubReactionsCard", "ReactionsView"],
       "androidEvidence": ["ClubVaultScreen", "ClubReactionsCard", "ReactionsScreen", "ClubVaultReactionsEnglishLightPreview"]
     },
     {
@@ -470,7 +470,7 @@
       "given": ["the viewer owns a personal book or has a ClubBook route", "the composer opens from Add reaction"],
       "action": "choose an audience, single page, blank content, and review; submit, including a recoverable failed request",
       "expect": ["start with Only you, Everyone (all_clubs), or Personalized after successful ClubBook eligibility loading", "open Personalized in a separate native picker that lists only eligible ClubBooks; apply a temporary selection with Done, discard it with Cancel, and reopen with the last valid selection summary", "keep Personalized unavailable while eligibility is loading or failed, and prevent empty or stale clubBookIds from publishing when options change", "allow one validated single page from the Book page count without a readingRecordID", "compose blank text or Unicode emoji through the system keyboard, image, or animated GIF with required media alt text and optional caption", "cap text and media captions at 280 Unicode scalars and media alt text at 300 without splitting input", "review audience, page, and content with per-section edits; publish only from the final step", "retain the draft and exact mutation identity for retry after a failed request, then close and refresh the visible PageReaction projection after success"],
-      "iosEvidence": ["PageReactionComposerSheet", "PageReactionPersonalizedClubPicker", "LibraryStore.addPageReaction", "ParityGoldenTests.testIOSReactionsComposerGoldensMatchCurrentViews", "ParityGoldenTests.testIOSReactionComposerSheetPresentsLargeAndCanReopen", "PageReactionTransportTests"],
+      "iosEvidence": ["PageReactionComposerSheet", "PageReactionPersonalizedClubPicker", "LibraryStore.addPageReaction", "ParityViewTests.testIOSReactionComposerSheetPresentsLargeAndCanReopen", "PageReactionTransportTests"],
       "androidEvidence": ["PageReactionComposerDialog", "PageReactionPersonalizedClubPickerDialog", "ProductRepository.createPageReaction", "PageReactionServiceTest", "ParityScreenshotPreviews"]
     },
     {
@@ -615,7 +615,7 @@
       "given": ["Home, Library, Clubs, search, Club picker/detail/vault/invitations, personal book, or Shared Reading is awaiting its first projection"],
       "action": "render initial loading, then refresh or retry after data arrives",
       "expect": ["reserve each screen's actual content hierarchy and control geometry", "scale text placeholders with Dynamic Type or Android font scale", "expose one localized loading description without fake interactive controls", "keep valid data visible during refresh and scoped mutations", "end initial placeholders in success, empty, or recoverable error states", "use progress indicators for session restoration, auth confirmation, pagination, and individual writes"],
-      "iosEvidence": ["HomeLoadingState", "LibraryLoadingState", "BookclubSearchLoadingRows", "ClubDetailLoadingState", "SharedReadingBooksLoadingCard", "ClubVaultLoadingState", "ClubInvitationsLoadingState", "PersonalBookLoadingState", "SharedReadingLoadingState", "ParityGoldenTests.testIOSLoadingGoldensMatchCurrentViews"]
+      "iosEvidence": ["HomeLoadingState", "LibraryLoadingState", "BookclubSearchLoadingRows", "ClubDetailLoadingState", "SharedReadingBooksLoadingCard", "ClubVaultLoadingState", "ClubInvitationsLoadingState", "PersonalBookLoadingState", "SharedReadingLoadingState"]
     },
     {
       "id": "club.detail.shared-reading-selected-book",
@@ -748,7 +748,7 @@
       "given": ["the viewer opens a selected ClubBook"],
       "action": "link personal participation or manage the personal book",
       "expect": ["show a primary Link your reading to track progress action for pending participation", "route to the existing start-new or import selection only when the Club allows imports", "offer Add to library for an unowned book and Open in library after acceptance", "make Add secondary when the link action is present", "hide direct page editing while participation is pending", "do not imply that ClubBook presence alone connects personal progress", "open personal detail for completed or abandoned readings instead of editing a terminal record"],
-      "iosEvidence": ["ClubVaultView", "SharedReadingView", "ParityGoldenTests.testIOSHomeClubStateGoldensMatchCurrentViews"],
+      "iosEvidence": ["ClubVaultView", "SharedReadingView"],
       "androidEvidence": ["ClubVaultScreen", "SharedReadingScreen", "ClubVaultPendingEnglishLightPreview", "ClubVaultOwnedPortugueseLargeTextPreview"]
     },
     {

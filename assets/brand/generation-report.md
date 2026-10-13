@@ -47,7 +47,7 @@ the same numbered historical `concepts/nookling-v2/nookling-aN-v2.png` image.
 
 Validation: the asset generator completed; all six 1254px masters match their Android launcher
 copies, the 384px previews match between platforms, and the iOS catalog contains exactly six
-1024px icon sets. The iOS simulator build and all 10 `ParityGoldenTests` passed. Android
+1024px icon sets. The iOS simulator build and all 10 `ParityViewTests` passed. Android
 `assembleDebug`, `testDebugUnitTest`, `lintDebug`, and all 41 screenshot comparisons passed.
 The root product-parity audit passed. Only the icon-picker baselines and the Android Account
 baseline, whose bottom edge contains the logo thumbnails, required refreshing.

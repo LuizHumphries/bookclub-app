@@ -84,7 +84,7 @@ This is no longer a vendored mirror. **Edit these files directly**; there is not
 round-trip to, and re-importing the Claude Design project would restore the cancelled feed
 product. If a product behavior or information-order decision changes, change the iOS
 implementation first. If a visual token changes, update `design-tokens.json` first, then
-`BookclubTheme.swift`, `foundations.md`, `components.md`, visual baselines, and `Theme.kt` in the
+`BookclubTheme.swift`, `foundations.md`, `components.md`, and `Theme.kt` in the
 same change. Update the screen matrix for behavior and record any platform-native substitution in
 the corresponding platform document. A platform-native substitution is complete only once its
 platform document records it.

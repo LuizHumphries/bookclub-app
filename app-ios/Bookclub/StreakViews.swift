@@ -160,23 +160,29 @@ struct StreakCalendarCard: View {
         let failed = store.hasLoadFailure
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             // The month's reading days and pages sit above the month selector, with a bottom
-            // border. Hidden while the month loads or when history is unavailable.
-            if !failed, store.isVisibleMonthLoaded {
-                let summary = store.monthSummary
-                Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("home.streak.summary")
-                Divider()
-                    .accessibilityIdentifier("home.streak.summary.divider")
-            }
+            // border. The slot is always laid out (invisible while the month loads or history is
+            // unavailable) so paging never changes the calendar's height.
+            let showSummary = !failed && store.isVisibleMonthLoaded
+            let summary = showSummary ? store.monthSummary : (readingDays: 0, pages: 0)
+            Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(showSummary ? 1 : 0)
+                .accessibilityHidden(!showSummary)
+                .accessibilityIdentifier(showSummary ? "home.streak.summary" : "home.streak.summary.placeholder")
+            Divider()
+                .opacity(showSummary ? 1 : 0)
+                .accessibilityHidden(!showSummary)
+                .accessibilityIdentifier(showSummary ? "home.streak.summary.divider" : "home.streak.summary.divider.placeholder")
             monthHeader
             weekdayRow
             LazyVGrid(columns: columns, spacing: BookclubSpace.micro) {
                 let blanks = store.visibleMonth.leadingBlanks(firstWeekday: firstWeekday)
-                ForEach(0..<(blanks + store.visibleMonth.dayCount()), id: \.self) { index in
-                    if index < blanks {
+                let monthEnd = blanks + store.visibleMonth.dayCount()
+                // Always six week rows so months of different lengths share one height.
+                ForEach(0..<CalendarMonth.gridCellCount, id: \.self) { index in
+                    if index < blanks || index >= monthEnd {
                         Color.clear.frame(minHeight: BookclubSpace.tapTarget)
                             .accessibilityHidden(true)
                     } else {

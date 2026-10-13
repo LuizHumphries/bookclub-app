@@ -40,7 +40,7 @@ stores the bearer session in Keychain, and restores the session through
 `GET /v1/auth/me` on launch.
 
 The live iOS views are the product source of truth. The Android parity inventory,
-shared behavior fixtures, copy catalog, and visual-baseline procedure are under
+shared behavior fixtures, and copy catalog are under
 `../docs/product/` and `../fixtures/product/`.
 
 For sign-in testing, run the app from Xcode or use a normally signed simulator

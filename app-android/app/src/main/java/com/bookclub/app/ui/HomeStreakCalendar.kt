@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -421,19 +422,22 @@ internal fun HomeStreakCalendar(
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
             // The month's reading days and pages sit above the month selector, with a bottom
-            // border. Hidden while the month loads (a pending month never reads as zero) or when
-            // history is unavailable.
-            if (!failed && !streak.isLoadingCalendar) {
-                val (readingDays, pages) = streakMonthTotals(streak.days, month)
-                Text(
-                    streakSummaryText(readingDays, pages, copy, language),
-                    modifier = Modifier.fillMaxWidth().testTag("home.streak.summary"),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Start,
-                )
-                StreakDivider(Modifier.testTag("home.streak.summary.divider"))
-            }
+            // border. The slot is always laid out so a month change never moves the calendar:
+            // while the month loads (a pending month never reads as zero) or when history is
+            // unavailable the line keeps its height but is invisible and hidden from TalkBack.
+            val summaryVisible = !failed && !streak.isLoadingCalendar
+            val (readingDays, pages) = if (summaryVisible) streakMonthTotals(streak.days, month) else 0 to 0
+            Text(
+                streakSummaryText(readingDays, pages, copy, language),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (summaryVisible) Modifier else Modifier.alpha(0f).clearAndSetSemantics { })
+                    .testTag(if (summaryVisible) "home.streak.summary" else "home.streak.summary.placeholder"),
+                style = BookclubThemeValues.type.labelSmall,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Start,
+            )
+            StreakDivider(Modifier.testTag("home.streak.summary.divider"))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 MonthButton(
                     forward = false,
@@ -472,9 +476,10 @@ internal fun HomeStreakCalendar(
             }
             val blanks = streakLeadingBlanks(month, firstDay)
             val length = YearMonth.from(month).lengthOfMonth()
-            val rows = (blanks + length + DAYS_IN_WEEK - 1) / DAYS_IN_WEEK
+            // Always six week rows: months span four to six, and a varying row count would resize the
+            // card (and everything below it) on every month change.
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
-                for (row in 0 until rows) {
+                for (row in 0 until STREAK_GRID_ROWS) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                         for (col in 0 until DAYS_IN_WEEK) {
                             val day = row * DAYS_IN_WEEK + col - blanks + 1
@@ -560,6 +565,9 @@ private fun StreakHistoryUnavailable(copy: ProductCopy, language: ProductLanguag
 }
 
 private const val DAYS_IN_WEEK = 7
+
+/** Week rows always laid out in the month grid (the most any month needs). */
+internal const val STREAK_GRID_ROWS = 6
 
 /** Day label for TalkBack: date, optional "today", then the exact pages read (catalog copy, singular/plural). */
 internal fun streakDayDescription(
@@ -659,12 +667,16 @@ private fun StreakDayCell(
                 },
                 minScale = BookclubFlameTierColor.calendarLabelMinScale,
             )
+            // The marker slot is always reserved so a day gaining its marker (data arriving) never
+            // grows the cell or its row.
             if (marker != null) {
                 Image(
                     painter = painterResource(streakMarkerDrawable(marker, BookclubThemeValues.isDarkTheme)),
                     contentDescription = null,
                     modifier = Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp),
                 )
+            } else {
+                Spacer(Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp))
             }
         }
         if (marker != null) {

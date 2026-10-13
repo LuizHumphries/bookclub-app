@@ -12,7 +12,7 @@ mkdir -p "${module_cache}"
 SWIFT_MODULECACHE_PATH="${module_cache}" \
 CLANG_MODULE_CACHE_PATH="${module_cache}" \
 swift "${script_dir}/export-ios-copy.swift" \
-    "${repo_root}/app-ios/Bookclub/AppSettings.swift" \
+    "${repo_root}/app-ios/Bookclub/BookclubCopy.swift" \
     "${generated_copy}"
 
 if ! cmp -s "${generated_copy}" "${repo_root}/fixtures/product/copy-catalog.json"; then

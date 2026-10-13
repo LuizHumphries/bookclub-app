@@ -55,7 +55,7 @@ schemes. No feature view may add a competing visual literal.
 
 The exact values are documented in `design-system/foundations.md` and owned by the JSON contract.
 For a deliberate visual change, update the contract and `BookclubTheme.swift` together, then
-update this mirror, foundations/components, baselines, and Android's one theme file. For a product
+update this mirror, foundations/components, and Android's one theme file. For a product
 behavior change, iOS remains the first implementation and behavior authority.
 
 Single-choice chips and selected mats use the shared `primary-fixed` /
@@ -332,6 +332,6 @@ family with the closest semantic glyph and records any non-obvious substitution 
 The project is `app-ios/Bookclub.xcodeproj`, scheme `Bookclub`, minimum iOS 17. Bundle identifiers
 are `com.bookclub.app.debug`, `com.bookclub.app.staging`, and `com.bookclub.app`.
 
-Run build and tests from `app-ios/` (or through the configured Xcode runner). Product parity tests
-and deterministic visual fixtures are described in `docs/product/visual-baselines.md`. Do not use
-a real signed-in account to record committed baselines.
+Run build and tests from `app-ios/` (or through the configured Xcode runner). Product parity view
+tests live in `BookclubTests/ParityViewTests.swift`; they assert layout and presentation behavior
+and do not compare stored images.

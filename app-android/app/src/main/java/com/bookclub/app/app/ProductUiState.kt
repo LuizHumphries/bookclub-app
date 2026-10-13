@@ -23,10 +23,22 @@ import com.bookclub.app.core.product.SafetyReportTarget
 
 enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
 
-internal const val FREE_CLUB_LIMIT = 2
+/** Free capacity policy: two Open owned Clubs and two total Memberships per user (server stays authoritative). */
+internal const val FREE_OPEN_OWNED_CLUB_LIMIT = 2
+internal const val FREE_TOTAL_MEMBERSHIP_LIMIT = 2
 
-internal fun isClubLimitReachedForFreeTier(clubCount: Int): Boolean =
-    clubCount >= FREE_CLUB_LIMIT
+/** Open Clubs the reader owns; Closed Clubs do not consume the owned-Club limit. */
+internal fun openOwnedClubCount(clubs: List<com.bookclub.app.core.product.Club>): Int = clubs.count {
+    it.isOpen && it.viewerMembership?.role == "owner" && it.viewerMembership.state == "active"
+}
+
+/** Joining a Club (invitation) consumes a Membership: gated on the total Memberships the reader holds. */
+internal fun isClubMembershipLimitReachedForFreeTier(clubs: List<com.bookclub.app.core.product.Club>): Boolean =
+    clubs.size >= FREE_TOTAL_MEMBERSHIP_LIMIT
+
+/** Creating a Club consumes an owned seat and a Membership: blocked by either limit. */
+internal fun isClubCreationLimitReachedForFreeTier(clubs: List<com.bookclub.app.core.product.Club>): Boolean =
+    openOwnedClubCount(clubs) >= FREE_OPEN_OWNED_CLUB_LIMIT || isClubMembershipLimitReachedForFreeTier(clubs)
 
 enum class PastReadReviewsLoadState { Idle, Loading, Loaded, Refreshing, Failed }
 

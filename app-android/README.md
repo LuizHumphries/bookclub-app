@@ -6,7 +6,7 @@ The app implements the current iOS route and state matrix in native Compose: sig
 flows, the five-tab shell, Home, Library, Search, Account, personal books, and Club create/detail/
 vault/member/invitation/lifecycle/transfer flows. It also includes the full OpenAPI registry, typed
 OkHttp transport, Android-Keystore credential storage, strict app links, Firebase Messaging
-token/payload boundaries, unit/runtime tests, and deterministic screenshot coverage.
+token/payload boundaries, unit/runtime tests, and Compose behavior tests.
 
 ## Requirements
 
@@ -18,7 +18,6 @@ From this directory:
 
 ```sh
 ./gradlew lintDebug testDebugUnitTest assembleDebug
-./gradlew validateDebugScreenshotTest
 ```
 
 With an emulator or physical device connected:
@@ -70,7 +69,3 @@ Start with `../docs/product/README.md` and `../docs/product/screen-matrix.md`. S
 behavior fixtures are exposed to the app/test source sets from `../fixtures/product/`; do not copy
 and fork them. Android-specific native substitutions are in
 `../design-system/platforms/android.md`.
-
-The eight reviewed Compose references are committed under
-`app/src/screenshotTestDebug/reference/`. Use `updateDebugScreenshotTest` only when intentionally
-recording a reviewed product-baseline change; CI uses `validateDebugScreenshotTest`.
