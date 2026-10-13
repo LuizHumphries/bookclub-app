@@ -330,9 +330,11 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       and ($hit.required | index("existsLocally")) != null
     ) then . else error("search community rating schema drift") end
   | (schema("listBookCommunityNotes";"get";"/v1/books/{id}/community-notes";"200")) as $notes
+  | (operation("listBookCommunityNotes";"get";"/v1/books/{id}/community-notes").parameters | map(select(.in=="query" and .name=="kind")) | length) as $kind_filter
   | if (($notes.required | sort) == (["hasNextPage","items","limit","page","total"])
-      and ($notes.properties.items.items.required | sort) == (["createdAt","noteId","restricted","text","updatedAt"])
-      and ($notes.properties.items.items.properties | keys | sort) == (["createdAt","noteId","restricted","text","updatedAt"])
+      and ($notes.properties.items.items.required | sort) == (["createdAt","kind","noteId","restricted","text","updatedAt"])
+      and ($notes.properties.items.items.properties | keys | sort) == (["createdAt","kind","noteId","restricted","text","updatedAt"])
+      and $kind_filter == 1
     ) then . else error("community notes schema drift") end
   | (operation("createUserBookAnnotation";"post";"/v1/user-books/{userBookId}/annotations").requestBody.content["application/json"].schema) as $annotation_body
   | if (($annotation_body.properties.sharedWithCommunity.type == "boolean")
