@@ -3500,8 +3500,7 @@ fun ClubVaultScreen(
                     copy.text("clubRemoveReadingAction", language),
                     onClick = { actions.showSheet(ProductSheet.ClubReadingWithdrawal(clubId, viewerReading.id)) },
                     variant = BookclubButtonVariant.Ghost,
-                    size = BookclubButtonSize.Small,
-                    fullWidth = false,
+                    size = BookclubButtonSize.Medium,
                     enabled = !state.product.clubs.isMutating,
                 )
             }
@@ -3579,7 +3578,7 @@ fun ClubVaultScreen(
                                     actions.loadUserBookAnnotations(entry.id, true)
                                 },
                                 variant = BookclubButtonVariant.Text,
-                                fullWidth = false,
+                                size = BookclubButtonSize.Medium,
                             )
                         } else {
                             Text(
@@ -4374,7 +4373,7 @@ private fun ClubInvitationRow(
                 copy.text("clubInvitationRevokeAction", language),
                 onClick = onRevoke,
                 variant = BookclubButtonVariant.Text,
-                size = BookclubButtonSize.Small,
+                size = BookclubButtonSize.Medium,
                 fullWidth = false,
             )
         }
@@ -4514,8 +4513,7 @@ fun OwnershipTransferScreen(
                         copy.text("clubTransferRefresh", language),
                         onClick = { actions.previewOwnershipTransfer(clubId, selected) },
                         variant = BookclubButtonVariant.Text,
-                        size = BookclubButtonSize.Small,
-                        fullWidth = false,
+                        size = BookclubButtonSize.Medium,
                     )
                 }
             }

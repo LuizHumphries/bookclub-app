@@ -87,7 +87,7 @@ struct LibraryView: View {
                         Button(copy.libraryRetry) {
                             Task { await store.reload() }
                         }
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                     }
                     .transition(.opacity)
                 } else if store.books.isEmpty {
@@ -103,7 +103,7 @@ struct LibraryView: View {
                         ) {
                             Button(copy.addFirstBook) { onNavigate(.search) }
                                 .buttonStyle(
-                                    BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                                    BookclubButtonStyle(variant: .solid, size: .md)
                                 )
                         }
                         .transition(.opacity)
@@ -450,16 +450,16 @@ private struct LibraryDateRangeSheet: View {
                 }
             }
 
-            HStack(spacing: BookclubSpace.s1) {
-                Button(copy.libraryCancel, action: onCancel)
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
-
+            BookclubActionGroup {
                 Button(copy.libraryDateApply) {
                     guard isValid else { return }
                     onApply(start, end)
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                 .disabled(!isValid)
+
+                Button(copy.libraryCancel, action: onCancel)
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
         }
         .padding(.horizontal, BookclubSpace.pageHorizontalInset)

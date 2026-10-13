@@ -338,25 +338,27 @@ struct UserBookView: View {
                                 .bookclubText(.bodyMd)
                                 .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-                            Button(copy.bookConfirmImportedReading) {
-                                run(
-                                    confirming: true,
-                                    successMessage: copy.bookImportedReadingConfirmed,
-                                    failureMessage: copy.bookImportedReadingConfirmFailed,
-                                    showsFailureToast: true
-                                ) {
-                                    try await store.confirmImportedReadingRecord(recordID: record.id)
+                            BookclubActionGroup {
+                                Button(copy.bookConfirmImportedReading) {
+                                    run(
+                                        confirming: true,
+                                        successMessage: copy.bookImportedReadingConfirmed,
+                                        failureMessage: copy.bookImportedReadingConfirmFailed,
+                                        showsFailureToast: true
+                                    ) {
+                                        try await store.confirmImportedReadingRecord(recordID: record.id)
+                                    }
                                 }
-                            }
-                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
-                            .disabled(isWorking)
+                                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                                .disabled(isWorking)
 
-                            Button(copy.bookRejectImportedReading, role: .destructive) {
-                                readingRecordToDelete = record
-                                isConfirmingReadingDelete = true
+                                Button(copy.bookRejectImportedReading, role: .destructive) {
+                                    readingRecordToDelete = record
+                                    isConfirmingReadingDelete = true
+                                }
+                                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                                .disabled(isWorking)
                             }
-                            .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                            .disabled(isWorking)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -909,7 +911,7 @@ struct UserBookView: View {
                             if notesLoadFailed {
                                 BookclubNotice(text: copy.bookLoadFailed, isError: true)
                                 Button(copy.libraryRetry) { Task { await loadNotes() } }
-                                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm))
+                                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                             } else {
                                 BookclubNotice(text: copy.bookNotesLoading, leading: .progress)
                             }
@@ -995,7 +997,7 @@ struct UserBookView: View {
             .contentShape(Rectangle())
     }
 
-    /// "View more" on the left (only when there is more), the write action on the right.
+    /// The write action first, "view more" (only when there is more) under it.
     private func annotationFooter(
         viewMore: (() -> Void)?,
         viewMoreID: String,
@@ -1004,17 +1006,16 @@ struct UserBookView: View {
         isEnabled: Bool,
         write: @escaping () -> Void
     ) -> some View {
-        HStack(spacing: BookclubSpace.stackSm) {
+        BookclubActionGroup {
+            Button(writeLabel, action: write)
+                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                .disabled(!isEnabled)
+                .accessibilityIdentifier(writeID)
             if let viewMore {
                 Button(copy.bookViewMore, action: viewMore)
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                     .accessibilityIdentifier(viewMoreID)
             }
-            Spacer(minLength: 0)
-            Button(writeLabel, action: write)
-                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                .disabled(!isEnabled)
-                .accessibilityIdentifier(writeID)
         }
     }
 
@@ -1786,7 +1787,7 @@ struct BookPageSheet: View {
                 Button(copy.bookFinishAction) {
                     save(page: entry.pageCount, finishing: true)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
                 .frame(minHeight: BookclubSpace.tapTarget)
                 .disabled(entry.isFinished || isSaving)
             }

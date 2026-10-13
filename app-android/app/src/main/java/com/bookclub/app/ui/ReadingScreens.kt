@@ -905,7 +905,6 @@ private fun HomeClubCard(
                         onClick = onReopen,
                         variant = BookclubButtonVariant.Solid,
                         size = BookclubButtonSize.Medium,
-                        fullWidth = false,
                         leadingIcon = Icons.Outlined.LockOpen,
                     )
                 }

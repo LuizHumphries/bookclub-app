@@ -164,8 +164,7 @@ fun ProgressHistorySection(
                     copy.text("retryAction", language),
                     onClick = { scope.launch { load(reset = true) } },
                     variant = BookclubButtonVariant.Text,
-                    size = BookclubButtonSize.Small,
-                    fullWidth = false,
+                    size = BookclubButtonSize.Medium,
                     modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
                 )
             }

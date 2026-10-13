@@ -48,6 +48,7 @@ Every data-backed surface distinguishes these states when its iOS view does:
 | Recoverable failure | Name the next move and expose the same retry target. Preserve valid rows. |
 | Access/session loss | End private presentation or hand off to authentication exactly as iOS does. |
 | Unknown enum/action | Preserve the raw value in transport, fail closed for mutations, keep readable content. |
+| Button group | Every set of buttons in a page, card, sheet or empty state is one `BookclubActionGroup` (iOS and Android): one column, full width, 12pt gap, solid then ghost/tonal/danger then text. A lone button is a group of one. Only bounded inline controls (row and bubble actions, the floating Enter club + create pair) stay intrinsic; Read / Not read is the one equal-width pair. See `design-system/components.md`. |
 
 ## Signed-out and authentication screens
 

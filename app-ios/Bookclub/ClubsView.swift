@@ -2974,7 +2974,7 @@ struct ClubsView: View {
                         NavigationLink(value: AppRoute.createClub) {
                             Text(copy.clubsCreateAction)
                         }
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                     }
                     .transition(.opacity)
                 } else {
@@ -5452,8 +5452,7 @@ struct ClubDetailView: View {
                     .buttonStyle(
                         BookclubButtonStyle(
                             variant: .text,
-                            size: .sm,
-                            fullWidth: false,
+                            size: .md,
                             isLoading: isLoadingPastReadReviews
                         )
                     )
@@ -5849,7 +5848,7 @@ struct ClubDetailView: View {
                 Button(copy.clubLifecycleRefresh) {
                     Task { await refreshClubDetail() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
         }
 
@@ -5878,8 +5877,7 @@ struct ClubDetailView: View {
                 .buttonStyle(
                     BookclubButtonStyle(
                         variant: .text,
-                        size: .sm,
-                        fullWidth: false,
+                        size: .md,
                         isLoading: lifecycle.isWorking
                     )
                 )
@@ -5894,8 +5892,7 @@ struct ClubDetailView: View {
                 .buttonStyle(
                     BookclubButtonStyle(
                         variant: .text,
-                        size: .sm,
-                        fullWidth: false,
+                        size: .md,
                         isLoading: lifecycle.isWorking
                     )
                 )
@@ -5913,8 +5910,7 @@ struct ClubDetailView: View {
                 .buttonStyle(
                     BookclubButtonStyle(
                         variant: .text,
-                        size: .sm,
-                        fullWidth: false,
+                        size: .md,
                         isLoading: lifecycle.isWorking
                     )
                 )
@@ -7275,7 +7271,7 @@ struct ClubBooks: View {
                             accent: .cobalt
                         ) {
                             Button(copy.clubAddBookAction, action: onAddBook)
-                                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                         }
                     } else {
                         // intentionally no CTA: read-only Club members cannot add a book.
@@ -9087,8 +9083,7 @@ private struct PastReadReviewSheet: View {
                             .buttonStyle(
                                 BookclubButtonStyle(
                                     variant: .text,
-                                    size: .sm,
-                                    fullWidth: false,
+                                    size: .md,
                                     isLoading: isLoading
                                 )
                             )
@@ -9215,7 +9210,7 @@ private struct PastReadSetupSheet: View {
                     if let submissionErrorMessage {
                         BookclubNotice(text: submissionErrorMessage, isError: true)
                         Button(copy.clubPastReadReviewRetry) { Task { await submit() } }
-                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                     }
                     completionSection
                     dateSection
@@ -10014,7 +10009,7 @@ private struct ClubInviteSheet: View {
                     ) {
                         Label(copy.clubInviteShare, systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                     .accessibilityLabel(copy.clubInviteShare)
                 case let .token(token):
                     // The backend did not publish an app-link URL. Share the raw
@@ -10027,7 +10022,7 @@ private struct ClubInviteSheet: View {
                     ) {
                         Label(copy.clubInviteShare, systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                     .accessibilityLabel(copy.clubInviteShare)
                 }
             }
@@ -10324,11 +10319,11 @@ struct ClubMemberActionsSheet: View {
                         Label(copy.safetyReportProfileAction, systemImage: "flag")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                 }
 
                 Button(copy.cancelAction) { dismiss() }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -10560,7 +10555,7 @@ private struct ClubMemberConfirmSheet: View {
                 .disabled(isWorking || !isClubWritable)
 
                 Button(copy.cancelAction) { dismiss() }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

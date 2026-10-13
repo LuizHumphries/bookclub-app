@@ -413,6 +413,23 @@ fun BookclubFloatingActionButton(
     }
 }
 
+/**
+ * Every group of pill buttons on a page, card or sheet: one column, every button the full width
+ * of its container, `stackSm` apart, main action first (solid, then ghost or tonal, then text).
+ * Mirrors iOS `BookclubActionGroup`; see "Button groups" in `design-system/components.md`.
+ */
+@Composable
+fun BookclubActionGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        content = content,
+    )
+}
+
 /** A compact semantic text action for native dialog slots and dense settings rows. */
 @Composable
 fun BookclubTextButton(
@@ -1300,7 +1317,6 @@ fun BookclubEmptyState(
                         modifier = Modifier.padding(top = BookclubSpace.micro),
                         variant = actionVariant,
                         size = BookclubButtonSize.Medium,
-                        fullWidth = false,
                         enabled = !isLoading,
                         isLoading = isLoading,
                     )

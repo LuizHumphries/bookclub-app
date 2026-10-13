@@ -30,6 +30,20 @@ is 38% opacity, no shadow.
 
 **Never** a full-width gradient pill. **Never** two solid buttons stacked.
 
+### Button groups
+
+Every set of buttons on a page, card, sheet or empty state is one **action group** (`BookclubActionGroup`
+on iOS and Android):
+
+- One column, every button the full width of its container. Never left-, right- or centre-aligned
+  by the screen, never side by side, never a `text` button in the same row as a pill.
+- Gap is `stack-sm` (12). Order: solid, then ghost / tonal / danger, then `text` last.
+- A lone button is a group of one: full width, same size as its siblings elsewhere (`md` in cards,
+  empty states and sheets; `lg` for the final submit of a form).
+- Intrinsic-width buttons (`fullWidth: false`) are only for bounded inline controls: a section
+  header action, a link inside a bubble, a page jump, a chip. They never stand in for a group.
+- Exception: a two-way choice that is one decision (Read / Not read) is an equal-width pair.
+
 ## Floating action
 
 A continuous-squircle, bottom-right action for the screen's primary creation or addition task. A

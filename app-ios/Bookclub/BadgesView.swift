@@ -570,7 +570,7 @@ private struct BadgeCollection: View {
             if case .failed = store.state, !store.items.isEmpty {
                 BookclubNotice(text: copy.badgesFailedBody, tone: .error)
                 Button(copy.clubRetry) { Task { await store.refresh() } }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
             collectionSummary
 
@@ -1036,7 +1036,7 @@ private struct BadgesFailureState: View {
     var body: some View {
         BookclubEmptyState(title: copy.badgesFailedTitle, message: copy.badgesFailedBody, glyph: "arrow.clockwise", accent: .cobalt) {
             Button(copy.clubRetry, action: retry)
-                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
         }
     }
 }

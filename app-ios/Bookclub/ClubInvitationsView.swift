@@ -592,7 +592,7 @@ struct ClubInvitationsView: View {
                         Button(copy.backAction) {
                             dismiss()
                         }
-                        .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
+                        .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                         .accessibilityLabel(copy.backAction)
                     }
                     .transition(.opacity)
@@ -607,7 +607,7 @@ struct ClubInvitationsView: View {
                             Button(copy.clubRetry) {
                                 Task { await coordinator.load() }
                             }
-                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                         }
                         .transition(.opacity)
                     } else if coordinator.phase == .refreshFailure {
@@ -620,7 +620,7 @@ struct ClubInvitationsView: View {
                             Button(copy.clubRetry) {
                                 Task { await coordinator.refresh() }
                             }
-                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                         }
                         .transition(.opacity)
                     } else {
