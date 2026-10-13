@@ -4374,6 +4374,7 @@ private fun ClubInvitationRow(
                 onClick = onRevoke,
                 variant = BookclubButtonVariant.Text,
                 size = BookclubButtonSize.Medium,
+                fullWidth = false,
             )
         }
     }
