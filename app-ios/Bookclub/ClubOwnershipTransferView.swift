@@ -1058,7 +1058,7 @@ struct ClubOwnershipTransferView: View {
                 Button(copy.clubTransferRefresh) {
                     Task { _ = await coordinator.refresh() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
             .accessibilityFocused($focusedContent, equals: .status)
 
@@ -1148,17 +1148,17 @@ struct ClubOwnershipTransferView: View {
                         }
                     }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             case .freshPreview:
                 Button(copy.clubTransferRetry) {
                     Task { _ = await coordinator.retry() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             case .none:
                 Button(copy.clubTransferRefresh) {
                     Task { _ = await coordinator.refresh() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
         }
         .accessibilityElement(children: .contain)

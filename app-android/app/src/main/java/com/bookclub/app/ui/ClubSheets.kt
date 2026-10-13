@@ -1832,7 +1832,6 @@ private fun ClubInviteSheet(clubId: String, state: BookclubUiState, copy: Produc
                         context.startActivity(Intent.createChooser(intent, copy.text("clubInviteShare", language)))
                     },
                     size = BookclubButtonSize.Medium,
-                    fullWidth = false,
                     leadingIcon = Icons.Outlined.Share,
                 )
             }
@@ -1934,15 +1933,13 @@ private fun ClubMemberActionsSheet(
                     },
                     variant = BookclubButtonVariant.Text,
                     size = BookclubButtonSize.Medium,
-                    fullWidth = false,
                 )
             }
             BookclubButton(
                 copy.text("cancelAction", language),
                 onClick = actions.dismissSheet,
                 variant = BookclubButtonVariant.Text,
-                size = BookclubButtonSize.Small,
-                fullWidth = false,
+                size = BookclubButtonSize.Medium,
             )
         }
     }

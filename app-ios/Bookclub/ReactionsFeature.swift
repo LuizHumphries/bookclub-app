@@ -845,7 +845,7 @@ struct ReactionsView: View {
                     Button(copy.retryAction) {
                         Task { await load() }
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                 }
             }
 
@@ -3396,7 +3396,7 @@ struct PageReactionComposerSheet: View {
             } else if let audienceOptionsError {
                 BookclubNotice(text: audienceOptionsError, isError: true)
                 Button(copy.reactionsAudienceRetry, action: onRetryAudience)
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             } else if audienceOptionsLoaded && audienceOptions.isEmpty {
                 BookclubNotice(text: copy.reactionsAudienceNoEligibleClubs)
             }
@@ -3803,7 +3803,7 @@ struct PageReactionPersonalizedClubPicker: View {
             } else if let errorMessage {
                 BookclubNotice(text: errorMessage, isError: true)
                 Button(copy.reactionsAudienceRetry, action: onRetry)
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             } else if loaded && options.isEmpty {
                 BookclubNotice(text: copy.reactionsAudienceNoEligibleClubs)
             } else {

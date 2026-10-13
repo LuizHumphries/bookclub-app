@@ -469,7 +469,7 @@ struct ClubReadingWithdrawalAction: View {
         Button(action: action) {
             Text(copy.clubRemoveReadingAction)
         }
-        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
+        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
         .accessibilityLabel(copy.clubRemoveReadingAccessibility(bookTitle))
         .accessibilityHint(copy.clubRemoveReadingHint)
     }

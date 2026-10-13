@@ -309,7 +309,7 @@ private struct HomeReadingCarousel: View {
             ) {
                 Button(copy.addFirstBook, action: onNavigateToSearch)
                     .buttonStyle(
-                        BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                        BookclubButtonStyle(variant: .solid, size: .md)
                     )
             }
             .withSideArt(.reading)
@@ -433,7 +433,7 @@ private struct HomeClubCarousel: View {
             ) {
                 Button(copy.clubsCreateAction, action: onNavigateToCreate)
                     .buttonStyle(
-                        BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                        BookclubButtonStyle(variant: .solid, size: .md)
                     )
             }
             .withSideArt(.club)
@@ -1194,7 +1194,7 @@ private struct ClubPaceCard: View {
                     Label(copy.clubReopenAction, systemImage: "lock.open")
                 }
                 .buttonStyle(
-                    BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                    BookclubButtonStyle(variant: .solid, size: .md)
                 )
             }
         }

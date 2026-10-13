@@ -1613,6 +1613,24 @@ struct BookclubButtonStyle: ButtonStyle {
     }
 }
 
+/// Every group of pill buttons on a page, card or sheet: one column, every button the full
+/// width of its container, `stackSm` apart, main action first (solid, then ghost or tonal,
+/// then text). Buttons in a group never sit side by side and never choose their own
+/// alignment, so a screen cannot drift left, right or centre button by button.
+///
+/// Put buttons in the group with their default full-width `BookclubButtonStyle`; use
+/// `fullWidth: false` only for a bounded control outside a group (page jumps, chips).
+struct BookclubActionGroup<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(spacing: BookclubSpace.stackSm) {
+            content
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// A bottom-right creation or addition action. The squircle label is also exposed so a
 /// NavigationLink can use the same geometry without nesting a Button inside a link.
 struct BookclubFloatingActionLabel: View {
@@ -3480,7 +3498,7 @@ struct BookclubEmptyState<Actions: View>: View {
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    actions()
+                    BookclubActionGroup { actions() }
                         .padding(.top, 4)
                 }
                 .padding(.horizontal, BookclubSpace.cardPaddingLg)

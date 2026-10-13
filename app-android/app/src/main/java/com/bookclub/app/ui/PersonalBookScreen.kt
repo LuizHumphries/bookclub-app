@@ -121,6 +121,7 @@ import com.bookclub.app.core.product.ReadingTransition
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.components.BookclubStatusBadgeTone
+import com.bookclub.app.ui.components.BookclubActionGroup
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubCommunityRating
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -910,7 +911,6 @@ fun PersonalBookScreen(
                         modifier = Modifier.testTag("notes.write"),
                         variant = BookclubButtonVariant.Ghost,
                         size = BookclubButtonSize.Medium,
-                        fullWidth = false,
                         enabled = entry.notesLoaded && !isWorking,
                     )
                     NoteRows(entry, limit = null)
@@ -965,8 +965,7 @@ fun PersonalBookScreen(
                             modifier = Modifier.testTag("review.sheet.edit"),
                             variant = BookclubButtonVariant.Ghost,
                             size = BookclubButtonSize.Medium,
-                            fullWidth = false,
-                            enabled = !isWorking,
+                        enabled = !isWorking,
                         )
                     }
                 }
@@ -1092,7 +1091,7 @@ internal fun noteAudienceChipLabel(
     return if (shared && !isPrivate) base + copy.text("bookNoteAudienceAnonymousSuffix", language) else base
 }
 
-/** Left "view more" (only when there is more) and right write action under a notes/review preview. */
+/** The write action first, "view more" (only when there is more) under it. */
 @Composable
 private fun AnnotationFooter(
     viewMoreLabel: String?,
@@ -1103,11 +1102,15 @@ private fun AnnotationFooter(
     enabled: Boolean,
     onWrite: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    BookclubActionGroup {
+        BookclubButton(
+            label = writeLabel,
+            onClick = onWrite,
+            modifier = Modifier.testTag(writeTag),
+            variant = BookclubButtonVariant.Ghost,
+            size = BookclubButtonSize.Medium,
+            enabled = enabled,
+        )
         if (viewMoreLabel != null) {
             BookclubButton(
                 label = viewMoreLabel,
@@ -1115,20 +1118,8 @@ private fun AnnotationFooter(
                 modifier = Modifier.testTag(viewMoreTag),
                 variant = BookclubButtonVariant.Text,
                 size = BookclubButtonSize.Medium,
-                fullWidth = false,
             )
-        } else {
-            Spacer(Modifier)
         }
-        BookclubButton(
-            label = writeLabel,
-            onClick = onWrite,
-            modifier = Modifier.testTag(writeTag),
-            variant = BookclubButtonVariant.Ghost,
-            size = BookclubButtonSize.Medium,
-            fullWidth = false,
-            enabled = enabled,
-        )
     }
 }
 

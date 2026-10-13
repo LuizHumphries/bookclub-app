@@ -751,8 +751,7 @@ private fun BadgeCollection(
                     label = copy.text("clubRetry", language),
                     onClick = { actions.loadBadges(true) },
                     variant = BookclubButtonVariant.Text,
-                    size = BookclubButtonSize.Small,
-                    fullWidth = false,
+                    size = BookclubButtonSize.Medium,
                 )
             }
         Row(
