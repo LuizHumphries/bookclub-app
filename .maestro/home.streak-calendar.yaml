@@ -1,0 +1,101 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - home.streak-calendar
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.home
+- extendedWaitUntil:
+    visible:
+      id: home.streak.flame
+    timeout: 15000
+- assertVisible:
+    id: home.streak.flame
+- scrollUntilVisible:
+    element:
+      id: home.streak.calendar
+- assertVisible:
+    id: home.streak.calendar
+# The streak calendar is its own section under the status card; it carries the month summary
+# above the month selector (with a bottom divider); an info button opens the volume sheet.
+- assertVisible:
+    id: home.streak.summary
+- assertVisible:
+    id: home.streak.summary.divider
+# Fixture: three consecutive read days ending today with 18 / 35 / 72 pages. Day cells render only
+# the reading-volume marker (some / few / lots, from pagesAdvanced; no cover or count). Both
+# platforms tag it `home.streak.marker.<level>.<date>` and the date number stays visible.
+- assertVisible:
+    id: "home.streak.day-mark\\..*"
+- assertVisible:
+    id: "home.streak.marker.some\\..*"
+- assertVisible:
+    id: "home.streak.marker.few\\..*"
+- assertVisible:
+    id: "home.streak.marker.lots\\..*"
+- tapOn:
+    id: home.streak.info
+- extendedWaitUntil:
+    visible:
+      id: home.streak.info.sheet
+    timeout: 5000
+- assertVisible:
+    id: home.streak.info.some
+- assertVisible:
+    id: home.streak.info.few
+- assertVisible:
+    id: home.streak.info.lots
+- tapOn:
+    id: home.streak.info.done
+- assertNotVisible:
+    id: home.streak.info.sheet
+# The flame tier is exposed as `home.streak.frame.<tier>` (fixture: 3-day streak is ember).
+- assertVisible:
+    id: "home.streak.frame\\..*"
+# The current month is the last month: next is inert.
+- assertVisible:
+    id: home.streak.next-month
+    enabled: false
+- tapOn:
+    id: home.streak.previous-month
+- assertVisible:
+    id: home.streak.next-month
+    enabled: true
+- tapOn:
+    id: home.streak.next-month
+- assertVisible:
+    id: home.streak.next-month
+    enabled: false

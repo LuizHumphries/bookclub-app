@@ -42,6 +42,15 @@ class ProductRepository(private val client: ApiClient) {
 
     suspend fun getBadges(): BadgesResponse = client.executeDecoded(OperationId.GET_BADGES)
 
+    suspend fun getReadingStats(): ReadingStats = client.executeDecoded(OperationId.GET_READING_STATS)
+
+    /** Days with activity in [from, to] (inclusive, at most 62 days), in the reader's timezone. */
+    suspend fun getReadingCalendar(from: java.time.LocalDate, to: java.time.LocalDate): ReadingCalendar =
+        client.executeDecoded(
+            OperationId.GET_READING_CALENDAR,
+            queryParameters = listOf("from" to from.toString(), "to" to to.toString()),
+        )
+
     suspend fun getEngagementSettings(): EngagementSettings =
         client.executeDecoded(OperationId.GET_ENGAGEMENT_SETTINGS)
 
@@ -50,6 +59,7 @@ class ProductRepository(private val client: ApiClient) {
         streakReminderEnabled: Boolean? = null,
         streakReminderLocalHour: Int? = null,
         newClubBookNotificationsEnabled: Boolean? = null,
+        milestoneNotificationEnabled: Boolean? = null,
         lastPresentedChangelogSequence: Int? = null,
         mutationId: String = mutationId(),
     ): EngagementSettings = client.executeDecoded(
@@ -59,6 +69,7 @@ class ProductRepository(private val client: ApiClient) {
             streakReminderEnabled?.let { put("streakReminderEnabled", it) }
             streakReminderLocalHour?.let { put("streakReminderLocalHour", it) }
             newClubBookNotificationsEnabled?.let { put("newClubBookNotificationsEnabled", it) }
+            milestoneNotificationEnabled?.let { put("milestoneNotificationEnabled", it) }
             lastPresentedChangelogSequence?.let { put("lastPresentedChangelogSequence", it) }
             put("clientMutationId", mutationId)
         }.toString(),
@@ -317,12 +328,22 @@ class ProductRepository(private val client: ApiClient) {
         audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
         page: Int? = null,
         readingRecordId: String? = null,
+        sharedWithCommunity: Boolean = false,
+        kind: String = AnnotationKind.NOTE,
         mutationId: String = mutationId(),
     ): UserBookAnnotation {
+        require(kind == AnnotationKind.NOTE || kind == AnnotationKind.REVIEW) { "annotation kind is unknown" }
         val trimmedText = text?.trim()?.takeIf(String::isNotEmpty)
         val normalizedReaction = reaction?.trim()?.takeIf(String::isNotEmpty)
         require(trimmedText != null || normalizedReaction != null) { "annotation needs text or reaction" }
-        require(trimmedText == null || trimmedText.hasAtMostCodePoints(2_000)) { "annotation text is too long" }
+        val isReview = kind == AnnotationKind.REVIEW
+        require(!isReview || trimmedText != null) { "a review needs text" }
+        require(
+            trimmedText == null ||
+                trimmedText.hasAtMostCodePoints(
+                    if (isReview) AnnotationKind.REVIEW_MAX_CODE_POINTS else AnnotationKind.NOTE_MAX_CODE_POINTS,
+                ),
+        ) { "annotation text is too long" }
         require(normalizedReaction == null || normalizedReaction in setOf("excited", "moved", "surprised", "confused", "sad")) {
             "annotation reaction is not supported"
         }
@@ -330,16 +351,21 @@ class ProductRepository(private val client: ApiClient) {
         require(page == null || page >= 0) { "annotation page must be non-negative" }
         require(page != null || readingRecordId == null) { "whole-book annotation cannot include a reading record" }
         require(page == null || !readingRecordId.isNullOrBlank()) { "page annotation needs a reading record" }
+        require(!sharedWithCommunity || audience.visibility != UserBookAnnotationVisibility.Private) {
+            "a private note cannot be shared with the community"
+        }
         return client.executeDecoded(
             operation = OperationId.CREATE_USER_BOOK_ANNOTATION,
             pathParameters = mapOf("userBookId" to userBookId),
             jsonBody = buildJsonObject {
                 trimmedText?.let { put("text", it) }
                 normalizedReaction?.let { put("reaction", it) }
+                if (isReview) put("kind", kind)
                 put("visibility", audience.visibility.wireValue)
                 put("clubBookIds", JsonArray(audience.canonicalClubBookIds.map(::JsonPrimitive)))
                 page?.let { put("page", it) }
                 readingRecordId?.let { put("readingRecordId", it) }
+                if (sharedWithCommunity) put("sharedWithCommunity", true)
                 put("clientMutationId", mutationId)
             }.toString(),
         )
@@ -381,6 +407,7 @@ class ProductRepository(private val client: ApiClient) {
         text: AnnotationPatch = AnnotationPatch.Omit,
         reaction: AnnotationPatch = AnnotationPatch.Omit,
         audience: UserBookAnnotationAudience? = null,
+        sharedWithCommunity: Boolean? = null,
         mutationId: String = mutationId(),
     ): UserBookAnnotation = client.executeDecoded(
         operation = OperationId.UPDATE_USER_BOOK_ANNOTATION,
@@ -400,6 +427,7 @@ class ProductRepository(private val client: ApiClient) {
                 put("visibility", it.visibility.wireValue)
                 put("clubBookIds", JsonArray(it.canonicalClubBookIds.map(::JsonPrimitive)))
             }
+            sharedWithCommunity?.let { put("sharedWithCommunity", it) }
             put("clientMutationId", mutationId)
         }.toString(),
     )
@@ -422,6 +450,19 @@ class ProductRepository(private val client: ApiClient) {
                 "page" to page.toString(),
                 "limit" to limit.toString(),
             ),
+        )
+
+    suspend fun listBookCommunityNotes(
+        bookId: String,
+        page: Int,
+        limit: Int = 20,
+        kind: String? = null,
+    ): PagedResponse<CommunityNote> =
+        client.executeDecoded(
+            OperationId.LIST_BOOK_COMMUNITY_NOTES,
+            pathParameters = mapOf("id" to bookId),
+            queryParameters = listOf("page" to page.toString(), "limit" to limit.toString()) +
+                listOfNotNull(kind?.let { "kind" to it }),
         )
 
     suspend fun addUserBook(externalId: String, mutationId: String = mutationId()): UserBook =
@@ -472,13 +513,16 @@ class ProductRepository(private val client: ApiClient) {
         page: Int,
         mutationId: String = mutationId(),
         readAt: PartialDate? = null,
+        // The reader's today for the future-date check; callers working in the profile time zone
+        // pass their own so the device-local default cannot reject a valid profile-local day.
+        today: java.time.LocalDate = PartialDate.todayLocal(),
     ): ReadingRecord = client.executeDecoded(
         OperationId.RECORD_READING_PROGRESS,
         pathParameters = mapOf("readingRecordId" to recordId),
         jsonBody = buildJsonObject {
             put("page", page)
             readAt?.let {
-                require(it.isSelectable()) { "readAt cannot be in the future" }
+                require(it.isSelectable(today)) { "readAt cannot be in the future" }
                 put("readAt", it.wireValue)
                 put("readAtPrecision", it.precision.wireValue)
             }
@@ -567,14 +611,18 @@ class ProductRepository(private val client: ApiClient) {
         explanation: String? = null,
         mutationId: String,
     ): SafetyReportReceipt {
-        require(target.clubId.isNotBlank())
+        require(target.clubId?.isNotBlank() != false)
         return client.executeDecoded(
             OperationId.CREATE_SAFETY_REPORT,
             jsonBody = buildJsonObject {
                 put("target", buildJsonObject {
                     put("type", target.type)
-                    put("clubId", target.clubId)
+                    target.clubId?.let { put("clubId", it) }
                     when (target) {
+                        is SafetyReportTarget.CommunityNote -> {
+                            put("bookId", target.bookId)
+                            put("noteId", target.noteId)
+                        }
                         is SafetyReportTarget.SharedNote -> {
                             put("clubBookId", target.clubBookId)
                             put("membershipId", target.membershipId)

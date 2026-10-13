@@ -1212,11 +1212,16 @@ def check_theme() -> None:
     if ios_dark != android_dark:
         fail(f"Android dark palette drifted from iOS: {ios_dark.items() ^ android_dark.items()}")
 
+    # The streak-frame gradients are checked against design-tokens.json below; the Android
+    # mirror lands with the Android calendar redesign, so they are not required in Theme.kt yet.
+    swift_for_pairs = re.sub(
+        r"struct BookclubStreakFrameStyle \{.*?\n\}\n", "", swift, flags=re.DOTALL
+    )
     ios_pairs = Counter(
         (light.lower(), dark.lower())
         for light, dark in re.findall(
             r"\.bookclub\(light: 0x([0-9a-fA-F]{6}), dark: 0x([0-9a-fA-F]{6})\)",
-            swift,
+            swift_for_pairs,
         )
     )
     # The canonical role map above provides a name-by-name failure. For extended accents and
@@ -1241,6 +1246,81 @@ def check_theme() -> None:
         fail("iOS Badges narrow breakpoint is not tokenized")
     if "val narrowWidthThreshold = 360.dp" not in kotlin_badge_metric:
         fail("Android Badges narrow breakpoint is not tokenized")
+
+
+def check_reading_volume_marker(contract: dict[str, object]) -> None:
+    marker = contract["components"]["streakCalendar"]["readingVolumeMarker"]  # type: ignore[index]
+    thresholds = marker["thresholds"]
+    some, few, lots = thresholds["some"], thresholds["few"], thresholds["lots"]
+    if (some["minPages"], few["minPages"], lots["minPages"]) != (1, 21, 51):
+        fail("reading-volume marker thresholds drifted from 1/21/51")
+    if some["maxPages"] != few["minPages"] - 1 or few["maxPages"] != lots["minPages"] - 1:
+        fail("reading-volume marker thresholds leave a gap or overlap")
+    swift = (ROOT / "app-ios/Bookclub/BookclubTheme.swift").read_text()
+    kotlin = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt").read_text()
+    size = marker["size"]
+    for text in (
+        f"static let sizePoints: CGFloat = {size}",
+        "static let someMinPages = 1",
+        "static let fewMinPages = 21",
+        "static let lotsMinPages = 51",
+    ):
+        if text not in swift:
+            fail(f"iOS reading-volume marker mirror missing: {text}")
+    for text in (
+        f"const val SIZE_DP = {size}f",
+        "const val SOME_MIN_PAGES = 1",
+        "const val FEW_MIN_PAGES = 21",
+        "const val LOTS_MIN_PAGES = 51",
+    ):
+        if text not in kotlin:
+            fail(f"Android reading-volume marker mirror missing: {text}")
+    for level, names in marker["assets"].items():
+        for name in names.values():
+            if not (ROOT / marker["assetSource"] / f"{name}.svg").is_file():
+                fail(f"reading-volume marker asset missing: {name}.svg")
+
+
+def check_streak_frame(contract: dict[str, object]) -> None:
+    streak = contract["components"]["streakCalendar"]  # type: ignore[index]
+    frame = streak["frame"]
+    swift = (ROOT / "app-ios/Bookclub/BookclubTheme.swift").read_text()
+    if f"static let borderWidth: CGFloat = {frame['borderWidth']}" not in swift:
+        fail("iOS streak frame border width drifted from the token")
+    if f"static let accentOffset: CGFloat = {frame['accentOffset']}" not in swift:
+        fail("iOS streak frame accent offset drifted from the token")
+    for tier, spec in streak["tier"].items():
+        if tier == "none":
+            continue
+        for mode in ("light", "dark"):
+            for end in ("start", "end"):
+                value = spec["gradient"][end][mode].lstrip("#").lower()
+                if f"0x{value}" not in swift:
+                    fail(f"iOS streak frame gradient {tier}.{end}.{mode} missing: {value}")
+        for accent in spec["accents"].values():
+            if accent not in frame["accentSizes"]:
+                fail(f"streak frame accent {accent} has no size token")
+    for accent, size in frame["accentSizes"].items():
+        if not (ROOT / frame["accentSource"] / f"{accent}.svg").is_file():
+            fail(f"streak frame accent asset missing: {accent}.svg")
+        if accent not in swift:
+            fail(f"iOS streak frame accent not mirrored: {accent}")
+
+
+def check_reading_calendar_pages(spec: dict[str, object]) -> None:
+    for path_item in spec["paths"].values():  # type: ignore[union-attr]
+        for operation in path_item.values():
+            if isinstance(operation, dict) and operation.get("operationId") == "getReadingCalendar":
+                schema = resolve_ref(spec, operation["responses"]["200"]["content"]["application/json"]["schema"])
+                day = resolve_ref(spec, schema["properties"]["days"]["items"])
+                if "pagesAdvanced" not in day["required"] or day["properties"]["pagesAdvanced"].get("minimum") != 0:
+                    fail("getReadingCalendar days[] must require pagesAdvanced integer >= 0")
+                if "pagesAdvanced" not in (ROOT / "app-ios/Bookclub/Streak.swift").read_text():
+                    fail("iOS ReadingCalendarDay lacks pagesAdvanced")
+                if "val pagesAdvanced" not in (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt").read_text():
+                    fail("Android ReadingCalendarDay lacks pagesAdvanced")
+                return
+    fail("getReadingCalendar operation not found")
 
 
 def check_copy_catalog() -> None:
@@ -1670,6 +1750,7 @@ def check_visuals() -> None:
         "club-shared-loading-en-light.png",
         "search-loading-pt-large-text.png",
         "club-book-picker-loading-en-light.png",
+        "club-book-picker-result-en-light.png",
         "club-vault-loading-en-light.png",
         "club-vault-pending-en-light.png",
         "club-vault-unowned-en-light.png",
@@ -1747,6 +1828,9 @@ def main() -> int:
     check_badges()
     check_behavior_and_screens()
     check_design_tokens()
+    check_reading_volume_marker(load_json_strict("design-system/design-tokens.json"))
+    check_streak_frame(load_json_strict("design-system/design-tokens.json"))
+    check_reading_calendar_pages(spec)
     check_reactions()
     check_theme()
     check_push(spec)

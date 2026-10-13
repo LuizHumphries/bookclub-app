@@ -742,7 +742,7 @@ struct BookclubAchievementMedallion: View {
         switch displayState {
         case .earned: 1
         case .inProgress: BookclubMotion.badgeInProgressOpacity
-        case .locked: 0.64
+        case .locked: BookclubMotion.badgeLockedOpacity
         }
     }
 
@@ -816,6 +816,10 @@ struct BookclubAchievementMedallion: View {
                 Image(item.id)
                     .resizable()
                     .scaledToFit()
+                    .saturation(artSaturation)
+                    .opacity(artOpacity)
+            } else if StreakBadgeArt.handles(item.id) {
+                StreakBadgeArt(id: item.id)
                     .saturation(artSaturation)
                     .opacity(artOpacity)
             } else {

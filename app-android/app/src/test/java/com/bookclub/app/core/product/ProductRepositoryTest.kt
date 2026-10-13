@@ -817,6 +817,7 @@ class ProductRepositoryTest {
                 is SafetyReportTarget.MemberProfile ->
                     assertEquals("membership-${index + 1}", targetBody["membershipId"]?.toString()?.trim('"'))
                 is SafetyReportTarget.ClubDetails -> Unit
+                is SafetyReportTarget.CommunityNote -> Unit
             }
             assertEquals("other", body["reason"]?.toString()?.trim('"'))
             assertEquals("context", body["explanation"]?.toString()?.trim('"'))

@@ -1,0 +1,107 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - reading.note-composer
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- tapOn:
+    id: tab.library
+- extendedWaitUntil:
+    visible:
+      text: "A Field Guide to Wonder"
+    timeout: 10000
+- tapOn:
+    text: "A Field Guide to Wonder"
+# Notes are created from a modal; the library view never lists other readers' notes.
+- assertVisible:
+    id: book.details.open
+- assertNotVisible:
+    id: community-notes
+- scrollUntilVisible:
+    element:
+      id: note.create
+- tapOn:
+    id: note.create
+# Android's composer is a dialog window that does not expose testTags as resource ids,
+# so it is driven by visible text there.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: note.composer.text
+          timeout: 10000
+      - tapOn:
+          id: note.composer.text
+      - inputText: "Maestro note"
+      - tapOn:
+          id: note.composer.save
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "(New note|Nova anotação)"
+          timeout: 10000
+      - tapOn: "(Write your note|Escreva sua anotação)"
+      - inputText: "Maestro note"
+      - hideKeyboard
+      - tapOn: "(Save|Salvar)"
+- assertVisible:
+    text: "Maestro note"
+# "View more details" opens the same detail screen search shows (with reader notes).
+- scrollUntilVisible:
+    element:
+      id: book.details.open
+    direction: UP
+- tapOn:
+    id: book.details.open
+- extendedWaitUntil:
+    visible:
+      id: community-notes
+    timeout: 10000

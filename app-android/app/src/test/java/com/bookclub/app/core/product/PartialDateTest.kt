@@ -86,6 +86,22 @@ class PartialDateTest {
     }
 
     @Test
+    fun unknownIsAnExplicitChoiceAndTodayNeverBecomesAnotherDay() {
+        val today = LocalDate.of(2026, 3, 19)
+        // A picker seeded with today's date is a day-precision date for today, not unset.
+        val seeded = PartialDateSelection.from(PartialDate.of(2026, 3, 19, DatePrecision.Day), today)
+        assertEquals("2026-03-19", seeded.value!!.wireValue)
+        assertEquals(DatePrecision.Day, seeded.value!!.precision)
+        // Choosing unknown sends nothing; leaving it again restores exactly today.
+        val unknown = seeded.copy(isSet = false)
+        assertNull(unknown.value)
+        assertEquals("2026-03-19", unknown.copy(isSet = true).value!!.wireValue)
+        // Month precision keeps the chosen month and normalises to its first day.
+        val month = seeded.copy(precision = DatePrecision.Month)
+        assertEquals("2026-03-01", month.value!!.wireValue)
+    }
+
+    @Test
     fun sortWireValuesAreTheApiOrderParameter() {
         assertEquals("recorded", ProgressHistorySort.Recorded.wireValue)
         assertEquals("read", ProgressHistorySort.Read.wireValue)

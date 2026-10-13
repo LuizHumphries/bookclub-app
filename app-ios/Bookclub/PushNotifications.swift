@@ -602,6 +602,7 @@ struct EngagementSettings: Codable, Equatable, Sendable {
     let streakReminderEnabled: Bool
     let streakReminderLocalHour: Int
     let newClubBookNotificationsEnabled: Bool
+    let milestoneNotificationEnabled: Bool
     let lastPresentedChangelogSequence: Int
 
     init(
@@ -609,13 +610,33 @@ struct EngagementSettings: Codable, Equatable, Sendable {
         streakReminderEnabled: Bool = true,
         streakReminderLocalHour: Int = 20,
         newClubBookNotificationsEnabled: Bool = true,
+        milestoneNotificationEnabled: Bool = true,
         lastPresentedChangelogSequence: Int = 0
     ) {
         self.timeZone = timeZone
         self.streakReminderEnabled = streakReminderEnabled
         self.streakReminderLocalHour = streakReminderLocalHour
         self.newClubBookNotificationsEnabled = newClubBookNotificationsEnabled
+        self.milestoneNotificationEnabled = milestoneNotificationEnabled
         self.lastPresentedChangelogSequence = lastPresentedChangelogSequence
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case timeZone, streakReminderEnabled, streakReminderLocalHour
+        case newClubBookNotificationsEnabled, milestoneNotificationEnabled, lastPresentedChangelogSequence
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            timeZone: try container.decode(String.self, forKey: .timeZone),
+            streakReminderEnabled: try container.decode(Bool.self, forKey: .streakReminderEnabled),
+            streakReminderLocalHour: try container.decode(Int.self, forKey: .streakReminderLocalHour),
+            newClubBookNotificationsEnabled: try container.decode(Bool.self, forKey: .newClubBookNotificationsEnabled),
+            // Additive field: an older API response has no milestone flag and means "on".
+            milestoneNotificationEnabled: try container.decodeIfPresent(Bool.self, forKey: .milestoneNotificationEnabled) ?? true,
+            lastPresentedChangelogSequence: try container.decode(Int.self, forKey: .lastPresentedChangelogSequence)
+        )
     }
 }
 
@@ -692,6 +713,7 @@ final class EngagementSettingsService {
             streakReminderEnabled: settings.streakReminderEnabled,
             streakReminderLocalHour: settings.streakReminderLocalHour,
             newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled,
+            milestoneNotificationEnabled: settings.milestoneNotificationEnabled,
             lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence,
             mutationID: mutationID
         )
@@ -712,6 +734,7 @@ final class EngagementSettingsService {
         streakReminderEnabled: Bool? = nil,
         streakReminderLocalHour: Int? = nil,
         newClubBookNotificationsEnabled: Bool? = nil,
+        milestoneNotificationEnabled: Bool? = nil,
         lastPresentedChangelogSequence: Int? = nil,
         mutationID: String
     ) async throws -> EngagementSettings {
@@ -722,6 +745,7 @@ final class EngagementSettingsService {
                 streakReminderEnabled: streakReminderEnabled,
                 streakReminderLocalHour: streakReminderLocalHour,
                 newClubBookNotificationsEnabled: newClubBookNotificationsEnabled,
+                milestoneNotificationEnabled: milestoneNotificationEnabled,
                 lastPresentedChangelogSequence: lastPresentedChangelogSequence,
                 clientMutationId: mutationID
             ),
@@ -736,6 +760,7 @@ private struct EngagementSettingsRequest: Encodable {
     let streakReminderEnabled: Bool?
     let streakReminderLocalHour: Int?
     let newClubBookNotificationsEnabled: Bool?
+    let milestoneNotificationEnabled: Bool?
     let lastPresentedChangelogSequence: Int?
     let clientMutationId: String
 
@@ -744,6 +769,7 @@ private struct EngagementSettingsRequest: Encodable {
         case streakReminderEnabled
         case streakReminderLocalHour
         case newClubBookNotificationsEnabled
+        case milestoneNotificationEnabled
         case lastPresentedChangelogSequence
         case clientMutationId
     }
@@ -757,6 +783,7 @@ private struct EngagementSettingsRequest: Encodable {
             newClubBookNotificationsEnabled,
             forKey: .newClubBookNotificationsEnabled
         )
+        try container.encodeIfPresent(milestoneNotificationEnabled, forKey: .milestoneNotificationEnabled)
         try container.encodeIfPresent(
             lastPresentedChangelogSequence,
             forKey: .lastPresentedChangelogSequence
@@ -1166,6 +1193,7 @@ final class PushSettingsModel {
             streakReminderEnabled: enabled,
             streakReminderLocalHour: settings.streakReminderLocalHour,
             newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled,
+            milestoneNotificationEnabled: settings.milestoneNotificationEnabled,
             lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence
         )
         isUpdating = true
@@ -1191,6 +1219,33 @@ final class PushSettingsModel {
             streakReminderEnabled: settings.streakReminderEnabled,
             streakReminderLocalHour: settings.streakReminderLocalHour,
             newClubBookNotificationsEnabled: enabled,
+            milestoneNotificationEnabled: settings.milestoneNotificationEnabled,
+            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence
+        )
+        isUpdating = true
+        Task {
+            await updateEngagement(
+                updated,
+                accountID: accountID,
+                expectedGeneration: expectedGeneration,
+                language: language
+            )
+        }
+    }
+
+    func setMilestoneNotifications(_ enabled: Bool, language: AppLanguage) {
+        guard !isSignOutInProgress,
+              notificationsEnabled,
+              let accountID = authService.currentUser?.id,
+              let settings = engagementSettings,
+              !isUpdating else { return }
+        let expectedGeneration = authService.sessionGeneration
+        let updated = EngagementSettings(
+            timeZone: settings.timeZone,
+            streakReminderEnabled: settings.streakReminderEnabled,
+            streakReminderLocalHour: settings.streakReminderLocalHour,
+            newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled,
+            milestoneNotificationEnabled: enabled,
             lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence
         )
         isUpdating = true
@@ -1401,7 +1456,7 @@ enum PushSyncModelError: Error {
 /// Release sequence bundled by the clients. Server state stores the greatest sequence
 /// actually presented, which keeps this check monotonic across devices.
 enum ChangelogPresentation {
-    static let currentSequence = 2
+    static let currentSequence = 3
 }
 
 @MainActor

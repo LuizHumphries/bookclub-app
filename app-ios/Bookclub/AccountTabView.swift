@@ -656,6 +656,38 @@ private struct NotificationsGroup: View {
                 )
             }
             .opacity(categoryOpacity)
+
+            BookclubRowDivider()
+
+            BookclubSettingsRow(
+                title: copy.milestoneNotificationsRow,
+                role: .normal
+            ) {
+                Toggle(
+                    copy.milestoneNotificationsRow,
+                    isOn: Binding(
+                        get: {
+                            model.engagementSettings?.milestoneNotificationEnabled ?? false
+                        },
+                        set: { enabled in
+                            guard model.notificationsEnabled,
+                                  model.engagementSettings != nil else { return }
+                            model.setMilestoneNotifications(enabled, language: settings.language)
+                        }
+                    )
+                )
+                .labelsHidden()
+                .tint(BookclubColor.primary)
+                .allowsHitTesting(model.notificationsEnabled && categoryInteractionReady)
+                .accessibilityRespondsToUserInteraction(model.notificationsEnabled && categoryInteractionReady)
+                .disabled(!categoryInteractionReady)
+                .accessibilityValue(
+                    (model.engagementSettings?.milestoneNotificationEnabled ?? false)
+                        ? copy.notificationsOnValue
+                        : copy.notificationsOffValue
+                )
+            }
+            .opacity(categoryOpacity)
         }
     }
 

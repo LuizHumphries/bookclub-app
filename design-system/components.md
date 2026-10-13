@@ -62,25 +62,23 @@ repeat once per saved note.
 
 ## Personal note surface
 
-`NoteSurface` is the saved-note row on a personal book. It is a compact semantic surface rather
-than a `Card`, so several notes may appear together without adding card elevation. Each row uses
-`radius-small`, `related-siblings` (16) inset, a 1px ink border at `note-surface-border` (28%),
-and no shadow. The audience determines the accent pair and the row's controls repeat that meaning:
+`NoteSurface` is the saved-note row on a personal book. It is a borderless `card`-radius row filled
+with the note's content accent (All clubs moss, club amber, private cobalt) with bold accent-ink
+text and no shadow. The audience shows as a quiet text control (no fill or outline, accent ink,
+44pt/48dp target) such as "All clubs · Public", which opens the audience editor, so it never
+out-emphasises the note. The trash action is an accent-ink icon with no tinted background; the
+confirmation dialog carries the weight.
 
-| Audience | Fill / ink | Privacy glyph |
-| --- | --- | --- |
-| `allClubs` | `moss.fill` / `moss.ink` | Globe |
-| `private` | `cobalt.fill` / `cobalt.ink` | Lock |
-| `club` | `amber.fill` / `amber.ink` | Groups/persons |
+There is no global privacy menu. A single ghost "Create your note" button opens a modal with a text
+area, the "Show on the book page" switch (off by default; readers see the note anonymously) and
+Save. New notes are saved to all clubs; the switch only sets `sharedWithCommunity`.
 
-The notes header owns a UI-only policy menu with All clubs, Everything private, and Per club. Unless
-that policy is Per club, saved rows expose only their destructive delete action. In Per club mode,
-each saved row with a stable annotation ID exposes one privacy action that opens a switch-only
-ClubBook checklist; the checklist cannot choose a global mode and cannot apply zero Clubs. The
-privacy and delete actions each keep the native 44pt/48dp target and use the audience ink at
-`note-action-tint` (12%) behind the glyph. Their labels expose the action and the localized
-audience value to VoiceOver/TalkBack. The note body never exposes a separate textual audience row;
-the privacy control is the single edit affordance when the per-club policy is active.
+### Notes from readers
+
+Anonymous reader notes live only on the book details page. Each note is a card in a stable accent pair (hashed from the note id, never from the author)
+with the accent ink on its quote glyph and no border, so the section reads as a
+warm chorus of voices. The personal book links to that page with "View more details" under its
+status and category badges.
 
 ### Club reactions card
 
@@ -355,6 +353,63 @@ people's attention and they are not achievements. A warning that something is *w
 filled verification-seal icon. It must not fall back to the low-emphasis neutral badge used for an
 unverified state.
 
+## Community rating
+
+`BookclubCommunityRating` (iOS) shows what Bookclub readers rated a book: a cobalt-tinted
+(`primaryFixed` / `onPrimaryFixedVariant`) rounded rectangle, `label-sm`, 28pt minimum height,
+reading "BC ★ 4.5 · 12 voters" ("1 voter" / "1 voto" for one). It is a separate element from
+`BookclubStatusBadge`: the amber pill is the Google rating, so the community rating always opens with
+the "BC" (Bookclub) mark and never relies on a lone star. "BC" is used instead of the full word or a book icon to save width and avoid clutter; the accessibility label still says "Bookclub". The voter count is part of the fact and is always
+shown, from a single voter. It is omitted entirely when the API sends no `communityRating`, and
+VoiceOver reads it as one element ("Bookclub rating 4.5 out of 5 from 1 voter"). In the club book picker it uses the `inline` style: three overlapping reader dots (primary-fixed, tertiary-container, secondary-container, `icon-sm` diameter, decorative), a primary star and the bold average, with no fill so it never shares a fill with the tonal Add button. The "BC" mark and the voter count are left out there; the count stays in the accessibility label and on the details view. It appears on the
+search card, book detail, author-books sheet and club book picker. Android `BookclubCommunityRating` mirrors it with Material semantics (one merged TalkBack element, test tag `community-rating`).
+
+## Streak calendar day marker
+
+`components.streakCalendar` in `design-tokens.json` owns the Home reading calendar. A read day's
+marker is the **reading-volume marker**, which replaces the former cover thumbnail or book count.
+The level comes from the API's `pagesAdvanced` for that day: 0 pages shows no marker, 1-20 is
+`some`, 21-50 is `few`, and 51 or more is `lots`
+(`components.streakCalendar.readingVolumeMarker.thresholds`). The marker is 30pt/dp at every level,
+so the page fan alone carries the change. Light assets sit on light surfaces and the `-dark`
+assets on dark surfaces. The masters are `assets/illustration/reading-markers/book-{some,few,lots}`
+with a `-dark` variant. The date number stays visible; the day cell owns interaction and its
+accessibility label states the exact page count. The marker is a qualitative summary and never
+the only carrier of the amount. The future/today rules are unchanged.
+
+The streak calendar is its own Home section beneath the status card, outside Reading now. Its
+header shows the serif title and "7 day streak" with no tier name (no streak text at 0; "Streak unavailable"
+on failure, never 0). The month summary ("7 reading days · 126 pages") sits at the top of the card, above the month
+selector, with a bottom border, and is hidden while the month is loading. An info button in the
+section header opens a bottom sheet explaining the three markers (Some / More / Lots, 1-20 / 21-50 /
+51+ pages); there is no legend row in the card.
+A day cell renders only the reading-volume marker, derived from `pagesAdvanced` (no cover and no
+count); its accessibility label is the date plus "N pages read".
+
+**Day drawer.** Tapping a day that is today or in the past opens a bottom sheet
+(`home.streak.daylog.sheet`) to log reading for that date; future days are inert. The sheet lists
+the library books in progress (`home.streak.daylog.book.<id>`), shows "page A -> page B" for the
+selected book in a Now -> New page card (`home.streak.daylog.preview`), and takes "pages read" only,
+entered with the book-progress slider and -10/-5/-1/+1/+5/+10 jump buttons
+(`home.streak.daylog.pages.value`, `home.streak.daylog.pages.slider`, `home.streak.daylog.confirm`),
+capped at the pages remaining. It reuses the existing sheet, slider and primary-button components and
+semantic tokens (`tertiaryTint10`, card radius); no new colors. The resulting page must exceed the
+current page and not exceed the total when known. Today omits `readAt`; a past day sends `readAt` (day precision) with `readAtPrecision`.
+After confirming, a message from the API `activityDayReason` shows in `home.streak.daylog.result`
+and the streak and calendar refresh. Past days are catch-up only: days more than 7 days back are not
+blocked by the client; the sheet shows a note that the day will probably not count, and the API
+verdict (`outside_window`) decides the result message.
+
+**Streak frame.** The card's outer frame represents the API `flameTier`. Border width (2) and
+layout are identical at every tier (`components.streakCalendar.frame`), so a tier change never
+shifts content. The stroke is a per-tier gradient (`components.streakCalendar.tier.*.gradient`)
+with no decorative accents (retired; the accent definitions in the tokens are dormant). Nothing animates. A failed load uses the none frame
+and an inline "Reading history unavailable" footer with Try again. Mirrors:
+`BookclubStreakFrameStyle` (`BookclubTheme.swift`) and Android `BookclubStreakFrame` (`Theme.kt`,
+drawables `streak_frame_*` converted from the same SVGs).
+Mirrors: `BookclubReadingVolumeMarker` (`BookclubTheme.swift`) and Android
+`BookclubReadingVolumeMarker` (`Theme.kt`).
+
 ## Achievement medallion
 
 `BookclubAchievementMedallion` is a round illustrated object representing one reading or
@@ -391,8 +446,8 @@ reading-action criteria in simple ranges.
 Home features the first earned item in catalogue order. With zero earned or an empty catalogue it
 cycles full-color bundled artwork decoratively at the edge-on turn boundary while announcing only
 the invitation. The collection is read-only and server-authoritative: it
-does not add a claim action, ranking effect, sixth tab, coins, loot, streak-loss threat, or confetti
-loop.
+does not add a claim action, ranking effect, sixth tab, coins, loot, streak-loss or shame language,
+or confetti loop. A streak flame counter and Flame Tier are allowed; copy never threatens loss.
 
 ## Badge award modal
 
@@ -645,7 +700,29 @@ title and member name have safe top spacing, all available actions share one car
 full-width `error-container` row with `on-error-container` icon and label. It does not scroll or
 bounce while the content fits, while real overflow remains reachable at accessibility text sizes.
 
+A sheet that hosts controls whose height changes with state, such as the partial-date picker, must
+not rely on a half-height detent: iOS presents it at the large detent only, and Android expands it
+fully, so Save is never clipped and the sheet never grows after it opens.
+
 Destructive confirmation always names the object: "Excluir sua conta?" — not "Tem certeza?".
+
+---
+
+## Partial-date picker
+
+One control for a date the reader may know only roughly. A Day, Month, Year segmented selector sits
+above the control that fits the precision (date picker, month and year wheels, or a year wheel); it
+is always visible and starts on today. A title names the date above the control, so a long label
+wraps as text instead of clipping inside a button. A small "Reading date" ("Data de leitura") section
+header, with the info button (44pt/48dp, accessible label) beside it, sits directly under any quick
+adjust row and separates it from the date selection; the button opens a sheet that explains what is
+stored for unknown, day, month and year, with those words in the strong body weight. Below the
+controls, a row with a check indicator and the label "Reading date unknown" ("Data de leitura
+desconhecida") is the only way to save no date. While it is selected the selector and date controls
+are disabled and dimmed with the disabled opacity token (reported as disabled to VoiceOver and
+TalkBack); unchecking the unknown row re-enables them. Unknown
+sends no date and no precision; a date sends the first day of the period plus its precision. The
+control never shows a "not set" off state and never converts today into another day.
 
 ---
 
@@ -734,6 +811,16 @@ width, 160pt/dp tall, clipped to the card's rounded top, shown at 60% opacity an
 card surface (`surface-container-lowest`) by its bottom edge. The title starts below the band, so
 copy never sits on artwork in light, dark, large text or right-to-left layouts. It is decorative
 and hidden from assistive technology.
+
+Home's empty club and empty reading cards use the side-art variant instead: no glyph tile and no
+top band, so the title sits at the card's top inset. A 3:2 illustration fills the card's trailing
+side at 55% opacity (`emptySideArt`; `emptySideArtDark` in dark mode), is clipped to the card's
+rounded corners, and fades in horizontally from the leading edge (transparent at 50% of the card
+width, opaque at 88%) so copy stays on a clean surface. The club art is 118% of the card height,
+trailing-aligned and anchored 30% down its overflow so the two readers on the right show; the
+reading art is 135% of the card height, starts 60pt/dp from the leading edge and is anchored 80%
+down so the open book is not cropped. Both arts use cover sizing: if the card is wider than the
+art (tablet, landscape) the art grows so it always reaches the trailing edge. It is decorative and hidden from assistive technology.
 
 The title says what is missing, the body says what the feature is for, the action starts it. No
 apology, and never a full-width gradient pill. An empty state that cannot be acted on is a Notice

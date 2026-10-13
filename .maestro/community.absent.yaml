@@ -1,0 +1,65 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - community.absent
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- extendedWaitUntil:
+    visible:
+      text: "A Field Guide to Wonder"
+    timeout: 10000
+# No community data: no Bookclub element on the card or on the detail, and no notes block.
+- assertNotVisible:
+    id: community-rating
+- tapOn:
+    text: "A Field Guide to Wonder"
+- extendedWaitUntil:
+    visible:
+      text: "A synthetic fixture book for native smoke tests."
+    timeout: 10000
+- assertNotVisible:
+    id: community-rating
+- assertNotVisible:
+    id: community-notes

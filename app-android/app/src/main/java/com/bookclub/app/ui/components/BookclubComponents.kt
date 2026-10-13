@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -77,7 +78,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -120,6 +125,7 @@ import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
+import com.bookclub.app.ui.theme.BookclubSideArt
 import com.bookclub.app.ui.theme.BookclubSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -753,6 +759,7 @@ fun BookclubPage(
     decoration: BookclubPageDecoration = BookclubPageDecoration.None,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    com.bookclub.app.ui.RecompositionProbe("BookclubPage")
     @Composable
     fun PageColumn() {
         val scrollModifier = Modifier
@@ -861,6 +868,7 @@ private fun BookclubPageBackdrop(
     mode: PageBackdrop,
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
+    com.bookclub.app.ui.RecompositionProbe("BookclubPageBackdrop")
     val resource = when (mode) {
         PageBackdrop.None -> null
         PageBackdrop.Home -> if (BookclubThemeValues.isDarkTheme) {
@@ -1101,6 +1109,8 @@ fun BookclubChip(
         Surface(
             modifier = if (allowsMultiline) {
                 Modifier.fillMaxWidth().heightIn(min = BookclubSpace.chipHeight)
+            } else if (fillsWidth) {
+                Modifier.fillMaxWidth().height(BookclubSpace.chipHeight)
             } else {
                 Modifier.height(BookclubSpace.chipHeight)
             },
@@ -1220,6 +1230,7 @@ fun BookclubEmptyState(
     isLoading: Boolean = false,
     @DrawableRes illustration: Int? = null,
     actionVariant: BookclubButtonVariant = BookclubButtonVariant.Solid,
+    sideArt: BookclubEmptyStateSideArt? = null,
 ) {
     val colors = BookclubThemeValues.colors
     val resolvedTone = tone ?: BookclubEmptyStateTone.Accent(
@@ -1239,6 +1250,10 @@ fun BookclubEmptyState(
         color = colors.surfaceContainerLowest,
         shadowElevation = BookclubShadows.level1().elevation,
     ) {
+        Box {
+        if (sideArt != null) {
+            BookclubEmptyStateSideArtBackdrop(sideArt, Modifier.matchParentSize())
+        }
         Column(horizontalAlignment = Alignment.Start) {
             if (illustration != null) {
                 BookclubEmptyStateBackdrop(illustration)
@@ -1253,7 +1268,7 @@ fun BookclubEmptyState(
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
             ) {
-                if (illustration == null) {
+                if (illustration == null && sideArt == null) {
                     Box(
                         modifier = Modifier
                             .size(BookclubSpace.emptyArtwork)
@@ -1292,6 +1307,68 @@ fun BookclubEmptyState(
                 }
             }
         }
+        }
+    }
+}
+
+/** Trailing-side art for an empty-state card (`components.emptyState.sideArt`). */
+enum class BookclubEmptyStateSideArt(
+    @DrawableRes val drawable: Int,
+    val heightScale: Float,
+    val verticalAnchor: Float,
+    /** Leading edge of the art, or null when it is trailing-aligned. */
+    val leadingOffset: Dp?,
+) {
+    Club(R.drawable.home_empty_club, BookclubSideArt.clubHeightScale, BookclubSideArt.clubVerticalAnchor, null),
+    Reading(
+        R.drawable.home_empty_reading,
+        BookclubSideArt.readingHeightScale,
+        BookclubSideArt.readingVerticalAnchor,
+        BookclubSideArt.readingLeadingOffset,
+    ),
+}
+
+@Composable
+private fun BookclubEmptyStateSideArtBackdrop(art: BookclubEmptyStateSideArt, modifier: Modifier = Modifier) {
+    val opacity = if (BookclubThemeValues.isDarkTheme) {
+        BookclubEmphasis.emptySideArtOpacityDark
+    } else {
+        BookclubEmphasis.emptySideArtOpacity
+    }
+    BoxWithConstraints(
+        modifier = modifier
+            .clipToBounds()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        BookclubSideArt.fadeStart to Color.Transparent,
+                        BookclubSideArt.fadeEnd to Color.Black,
+                        startX = 0f,
+                        endX = size.width,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+            .clearAndSetSemantics {},
+    ) {
+        // Cover semantics: tall enough for heightScale, and wide enough to reach the trailing edge.
+        val height = maxOf(maxHeight * art.heightScale, (maxWidth - (art.leadingOffset ?: 0.dp)) / BookclubSideArt.aspectRatio)
+        val width = height * BookclubSideArt.aspectRatio
+        Image(
+            painter = painterResource(art.drawable),
+            contentDescription = null,
+            modifier = Modifier
+                .wrapContentSize(Alignment.TopStart, unbounded = true)
+                .offset(
+                    x = art.leadingOffset ?: (maxWidth - width),
+                    y = (maxHeight - height) * art.verticalAnchor,
+                )
+                .size(width, height)
+                .alpha(opacity),
+            contentScale = ContentScale.FillBounds,
+        )
     }
 }
 

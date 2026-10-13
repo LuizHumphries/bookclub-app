@@ -34,6 +34,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// How the page history is ordered. Raw values are the API `order` query values.
+/// The app only ever asks for insertion order (`recorded`).
 enum ProgressHistorySort: String, CaseIterable, Sendable {
     case recorded
     case read
@@ -195,7 +196,6 @@ final class AppSettings {
     private enum Key {
         static let language = "settings.language"
         static let theme = "settings.theme"
-        static let progressHistorySort = "settings.progressHistorySort"
         /// Device-local, versioned guard for the one-time native notification prompt.
         /// This is deliberately not account state: the OS permission belongs to the app
         /// installation, even when the reader signs out or changes accounts.
@@ -211,15 +211,6 @@ final class AppSettings {
         didSet {
             guard theme != oldValue else { return }
             defaults.set(theme.rawValue, forKey: Key.theme)
-        }
-    }
-
-    /// Device-local view preference for the page history; the API `order` parameter does
-    /// the sorting.
-    var progressHistorySort: ProgressHistorySort {
-        didSet {
-            guard progressHistorySort != oldValue else { return }
-            defaults.set(progressHistorySort.rawValue, forKey: Key.progressHistorySort)
         }
     }
 
@@ -245,8 +236,6 @@ final class AppSettings {
         hasChosenLanguage = stored != nil
         language = stored ?? .forRegion(Locale.current.region?.identifier)
         theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .light
-        progressHistorySort = defaults.string(forKey: Key.progressHistorySort)
-            .flatMap(ProgressHistorySort.init(rawValue:)) ?? .recorded
         icon = .forAlternateName(UIApplication.shared.alternateIconName)
         profileImage = profileImages.load().flatMap(UIImage.init(data:))
         notificationPermissionPromptV1Attempted = defaults.bool(
@@ -758,6 +747,7 @@ struct BookclubCopy {
         case .libraryMilestones: localized("Library milestones", "Marcos da biblioteca")
         case .readingMilestones: localized("Reading milestones", "Marcos de leitura")
         case .duration: localized("Reading duration", "Duração da leitura")
+        case .streakMilestones: localized("Reading streaks", "Sequências de leitura")
         case let .unknown(value):
             switch value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
             case "special", "specials": badgeSpecialsTitle
@@ -831,6 +821,16 @@ struct BookclubCopy {
         case "duration_over_100_through_200_days": localized("Persistent reader I", "Leitor persistente I")
         case "duration_over_200_through_365_days": localized("Persistent reader II", "Leitor persistente II")
         case "duration_over_365_days": localized("Persistent reader III", "Leitor persistente III")
+        case "streak_days_3": localized("3 days in a row", "3 dias em sequência")
+        case "streak_days_5": localized("5 days in a row", "5 dias em sequência")
+        case "streak_days_7": localized("7 days in a row", "7 dias em sequência")
+        case "streak_days_14": localized("14 days in a row", "14 dias em sequência")
+        case "streak_days_21": localized("21 days in a row", "21 dias em sequência")
+        case "streak_days_30": localized("30 days in a row", "30 dias em sequência")
+        case "streak_days_50": localized("50 days in a row", "50 dias em sequência")
+        case "streak_days_100": localized("100 days in a row", "100 dias em sequência")
+        case "streak_days_200": localized("200 days in a row", "200 dias em sequência")
+        case "streak_days_365": localized("365 days in a row", "365 dias em sequência")
         case "alpha_tester": localized("Alpha tester", "Testador alfa")
         default: fallback
         }
@@ -876,6 +876,16 @@ struct BookclubCopy {
         case "duration_over_100_through_200_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
         case "duration_over_200_through_365_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
         case "duration_over_365_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
+        case "streak_days_3": localized("Read on 3 days in a row.", "Leia em 3 dias seguidos.")
+        case "streak_days_5": localized("Read on 5 days in a row.", "Leia em 5 dias seguidos.")
+        case "streak_days_7": localized("Read on 7 days in a row.", "Leia em 7 dias seguidos.")
+        case "streak_days_14": localized("Read on 14 days in a row.", "Leia em 14 dias seguidos.")
+        case "streak_days_21": localized("Read on 21 days in a row.", "Leia em 21 dias seguidos.")
+        case "streak_days_30": localized("Read on 30 days in a row.", "Leia em 30 dias seguidos.")
+        case "streak_days_50": localized("Read on 50 days in a row.", "Leia em 50 dias seguidos.")
+        case "streak_days_100": localized("Read on 100 days in a row.", "Leia em 100 dias seguidos.")
+        case "streak_days_200": localized("Read on 200 days in a row.", "Leia em 200 dias seguidos.")
+        case "streak_days_365": localized("Read on 365 days in a row.", "Leia em 365 dias seguidos.")
         case "alpha_tester": localized("Help test Bookclub before launch.", "Ajude a testar o Bookclub antes do lançamento.")
         default: fallback
         }
@@ -1344,6 +1354,7 @@ struct BookclubCopy {
     var safetyReportTargetMember: String { localized("About this member", "Sobre este integrante") }
     var safetyReportTargetNote: String { localized("About these shared notes", "Sobre estas anotações compartilhadas") }
     var safetyReportTargetPageReaction: String { localized("About this page reaction", "Sobre esta reação de página") }
+    var safetyReportTargetCommunityNote: String { localized("About this community note", "Sobre esta anotação da comunidade") }
     var safetyReportReasonLabel: String { localized("Reason", "Motivo") }
     var safetyReportExplanationLabel: String { localized("Details (optional)", "Detalhes (opcional)") }
     var safetyReportExplanationPlaceholder: String { localized("Tell us what happened", "Conte o que aconteceu") }
@@ -1694,8 +1705,37 @@ struct BookclubCopy {
     var clubPastReadSomeNotRead: String { localized("Not everyone", "Nem todos") }
     var clubPastReadMemberSelectionLabel: String { localized("Which members?", "Quais membros?") }
     var clubPastReadDateLabel: String { localized("When did the club read it?", "Quando o clube leu?") }
-    var clubPastReadDateUnknown: String { localized("Date unknown", "Data desconhecida") }
-    var partialDateNotSet: String { localized("Not set", "Não definida") }
+    var clubPastReadDateUnknown: String { localized("Club reading date unknown", "Data de leitura do clube desconhecida") }
+    var partialDateReadingDateUnknown: String { localized("Reading date unknown", "Data de leitura desconhecida") }
+    var partialDateSectionTitle: String { localized("Reading date", "Data de leitura") }
+    /// Comma-separated, case-sensitive phrases the explanation sheet sets in the strong body weight.
+    var partialDateInfoBoldWords: String { localized("Reading date unknown,Club reading date unknown,Day,Month,Year", "Data de leitura desconhecida,Data de leitura do clube desconhecida,Dia,Mês,Ano") }
+    var partialDateInfoLabel: String { localized("How reading dates are saved", "Como as datas de leitura são salvas") }
+    var partialDateInfoTitle: String { localized("How reading dates are saved", "Como as datas de leitura são salvas") }
+    var partialDateInfoUnknown: String {
+        localized(
+            "Reading date unknown or Club reading date unknown: no date is saved. The book is still recorded.",
+            "Data de leitura desconhecida ou Data de leitura do clube desconhecida: nenhuma data é salva. O livro continua registrado."
+        )
+    }
+    var partialDateInfoDay: String {
+        localized(
+            "Day: saves the full date. Example: you pick 14 March 2025 and it is saved as 14 March 2025.",
+            "Dia: salva a data completa. Exemplo: você escolhe 14 de março de 2025 e é salvo 14 de março de 2025."
+        )
+    }
+    var partialDateInfoMonth: String {
+        localized(
+            "Month: saves the month and year only. Example: you pick March 2025 and it is saved as March 2025, with no day.",
+            "Mês: salva só o mês e o ano. Exemplo: você escolhe março de 2025 e é salvo março de 2025, sem dia."
+        )
+    }
+    var partialDateInfoYear: String {
+        localized(
+            "Year: saves the year only. Example: you pick 2025 and it is saved as 2025, with no month or day.",
+            "Ano: salva só o ano. Exemplo: você escolhe 2025 e é salvo 2025, sem mês nem dia."
+        )
+    }
     var partialDatePrecisionLabel: String { localized("Precision", "Precisão") }
     func partialDatePrecision(_ precision: DatePrecision) -> String {
         switch precision {
@@ -2710,6 +2750,15 @@ struct BookclubCopy {
     }
     var clubVaultYourNotes: String { localized("Your notes", "Suas notas") }
     var clubVaultAddNote: String { localized("Add note", "Adicionar nota") }
+    var clubVaultAddReview: String { localized("Add review", "Adicionar resenha") }
+    var clubVaultReviewUpdated: String { localized("Review updated", "Resenha atualizada") }
+    var clubVaultReviewsEmptyTitle: String { localized("No reviews yet", "Ainda não há resenhas") }
+    var clubVaultReviewsEmptyBody: String {
+        localized(
+            "Be the first to say how this book landed.",
+            "Seja o primeiro a dizer como este livro te atingiu."
+        )
+    }
     var clubVaultPersonalRatingTitle: String { localized("Your rating", "Sua avaliação") }
     var clubVaultPersonalEditBody: String {
         localized(
@@ -3233,16 +3282,32 @@ struct BookclubCopy {
 
     var bookRatingTitle: String { localized("Your rating", "Sua nota") }
     var bookRatingEmpty: String { localized("Not rated", "Sem nota") }
-    var bookNotesTitle: String { localized("Your notes", "Suas anotações") }
+    var bookNotesTitle: String { localized("Notes and Reviews", "Anotações e resenhas") }
+    var bookTabNotes: String { localized("Notes", "Anotações") }
+    var bookTabReviews: String { localized("Reviews", "Resenhas") }
+    var bookCreateReview: String { localized("Write your review", "Escrever sua resenha") }
     var bookNotesLoading: String { localized("Loading your notes…", "Carregando suas anotações…") }
     var bookNotesEmpty: String {
         localized(
-            "What do you have to say about this book?",
-            "O que você tem a dizer sobre este livro?"
+            "A line that stayed with you? Keep it here.",
+            "Uma frase que ficou com você? Guarde aqui."
         )
     }
-    var bookNotePlaceholder: String { localized("Write a note", "Escreva uma anotação") }
+    var bookReviewsEmpty: String {
+        localized(
+            "How did this book land? Say it once, keep it forever.",
+            "Como este livro te atingiu? Diga uma vez, guarde para sempre."
+        )
+    }
+    var bookViewMore: String { localized("View more", "Ver mais") }
+    var bookWriteNote: String { localized("Write note", "Escrever anotação") }
+    var bookEditReviewShort: String { localized("Edit review", "Editar resenha") }
+    var bookNotePlaceholder: String { localized("Write your note", "Escreva sua anotação") }
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
+    var bookCreateNote: String { localized("Create your note", "Criar sua anotação") }
+    var bookNewNoteTitle: String { localized("New note", "Nova anotação") }
+    var clubBookDetailsAction: String { localized("Details", "Detalhes") }
+    var bookViewMoreDetails: String { localized("View more details", "Ver mais detalhes") }
     var bookNoteSave: String { localized("Save", "Salvar") }
     var bookNoteDiscardTitle: String { localized("Discard this note?", "Descartar esta anotação?") }
     var bookNoteDiscardBody: String {
@@ -3259,6 +3324,7 @@ struct BookclubCopy {
     var bookNoteAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
     var bookNoteAudiencePrivate: String { localized("Everything private", "Tudo privado") }
     var bookNoteAudiencePerClub: String { localized("Per club", "Por clube") }
+    var bookNoteAudienceOneClub: String { localized("1 club", "1 clube") }
     func bookNoteAudienceCount(_ count: Int) -> String {
         localized("\(count) clubs", "\(count) clubes")
     }
@@ -3269,6 +3335,15 @@ struct BookclubCopy {
         )
     }
     var bookNoteAudienceSelectAll: String { localized("Select all", "Selecionar todos") }
+    var bookNoteAudienceOnlyMe: String { localized("Only me", "Só eu") }
+    var bookNoteAudienceMyClubs: String { localized("Pick clubs", "Escolher clubes") }
+    var bookNoteAudienceAnonymousSuffix: String {
+        localized(" · Public", " · Pública")
+    }
+    var bookNotesAllTitle: String { localized("All notes", "Todas as anotações") }
+    func bookNotesSeeAll(_ count: Int) -> String {
+        localized("All notes · \(count)", "Todas as anotações · \(count)")
+    }
     var bookNoteAudienceDone: String { localized("Done", "Concluído") }
     var bookNoteAudienceLoading: String { localized("Loading clubs…", "Carregando clubes…") }
     var bookNoteAudienceChange: String {
@@ -3294,6 +3369,31 @@ struct BookclubCopy {
     var bookNoteDeleted: String { localized("Note deleted", "Anotação excluída") }
     var bookNoteDeleteFailed: String {
         localized("We couldn't delete this note. Try again.", "Não foi possível excluir esta anotação. Tente de novo.")
+    }
+    var bookReviewTitle: String { localized("Your review", "Sua resenha") }
+    var bookNewReviewTitle: String { localized("New review", "Nova resenha") }
+    func bookTextCounter(count: Int, max: Int) -> String { "\(count) / \(max)" }
+    var bookReviewLabel: String { localized("Review", "Resenha") }
+    var bookReviewPlaceholder: String { localized("Write your review", "Escreva sua resenha") }
+    var bookReviewEdit: String { localized("Edit your review", "Editar sua resenha") }
+    var bookEditNoteTitle: String { localized("Edit note", "Editar anotação") }
+    var bookNoteKindPicker: String { localized("Type", "Tipo") }
+    var bookKindNote: String { localized("Note", "Anotação") }
+    var bookKindReview: String { localized("Review", "Resenha") }
+    var bookReviewExists: String {
+        localized(
+            "You already have a review for this book. Edit it instead.",
+            "Você já tem uma resenha deste livro. Edite-a."
+        )
+    }
+    var bookDeleteReview: String { localized("Delete review", "Excluir resenha") }
+    var bookDeleteReviewTitle: String { localized("Delete this review?", "Excluir esta resenha?") }
+    var bookDeleteReviewBody: String {
+        localized("This review will be permanently deleted.", "Esta resenha será excluída e não poderá ser recuperada.")
+    }
+    var bookReviewDeleted: String { localized("Review deleted", "Resenha excluída") }
+    var bookReviewDeleteFailed: String {
+        localized("We couldn't delete this review. Try again.", "Não foi possível excluir esta resenha. Tente de novo.")
     }
 
     var bookStatusReading: String { localized("Reading", "Lendo") }
@@ -3393,6 +3493,7 @@ struct BookclubCopy {
     }
     var searchClear: String { localized("Clear search", "Limpar busca") }
     var searchAddAction: String { localized("Add", "Adicionar") }
+    var searchDetailAddAction: String { localized("Add book to your library", "Adicionar livro à sua biblioteca") }
     var searchAdding: String { localized("Adding", "Adicionando") }
     var searchAdded: String { localized("In your library", "Na sua biblioteca") }
     var searchLoadMore: String { localized("Show more", "Mostrar mais") }
@@ -3408,6 +3509,66 @@ struct BookclubCopy {
         count == 1
             ? localized("1 rating", "1 avaliação")
             : localized("\(count) ratings", "\(count) avaliações")
+    }
+
+    // MARK: Community rating and notes
+
+    /// The name of the rating, always spelled out: a bare star would read as the Google
+    /// rating beside it.
+    var communityRatingLabel: String { localized("Bookclub", "Bookclub") }
+    var communityRatingMark: String { localized("BC", "BC") }
+
+    func communityRatingAverage(_ average: Double) -> String {
+        average.formatted(.number.precision(.fractionLength(0...1)).locale(language.locale))
+    }
+    func communityRatingVoters(_ count: Int) -> String {
+        count == 1
+            ? localized("1 voter", "1 voto")
+            : localized("\(count) voters", "\(count) votos")
+    }
+    func communityRatingAccessibility(average: Double, count: Int) -> String {
+        let value = communityRatingAverage(average)
+        return localized(
+            "Bookclub rating \(value) out of 5 from \(communityRatingVoters(count))",
+            "Avaliação do Bookclub \(value) de 5 com \(communityRatingVoters(count))"
+        )
+    }
+    var communityNotesTitle: String { localized("Notes from readers", "Anotações de leitores") }
+    var communityNotesIntro: String {
+        localized(
+            "Shared anonymously by Bookclub readers.",
+            "Compartilhadas de forma anônima por leitores do Bookclub."
+        )
+    }
+    var communityNotesLoading: String { localized("Loading notes from readers", "Carregando anotações de leitores") }
+    var communityNotesEmpty: String {
+        localized("No readers have shared a note on this book yet.", "Nenhum leitor compartilhou uma anotação neste livro ainda.")
+    }
+    var communityNotesError: String {
+        localized("We couldn't load notes from readers.", "Não foi possível carregar as anotações de leitores.")
+    }
+    var communityNotesNotFound: String {
+        localized("This book isn't available anymore.", "Este livro não está mais disponível.")
+    }
+    var communityNotesRetry: String { localized("Try again", "Tentar de novo") }
+    var communityNotesSeeMore: String { localized("See more notes", "Ver mais anotações") }
+    var communityNotesPreviousPage: String { localized("Previous", "Anterior") }
+    var communityNotesNextPage: String { localized("Next", "Próxima") }
+    var communityNotesRestricted: String {
+        localized("This note isn't available.", "Esta anotação não está disponível.")
+    }
+    var communityNotesReportHint: String {
+        localized("Report this note from a reader", "Denunciar esta anotação de um leitor")
+    }
+    var shareWithCommunityLabel: String { localized("Show on the book page", "Mostrar na página do livro") }
+    var shareWithCommunityHelp: String {
+        localized(
+            "Readers see it anonymously, never your name.",
+            "Leitores veem de forma anônima, nunca seu nome."
+        )
+    }
+    var shareWithCommunityFailed: String {
+        localized("We couldn't change sharing for this note.", "Não foi possível alterar o compartilhamento desta anotação.")
     }
 
     func searchPageCount(_ pages: Int) -> String {
@@ -3495,39 +3656,46 @@ struct BookclubCopy {
         localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
     }
     var changelogTitle: String { localized("What’s new", "Novidades") }
-    var changelogIntroTitle: String { localized("Two big ones this time", "Duas novidades chegaram!!!") }
+    var changelogIntroTitle: String { localized("Your reading streak, grown up", "Sua sequência de leitura, mais completa") }
     var changelogIntroBody: String {
         localized(
-            "Reactions and Past Books just arrived. A short tour — stop any time.",
-            "Reações e Livros Lidos chegaram. Um tour curto — pare quando quiser."
+            "A calendar, a flame that grows, new badges, and now short notes and full reviews. A short tour — stop any time.",
+            "Um calendário, uma chama que cresce, novas conquistas e agora anotações curtas e resenhas completas. Um tour curto — pare quando quiser."
         )
     }
-    var changelogReactionsTitle: String { localized("Reactions, right on the page", "Reações, direto na página") }
-    var changelogReactionsBody: String {
+    var changelogCalendarTitle: String { localized("Every reading day, at a glance", "Cada dia de leitura, num relance") }
+    var changelogCalendarBody: String {
         localized(
-            "React to any page with an image, a few words, a GIF, or an emoji.",
-            "Reaja a qualquer página com imagem, texto, GIF ou emoji."
+            "Page through your months and see each day you read marked on the calendar.",
+            "Navegue pelos meses e veja cada dia em que você leu marcado no calendário."
         )
     }
-    var changelogControlTitle: String { localized("Reactions you control", "Reações sob seu controle") }
-    var changelogControlBody: String {
+    var changelogFlameTitle: String { localized("A flame that grows with you", "Uma chama que cresce com você") }
+    var changelogFlameBody: String {
         localized(
-            "Choose who sees each one — and edit, hide, or remove it anytime.",
-            "Escolha quem vê cada uma — e edite, oculte ou remova quando quiser."
+            "From ember to flame, blaze, inferno, and legend — it glows brighter the longer your streak runs.",
+            "De brasa a chama, labareda, inferno e lenda — ela brilha mais quanto maior for a sua sequência."
         )
     }
-    var changelogPastTitle: String { localized("The books you’ve already read", "Os livros que vocês já leram") }
-    var changelogPastBody: String {
+    var changelogBackdateTitle: String { localized("Read yesterday? Log it", "Leu ontem? Registre") }
+    var changelogBackdateBody: String {
         localized(
-            "Past Books keeps your club’s whole history, free of the club-book rules.",
-            "Livros Lidos guarda todo o histórico do clube, sem as regras dos livros do clube."
+            "Add a day from the past week when it connects to a day you already logged.",
+            "Adicione um dia da última semana quando ele se conectar a um dia que você já registrou."
         )
     }
-    var changelogWhoTitle: String { localized("Who read it, and when", "Quem leu, e quando") }
-    var changelogWhoBody: String {
+    var changelogBadgesTitle: String { localized("Badges for every milestone", "Conquistas para cada marco") }
+    var changelogBadgesBody: String {
         localized(
-            "Mark each past read by member, with the date it was finished.",
-            "Marque cada leitura por membro, com a data em que foi concluída."
+            "Earn a badge from 3 days up to a full year, and choose whether to be notified.",
+            "Ganhe uma conquista de 3 dias até um ano inteiro, e escolha se quer ser avisado."
+        )
+    }
+    var changelogReviewsTitle: String { localized("Notes and reviews", "Notas e resenhas") }
+    var changelogReviewsBody: String {
+        localized(
+            "Jot a short note or write a full review, then keep it private, share it with a club, or post it anonymously on the book page.",
+            "Escreva uma nota curta ou uma resenha completa e deixe privada, compartilhe com um clube ou publique de forma anônima na página do livro."
         )
     }
     func changelogStepCounter(_ step: Int, total: Int) -> String {
@@ -3558,6 +3726,185 @@ struct BookclubCopy {
         localized("New Club book alerts", "Alertas de novos livros do clube")
     }
     var streakReminderRow: String { localized("Streak reminders", "Lembretes de sequência") }
+    var milestoneNotificationsRow: String { localized("Streak milestones", "Marcos de sequência") }
+    var streakCalendarTitle: String { localized("Reading calendar", "Calendário de leitura") }
+    var streakInfoLabel: String { localized("About reading volume", "Sobre o volume de leitura") }
+    var streakInfoTitle: String { localized("Reading volume", "Volume de leitura") }
+    var streakInfoIntro: String {
+        localized(
+            "Days you read show a book marker. The more pages you read that day, the fuller the marker.",
+            "Os dias em que você lê mostram um marcador de livro. Quanto mais páginas lidas no dia, mais cheio o marcador."
+        )
+    }
+    var streakCalendarPreviousMonth: String { localized("Previous month", "Mês anterior") }
+    var streakCalendarNextMonth: String { localized("Next month", "Próximo mês") }
+    var streakCalendarUnavailable: String {
+        localized("The calendar couldn't load right now.", "Não foi possível carregar o calendário agora.")
+    }
+    var streakCalendarRetry: String { localized("Try again", "Tentar de novo") }
+    var streakToday: String { localized("today", "hoje") }
+    /// Exact pages read on a calendar day. The only pages phrase shared by both clients.
+    func streakDayPagesAccessibility(pages: Int) -> String {
+        pages == 1
+            ? localized("1 page read", "1 página lida")
+            : localized("\(pages) pages read", "\(pages) páginas lidas")
+    }
+    func streakDayAccessibility(date: String, pages: Int, isToday: Bool) -> String {
+        var parts = [date]
+        if isToday { parts.append(streakToday) }
+        if pages > 0 { parts.append(streakDayPagesAccessibility(pages: pages)) }
+        return parts.joined(separator: ", ")
+    }
+    var streakUnavailable: String { localized("Streak unavailable", "Sequência indisponível") }
+    var streakHistoryUnavailableTitle: String {
+        localized("Reading history unavailable", "Histórico de leitura indisponível")
+    }
+    var streakHistoryUnavailableBody: String {
+        localized("Your progress has not changed.", "Seu progresso não mudou.")
+    }
+    // Day drawer: logging pages for a tapped calendar day.
+    var streakDayLogHint: String { localized("Log reading for this day", "Registrar leitura deste dia") }
+    func streakDayLogTitle(date: String) -> String { localized("Log reading for \(date)", "Registrar leitura de \(date)") }
+    var streakDayLogBookLabel: String { localized("Book", "Livro") }
+    var streakDayLogNoBooks: String {
+        localized("Start reading a book to log pages here.", "Comece a ler um livro para registrar páginas aqui.")
+    }
+    var streakDayLogCatchUpNote: String {
+        localized(
+            "Past days are catch-up: enter how many pages you read that day.",
+            "Dias passados são para atualizar: informe quantas páginas você leu naquele dia."
+        )
+    }
+    var streakDayLogTooOldNote: String {
+        localized(
+            "This day is more than 7 days back. Your pages are saved, but it can't count toward your streak.",
+            "Este dia foi há mais de 7 dias. Suas páginas são salvas, mas ele não conta para a sequência."
+        )
+    }
+    var streakDayLogModePage: String { localized("New page", "Nova página") }
+    var streakDayLogModePagesRead: String { localized("Pages read", "Páginas lidas") }
+    var streakDayLogModeLabel: String { localized("How to enter progress", "Como informar o progresso") }
+    func streakDayLogCurrent(page: Int, total: Int) -> String {
+        total > 0
+            ? localized("Now on page \(page) of \(total)", "Agora na página \(page) de \(total)")
+            : localized("Now on page \(page)", "Agora na página \(page)")
+    }
+    func streakDayLogPreview(from: Int, to: Int) -> String {
+        localized("Page \(from) → page \(to)", "Página \(from) → página \(to)")
+    }
+    var streakDayLogPreviewNow: String { localized("Now", "Agora") }
+    var streakDayLogPagePlaceholder: String { localized("Page number", "Número da página") }
+    var streakDayLogPagesReadPlaceholder: String { localized("Number of pages", "Número de páginas") }
+    func streakDayLogErrorNotHigher(current: Int) -> String {
+        localized("Enter a page higher than \(current).", "Informe uma página acima de \(current).")
+    }
+    func streakDayLogErrorTooHigh(total: Int) -> String {
+        localized("This book has \(total) pages.", "Este livro tem \(total) páginas.")
+    }
+    var streakDayLogConfirm: String { localized("Log pages", "Registrar páginas") }
+    func streakDayLogResult(_ reason: ActivityDayReason?) -> String {
+        switch reason {
+        case .counted:
+            localized("Saved. This day was added to your streak.", "Salvo. Este dia entrou na sua sequência.")
+        case .notAdjacent:
+            localized(
+                "Saved. This day doesn't connect to a reading run, so it isn't in your streak.",
+                "Salvo. Este dia não se liga a uma sequência de leitura, então não entrou nela."
+            )
+        case .outsideWindow:
+            localized(
+                "Saved. That day is too far back to count toward your streak.",
+                "Salvo. Esse dia é antigo demais para contar na sua sequência."
+            )
+        case .noAdvancement:
+            localized(
+                "Nothing changed. The page needs to be higher than your current page.",
+                "Nada mudou. A página precisa ser maior que a página atual."
+            )
+        case .partialDate:
+            localized(
+                "Saved. A date without a full day can't count toward your streak.",
+                "Salvo. Uma data sem o dia completo não conta para a sequência."
+            )
+        case .unknown, nil:
+            localized(
+                "Saved. We can't tell yet how this affects your streak.",
+                "Salvo. Ainda não sabemos como isso afeta a sua sequência."
+            )
+        }
+    }
+    func flameTierName(_ tier: FlameTier) -> String {
+        switch tier {
+        case .none: localized("None", "Nenhuma")
+        case .ember: localized("Ember", "Brasa")
+        case .flame: localized("Flame", "Chama")
+        case .blaze: localized("Blaze", "Labareda")
+        case .inferno: localized("Inferno", "Inferno")
+        case .legend: localized("Legend", "Lenda")
+        }
+    }
+    /// Visible header line, for example "7 day streak · Blaze".
+    func streakHeader(days: Int, tier: FlameTier) -> String {
+        let count = days == 1
+            ? localized("1 day streak", "Sequência de 1 dia")
+            : localized("\(days) day streak", "Sequência de \(days) dias")
+        return count
+    }
+    func streakHeaderAccessibility(days: Int, tier: FlameTier) -> String {
+        streakAccessibility(days)
+    }
+    /// Month summary above the month selector, for example "7 reading days · 126 pages".
+    func streakMonthSummary(readingDays: Int, pages: Int) -> String {
+        let daysText = readingDays == 1
+            ? localized("1 reading day", "1 dia de leitura")
+            : localized("\(readingDays) reading days", "\(readingDays) dias de leitura")
+        let pagesText = pages == 1
+            ? localized("1 page", "1 página")
+            : localized("\(pages) pages", "\(pages) páginas")
+        return "\(daysText) · \(pagesText)"
+    }
+    func readingVolumeLabel(_ marker: BookclubReadingVolumeMarker) -> String {
+        switch marker {
+        case .some: localized("Some", "Pouco")
+        case .few: localized("More", "Mais")
+        case .lots: localized("Lots", "Muito")
+        }
+    }
+    func readingVolumeRange(_ marker: BookclubReadingVolumeMarker) -> String {
+        let lower = marker.minPages
+        let upper = marker.maxPages ?? lower
+        switch marker {
+        case .some: return localized("\(lower)–\(upper)", "\(lower)–\(upper)")
+        case .few: return localized("\(lower)–\(upper)", "\(lower)–\(upper)")
+        case .lots: return localized("\(lower)+", "\(lower)+")
+        }
+    }
+    /// Visible page range for the reading-volume sheet, for example "1–20 pages".
+    func readingVolumeDetail(_ marker: BookclubReadingVolumeMarker) -> String {
+        let lower = marker.minPages
+        let upper = marker.maxPages ?? lower
+        switch marker {
+        case .some: return localized("\(lower)–\(upper) pages", "\(lower)–\(upper) páginas")
+        case .few: return localized("\(lower)–\(upper) pages", "\(lower)–\(upper) páginas")
+        case .lots: return localized("\(lower)+ pages", "\(lower)+ páginas")
+        }
+    }
+    func readingVolumeAccessibility(_ marker: BookclubReadingVolumeMarker) -> String {
+        let lower = marker.minPages
+        let upper = marker.maxPages ?? lower
+        let range: String
+        switch marker {
+        case .some: range = localized("\(lower) to \(upper) pages", "de \(lower) a \(upper) páginas")
+        case .few: range = localized("\(lower) to \(upper) pages", "de \(lower) a \(upper) páginas")
+        case .lots: range = localized("\(lower) or more pages", "\(lower) páginas ou mais")
+        }
+        return "\(readingVolumeLabel(marker)), \(range)"
+    }
+    func streakAccessibility(_ days: Int) -> String {
+        days == 1
+            ? localized("1 day streak", "Sequência de 1 dia")
+            : localized("\(days) day streak", "Sequência de \(days) dias")
+    }
 
     var verifyEmailRow: String { localized("Confirm your email", "Confirmar seu e-mail") }
     var verifyEmailSent: String {
@@ -3807,6 +4154,7 @@ struct BookclubCopy {
         case "PASSWORD_TOO_SHORT": return passwordTooShort
         case "PAYLOAD_TOO_LARGE": return apiErrorPayloadTooLarge
         case "READING_RECORD_CONNECTED": return apiErrorReadingConnected
+        case "REVIEW_ALREADY_EXISTS": return bookReviewExists
         case "SERVICE_UNAVAILABLE": return apiErrorBadGateway
         case "SHARED_READING_DEADLINE": return apiErrorRoundDeadline
         case "SHARED_READING_DEADLINE_PASSED": return sharedReadingDeadlinePassed

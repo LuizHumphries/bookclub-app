@@ -1,0 +1,102 @@
+{
+  "items": [
+    {
+      "id": "first_book_added",
+      "family": "first_events",
+      "title": "First book added",
+      "description": "Add your first book to your library.",
+      "threshold": null,
+      "active": true,
+      "earnedAt": null,
+      "seenAt": null
+    },
+    {
+      "id": "library_books_2",
+      "family": "library_milestones",
+      "title": "Library Books 2",
+      "description": "Acquire 2 distinct book editions in your lifetime library.",
+      "threshold": 2,
+      "active": true,
+      "earnedAt": null,
+      "seenAt": null
+    },
+    {
+      "id": "reading_books_2",
+      "family": "reading_milestones",
+      "title": "Read Books 2",
+      "description": "Complete 2 distinct book editions in your lifetime.",
+      "threshold": 2,
+      "active": true,
+      "earnedAt": null,
+      "seenAt": null
+    },
+    {
+      "id": "streak_days_3",
+      "family": "streak_milestones",
+      "title": "Streak 3 days",
+      "description": "Read on 3 days in a row.",
+      "threshold": 3,
+      "active": true,
+      "earnedAt": null,
+      "seenAt": null
+    },
+    {
+      "id": "duration_under_1_day",
+      "family": "duration",
+      "title": "Under 1 day",
+      "description": "Complete a live reading in less than one elapsed day.",
+      "threshold": null,
+      "active": true,
+      "earnedAt": null,
+      "seenAt": null
+    },
+    {
+      "id": "alpha_tester",
+      "family": "special",
+      "title": "Alpha Tester",
+      "description": "Participate in the Bookclub alpha test.",
+      "threshold": null,
+      "active": true,
+      "earnedAt": "2026-10-08T04:46:00.282Z",
+      "seenAt": null
+    }
+  ],
+  "families": [
+    {
+      "family": "first_events",
+      "current": 0,
+      "nextThreshold": null,
+      "nextBadgeId": null
+    },
+    {
+      "family": "library_milestones",
+      "current": 0,
+      "nextThreshold": 2,
+      "nextBadgeId": "library_books_2"
+    },
+    {
+      "family": "reading_milestones",
+      "current": 0,
+      "nextThreshold": 2,
+      "nextBadgeId": "reading_books_2"
+    },
+    {
+      "family": "streak_milestones",
+      "current": 0,
+      "nextThreshold": 3,
+      "nextBadgeId": "streak_days_3"
+    },
+    {
+      "family": "duration",
+      "current": null,
+      "nextThreshold": null,
+      "nextBadgeId": null
+    },
+    {
+      "family": "special",
+      "current": null,
+      "nextThreshold": null,
+      "nextBadgeId": null
+    }
+  ]
+}

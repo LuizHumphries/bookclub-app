@@ -2,7 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Localhost fixture traffic is permitted only in the debug variant. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <application
         android:usesCleartextTraffic="true"
-        tools:replace="android:usesCleartextTraffic" />
+        tools:replace="android:usesCleartextTraffic">
+        <provider
+            android:name="com.bookclub.app.debug.LocalNetworkPermissionInitializer"
+            android:authorities="${applicationId}.localnetwork-init"
+            android:exported="false" />
+    </application>
 </manifest>

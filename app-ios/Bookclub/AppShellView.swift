@@ -12,6 +12,8 @@ enum AppTab: Hashable {
 enum AppRoute: Hashable {
     case book(String)
     case searchBook(String)
+    /// The shared book-details page for a library book (its user-book id).
+    case bookDetails(String)
     case createClub
     case club(String)
     /// A club book's vault: what the club said about one of its books. Carries the club
@@ -82,7 +84,7 @@ struct AppShellNavigationState: Equatable {
                 return clubID == id
             case let .reactions(route):
                 return route.clubID == id
-            case .book, .searchBook, .createClub, .badges:
+            case .book, .searchBook, .bookDetails, .createClub, .badges:
                 return false
             }
         }
@@ -129,6 +131,7 @@ struct AppShellView: View {
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
     @State private var badges: BadgesStore
+    @State private var streak: StreakStore
     /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
     /// is nothing below one — and the vault is the only screen that sits between.
     /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
@@ -190,6 +193,7 @@ struct AppShellView: View {
         let initialStore = library
         #endif
         _store = State(initialValue: initialStore)
+        _streak = State(initialValue: StreakStore(service: StreakService(client: authService.apiClient)))
         _badges = State(
             initialValue: BadgesStore(
                 service: BadgeService(client: authService.apiClient),
@@ -350,6 +354,7 @@ struct AppShellView: View {
             }
         }
         .environment(toasts)
+        .environment(\.bookCommunityServices, BookCommunityServices(notes: bookSearchService, safety: clubService.contractService))
         .bookclubToast(toasts, bottomInset: tabBarHeight)
         .overlay {
             if canPresentChangelog {
@@ -469,7 +474,8 @@ struct AppShellView: View {
                 badges: badges,
                 onOpenBadges: {
                     navigation.path = [.badges]
-                }
+                },
+                streak: streak
             )
         case .library:
             LibraryView(
@@ -530,6 +536,11 @@ struct AppShellView: View {
         case let .searchBook(id):
             BookSearchDetailRouteView(itemID: id, model: searchModel)
                 .bookclubTabBarInset(tabBarHeight)
+        case let .bookDetails(id):
+            if let book = store.book(id: id)?.book {
+                BookSearchDetailView(item: BookSearchItem(book: book), model: searchModel)
+                    .bookclubTabBarInset(tabBarHeight)
+            }
         case .createClub:
             CreateClubView(store: store) { id in
                 navigation.path = [.club(id)]

@@ -1,0 +1,30 @@
+# Bring ${TARGET} (an element id) above the soft keyboard. Forms taller than the viewport
+# hide submit/confirm fields behind it.
+#  - iOS: hideKeyboard (the element stays in the accessibility tree while covered, so a
+#    visibility check cannot be used and a tap would land on a keyboard key).
+#  - Android: scrollUntilVisible. hideKeyboard is avoided there: with no keyboard shown
+#    it sends Back and leaves the screen.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - hideKeyboard:
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: "space"
+          commands:
+            # hideKeyboard is unreliable on some screens; swipe the form down to dismiss.
+            - swipe:
+                start: 50%,30%
+                end: 50%,60%
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${TARGET}

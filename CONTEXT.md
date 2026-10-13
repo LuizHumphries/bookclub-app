@@ -83,16 +83,16 @@ its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
 
-For this app revision, the snapshot is a surgical Past Reads and personal
-import-review extension based on backend commit
-`89c24fe0cd4f5c4dd8f16eac6a8af9cb55eead22` (snapshot SHA-256
-`b4d7ccb4c11562d143ccbc557eb26266e83afda041644875eaca0c09119b41c6`). Its
+For this app revision, the snapshot is a surgical Past Reads, personal
+import-review and community-notes pagination extension based on backend commit
+`896645feb407821f97015ebb0ea4c113df000cfc` (snapshot SHA-256
+`bf4ae7ae4db928e8f716d1dd3400bc7a66730bdc087bdf037767c6b09f11ae37`). Its
 source is the committed backend artifact at
 `/Users/lgfrota/Projects/Personal/bookclub-api/openapi/v1/openapi.json`; it
-preserves the existing PageReaction and local authentication extensions and
+preserves the existing PageReaction and local authentication extensions,
 synchronizes the Past Reads operations, ClubBook projections, imported-reading
-fields, and affected error catalog. Unrelated backend additions remain out of
-this client snapshot.
+fields and affected error catalog, and adds the community notes page `total`.
+Unrelated backend additions remain out of this client snapshot.
 See `contracts/README.md` for the complete provenance record and offline check.
 
 Do not generate client code from the protected runtime documentation endpoint.
@@ -465,6 +465,25 @@ paused records: it creates a fresh personal record at page zero, moves active
 ClubReadings to it, and deletes the old record. The reset response therefore
 has a new ReadingRecord ID; replace local identity instead of mutating the old
 model in place.
+
+### Reading Calendar and Flame Tier
+
+The **Reading Calendar** is the Home month grid from `getReadingCalendar`, with a
+book mark on each day the User advanced a book, previous/next month paging, and
+future days inert. It shows the same days the streak counts. An entry counts on
+the server date in the User's timezone (its insertion day), except that an
+accepted claimed past day (day precision, before today, within 7 days, and
+adjacent to an existing active day) counts as that claimed day instead; any
+other claimed date never moves the day (see the API's streak and reading-dates
+conventions for the exact rule).
+
+The **Flame Tier** (`none`, `ember`, `flame`, `blaze`, `inferno`, `legend`) is
+computed by the API from the current streak (0, 1-2, 3-6, 7-29, 30-99, 100+).
+Clients render the returned `flameTier` for the live Home and calendar tier and never hold its thresholds; only the badge-medallion art maps milestone days to a tier locally (`StreakBadgeArt.tier`, `BookclubFlameTiers.tierForMilestone`). Streak copy
+and notifications never threaten loss or shame; flames are allowed, confetti
+loops, points, rankings, and other people's streaks beside yours are not
+(the API repo docs/conventions/streak.md). The milestone notification toggle lives with the other
+notification settings in Account.
 
 ### Club, Membership, and ClubBook
 

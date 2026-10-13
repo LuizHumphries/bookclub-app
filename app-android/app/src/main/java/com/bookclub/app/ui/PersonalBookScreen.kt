@@ -1,5 +1,22 @@
 package com.bookclub.app.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import com.bookclub.app.ui.theme.BookclubNookArtMetric
+import com.bookclub.app.ui.theme.BookclubReviewMetric
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -11,20 +28,28 @@ import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -44,6 +69,7 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.draw.paint
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +79,13 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +97,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
@@ -74,10 +108,12 @@ import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.ui.components.BookclubPartialDatePicker
 import com.bookclub.app.core.product.ClubBookAudienceOption
+import com.bookclub.app.core.product.AnnotationKind
 import com.bookclub.app.core.product.BookNoteDeletion
+import com.bookclub.app.core.product.UserBookAnnotation
+import com.bookclub.app.core.product.takeCodePoints
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
-import com.bookclub.app.core.product.UserBookNotePrivacyMode
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
@@ -86,6 +122,7 @@ import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubCommunityRating
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
@@ -118,6 +155,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonalBookScreen(
     userBookId: String,
@@ -142,16 +180,23 @@ fun PersonalBookScreen(
     val hasPendingCompletionCorrection = userBookId in state.product.library.pendingCompletionCorrectionIds
     val menuActions = bookMenuActions(entry, hasPendingCompletionCorrection)
     var menuOpen by remember(userBookId) { mutableStateOf(false) }
-    var noteAudienceMenuOpen by remember(userBookId) { mutableStateOf(false) }
+    var isComposingNote by remember(userBookId) { mutableStateOf(false) }
     var correctConfirmation by remember(userBookId) { mutableStateOf(false) }
     var draftNote by remember(userBookId) { mutableStateOf("") }
+    var draftKind by remember(userBookId) { mutableStateOf(AnnotationKind.NOTE) }
+    var annotationTab by remember(userBookId) { mutableStateOf(AnnotationKind.NOTE) }
     var noteToDelete by remember(userBookId) { mutableStateOf<BookNoteDeletion?>(null) }
     var notesAfterAdding by remember(userBookId) { mutableStateOf<List<String>?>(null) }
     var audienceDialogOpen by remember(userBookId) { mutableStateOf(false) }
     var audienceDialogApplying by remember(userBookId) { mutableStateOf(false) }
     var audienceDialogObservedWorking by remember(userBookId) { mutableStateOf(false) }
-    var notePrivacyMode by remember(userBookId) { mutableStateOf(UserBookNotePrivacyMode.AllClubs) }
-    var audienceDialogInitialClubBookIds by remember(userBookId) { mutableStateOf<Set<String>>(emptySet()) }
+    var draftSharesWithCommunity by remember(userBookId) { mutableStateOf(false) }
+    var audienceDialogInitialAudience by remember(userBookId) {
+        mutableStateOf<UserBookAnnotationAudience>(UserBookAnnotationAudience.AllClubs)
+    }
+    var audienceDialogInitialShared by remember(userBookId) { mutableStateOf(false) }
+    var allNotesOpen by remember(userBookId) { mutableStateOf(false) }
+    var reviewOpen by remember(userBookId) { mutableStateOf(false) }
     var audienceDialogAnnotationId by remember(userBookId) { mutableStateOf<String?>(null) }
     val connectedClub = connectedClub(entry, state)
     val audienceOptions = state.product.library.annotationAudienceOptions[userBookId].orEmpty()
@@ -177,20 +222,114 @@ fun PersonalBookScreen(
             entry.notes.groupingBy { it }.eachCount() == expected.groupingBy { it }.eachCount()
         ) {
             draftNote = ""
+            draftSharesWithCommunity = false
+            isComposingNote = false
             notesAfterAdding = null
+        }
+    }
+
+    LaunchedEffect(entry.reviewAnnotation?.annotationId) {
+        if (entry.reviewAnnotation != null && isComposingNote && draftKind == AnnotationKind.REVIEW) {
+            draftNote = ""
+            draftKind = AnnotationKind.NOTE
+            draftSharesWithCommunity = false
+            isComposingNote = false
         }
     }
 
     fun openAudienceDialog(
         annotationId: String?,
-        initialClubBookIds: Set<String>,
+        initialAudience: UserBookAnnotationAudience,
+        initialShared: Boolean,
     ) {
         audienceDialogApplying = false
         audienceDialogObservedWorking = false
         audienceDialogAnnotationId = annotationId
-        audienceDialogInitialClubBookIds = initialClubBookIds
+        audienceDialogInitialAudience = initialAudience
+        audienceDialogInitialShared = initialShared
         actions.loadAnnotationAudienceOptions(entry.id, false)
         audienceDialogOpen = true
+    }
+
+    @Composable
+    fun NoteCard(text: String, annotation: UserBookAnnotation?, index: Int, accentOverride: BookclubAccent? = null, onClick: (() -> Unit)? = null) {
+        // Legacy notes (no annotation) keep the historical All clubs default; a saved note whose
+        // audience is unknown or malformed fails closed to Only me, like iOS.
+        val audience = when {
+            annotation == null -> UserBookAnnotationAudience.AllClubs
+            else -> annotation.audience ?: UserBookAnnotationAudience.Private
+        }
+        val accent = accentOverride ?: noteAccent(audience)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = BookclubSpace.micro)
+                .clip(RoundedCornerShape(BookclubRadius.card))
+                .then(if (onClick != null && !isWorking) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .background(accent.fill)
+                .padding(BookclubSpace.stackSm),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            ) {
+                Text(
+                    text,
+                    style = BookclubThemeValues.type.bodyMediumStrong,
+                    color = accent.ink,
+                )
+                val shared = annotation?.sharedWithCommunity ?: false
+                val label = noteAudienceChipLabel(audience, shared, copy, language)
+                NoteAudienceChip(
+                    icon = notePrivacyIcon(audience.visibility),
+                    label = label,
+                    tint = accent.ink,
+                    contentDescription = copy.text(
+                        "bookNoteAudienceAccessibility",
+                        language,
+                        parameters = mapOf("audience" to label),
+                    ),
+                    // Legacy notes may have text without the stable annotation
+                    // ID required by the audience PATCH endpoint.
+                    enabled = !isWorking && annotation != null,
+                    modifier = Modifier.testTag("note.audience.${annotation?.annotationId ?: "legacy"}"),
+                    onClick = {
+                        openAudienceDialog(
+                            annotationId = annotation?.annotationId,
+                            initialAudience = audience,
+                            initialShared = shared,
+                        )
+                    },
+                )
+            }
+            // Quiet by default: a destructive action should not out-shout the note it
+            // belongs to. The confirmation dialog carries the weight.
+            BookclubIconButton(
+                icon = Icons.Outlined.Delete,
+                contentDescription = copy.text("bookDeleteNote", language),
+                onClick = {
+                    noteToDelete = BookNoteDeletion(
+                        index = index,
+                        notes = entry.notes,
+                        annotationId = annotation?.annotationId,
+                    )
+                },
+                enabled = !isWorking,
+                tint = accent.ink,
+            )
+        }
+    }
+
+    @Composable
+    fun NoteRows(entry: LibraryEntry, limit: Int?) {
+        // Reviews are presented in their own section and are not part of `entry.notes`.
+        val textAnnotations = entry.noteAnnotations.filter { it.text != null && !it.isReview }
+        entry.notes.forEachIndexed { index, note ->
+            if (limit != null && index >= limit) return@forEachIndexed
+            NoteCard(note, textAnnotations.getOrNull(index), index)
+        }
     }
 
     BookclubPage(
@@ -262,14 +401,18 @@ fun PersonalBookScreen(
                     },
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd), verticalAlignment = Alignment.Top) {
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+                    verticalAlignment = Alignment.Top,
+                ) {
                     BookclubCover(
                         entry.book.title,
                         entry.book.normalizedCoverUrl,
                         width = BookclubCoverMetric.largeWidth,
                     )
                     Column(
-                        Modifier.weight(1f),
+                        Modifier.weight(1f).fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(BookclubSpace.detailMetadataGap),
                     ) {
                         Text(entry.book.title, style = BookclubThemeValues.type.headlineMedium)
@@ -296,6 +439,16 @@ fun PersonalBookScreen(
                             )
                             bookCategory(entry, copy, language)?.let { BookclubStatusBadge(it) }
                         }
+                        Spacer(Modifier.weight(1f))
+                        BookclubButton(
+                            label = copy.text("bookViewMoreDetails", language),
+                            onClick = { actions.openDetail(AppRoute.BookDetails(entry.id)) },
+                            modifier = Modifier.offset(y = BookclubSpace.stackSm).testTag("book.details.open"),
+                            variant = BookclubButtonVariant.Text,
+                            size = BookclubButtonSize.Medium,
+                            fullWidth = false,
+                            trailingIcon = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        )
                     }
                 }
             }
@@ -381,17 +534,6 @@ fun PersonalBookScreen(
             }
         }
 
-        entry.currentRecord?.let { record ->
-            ProgressHistorySection(
-                recordId = record.id,
-                refreshToken = record.updatedAt,
-                sort = state.progressHistorySort,
-                copy = copy,
-                language = language,
-                actions = actions,
-            )
-        }
-
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             BookclubSectionTitle(copy.text("bookRatingTitle", language))
             BookclubRating(
@@ -400,6 +542,8 @@ fun PersonalBookScreen(
                 onChange = if (isWorking) null else { rating -> actions.setBookRating(entry.id, rating) },
             )
         }
+
+        entry.book.communityRating?.let { BookclubCommunityRating(it, copy, language) }
 
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             Row(
@@ -412,182 +556,150 @@ fun PersonalBookScreen(
                     style = BookclubThemeValues.type.headlineLarge,
                     color = BookclubThemeValues.colors.onSurface,
                 )
-                Box {
-                    val composerAccent = noteAccent(notePrivacyMode)
-                    BookclubIconButton(
-                        icon = notePrivacyIcon(notePrivacyMode),
-                        contentDescription = copy.text(
-                            "bookNoteAudienceAccessibility",
-                            language,
-                            parameters = mapOf(
-                                "audience" to notePrivacyLabel(notePrivacyMode, copy, language),
-                            ),
-                        ),
-                        onClick = { noteAudienceMenuOpen = true },
-                        enabled = entry.notesLoaded && !isWorking,
-                        tint = composerAccent.ink,
-                        shape = RoundedCornerShape(BookclubRadius.small),
-                        modifier = Modifier.background(
-                            composerAccent.fill,
-                            RoundedCornerShape(BookclubRadius.small),
-                        ),
-                    )
-                    DropdownMenu(
-                        expanded = noteAudienceMenuOpen,
-                        onDismissRequest = { noteAudienceMenuOpen = false },
-                    ) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("bookNoteAudienceAllClubs", language),
-                            icon = Icons.Outlined.Public,
-                            onClick = {
-                                noteAudienceMenuOpen = false
-                                notePrivacyMode = UserBookNotePrivacyMode.AllClubs
-                            },
-                        )
-                        BookclubDropdownMenuItem(
-                            label = copy.text("bookNoteAudiencePrivate", language),
-                            icon = Icons.Outlined.Lock,
-                            onClick = {
-                                noteAudienceMenuOpen = false
-                                notePrivacyMode = UserBookNotePrivacyMode.AllPrivate
-                            },
-                        )
-                        BookclubDropdownMenuItem(
-                            label = copy.text("bookNoteAudiencePerClub", language),
-                            icon = Icons.Outlined.Groups,
-                            onClick = {
-                                noteAudienceMenuOpen = false
-                                notePrivacyMode = UserBookNotePrivacyMode.PerClub
-                            },
-                        )
-                        // Keep the header menu a policy selector. The per-note
-                        // switches are opened only from a saved note row below.
-                    }
-                }
             }
-            BookclubCard(contentPadding = BookclubSpace.cardPadding) {
-                if (!entry.notesLoaded && !entry.notesLoadFailed) {
-                    Text(
-                        copy.text("bookNotesLoading", language),
-                        style = BookclubThemeValues.type.bodyMedium,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                    )
-                } else if (entry.notesLoadFailed) {
-                    BookclubNotice(copy.text("bookLoadFailed", language), true)
-                    BookclubButton(
-                        label = copy.text("libraryRetry", language),
-                        onClick = { actions.openDetail(com.bookclub.app.app.AppRoute.PersonalBook(userBookId)) },
-                        variant = BookclubButtonVariant.Text,
-                    )
-                } else if (entry.notes.isEmpty()) {
-                    Text(
-                        copy.text("bookNotesEmpty", language),
-                        style = BookclubThemeValues.type.bodyMedium,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                    )
-                } else {
-                    val textAnnotations = entry.noteAnnotations.filter { it.text != null }
-                    entry.notes.forEachIndexed { index, note ->
-                        val annotation = textAnnotations.getOrNull(index)
-                        val audience = annotation?.audience ?: UserBookAnnotationAudience.AllClubs
-                        val accent = noteAccent(audience.visibility)
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(BookclubRadius.small),
-                            color = accent.fill,
-                            border = BorderStroke(
-                                BookclubRadius.hairline,
-                                accent.ink.copy(alpha = BookclubThemeValues.colors.noteSurfaceBorderOpacity),
-                            ),
-                            shadowElevation = 0.dp,
+            AnnotationKindTabs(
+                selected = annotationTab,
+                onSelect = { annotationTab = it },
+                noteLabel = copy.text("bookTabNotes", language),
+                reviewLabel = copy.text("bookTabReviews", language),
+                modifier = Modifier.testTag("annotations.tab"),
+            )
+            val canWrite = entry.notesLoaded && !isWorking
+            if (annotationTab == AnnotationKind.REVIEW) {
+                val review = entry.reviewAnnotation
+                if (review != null) {
+                    var fullHeightPx by remember(review.annotationId, review.text) { mutableIntStateOf(0) }
+                    val maxHeightPx = with(LocalDensity.current) { BookclubReviewMetric.previewMaxHeight.roundToPx() }
+                    val isTruncated = fullHeightPx > maxHeightPx
+                    val reviewFill = BookclubThemeValues.accents.lagoon.fill
+                    Column(
+                        modifier = Modifier.testTag("review.section"),
+                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = BookclubReviewMetric.previewMaxHeight)
+                                .clip(RoundedCornerShape(BookclubRadius.card)),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(BookclubSpace.stackSm),
-                                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                                verticalAlignment = Alignment.Top,
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                                    .onSizeChanged { fullHeightPx = it.height },
                             ) {
-                                Text(
-                                    note,
-                                    modifier = Modifier.weight(1f),
-                                    style = BookclubThemeValues.type.bodyMedium,
-                                    color = accent.ink,
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
-                                    if (notePrivacyMode == UserBookNotePrivacyMode.PerClub) {
-                                        NotePrivacyIconButton(
-                                            icon = notePrivacyIcon(audience.visibility),
-                                            contentDescription = copy.text(
-                                                "bookNoteAudienceAccessibility",
-                                                language,
-                                                parameters = mapOf(
-                                                    "audience" to noteAudienceLabel(
-                                                        mode = audience.visibility,
-                                                        selectedClubBookIds = audience.canonicalClubBookIds.toSet(),
-                                                        options = audienceOptions,
-                                                        copy = copy,
-                                                        language = language,
-                                                    ),
-                                                ),
-                                            ),
-                                            tint = accent.ink,
-                                            onClick = {
-                                                openAudienceDialog(
-                                                    annotationId = annotation?.annotationId,
-                                                    initialClubBookIds = perClubSelection(audience),
-                                                )
-                                            },
-                                            // Legacy notes may have text without the stable annotation
-                                            // ID required by the audience PATCH endpoint.
-                                            enabled = !isWorking && annotation != null,
+                                NoteCard(
+                                    text = review.text.orEmpty(),
+                                    annotation = review,
+                                    index = -1,
+                                    accentOverride = BookclubThemeValues.accents.lagoon,
+                                    onClick = {
+                                        openAudienceDialog(
+                                            annotationId = review.annotationId,
+                                            initialAudience = review.audience ?: UserBookAnnotationAudience.Private,
+                                            initialShared = review.sharedWithCommunity,
                                         )
-                                    }
-                                    NotePrivacyIconButton(
-                                        icon = Icons.Outlined.Delete,
-                                        contentDescription = copy.text("bookDeleteNote", language),
-                                        tint = accent.ink,
-                                        onClick = {
-                                            noteToDelete = BookNoteDeletion(
-                                                index = index,
-                                                notes = entry.notes,
-                                                annotationId = annotation?.annotationId,
-                                            )
-                                        },
-                                        enabled = !isWorking,
-                                    )
-                                }
+                                    },
+                                )
+                            }
+                            if (isTruncated) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .height(BookclubReviewMetric.previewFadeHeight)
+                                        .background(
+                                            Brush.verticalGradient(listOf(reviewFill.copy(alpha = 0f), reviewFill)),
+                                        ),
+                                )
                             }
                         }
+                        AnnotationFooter(
+                            viewMoreLabel = if (isTruncated) copy.text("bookViewMore", language) else null,
+                            viewMoreTag = "review.see-all",
+                            onViewMore = { reviewOpen = true },
+                            writeLabel = copy.text("bookEditReviewShort", language),
+                            writeTag = "review.write",
+                            enabled = !isWorking,
+                            onWrite = {
+                                openAudienceDialog(
+                                    annotationId = review.annotationId,
+                                    initialAudience = review.audience ?: UserBookAnnotationAudience.Private,
+                                    initialShared = review.sharedWithCommunity,
+                                )
+                            },
+                        )
+                    }
+                } else {
+                    BookclubCard(contentPadding = BookclubSpace.cardPadding) {
+                        Text(
+                            copy.text("bookReviewsEmpty", language),
+                            style = BookclubThemeValues.type.bodyMedium,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                        BookclubButton(
+                            label = copy.text("bookCreateReview", language),
+                            onClick = {
+                                draftKind = AnnotationKind.REVIEW
+                                isComposingNote = true
+                            },
+                            modifier = Modifier.testTag("review.create"),
+                            variant = BookclubButtonVariant.Ghost,
+                            size = BookclubButtonSize.Medium,
+                            enabled = canWrite,
+                        )
                     }
                 }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = BookclubSpace.micro),
-                    color = BookclubThemeValues.colors.outlineVariant,
-                )
-                val note = draftNote.trim()
-                BookclubField(
-                    label = copy.text("bookNotesTitle", language),
-                    placeholder = copy.text("bookNotePlaceholder", language),
-                    value = draftNote,
-                    onValueChange = { draftNote = it },
-                    enabled = entry.notesLoaded && !isWorking,
-                    minLines = 1,
-                    maxLines = 4,
-                    onTrailingAction = {
-                        if (note.isNotEmpty()) {
-                            val updatedNotes = entry.notes + note
-                            notesAfterAdding = updatedNotes
-                            actions.setBookNotesAudience(
-                                entry.id,
-                                updatedNotes,
-                                notePrivacyMode.defaultNewNoteAudience(),
-                            )
-                        }
-                    },
-                    trailingActionLabel = copy.text("bookAddNote", language),
-                    trailingActionIcon = Icons.Outlined.ArrowUpward,
-                    trailingActionEnabled = entry.notesLoaded && note.isNotEmpty() && !isWorking,
-                )
+            } else {
+                BookclubCard(contentPadding = BookclubSpace.cardPadding) {
+                    if (!entry.notesLoaded && !entry.notesLoadFailed) {
+                        Text(
+                            copy.text("bookNotesLoading", language),
+                            style = BookclubThemeValues.type.bodyMedium,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                    } else if (entry.notesLoadFailed) {
+                        BookclubNotice(copy.text("bookLoadFailed", language), true)
+                        BookclubButton(
+                            label = copy.text("libraryRetry", language),
+                            onClick = { actions.openDetail(com.bookclub.app.app.AppRoute.PersonalBook(userBookId)) },
+                            variant = BookclubButtonVariant.Text,
+                        )
+                    } else if (entry.notes.isEmpty()) {
+                        Text(
+                            copy.text("bookNotesEmpty", language),
+                            style = BookclubThemeValues.type.bodyMedium,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                        BookclubButton(
+                            label = copy.text("bookCreateNote", language),
+                            onClick = {
+                                draftKind = AnnotationKind.NOTE
+                                isComposingNote = true
+                            },
+                            modifier = Modifier.testTag("note.create"),
+                            variant = BookclubButtonVariant.Ghost,
+                            size = BookclubButtonSize.Medium,
+                            enabled = canWrite,
+                        )
+                    } else {
+                        NoteRows(entry, limit = NOTE_PREVIEW_LIMIT)
+                        AnnotationFooter(
+                            viewMoreLabel = if (entry.notes.size > NOTE_PREVIEW_LIMIT) {
+                                copy.text("bookViewMore", language)
+                            } else null,
+                            viewMoreTag = "notes.see-all",
+                            onViewMore = { allNotesOpen = true },
+                            writeLabel = copy.text("bookWriteNote", language),
+                            writeTag = "note.create",
+                            enabled = canWrite,
+                            onWrite = {
+                                draftKind = AnnotationKind.NOTE
+                                isComposingNote = true
+                            },
+                        )
+                    }
+                }
             }
         }
 
@@ -615,23 +727,279 @@ fun PersonalBookScreen(
             }
         }
 
+        entry.currentRecord?.let { record ->
+            ProgressHistorySection(
+                recordId = record.id,
+                refreshToken = record.updatedAt,
+                copy = copy,
+                language = language,
+                actions = actions,
+            )
+        }
+
+
         state.product.library.operationErrors[entry.id]?.let { BookclubNotice(it, true) }
+        entry.reviewAnnotation?.takeIf { userBookId in state.product.library.reviewConflictIds }?.let { review ->
+            BookclubButton(
+                label = copy.text("bookReviewEdit", language),
+                onClick = {
+                    openAudienceDialog(
+                        annotationId = review.annotationId,
+                        initialAudience = review.audience ?: UserBookAnnotationAudience.Private,
+                        initialShared = review.sharedWithCommunity,
+                    )
+                },
+                modifier = Modifier.testTag("review.edit"),
+                variant = BookclubButtonVariant.Ghost,
+                size = BookclubButtonSize.Medium,
+            )
+        }
+    }
+
+    if (isComposingNote) {
+        ModalBottomSheet(
+            onDismissRequest = { if (!isWorking) isComposingNote = false },
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true,
+                confirmValueChange = { !isWorking },
+            ),
+            modifier = Modifier.testTag("note.composer.sheet"),
+            dragHandle = null,
+        ) {
+          Box(modifier = Modifier.fillMaxSize()) {
+            NookArtBackdrop(Modifier.align(Alignment.TopCenter))
+            NookSheetHandle(Modifier.align(Alignment.TopCenter))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = BookclubNookArtMetric.contentTopInset)
+                    .padding(horizontal = BookclubSpace.containerMargin)
+                    .padding(bottom = BookclubSpace.containerMargin),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
+                    Text(
+                        copy.text(
+                            if (draftKind == AnnotationKind.REVIEW) "bookNewReviewTitle" else "bookNewNoteTitle",
+                            language,
+                        ),
+                        modifier = Modifier.semantics { heading() },
+                        style = BookclubThemeValues.type.headlineSmall,
+                        color = BookclubThemeValues.colors.onSurface,
+                    )
+                    Text(
+                        entry.book.title,
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                val note = draftNote.trim()
+                val isReviewDraft = draftKind == AnnotationKind.REVIEW
+                val maxCodePoints = if (isReviewDraft) {
+                    AnnotationKind.REVIEW_MAX_CODE_POINTS
+                } else {
+                    AnnotationKind.NOTE_MAX_CODE_POINTS
+                }
+                // One review per book: once it exists it is edited, not composed again.
+                if (entry.reviewAnnotation == null) {
+                    AnnotationKindTabs(
+                        selected = draftKind,
+                        onSelect = { kind ->
+                            draftKind = kind
+                            if (kind == AnnotationKind.NOTE) {
+                                draftNote = draftNote.takeCodePoints(AnnotationKind.NOTE_MAX_CODE_POINTS)
+                            }
+                        },
+                        noteLabel = copy.text("bookKindNote", language),
+                        reviewLabel = copy.text("bookKindReview", language),
+                        modifier = Modifier.testTag("note.composer.kind"),
+                    )
+                }
+                BookclubField(
+                    label = copy.text(if (isReviewDraft) "bookReviewLabel" else "bookKindNote", language),
+                    placeholder = copy.text(if (isReviewDraft) "bookReviewPlaceholder" else "bookNotePlaceholder", language),
+                    value = draftNote,
+                    onValueChange = { draftNote = it.takeCodePoints(maxCodePoints) },
+                    enabled = !isWorking,
+                    minLines = 4,
+                    maxLines = 8,
+                    modifier = Modifier.testTag("note.composer.text"),
+                )
+                Text(
+                    "${draftNote.codePointCount(0, draftNote.length)} / $maxCodePoints",
+                    modifier = Modifier.fillMaxWidth().testTag("note.composer.counter"),
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                )
+                ShareWithCommunityToggle(
+                    checked = draftSharesWithCommunity,
+                    onCheckedChange = { draftSharesWithCommunity = it },
+                    identifier = "note.share-community.draft",
+                    copy = copy,
+                    language = language,
+                    enabled = !isWorking,
+                )
+                BookclubButton(
+                    label = copy.text("bookNoteSave", language),
+                    onClick = {
+                        // New notes start visible to all the reader's clubs; the switch only
+                        // decides whether the same note is also shown, anonymously, on the book page.
+                        if (isReviewDraft) {
+                            actions.addBookReview(
+                                entry.id,
+                                note,
+                                UserBookAnnotationAudience.AllClubs,
+                                draftSharesWithCommunity,
+                            )
+                        } else {
+                            val updatedNotes = entry.notes + note
+                            notesAfterAdding = updatedNotes
+                            actions.setBookNotesAudience(
+                                entry.id,
+                                updatedNotes,
+                                UserBookAnnotationAudience.AllClubs,
+                                draftSharesWithCommunity,
+                            )
+                        }
+                    },
+                    modifier = Modifier.testTag("note.composer.save"),
+                    enabled = note.isNotEmpty() && !isWorking,
+                    isLoading = isWorking,
+                )
+            }
+          }
+        }
+    }
+
+    if (allNotesOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { allNotesOpen = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            modifier = Modifier.testTag("notes.all.sheet"),
+            dragHandle = null,
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                NookArtBackdrop(Modifier.align(Alignment.TopCenter))
+            NookSheetHandle(Modifier.align(Alignment.TopCenter))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = BookclubNookArtMetric.contentTopInset)
+                        .padding(horizontal = BookclubSpace.containerMargin)
+                        .padding(bottom = BookclubSpace.containerMargin),
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                ) {
+                    Text(
+                        copy.text("bookNotesAllTitle", language),
+                        modifier = Modifier.semantics { heading() },
+                        style = BookclubThemeValues.type.headlineSmall,
+                        color = BookclubThemeValues.colors.onSurface,
+                    )
+                    BookclubButton(
+                        label = copy.text("bookWriteNote", language),
+                        onClick = {
+                            allNotesOpen = false
+                            draftKind = AnnotationKind.NOTE
+                            isComposingNote = true
+                        },
+                        modifier = Modifier.testTag("notes.write"),
+                        variant = BookclubButtonVariant.Ghost,
+                        size = BookclubButtonSize.Medium,
+                        fullWidth = false,
+                        enabled = entry.notesLoaded && !isWorking,
+                    )
+                    NoteRows(entry, limit = null)
+                }
+            }
+        }
+    }
+
+    if (reviewOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { reviewOpen = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            modifier = Modifier.testTag("review.sheet"),
+            dragHandle = null,
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                NookArtBackdrop(Modifier.align(Alignment.TopCenter))
+            NookSheetHandle(Modifier.align(Alignment.TopCenter))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = BookclubNookArtMetric.contentTopInset)
+                        .padding(horizontal = BookclubSpace.containerMargin)
+                        .padding(bottom = BookclubSpace.containerMargin),
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                ) {
+                    Text(
+                        copy.text("bookReviewTitle", language),
+                        modifier = Modifier.semantics { heading() },
+                        style = BookclubThemeValues.type.headlineSmall,
+                        color = BookclubThemeValues.colors.onSurface,
+                    )
+                    entry.reviewAnnotation?.let { review ->
+                        val audience = review.audience ?: UserBookAnnotationAudience.Private
+                        NoteCard(
+                            text = review.text.orEmpty(),
+                            annotation = review,
+                            index = -1,
+                            accentOverride = BookclubThemeValues.accents.lagoon,
+                            onClick = {
+                                reviewOpen = false
+                                openAudienceDialog(review.annotationId, audience, review.sharedWithCommunity)
+                            },
+                        )
+                        BookclubButton(
+                            label = copy.text("bookEditReviewShort", language),
+                            onClick = {
+                                reviewOpen = false
+                                openAudienceDialog(review.annotationId, audience, review.sharedWithCommunity)
+                            },
+                            modifier = Modifier.testTag("review.sheet.edit"),
+                            variant = BookclubButtonVariant.Ghost,
+                            size = BookclubButtonSize.Medium,
+                            fullWidth = false,
+                            enabled = !isWorking,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     if (audienceDialogOpen) {
-        NoteAudienceDialog(
+        NoteAudienceEditorDialog(
             copy = copy,
             language = language,
             options = audienceOptions,
             isLoading = audienceLoading,
-            initialSelectedClubBookIds = audienceDialogInitialClubBookIds,
+            initialAudience = audienceDialogInitialAudience,
+            initialShared = audienceDialogInitialShared,
             isApplying = audienceDialogApplying || isWorking,
-            onApply = { selectedIds ->
-                val audience = UserBookAnnotationAudience.selectedClubs(selectedIds.toList())
-                if (audienceDialogAnnotationId != null) {
+            onApply = { audience, shared ->
+                val annotationId = audienceDialogAnnotationId
+                val audienceChanged = audience != audienceDialogInitialAudience
+                val sharedChanged = shared != audienceDialogInitialShared
+                val effectiveAudience = if (audienceChanged) audience else null
+                // A private note can never be shared; the server already cleared the flag.
+                val effectiveShared = if (
+                    audience.visibility != UserBookAnnotationVisibility.Private &&
+                    (sharedChanged || audienceChanged && shared)
+                ) shared else null
+                if (annotationId == null) return@NoteAudienceEditorDialog
+                if (effectiveAudience == null && effectiveShared == null) {
+                    audienceDialogOpen = false
+                } else {
                     audienceDialogObservedWorking = false
                     audienceDialogApplying = true
-                    actions.updateBookNoteAudience(entry.id, audienceDialogAnnotationId!!, audience)
+                    actions.updateBookNoteAudienceAndSharing(entry.id, annotationId, effectiveAudience, effectiveShared)
                 }
             },
             onDismiss = {
@@ -699,26 +1067,115 @@ internal fun perClubSelection(audience: UserBookAnnotationAudience): Set<String>
         audience.visibility == UserBookAnnotationVisibility.Club
     } ?: emptySet()
 
-private fun noteAudienceLabel(
-    mode: UserBookAnnotationVisibility,
-    selectedClubBookIds: Set<String>,
-    options: List<ClubBookAudienceOption>,
+internal fun noteAudienceChipLabel(
+    audience: UserBookAnnotationAudience,
+    shared: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
-): String = when (mode) {
-    UserBookAnnotationVisibility.AllClubs -> copy.text("bookNoteAudienceAllClubs", language)
-    UserBookAnnotationVisibility.Private -> copy.text("bookNoteAudiencePrivate", language)
-    UserBookAnnotationVisibility.Club -> {
-        val names = options.filter { it.clubBookId in selectedClubBookIds }.map { it.clubName }
-        if (names.size == 1) names.first()
-        else copy.text(
-            "bookNoteAudienceCount",
-            language,
-            parameters = mapOf("count" to selectedClubBookIds.size.toString()),
+): String {
+    val isPrivate = audience.visibility == UserBookAnnotationVisibility.Private ||
+        audience.visibility == UserBookAnnotationVisibility.Unknown
+    val base = when (audience.visibility) {
+        UserBookAnnotationVisibility.AllClubs -> copy.text("bookNoteAudienceAllClubs", language)
+        UserBookAnnotationVisibility.Private,
+        UserBookAnnotationVisibility.Unknown -> copy.text("bookNoteAudienceOnlyMe", language)
+        UserBookAnnotationVisibility.Club -> if (audience.canonicalClubBookIds.size == 1) {
+            copy.text("bookNoteAudienceOneClub", language)
+        } else {
+            copy.text(
+                "bookNoteAudienceCount",
+                language,
+                parameters = mapOf("count" to audience.canonicalClubBookIds.size.toString()),
+            )
+        }
+    }
+    return if (shared && !isPrivate) base + copy.text("bookNoteAudienceAnonymousSuffix", language) else base
+}
+
+/** Left "view more" (only when there is more) and right write action under a notes/review preview. */
+@Composable
+private fun AnnotationFooter(
+    viewMoreLabel: String?,
+    viewMoreTag: String,
+    onViewMore: () -> Unit,
+    writeLabel: String,
+    writeTag: String,
+    enabled: Boolean,
+    onWrite: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (viewMoreLabel != null) {
+            BookclubButton(
+                label = viewMoreLabel,
+                onClick = onViewMore,
+                modifier = Modifier.testTag(viewMoreTag),
+                variant = BookclubButtonVariant.Text,
+                size = BookclubButtonSize.Medium,
+                fullWidth = false,
+            )
+        } else {
+            Spacer(Modifier)
+        }
+        BookclubButton(
+            label = writeLabel,
+            onClick = onWrite,
+            modifier = Modifier.testTag(writeTag),
+            variant = BookclubButtonVariant.Ghost,
+            size = BookclubButtonSize.Medium,
+            fullWidth = false,
+            enabled = enabled,
         )
     }
-    UserBookAnnotationVisibility.Unknown -> copy.text("bookNoteAudienceAllClubs", language)
 }
+
+/** The writing-nook art, blurred and faded out toward the bottom, behind a sheet's top edge. */
+@Composable
+private fun NookArtBackdrop(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(
+            if (BookclubThemeValues.isDarkTheme) {
+                com.bookclub.app.R.drawable.review_nook_dark
+            } else {
+                com.bookclub.app.R.drawable.review_nook_light
+            },
+        ),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BookclubNookArtMetric.height)
+            .blur(BookclubNookArtMetric.blurRadius)
+            .alpha(BookclubNookArtMetric.opacity)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(listOf(Color.Black, Color.Transparent)),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+            .clearAndSetSemantics { },
+    )
+}
+
+/** The sheet's own handle sits above its content, so it is drawn here, over the art. */
+@Composable
+private fun NookSheetHandle(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .padding(top = BookclubNookArtMetric.handleTop)
+            .size(BookclubNookArtMetric.handleWidth, BookclubNookArtMetric.handleHeight)
+            .clip(CircleShape)
+            .background(BookclubThemeValues.colors.onSurfaceVariant.copy(alpha = 0.4f))
+            .clearAndSetSemantics { },
+    )
+}
+
+internal const val NOTE_PREVIEW_LIMIT = 3
 
 private fun notePrivacyIcon(mode: UserBookAnnotationVisibility): androidx.compose.ui.graphics.vector.ImageVector = when (mode) {
     UserBookAnnotationVisibility.AllClubs -> Icons.Outlined.Public
@@ -726,71 +1183,75 @@ private fun notePrivacyIcon(mode: UserBookAnnotationVisibility): androidx.compos
     UserBookAnnotationVisibility.Club -> Icons.Outlined.Groups
 }
 
-private fun notePrivacyIcon(mode: UserBookNotePrivacyMode): androidx.compose.ui.graphics.vector.ImageVector = when (mode) {
-    UserBookNotePrivacyMode.AllClubs -> Icons.Outlined.Public
-    UserBookNotePrivacyMode.AllPrivate -> Icons.Outlined.Lock
-    UserBookNotePrivacyMode.PerClub -> Icons.Outlined.Groups
-}
-
 @Composable
-private fun noteAccent(mode: UserBookAnnotationVisibility): BookclubAccent = when (mode) {
+private fun noteAccent(audience: UserBookAnnotationAudience): BookclubAccent = when (audience.visibility) {
     UserBookAnnotationVisibility.AllClubs -> BookclubThemeValues.accents.moss
     UserBookAnnotationVisibility.Private, UserBookAnnotationVisibility.Unknown -> BookclubThemeValues.accents.cobalt
     UserBookAnnotationVisibility.Club -> BookclubThemeValues.accents.amber
 }
 
 @Composable
-private fun noteAccent(mode: UserBookNotePrivacyMode): BookclubAccent = when (mode) {
-    UserBookNotePrivacyMode.AllClubs -> BookclubThemeValues.accents.moss
-    UserBookNotePrivacyMode.AllPrivate -> BookclubThemeValues.accents.cobalt
-    UserBookNotePrivacyMode.PerClub -> BookclubThemeValues.accents.amber
-}
-
-private fun notePrivacyLabel(
-    mode: UserBookNotePrivacyMode,
-    copy: ProductCopy,
-    language: ProductLanguage,
-): String = when (mode) {
-    UserBookNotePrivacyMode.AllClubs -> copy.text("bookNoteAudienceAllClubs", language)
-    UserBookNotePrivacyMode.AllPrivate -> copy.text("bookNoteAudiencePrivate", language)
-    UserBookNotePrivacyMode.PerClub -> copy.text("bookNoteAudiencePerClub", language)
-}
-
-@Composable
-private fun NotePrivacyIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun NoteAudienceChip(
+    icon: ImageVector,
+    label: String,
     contentDescription: String,
+    enabled: Boolean,
     tint: androidx.compose.ui.graphics.Color,
     onClick: () -> Unit,
-    enabled: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    BookclubIconButton(
-        icon = icon,
-        contentDescription = contentDescription,
-        onClick = onClick,
-        enabled = enabled,
-        tint = tint,
-        shape = RoundedCornerShape(BookclubRadius.small),
-        modifier = Modifier.background(
-            tint.copy(alpha = BookclubThemeValues.colors.noteActionTintOpacity),
-            RoundedCornerShape(BookclubRadius.small),
-        ),
-    )
+    // A quiet text control in the note's own ink: the audience is a fact about the note, so the
+    // note text (not this control) carries the eye. No fill or outline.
+    Row(
+        modifier = modifier
+            .heightIn(min = BookclubSpace.minimumTouchTarget)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { this.contentDescription = contentDescription },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(BookclubIconSize.small))
+        Text(label, style = BookclubThemeValues.type.labelSmall, color = tint, modifier = Modifier.weight(1f, fill = false))
+        Icon(
+            Icons.Outlined.KeyboardArrowDown,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(BookclubIconSize.small),
+        )
+    }
 }
 
+private enum class NoteAudienceEditorMode { OnlyMe, AllClubs, PickClubs }
+
+/** Only me / All clubs / Pick clubs, plus the dependent anonymous book-page switch (hidden for Only me). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoteAudienceDialog(
+private fun NoteAudienceEditorDialog(
     copy: ProductCopy,
     language: ProductLanguage,
     options: List<ClubBookAudienceOption>,
     isLoading: Boolean,
-    initialSelectedClubBookIds: Set<String>,
+    initialAudience: UserBookAnnotationAudience,
+    initialShared: Boolean,
     isApplying: Boolean,
-    onApply: (Set<String>) -> Unit,
+    onApply: (UserBookAnnotationAudience, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var draftSelectedClubBookIds by remember(initialSelectedClubBookIds) {
-        mutableStateOf(initialSelectedClubBookIds)
+    var mode by remember(initialAudience) {
+        mutableStateOf(
+            when (initialAudience.visibility) {
+                UserBookAnnotationVisibility.AllClubs -> NoteAudienceEditorMode.AllClubs
+                UserBookAnnotationVisibility.Club -> NoteAudienceEditorMode.PickClubs
+                UserBookAnnotationVisibility.Private,
+                UserBookAnnotationVisibility.Unknown -> NoteAudienceEditorMode.OnlyMe
+            },
+        )
+    }
+    var draftClubBookIds by remember(initialAudience) { mutableStateOf(perClubSelection(initialAudience)) }
+    var draftShared by remember(initialAudience, initialShared) { mutableStateOf(initialShared) }
+    val canApply = !isApplying && when (mode) {
+        NoteAudienceEditorMode.PickClubs -> draftClubBookIds.isNotEmpty()
+        else -> true
     }
 
     AlertDialog(
@@ -801,49 +1262,79 @@ private fun NoteAudienceDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
             ) {
-                if (isLoading) {
-                    Text(copy.text("bookNoteAudienceLoading", language))
-                } else if (options.isEmpty()) {
-                    Text(
-                        copy.text("bookNoteAudienceNoClubs", language),
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().testTag("note.audience.mode"),
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                ) {
+                    BookclubChip(
+                        label = copy.text("bookNoteAudienceOnlyMe", language),
+                        selected = mode == NoteAudienceEditorMode.OnlyMe,
+                        onClick = { mode = NoteAudienceEditorMode.OnlyMe },
                     )
-                } else {
-                    BookclubTextButton(
-                        label = copy.text("bookNoteAudienceSelectAll", language),
-                        onClick = { draftSelectedClubBookIds = options.map { it.clubBookId }.toSet() },
-                        enabled = draftSelectedClubBookIds.size < options.size && !isApplying,
-                        modifier = Modifier.fillMaxWidth(),
+                    BookclubChip(
+                        label = copy.text("bookNoteAudienceAllClubs", language),
+                        selected = mode == NoteAudienceEditorMode.AllClubs,
+                        onClick = { mode = NoteAudienceEditorMode.AllClubs },
                     )
-                    options.forEach { option ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = BookclubSpace.minimumTouchTarget)
-                                .clickable(enabled = !isApplying) {
-                                    val next = draftSelectedClubBookIds.toMutableSet()
-                                    if (option.clubBookId in next) next.remove(option.clubBookId) else next.add(option.clubBookId)
-                                    draftSelectedClubBookIds = next
-                                }
-                                .padding(vertical = BookclubSpace.micro),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                        ) {
-                            Text(
-                                option.clubName,
-                                modifier = Modifier.weight(1f),
-                                style = BookclubThemeValues.type.bodyMedium,
-                            )
-                            Switch(
-                                checked = option.clubBookId in draftSelectedClubBookIds,
-                                onCheckedChange = if (isApplying) null else { checked ->
-                                    val next = draftSelectedClubBookIds.toMutableSet()
-                                    if (checked) next.add(option.clubBookId) else next.remove(option.clubBookId)
-                                    draftSelectedClubBookIds = next
-                                },
-                            )
+                    BookclubChip(
+                        label = copy.text("bookNoteAudienceMyClubs", language),
+                        selected = mode == NoteAudienceEditorMode.PickClubs,
+                        onClick = { mode = NoteAudienceEditorMode.PickClubs },
+                    )
+                }
+                if (mode == NoteAudienceEditorMode.PickClubs) {
+                    if (isLoading) {
+                        Text(copy.text("bookNoteAudienceLoading", language))
+                    } else if (options.isEmpty()) {
+                        Text(
+                            copy.text("bookNoteAudienceNoClubs", language),
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                    } else {
+                        BookclubTextButton(
+                            label = copy.text("bookNoteAudienceSelectAll", language),
+                            onClick = { draftClubBookIds = options.map { it.clubBookId }.toSet() },
+                            enabled = draftClubBookIds.size < options.size && !isApplying,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        options.forEach { option ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = BookclubSpace.minimumTouchTarget)
+                                    .clickable(enabled = !isApplying) {
+                                        val next = draftClubBookIds.toMutableSet()
+                                        if (option.clubBookId in next) next.remove(option.clubBookId) else next.add(option.clubBookId)
+                                        draftClubBookIds = next
+                                    }
+                                    .padding(vertical = BookclubSpace.micro),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                            ) {
+                                Text(
+                                    option.clubName,
+                                    modifier = Modifier.weight(1f),
+                                    style = BookclubThemeValues.type.bodyMedium,
+                                )
+                                Switch(
+                                    checked = option.clubBookId in draftClubBookIds,
+                                    onCheckedChange = null,
+                                    enabled = !isApplying,
+                                )
+                            }
                         }
                     }
+                }
+                if (mode != NoteAudienceEditorMode.OnlyMe) {
+                    ShareWithCommunityToggle(
+                        checked = draftShared,
+                        onCheckedChange = { draftShared = it },
+                        identifier = "note.share-community.editor",
+                        copy = copy,
+                        language = language,
+                        enabled = !isApplying,
+                    )
                 }
             }
         },
@@ -851,9 +1342,14 @@ private fun NoteAudienceDialog(
             BookclubTextButton(
                 label = copy.text("bookNoteAudienceDone", language),
                 onClick = {
-                    onApply(draftSelectedClubBookIds)
+                    val audience = when (mode) {
+                        NoteAudienceEditorMode.OnlyMe -> UserBookAnnotationAudience.Private
+                        NoteAudienceEditorMode.AllClubs -> UserBookAnnotationAudience.AllClubs
+                        NoteAudienceEditorMode.PickClubs -> UserBookAnnotationAudience.selectedClubs(draftClubBookIds.toList())
+                    }
+                    onApply(audience, mode != NoteAudienceEditorMode.OnlyMe && draftShared)
                 },
-                enabled = draftSelectedClubBookIds.isNotEmpty() && !isApplying,
+                enabled = canApply,
             )
         },
         dismissButton = {
@@ -1073,10 +1569,14 @@ private fun ClubVaultNoteEditorSheet(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
-    var draft by remember(sheet) { mutableStateOf("") }
+    val isReview = sheet.kind == AnnotationKind.REVIEW
+    val isEditing = sheet.editingAnnotationId != null
+    val maxCodePoints = if (isReview) AnnotationKind.REVIEW_MAX_CODE_POINTS else AnnotationKind.NOTE_MAX_CODE_POINTS
+    var draft by remember(sheet) { mutableStateOf(sheet.initialText) }
     var mode by remember(sheet) { mutableStateOf(ClubVaultNoteAudienceMode.AllClubs) }
     var selectedClubBookIds by remember(sheet) { mutableStateOf(setOf(sheet.clubBookId)) }
     var audienceSeeded by remember(sheet) { mutableStateOf(false) }
+    var sharesWithCommunity by remember(sheet) { mutableStateOf(false) }
     var observedSaveInFlight by remember(sheet) { mutableStateOf(false) }
     var submittedText by remember(sheet) { mutableStateOf<String?>(null) }
     var confirmingDiscard by remember(sheet) { mutableStateOf(false) }
@@ -1092,7 +1592,8 @@ private fun ClubVaultNoteEditorSheet(
         }
     }
     val trimmed = draft.trim()
-    val canSave = trimmed.isNotEmpty() && trimmed.codePointCount(0, trimmed.length) <= 2_000 &&
+    val canSave = trimmed.isNotEmpty() && trimmed.codePointCount(0, trimmed.length) <= maxCodePoints &&
+        (!isEditing || trimmed != sheet.initialText.trim()) &&
         audience != null && !isSaving && !audienceLoading
 
     LaunchedEffect(options, audienceLoading, sheet.clubBookId) {
@@ -1108,7 +1609,7 @@ private fun ClubVaultNoteEditorSheet(
         }
     }
     LaunchedEffect(draft) {
-        actions.setNoteEditorDraftDirty(draft.isNotBlank())
+        actions.setNoteEditorDraftDirty(draft.isNotBlank() && draft != sheet.initialText)
     }
     LaunchedEffect(isSaving, submittedText, operationError) {
         if (isSaving) {
@@ -1122,16 +1623,26 @@ private fun ClubVaultNoteEditorSheet(
     }
 
     fun dismissOrConfirm() {
-        if (draft.isBlank()) actions.dismissSheet() else confirmingDiscard = true
+        if (draft.isBlank() || draft == sheet.initialText) actions.dismissSheet() else confirmingDiscard = true
     }
 
-    SheetColumn {
+    Box(modifier = Modifier.fillMaxWidth()) {
+    if (isReview) {
+        NookArtBackdrop(Modifier.align(Alignment.TopCenter))
+        NookSheetHandle(Modifier.align(Alignment.TopCenter))
+    }
+    SheetColumn(topInset = if (isReview) BookclubNookArtMetric.contentTopInset else null) {
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-            Text(copy.text("clubVaultAddNote", language), style = BookclubThemeValues.type.headlineMedium)
             Text(
-                copy.text("bookNoteAudienceTitle", language),
-                style = BookclubThemeValues.type.labelBold,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
+                copy.text(
+                    when {
+                        isEditing -> "bookEditReviewShort"
+                        isReview -> "clubVaultAddReview"
+                        else -> "clubVaultAddNote"
+                    },
+                    language,
+                ),
+                style = BookclubThemeValues.type.headlineMedium,
             )
         }
         BookclubCard(contentPadding = BookclubSpace.cardPadding) {
@@ -1147,7 +1658,24 @@ private fun ClubVaultNoteEditorSheet(
                 }
             }
         }
-        Row(
+        if (isReview) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                BookclubSectionTitle(copy.text("bookRatingTitle", language))
+                BookclubRating(
+                    value = entry.userBook.rating,
+                    accessibilityValue = copy.text("bookRatingTitle", language),
+                    onChange = if (isSaving) null else { rating -> actions.setBookRating(entry.id, rating) },
+                )
+            }
+        }
+        if (!isEditing) {
+            Text(
+                copy.text("bookNoteAudienceTitle", language),
+                style = BookclubThemeValues.type.labelBold,
+                color = BookclubThemeValues.colors.onSurface,
+            )
+        }
+        if (!isEditing) Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
@@ -1167,7 +1695,7 @@ private fun ClubVaultNoteEditorSheet(
                 onClick = { mode = ClubVaultNoteAudienceMode.PerClub },
             )
         }
-        if (mode == ClubVaultNoteAudienceMode.PerClub) {
+        if (!isEditing && mode == ClubVaultNoteAudienceMode.PerClub) {
             if (audienceLoading) {
                 Text(copy.text("bookNoteAudienceLoading", language), style = BookclubThemeValues.type.bodyMedium)
             } else if (options.isEmpty()) {
@@ -1193,11 +1721,21 @@ private fun ClubVaultNoteEditorSheet(
                 }
             }
         }
+        if (!isEditing && mode != ClubVaultNoteAudienceMode.Private) {
+            ShareWithCommunityToggle(
+                checked = sharesWithCommunity,
+                onCheckedChange = { sharesWithCommunity = it },
+                identifier = "note.share-community.draft",
+                copy = copy,
+                language = language,
+                enabled = !isSaving,
+            )
+        }
         BookclubField(
-            label = copy.text("bookNotesTitle", language),
-            placeholder = copy.text("bookNotePlaceholder", language),
+            label = copy.text(if (isReview) "bookReviewLabel" else "bookNotesTitle", language),
+            placeholder = copy.text(if (isReview) "bookReviewPlaceholder" else "bookNotePlaceholder", language),
             value = draft,
-            onValueChange = { draft = it },
+            onValueChange = { draft = it.takeCodePoints(maxCodePoints) },
             enabled = !isSaving,
             minLines = 4,
             maxLines = 8,
@@ -1212,9 +1750,18 @@ private fun ClubVaultNoteEditorSheet(
             BookclubButton(
                 copy.text("bookNoteSave", language),
                 onClick = {
-                    audience?.let {
+                    val editingId = sheet.editingAnnotationId
+                    if (editingId != null) {
                         submittedText = trimmed
-                        actions.setBookNotesAudience(sheet.userBookId, entry.notes + trimmed, it)
+                        actions.updateBookReviewText(sheet.userBookId, editingId, trimmed)
+                    } else audience?.let {
+                        submittedText = trimmed
+                        val shares = sharesWithCommunity && mode != ClubVaultNoteAudienceMode.Private
+                        if (isReview) {
+                            actions.addBookReview(sheet.userBookId, trimmed, it, shares)
+                        } else {
+                            actions.setBookNotesAudience(sheet.userBookId, entry.notes + trimmed, it, shares)
+                        }
                     }
                 },
                 enabled = canSave,
@@ -1223,6 +1770,7 @@ private fun ClubVaultNoteEditorSheet(
                 fullWidth = false,
             )
         }
+    }
     }
 
     if (confirmingDiscard) {
@@ -1256,7 +1804,7 @@ private fun PageSheet(
     var page by remember(entry.id, entry.currentPage) { mutableFloatStateOf(entry.currentPage.toFloat()) }
     val current = page.roundToInt().coerceIn(0, maximum)
     val isSaving = entry.id in state.product.library.mutatingIds
-    var readAt by remember(entry.id) { mutableStateOf<PartialDate?>(null) }
+    var readAt by remember(entry.id) { mutableStateOf<PartialDate?>(PartialDate.today()) }
     SheetColumn {
         Column {
             Text(
@@ -1324,7 +1872,7 @@ private fun PageSheet(
         }
         BookclubPartialDatePicker(
             title = copy.text("bookPageReadDateLabel", language),
-            notSetLabel = copy.text("partialDateNotSet", language),
+            unknownLabel = copy.text("partialDateReadingDateUnknown", language),
             copy = copy,
             language = language,
             identifier = "reading.progress.read-date",
@@ -1343,13 +1891,14 @@ private fun PageSheet(
 }
 
 @Composable
-private fun SheetColumn(content: @Composable ColumnScope.() -> Unit) {
+private fun SheetColumn(topInset: Dp? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .imePadding()
-            .padding(BookclubSpace.containerMargin),
+            .padding(BookclubSpace.containerMargin)
+            .padding(top = topInset?.let { it - BookclubSpace.containerMargin } ?: 0.dp),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
     ) {
         content()
@@ -1598,5 +2147,35 @@ internal fun PersonalBookLoadingState(label: String) {
                 }
             }
         }
+    }
+}
+
+/** Full-width Note | Review selector shared by the section and the composer. */
+@Composable
+internal fun AnnotationKindTabs(
+    selected: String,
+    onSelect: (String) -> Unit,
+    noteLabel: String,
+    reviewLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+    ) {
+        BookclubChip(
+            label = noteLabel,
+            selected = selected == AnnotationKind.NOTE,
+            onClick = { onSelect(AnnotationKind.NOTE) },
+            modifier = Modifier.weight(1f),
+            fillsWidth = true,
+        )
+        BookclubChip(
+            label = reviewLabel,
+            selected = selected == AnnotationKind.REVIEW,
+            onClick = { onSelect(AnnotationKind.REVIEW) },
+            modifier = Modifier.weight(1f),
+            fillsWidth = true,
+        )
     }
 }

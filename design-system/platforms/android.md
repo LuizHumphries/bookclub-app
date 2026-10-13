@@ -199,7 +199,9 @@ earned medallions retain the shared highlight and locked medallions remain grays
   personal value exists; it reuses the Home stat component and keeps `space.s3` (24dp) above the
   row. Private-note deletion uses one
   Material alert dialog and the shared snackbar for success/failure; a failed save retains the note.
-- Personal notes use repeated `NoteSurface` tonal `Surface`s with no elevation. The header
+- Personal notes use repeated `NoteSurface` rows filled with the audience accent, with no elevation,
+  a quiet text audience chip, and bold accent-ink text. Community notes show 3 plus a "See more
+  notes" row opening a `ModalBottomSheet`; page history is a closed quiet row opening one. The header
   `DropdownMenu` offers All clubs, Everything private, and Per club; selecting Per club changes
   only the section policy and does not open the Club editor. In Per club mode, saved rows expose
   one privacy action (plus delete) that opens a switch-only Material dialog for eligible ClubBooks;
@@ -303,6 +305,7 @@ insets. Club metric values and wrapped labels are centered within equal-width co
 | What’s new modal | Compose `Dialog` with an explicit scrim and a custom ~92% × 76% raised Surface; the eight locale-specific page-art PNGs are bundled as drawable resources | Same four-step localized sequence, persistent dots, swipe/Next navigation, final check-only marker PATCH, non-dismissible retry behavior, higher-priority presentation gate, and accessibility focus trap. |
 | `Menu` | Material dropdown/overflow menu | Server-gated items, order, and destructive semantics. |
 | `ShareLink` / activity sheet | Android Sharesheet intent | Only the server-provided invitation share value crosses the boundary. |
+| Report on community notes inside the club book picker's read-only details | Report is hidden there on Android (`allowsReport = false`) | `reportSafetyConcern` replaces the active sheet and clears the back stack, so it would dismiss the picker; Report stays on the normal book detail. The picker's Details/Add actions wrap with `FlowRow` at large font scales; a wrapped Add sits at the start of its row, where iOS keeps it trailing. |
 | Photos picker | Android system Photo Picker | Same normalization, size validation, and server-first commit behavior. |
 | Safety-report form and flag entry points | `SafetyReportSheet` in a Material modal bottom sheet; `MoreHoriz` overflow controls open the report action, and clipboard/support use Android platform intents | Typed Club, member-profile, and shared-note targets; the reason is required, the explanation is capped at 1,000 characters, duplicate submission is blocked, and a failed draft remains retryable. The success receipt stays in memory and exposes copy-reference, support, and Done actions. |
 | `UIApplication.setAlternateIconName` | One launcher `activity-alias` per Nookling icon, switched through `PackageManager`, with generated adaptive foreground/background layers | A1 is the default; exactly one of A1–A6 is enabled and the Account picker exposes the same order, names, and selected meaning. Android applies its native mask to the artwork’s own background without a white compatibility plate. |
@@ -369,6 +372,13 @@ requires a reason, prevents duplicate taps, keeps the same mutation ID for an un
 rotates it after editing a failed draft. Android maps documented report failures to localized copy
 and never surfaces server text. A successful `SafetyReportReceipt` is held only for the in-memory
 confirmation surface; Android does not expose report history or poll for status.
+
+Community rating and notes follow iOS. `BookclubCommunityRating` appears on search cards, search
+detail, the author-books sheet, the club book picker and the personal book, only when the API sends
+`communityRating`. "Notes from readers" loads `listBookCommunityNotes` pages of 20 on search detail
+(only when `existsLocally` is true and the book id exists), including when opened from the library; notes carry no
+author, a restricted note shows a neutral placeholder, and Report submits a `community_note`
+`{bookId, noteId}` target. The personal book no longer lists reader notes: "View more details" opens `LibraryBookDetailScreen`, the same details body as search. "Show on the book page" is offered in the "Create your note" sheet (off by default; new notes use all clubs) and in the per-note audience editor, and a hidden draft value is never sent. The club book search cache expires after 60 seconds.
 
 Restricted Club settings use neutral placeholders and do not send those placeholders or empty
 replacements for masked fields. An explicit edit to a masked field enables its value for the update.

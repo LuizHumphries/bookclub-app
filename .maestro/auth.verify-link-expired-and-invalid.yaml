@@ -6,19 +6,22 @@ tags:
   - platform-android
   - auth.link.recovery-results
 
+onFlowComplete:
+  - runFlow: helpers/dismiss-open-dialog.yaml
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
 - launchApp:
     clearState: true
     clearKeychain: true
     permissions:
-      notifications: deny
-      all: unset
+      notifications: allow
+      all: allow
 - extendedWaitUntil:
     visible:
       id: auth.landing
     timeout: 10000
 - openLink: "bookclub://auth/verify-email?token=fixture-verification-expired"
+- runFlow: helpers/accept-open-dialog.yaml
 - extendedWaitUntil:
     visible:
       text: "Request a new verification link|Pedir um novo link de confirmação"
@@ -38,6 +41,7 @@ tags:
       text: "Request sent. Check your inbox and spam folder.|Solicitação enviada. Confira sua caixa de entrada e a pasta de spam."
     timeout: 10000
 - openLink: "bookclub://auth/verify-email?token=fixture-verification-invalid"
+- runFlow: helpers/accept-open-dialog.yaml
 - extendedWaitUntil:
     visible:
       text: "Request a new verification link|Pedir um novo link de confirmação"

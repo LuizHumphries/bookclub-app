@@ -1,0 +1,13 @@
+# iOS only: openLink with a custom scheme raises the system "Open in Bookclub?"
+# confirmation (it can appear a moment after openLink returns). It must be
+# accepted before the app receives the link. No-op on Android; optional so a
+# link that opens without the dialog does not fail the flow.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true

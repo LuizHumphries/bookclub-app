@@ -47,6 +47,7 @@ schemes. No feature view may add a competing visual literal.
 | Five-rung rating colors | `BookclubGrade` |
 | Reading milestone fill using existing semantic/accent colors | `BookclubReadingProgress` |
 | In-progress achievement art | `BookclubMotion.badgeInProgressSaturation` = `0.30`, `badgeInProgressOpacity` = `0.80`; no earned sheen |
+| Locked achievement art | grayscale, `BookclubMotion.badgeLockedOpacity` = `0.64` |
 | Spacing, sizes, radii, and icon sizes | `BookclubSpace`, `BookclubRadius`, `BookclubIcon` |
 | Typography | `BookclubTextStyle`; Fraunces for display/headlines and Plus Jakarta Sans elsewhere, including `bodyMdStrong` for same-size inline emphasis |
 | Motion | `BookclubMotion` |
@@ -104,15 +105,13 @@ When available, the finish card also shows a centered stat row for pages read an
 with an optional day-streak cell only when a personal streak value exists. It reuses Home's stat
 cells and keeps `space.s3` (24pt) above the row rather than inferring unavailable data.
 
-Personal notes render as repeated `NoteSurface` rows rather than Cards. The header trailing `Menu`
-offers All clubs, Everything private, and Per club; selecting Per club changes only the UI policy
-and never opens the Club editor. Unless that policy is Per club, saved rows expose only trash. In Per
-club mode, a saved row's privacy action opens a switch-only native sheet for eligible ClubBooks;
-global modes are not offered there and zero Clubs cannot be applied. Saved rows map all-club/private/
-explicit-club audiences to moss/cobalt/amber fill and ink, keep actions at the 44pt target, and
-expose the audience through the privacy control's VoiceOver value instead of a second text row.
-New notes use all_clubs under All clubs and private under Everything private or Per club until
-explicit targets exist. Audience edits use the shared toast center for both success and failure.
+Personal notes render as repeated `NoteSurface` rows filled with the audience accent. There is no
+global privacy menu: a ghost "Create your note" button opens a sheet with a text area, the "Show on
+the book page" switch and Save (new notes use all_clubs; the switch sets `sharedWithCommunity`). Each
+row shows one quiet text audience chip that opens the audience editor, and an accent-ink trash
+icon. Notes from readers show 3 with a "See more notes" row that opens a sheet, and the page history
+is a closed quiet row (no background) that opens a sheet. "View more details" under the badges pushes `BookSearchDetailView`, which owns the
+anonymous Notes from readers. Audience edits use the shared toast center for success and failure.
 
 `ClubVaultView` places the `ClubReactionsCard` artwork once in its own `Reactions` section,
 immediately after the Club book's complete Notes/Annotations feed. It uses the shared page-section

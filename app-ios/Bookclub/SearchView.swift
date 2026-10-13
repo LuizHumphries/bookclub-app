@@ -170,7 +170,10 @@ private struct SearchResultRow<Destination: Hashable>: View {
                         .accessibilityLabel(copy.searchDetailsAction)
                     }
 
-                    HStack(spacing: BookclubSpace.stackSm) {
+                    HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                        if let community = item.communityRating {
+                            BookclubCommunityRating(rating: community, language: copy.language)
+                        }
                         Spacer(minLength: 0)
                         addControl
                     }
@@ -238,6 +241,8 @@ struct BookSearchDetailRouteView: View {
 struct BookSearchDetailView: View {
     let item: BookSearchItem
     let model: SearchViewModel
+    /// The club book picker reads details only; adding there goes to the club, not the library.
+    var showsAddAction = true
 
     @Environment(AppSettings.self) private var settings
     @State private var selectedAuthor: SearchAuthorSelection?
@@ -268,7 +273,8 @@ struct BookSearchDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    if item.authors.isEmpty {
+                    if item.authors.isEmpty || !showsAddAction {
+                        // Read-only details (club picker) must not reach add actions via author results.
                         Text(item.authorLine)
                             .bookclubText(.labelBold)
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -340,6 +346,10 @@ struct BookSearchDetailView: View {
                 .scrollClipDisabled()
             }
 
+            if let community = item.communityRating {
+                BookclubCommunityRating(rating: community, language: settings.language)
+            }
+
             if let rating = item.averageRating {
                 HStack(spacing: BookclubSpace.s1) {
                     BookclubStatusBadge(
@@ -354,6 +364,12 @@ struct BookSearchDetailView: View {
                 }
             }
 
+            // Only a row the API already stores has a book id to ask about.
+            if item.existsLocally == true, let bookID = item.bookID {
+                BookCommunityNotesSection(bookID: bookID)
+            }
+
+            if showsAddAction {
             Button {
                 model.add(item, language: settings.language)
             } label: {
@@ -365,12 +381,13 @@ struct BookSearchDetailView: View {
                         ProgressView().tint(BookclubColor.onPrimary)
                         Text(copy.searchAdding)
                     } else {
-                        Text(copy.searchAddAction)
+                        Text(copy.searchDetailAddAction)
                     }
                 }
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
             .disabled(isAdded || isAdding || isAddDisabled || !item.isAddable)
+            }
         }
         .navigationTitle(copy.searchDetailsTitle)
         .navigationBarTitleDisplayMode(.inline)

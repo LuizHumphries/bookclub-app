@@ -256,6 +256,59 @@ class SessionViewModelAuthStateTest {
     }
 
     @Test
+    fun leavingScreenClearsResendConfirmationAndMasksPasswordButKeepsTypedValues() {
+        val form = AuthFormState(
+            email = "reader@example.com",
+            password = "secret-pass",
+            passwordIsVisible = true,
+            message = "Check your inbox.",
+            messageIsError = false,
+            resendMessage = "Request sent. Check your inbox and spam folder.",
+            resendCooldownSeconds = 42,
+        )
+
+        val next = form.leavingScreen()
+
+        assertEquals(null, next.resendMessage)
+        assertEquals(null, next.message)
+        assertFalse(next.passwordIsVisible)
+        assertEquals("reader@example.com", next.email)
+        assertEquals("secret-pass", next.password)
+        assertEquals(42, next.resendCooldownSeconds)
+    }
+
+    @Test
+    fun resetPasswordSuccessHandoffToSignInComesBackMasked() {
+        val success = AuthFormState(
+            email = "reader@example.com",
+            passwordIsVisible = true,
+            message = "Password updated",
+            messageIsError = false,
+            authLinkResultState = AuthLinkResultState.Succeeded,
+        )
+
+        val next = success.leavingScreen()
+
+        assertFalse(next.passwordIsVisible)
+        assertEquals(null, next.message)
+        assertEquals("reader@example.com", next.email)
+    }
+
+    @Test
+    fun abandonedRequestNoLongerOwnsTheScreenAfterLeavingOrRevisiting() {
+        val onReset = BookclubUiState(authRoute = AppRoute.PasswordResetRequest)
+
+        assertTrue(requestOwnsScreen(onReset, AppRoute.PasswordResetRequest, 3, 3))
+        // Back to sign-in: the route differs.
+        assertFalse(requestOwnsScreen(onReset.copy(authRoute = AppRoute.SignIn), AppRoute.PasswordResetRequest, 3, 3))
+        // Left and returned to the same route: a newer visit owns it.
+        assertFalse(requestOwnsScreen(onReset, AppRoute.PasswordResetRequest, 3, 5))
+        assertFalse(
+            AuthFormState(isResendingVerification = true).leavingScreen().isResendingVerification,
+        )
+    }
+
+    @Test
     fun rateLimitedResendUsesLocalizedRateLimitCopyAndRetryAfter() {
         val copy = ProductCopy.forTesting(
             mapOf(

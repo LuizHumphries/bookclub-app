@@ -109,6 +109,9 @@ enum BookclubEmphasis {
     static let homeCarouselInactiveDotOpacity: Double = 0.90
     /// Empty-state illustration backdrop opacity (design-tokens `primitives.opacity.emptyIllustration`).
     static let emptyIllustrationOpacity: Double = 0.60
+    /// Empty-state side-art opacity (design-tokens `primitives.opacity.emptySideArt` / `emptySideArtDark`).
+    static let emptySideArtOpacity: Double = 0.55
+    static let emptySideArtOpacityDark: Double = 0.55
     /// Shared disabled-state opacity from the design-system interaction token.
     static let disabledOpacity = 0.38
 }
@@ -127,6 +130,154 @@ enum BookclubClubReactionCardColor {
     static let opaqueLabelOpacity: Double = 1
     static let cardShadowOpacity: Double = 0.12
     static let labelShadowOpacity: Double = 0.22
+}
+
+/// Flame-tier treatment for the Home reading calendar (design-tokens `components.streakCalendar`).
+/// The tier colour tints the flame icon and badge medallions; the frame uses one constant border
+/// width with a per-tier gradient stroke and decorative accents. Nothing animates.
+enum BookclubFlameTierStyle {
+    static let emberColor = Color.bookclub(light: 0x8f5b3f, dark: 0xd9a98a)
+    static let flameColor = Color.bookclub(light: 0xb8501a, dark: 0xffa566)
+    static let blazeColor = Color.bookclub(light: 0xcc4a0c, dark: 0xff8040)
+    static let infernoColor = Color.bookclub(light: 0xba2410, dark: 0xff6347)
+    static let legendColor = Color.bookclub(light: 0x8f6500, dark: 0xffd24d)
+    /// Calendar cell (`components.streakCalendar.calendarCell`).
+    static let calendarLabelMinScale: CGFloat = 0.6
+    static let stackedCoverOpacity: Double = 0.7
+    /// Streak badge medallion geometry, as fractions of the medallion side.
+    static let medallionBorderWidthRatio: CGFloat = 0.04
+    static let medallionMinBorderWidth: CGFloat = 2
+    static let medallionSpacingRatio: CGFloat = 0.02
+    static let medallionFlameSizeRatio: CGFloat = 0.42
+    static let medallionNumberSizeRatio: CGFloat = 0.2
+    static let medallionNumberMinScale: CGFloat = 0.5
+}
+
+/// Decorative accent artwork under `assets/illustration/streak-frame` (catalog name
+/// `streak-frame-<rawValue>`); sizes are `components.streakCalendar.frame.accentSizes`.
+enum BookclubStreakFrameAccent: String, CaseIterable, Sendable {
+    case drop
+    case flame
+    case flameLarge = "flame-large"
+    case curl
+    case cluster
+    case laurelFlame = "laurel-flame"
+    case cornerBracket = "corner-bracket"
+
+    var assetName: String { "streak-frame-\(rawValue)" }
+
+    var size: CGFloat {
+        switch self {
+        case .drop: 20
+        case .flame: 26
+        case .flameLarge: 32
+        case .curl: 24
+        case .cluster: 32
+        case .laurelFlame: 40
+        case .cornerBracket: 28
+        }
+    }
+}
+
+/// The calendar frame for one flame tier. Every tier shares `borderWidth`, so the frame never
+/// changes the layout of its content.
+struct BookclubStreakFrameStyle {
+    let gradientStart: Color
+    let gradientEnd: Color
+    let topTrailing: BookclubStreakFrameAccent?
+    let bottomLeading: BookclubStreakFrameAccent?
+    /// Legend only: gold brackets at the top-leading and bottom-trailing corners.
+    let hasCornerBrackets: Bool
+
+    static let borderWidth: CGFloat = 2
+    static let accentOffset: CGFloat = -6
+
+    init(
+        _ start: Color,
+        _ end: Color,
+        topTrailing: BookclubStreakFrameAccent? = nil,
+        bottomLeading: BookclubStreakFrameAccent? = nil,
+        hasCornerBrackets: Bool = false
+    ) {
+        gradientStart = start
+        gradientEnd = end
+        self.topTrailing = topTrailing
+        self.bottomLeading = bottomLeading
+        self.hasCornerBrackets = hasCornerBrackets
+    }
+
+    static func style(for tier: FlameTier) -> BookclubStreakFrameStyle {
+        switch tier {
+        case .none:
+            BookclubStreakFrameStyle(BookclubColor.outlineVariant, BookclubColor.outlineVariant)
+        case .ember:
+            BookclubStreakFrameStyle(
+                .bookclub(light: 0xf2a58a, dark: 0xf0b29b), .bookclub(light: 0xe8806a, dark: 0xe39280),
+                topTrailing: .drop
+            )
+        case .flame:
+            BookclubStreakFrameStyle(
+                .bookclub(light: 0xf08a1c, dark: 0xffa040), .bookclub(light: 0xe24b3a, dark: 0xff6b57),
+                topTrailing: .flame
+            )
+        case .blaze:
+            BookclubStreakFrameStyle(
+                .bookclub(light: 0xf5a00a, dark: 0xffb02e), .bookclub(light: 0xe5372a, dark: 0xff5240),
+                topTrailing: .flame, bottomLeading: .curl
+            )
+        case .inferno:
+            BookclubStreakFrameStyle(
+                .bookclub(light: 0xe8541a, dark: 0xff7a3d), .bookclub(light: 0xc4161c, dark: 0xff4a3a),
+                topTrailing: .flameLarge, bottomLeading: .cluster
+            )
+        case .legend:
+            BookclubStreakFrameStyle(
+                .bookclub(light: 0xe0a526, dark: 0xffd24d), .bookclub(light: 0xb8801a, dark: 0xe8a930),
+                topTrailing: .laurelFlame, hasCornerBrackets: true
+            )
+        }
+    }
+}
+
+/// Reading-volume day marker (`components.streakCalendar.readingVolumeMarker`). The marker
+/// replaces the cover/count in a calendar day; zero pages shows no marker.
+enum BookclubReadingVolumeMarker: String, CaseIterable, Sendable {
+    case some, few, lots
+
+    static let sizePoints: CGFloat = 30
+    static let someMinPages = 1
+    static let fewMinPages = 21
+    static let lotsMinPages = 51
+
+    /// Nil for zero (or fewer) pages: no marker.
+    init?(pagesAdvanced: Int) {
+        switch pagesAdvanced {
+        case ..<Self.someMinPages: return nil
+        case ..<Self.fewMinPages: self = .some
+        case ..<Self.lotsMinPages: self = .few
+        default: self = .lots
+        }
+    }
+
+    /// Inclusive page range this marker stands for, derived from the thresholds above.
+    var minPages: Int {
+        switch self {
+        case .some: Self.someMinPages
+        case .few: Self.fewMinPages
+        case .lots: Self.lotsMinPages
+        }
+    }
+    var maxPages: Int? {
+        switch self {
+        case .some: Self.fewMinPages - 1
+        case .few: Self.lotsMinPages - 1
+        case .lots: nil
+        }
+    }
+
+    /// Master names under `assets/illustration/reading-markers`.
+    var lightAssetName: String { "book-\(rawValue)" }
+    var darkAssetName: String { "book-\(rawValue)-dark" }
 }
 
 /// Reading milestones reuse the existing palette in both appearances.
@@ -439,6 +590,23 @@ enum BookclubRadius {
     static let avatarRing: CGFloat = 2
 }
 
+/// `components.nookArt` — the blurred writing-nook wash at the top of the note and review sheets.
+enum BookclubNookArtMetric {
+    static let height: CGFloat = 240
+    static let blurRadius: CGFloat = 10
+    static let opacity: Double = 0.3
+}
+
+/// `components.reviewPreview` — the clamped review on the book page.
+enum BookclubReviewMetric {
+    static let previewMaxHeight: CGFloat = 132
+    static let previewFadeHeight: CGFloat = 48
+    static let clubClampLines = 6
+    static let clubClampCharacters = 320
+    static let clubPreviewLines = 9
+    static let clubPreviewCharacters = 325
+}
+
 /// `components.clubReactionCard` — image crop, card geometry, and capsule metrics.
 enum BookclubClubReactionCardMetric {
     static let minimumHeight: CGFloat = 120
@@ -670,6 +838,7 @@ enum BookclubMotion {
     static let badgeSecondaryLightOpacity: Double = 0.088
     static let badgeInProgressSaturation: Double = 0.30
     static let badgeInProgressOpacity: Double = 0.80
+    static let badgeLockedOpacity: Double = 0.64
     static let badgeDragSensitivity: CGFloat = 2
     static let badgeHapticThreshold: CGFloat = 24
     static let badgePerspective: CGFloat = 0.24
@@ -1398,7 +1567,8 @@ struct BookclubButtonStyle: ButtonStyle {
         .foregroundStyle(foreground)
         .padding(.horizontal, fullWidth ? 0 : size.horizontalPadding)
         .frame(maxWidth: fullWidth ? .infinity : nil)
-        .frame(height: size.height)
+        .padding(.vertical, BookclubSpace.micro)
+        .frame(minHeight: size.height)
         .background(background)
         .overlay {
             if variant == .ghost {
@@ -2220,6 +2390,86 @@ struct BookclubStatusBadge: View {
         .background(tone.fill)
         .clipShape(Capsule())
         .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+/// `design-system/components.md` — Community rating.
+///
+/// What Bookclub readers think of a book, as its own element: a cobalt-tinted rounded
+/// rectangle that opens with the "BC" mark, then the star value and the voter count. It is
+/// deliberately not a `BookclubStatusBadge`: that is a pill reserved for status facts and
+/// the amber pill beside it is Google's rating, so a lone star here would be ambiguous.
+/// The count is part of the fact, so it is always drawn with the average ("1 voter").
+///
+/// Drawn only when the API sent a rating; there is no zero state. One accessibility
+/// element, because the label, value and count are one sentence.
+struct BookclubCommunityRating: View {
+    enum Style {
+        /// The tinted badge used on detail screens.
+        case badge
+        /// Reader dots, a star and the average, on the card: no fill, so it never matches the tonal
+        /// Add button. The voter count is left to the details view.
+        case inline
+    }
+
+    let rating: CommunityRating
+    var language: AppLanguage
+    var style: Style = .badge
+
+    private var copy: BookclubCopy { BookclubCopy(language: language) }
+
+    @ViewBuilder
+    var body: some View {
+        if style == .inline {
+            HStack(spacing: BookclubSpace.inlineIconLabel) {
+                readerDots
+                Image(systemName: "star.fill")
+                    .bookclubIcon(BookclubIcon.xs)
+                    .foregroundStyle(BookclubColor.primary)
+                Text(copy.communityRatingAverage(rating.average))
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurface)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(copy.communityRatingAccessibility(average: rating.average, count: rating.count))
+            .accessibilityIdentifier("community-rating")
+        } else {
+            badge
+        }
+    }
+
+    /// Three overlapping reader dots say "other readers" without a label; the count lives on the
+    /// details view and in the accessibility label.
+    private var readerDots: some View {
+        HStack(spacing: -BookclubSpace.inlineIconLabel) {
+            ForEach(Array([BookclubColor.primaryFixed, BookclubColor.tertiaryContainer, BookclubColor.secondaryContainer].enumerated()), id: \.offset) { _, tint in
+                Circle()
+                    .fill(tint)
+                    .frame(width: BookclubIcon.sm, height: BookclubIcon.sm)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var badge: some View {
+        (
+            Text(copy.communityRatingMark).fontWeight(.bold)
+            + Text("  ")
+            + Text(Image(systemName: "star.fill"))
+            + Text(" \(copy.communityRatingAverage(rating.average))")
+            + Text(" \u{00B7} \(copy.communityRatingVoters(rating.count))")
+        )
+        .bookclubText(.labelSm)
+        .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
+        .padding(.horizontal, BookclubSpace.stackSm)
+        .padding(.vertical, BookclubSpace.inlineIconLabel)
+        .frame(minHeight: BookclubSpace.badgeHeight)
+        .background(BookclubColor.primaryFixed)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(copy.communityRatingAccessibility(average: rating.average, count: rating.count))
+        .accessibilityIdentifier("community-rating")
     }
 }
 
@@ -3157,6 +3407,15 @@ struct BookclubEmptyState<Actions: View>: View {
     let illustration: Image?
     let tone: BookclubEmptyStateTone
     @ViewBuilder var actions: () -> Actions
+    /// Optional trailing-side art (Home's empty club/reading cards); replaces the glyph tile.
+    var sideArt: BookclubEmptyStateSideArt?
+
+    /// Shows trailing-side backdrop art with no glyph tile (`components.emptyState.sideArt`).
+    func withSideArt(_ art: BookclubEmptyStateSideArt) -> Self {
+        var copy = self
+        copy.sideArt = art
+        return copy
+    }
 
     init(
         title: String,
@@ -3200,7 +3459,7 @@ struct BookclubEmptyState<Actions: View>: View {
                 }
 
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    if illustration == nil, let glyph {
+                    if illustration == nil, sideArt == nil, let glyph {
                         Image(systemName: glyph)
                             .font(.system(size: 22, weight: .medium))
                             .foregroundStyle(tone.ink)
@@ -3229,7 +3488,100 @@ struct BookclubEmptyState<Actions: View>: View {
                 .padding(.top, illustration == nil ? BookclubSpace.cardPaddingLg : BookclubSpace.stackSm)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if let sideArt {
+                    BookclubEmptyStateSideArtBackdrop(art: sideArt)
+                }
+            }
         }
+    }
+}
+
+/// Trailing-side art for an empty-state card (`components.emptyState.sideArt`).
+enum BookclubEmptyStateSideArt {
+    case club
+    case reading
+
+    fileprivate var imageName: String {
+        switch self {
+        case .club: "HomeEmptyClub"
+        case .reading: "HomeEmptyReading"
+        }
+    }
+
+    fileprivate var heightScale: CGFloat {
+        switch self {
+        case .club: BookclubSideArt.clubHeightScale
+        case .reading: BookclubSideArt.readingHeightScale
+        }
+    }
+
+    fileprivate var verticalAnchor: CGFloat {
+        switch self {
+        case .club: BookclubSideArt.clubVerticalAnchor
+        case .reading: BookclubSideArt.readingVerticalAnchor
+        }
+    }
+
+    /// Leading edge of the art, or nil when it is trailing-aligned.
+    fileprivate var leadingOffset: CGFloat? {
+        switch self {
+        case .club: nil
+        case .reading: BookclubSideArt.readingLeadingOffset
+        }
+    }
+}
+
+/// Geometry tokens for `components.emptyState.sideArt`.
+enum BookclubSideArt {
+    static let aspectRatio: CGFloat = 1.5
+    static let fadeStart: CGFloat = 0.50
+    static let fadeEnd: CGFloat = 0.88
+    static let clubHeightScale: CGFloat = 1.18
+    static let clubVerticalAnchor: CGFloat = 0.30
+    static let readingHeightScale: CGFloat = 1.35
+    static let readingLeadingOffset: CGFloat = 60
+    static let readingVerticalAnchor: CGFloat = 0.80
+}
+
+private struct BookclubEmptyStateSideArtBackdrop: View {
+    let art: BookclubEmptyStateSideArt
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        GeometryReader { proxy in
+            // Cover semantics: tall enough for heightScale, and wide enough to reach the trailing edge.
+            let height = max(
+                proxy.size.height * art.heightScale,
+                (proxy.size.width - (art.leadingOffset ?? 0)) / BookclubSideArt.aspectRatio
+            )
+            let width = height * BookclubSideArt.aspectRatio
+            let x = art.leadingOffset ?? (proxy.size.width - width)
+            let y = (proxy.size.height - height) * art.verticalAnchor
+            Image(art.imageName)
+                .resizable()
+                .frame(width: width, height: height)
+                .offset(x: x, y: y)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+                .clipped()
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: BookclubSideArt.fadeStart),
+                            .init(color: .black, location: BookclubSideArt.fadeEnd)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                }
+                .opacity(
+                    colorScheme == .dark
+                        ? BookclubEmphasis.emptySideArtOpacityDark
+                        : BookclubEmphasis.emptySideArtOpacity
+                )
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

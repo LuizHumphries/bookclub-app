@@ -92,6 +92,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.bookclub.app.R
 import com.bookclub.app.app.BadgesLoadState
+import com.bookclub.app.app.BadgesUiState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -131,7 +132,7 @@ import kotlin.math.floor
 import kotlin.math.abs
 import kotlin.math.sin
 
-private enum class BadgeDisplayState {
+internal enum class BadgeDisplayState {
     Earned,
     InProgress,
     Locked,
@@ -142,7 +143,7 @@ private fun BadgeDefinition.displayState(familyProgress: BadgeFamilyProgress?): 
     val current = familyProgress?.current
     val thresholdValue = threshold
     return if (
-        family.wireValue in setOf("library_milestones", "reading_milestones") &&
+        family.wireValue in setOf("library_milestones", "reading_milestones", "streak_milestones") &&
         familyProgress?.family == family &&
         current != null && current > 0L &&
         familyProgress.nextBadgeId == id &&
@@ -950,6 +951,13 @@ fun BadgeDetailSheet(
     }
 }
 
+/** Saturation and opacity for a badge's art by state; shared by raster and vector medallions (iOS `coinArt`). */
+internal fun badgeArtTreatment(state: BadgeDisplayState): Pair<Float, Float> = when (state) {
+    BadgeDisplayState.Locked -> 0f to BookclubMotion.badgeLockedOpacity
+    BadgeDisplayState.InProgress -> BookclubMotion.badgeInProgressSaturation to BookclubMotion.badgeInProgressOpacity
+    else -> 1f to 1f
+}
+
 @Composable
 internal fun BadgeMedallion(
     item: BadgeDefinition,
@@ -1057,6 +1065,7 @@ internal fun BadgeMedallion(
             ),
         contentAlignment = Alignment.Center,
     ) {
+        val (artSaturation, artOpacity) = badgeArtTreatment(displayState)
         if (resourceID != 0) {
             Image(
                 painter = painterResource(resourceID),
@@ -1069,25 +1078,27 @@ internal fun BadgeMedallion(
                         },
                     )
                 } else null,
-                alpha = when {
-                    locked -> 0.64f
-                    inProgress -> BookclubMotion.badgeInProgressOpacity
-                    else -> 1f
-                },
+                alpha = artOpacity,
             )
         } else {
+            // Same locked / in-progress treatment as the raster art and iOS `coinArt`.
             Box(
                 Modifier
                     .size(size)
-                    .background(
-                        BookclubThemeValues.colors.primaryFixed.copy(
-                            alpha = if (inProgress) BookclubMotion.badgeInProgressOpacity else 1f,
-                        ),
-                        CircleShape,
-                    ),
+                    .graphicsLayer {
+                        alpha = artOpacity
+                        colorFilter = if (artSaturation < 1f) {
+                            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(artSaturation) })
+                        } else null
+                    }
+                    .background(BookclubThemeValues.colors.primaryFixed, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 // Unknown definitions stay as a quiet coin until the asset catalog catches up.
+                val streakDays = streakBadgeDays(item.id)
+                if (streakDays != null) {
+                    StreakMedallionArt(streakDays, size, 1f)
+                }
             }
         }
         if (displayState == BadgeDisplayState.Earned) {
@@ -1223,6 +1234,10 @@ internal val badgeArtworkResourceIDs = mapOf(
     "duration_over_365_days" to R.drawable.duration_over_365_days,
 )
 
+/** Streak medallions are drawn from the flame glyph and day count; ids are `streak_days_{n}`. */
+internal fun streakBadgeDays(id: String): Int? =
+    id.removePrefix("streak_days_").takeIf { it != id }?.toIntOrNull()
+
 internal fun badgeArtworkResourceId(id: String): Int = badgeArtworkResourceIDs[id] ?: 0
 
 internal val badgePreviewAssetResourceIDs = listOf(
@@ -1279,7 +1294,17 @@ private val badgeCopyIndices = mapOf(
     "duration_over_100_through_200_days" to 36,
     "duration_over_200_through_365_days" to 37,
     "duration_over_365_days" to 38,
-    "alpha_tester" to 39,
+    "streak_days_3" to 39,
+    "streak_days_5" to 40,
+    "streak_days_7" to 41,
+    "streak_days_14" to 42,
+    "streak_days_21" to 43,
+    "streak_days_30" to 44,
+    "streak_days_50" to 45,
+    "streak_days_100" to 46,
+    "streak_days_200" to 47,
+    "streak_days_365" to 48,
+    "alpha_tester" to 49,
 )
 
 private fun badgeTitle(copy: ProductCopy, language: ProductLanguage, item: BadgeDefinition): String =
@@ -1360,6 +1385,7 @@ internal fun badgeFamilyTitle(copy: ProductCopy, language: ProductLanguage, fami
         "library_milestones" -> copy.text("badgeFamilyTitle", language, variant = 2)
         "reading_milestones" -> copy.text("badgeFamilyTitle", language, variant = 3)
         "duration" -> copy.text("badgeFamilyTitle", language, variant = 4)
+        "streak_milestones" -> copy.text("badgeFamilyTitle", language, variant = 5)
         else -> family.wireValue
     }
 
@@ -1428,7 +1454,8 @@ internal fun List<BadgeDefinition>.groupedByFamily(): List<Pair<BadgeFamily, Lis
         BadgeFamily.LibraryMilestones -> 2
         BadgeFamily.ReadingMilestones -> 3
         BadgeFamily.Duration -> 4
-        else -> 5
+        BadgeFamily.StreakMilestones -> 5
+        else -> 6
     }
     return groups.entries
         .mapIndexed { index, entry -> index to (entry.key to entry.value) }
@@ -1449,13 +1476,12 @@ private fun List<BadgeDefinition>.earned(): List<BadgeDefinition> =
 /** Home's compact preview is intentionally derived from the same collection state. */
 @Composable
 private fun HomeBadgeFeatureCard(
-    state: BookclubUiState,
+    language: ProductLanguage,
+    badges: BadgesUiState,
     copy: ProductCopy,
     actions: BookclubActions,
     featured: BadgeDefinition?,
 ) {
-    val language = state.language
-    val badges = state.product.badges
     val largeText = LocalDensity.current.fontScale >= com.bookclub.app.ui.theme.BookclubLayout.accessibilityStackFontScale
     val label = featured?.let { item ->
         badgeAccessibilityLabel(copy, language, item, badges.families.firstOrNull { it.family == item.family })
@@ -1602,9 +1628,8 @@ private fun HomeBadgeLoadingState(label: String) {
 
 /** Home's compact preview is intentionally derived from the same collection state. */
 @Composable
-fun HomeBadgesPreview(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
-    val language = state.language
-    val badges = state.product.badges
+fun HomeBadgesPreview(language: ProductLanguage, badges: BadgesUiState, copy: ProductCopy, actions: BookclubActions) {
+    RecompositionProbe("HomeBadgesPreview")
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1640,7 +1665,7 @@ fun HomeBadgesPreview(state: BookclubUiState, copy: ProductCopy, actions: Bookcl
                     color = BookclubThemeValues.colors.error,
                 )
             badges.state == BadgesLoadState.Loaded && badges.items.isEmpty() ->
-                HomeBadgeFeatureCard(state, copy, actions, featured = null)
+                HomeBadgeFeatureCard(language, badges, copy, actions, featured = null)
             badges.items.isNotEmpty() -> {
                 val featured = badges.items.firstOrNull { it.earnedAt != null }
                 if (badges.state == BadgesLoadState.Failed) {
@@ -1650,7 +1675,7 @@ fun HomeBadgesPreview(state: BookclubUiState, copy: ProductCopy, actions: Bookcl
                         color = BookclubThemeValues.colors.error,
                     )
                 }
-                HomeBadgeFeatureCard(state, copy, actions, featured = featured)
+                HomeBadgeFeatureCard(language, badges, copy, actions, featured = featured)
             }
         }
     }

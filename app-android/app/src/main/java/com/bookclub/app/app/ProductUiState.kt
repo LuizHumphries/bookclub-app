@@ -16,6 +16,7 @@ import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.CommunityNote
 import com.bookclub.app.core.product.SafetyReportReceipt
 import com.bookclub.app.core.product.SafetyReportReason
 import com.bookclub.app.core.product.SafetyReportTarget
@@ -62,6 +63,40 @@ data class BadgesUiState(
     val awardQueue: List<com.bookclub.app.core.product.BadgeDefinition> = emptyList(),
     val isAwardPresented: Boolean = false,
 )
+
+/**
+ * Home streak surfaces. `stats` carries the server-owned streak and tier; the calendar holds the
+ * visible month's activity days keyed by ISO date. A failed history load shows the unavailable
+ * state (no marks, no streak number, neutral frame, retry) rather than inventing numbers.
+ */
+data class StreakUiState(
+    val stats: com.bookclub.app.core.product.ReadingStats? = null,
+    /** First day of the visible month; null until the first stats/calendar load picks "today". */
+    val visibleMonth: java.time.LocalDate? = null,
+    val days: Map<String, com.bookclub.app.core.product.ReadingCalendarDay> = emptyMap(),
+    val isLoadingCalendar: Boolean = false,
+    /** True while the reader deliberately sits on a month other than the profile's current one. */
+    val paged: Boolean = false,
+    /** The visible month's calendar could not be loaded (mirrors iOS `StreakStore.monthFailed`). */
+    val monthFailed: Boolean = false,
+    /** The reading stats (streak, tier) could not be loaded (mirrors iOS `StreakStore.statsFailed`). */
+    val statsFailed: Boolean = false,
+) {
+    /** Streak or reading history could not be loaded; views show "unavailable", never zero or a stale tier. */
+    val hasLoadFailure: Boolean get() = statsFailed || monthFailed
+
+    /**
+     * Like iOS, the calendar card needs stats (tier, reader's today); calendar data alone never shows it.
+     * A failed history load still shows the section, in its unavailable state, so the streak is never
+     * replaced by a misleading zero.
+     */
+    val showsCalendar: Boolean get() = visibleMonth != null && (stats != null || hasLoadFailure)
+
+    /** The reader's local date as the API sees it; the device date until stats arrive. */
+    val today: java.time.LocalDate
+        get() = stats?.asOfDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+            ?: java.time.LocalDate.now()
+}
 
 data class AccountUiState(
     val message: String? = null,
@@ -116,6 +151,8 @@ data class LibraryUiState(
     val annotationAudienceLoadingIds: Set<String> = emptySet(),
     /** UserBook annotation detail requests that are still hydrating. */
     val notesLoadingIds: Set<String> = emptySet(),
+    /** Books where creating a review hit REVIEW_ALREADY_EXISTS; the page offers to edit it. */
+    val reviewConflictIds: Set<String> = emptySet(),
 )
 
 /**
@@ -146,6 +183,36 @@ data class AuthorBooksUiState(
     val isLoadingMore: Boolean = false,
     val errorMessage: String? = null,
 )
+
+/** Paginated, anonymous "Notes from readers" for one book. */
+data class CommunityNotesUiState(
+    val notes: List<CommunityNote> = emptyList(),
+    val phase: CommunityNotesPhase = CommunityNotesPhase.Idle,
+    val hasNextPage: Boolean = false,
+    /** Every shared note for the book; null when an older API does not send it. */
+    val total: Long? = null,
+    /** The page the "See more notes" sheet shows, five notes at a time; the inline preview stays on page one. */
+    val sheetPage: Int = 1,
+    val sheetNotes: List<CommunityNote> = emptyList(),
+    val sheetHasNextPage: Boolean = false,
+    val isLoadingSheet: Boolean = false,
+    val sheetFailed: Boolean = false,
+) {
+    /** Pages of five. Without a total only the next page is known, so the count grows one at a time. */
+    val sheetPageCount: Int
+        get() = total?.let {
+            ((it + COMMUNITY_NOTES_SHEET_PAGE_SIZE - 1) / COMMUNITY_NOTES_SHEET_PAGE_SIZE)
+                .coerceIn(1L, COMMUNITY_NOTES_MAX_PAGE.toLong()).toInt()
+        }
+            ?: if (sheetHasNextPage) minOf(sheetPage + 1, COMMUNITY_NOTES_MAX_PAGE) else sheetPage
+}
+
+const val COMMUNITY_NOTES_SHEET_PAGE_SIZE = 5
+
+/** The notes endpoint rejects `page` above 1,000, so the pager never advertises more. */
+const val COMMUNITY_NOTES_MAX_PAGE = 1000
+
+enum class CommunityNotesPhase { Idle, Loading, Loaded, Failed, NotFound }
 
 data class SearchUiState(
     val term: String = "",
@@ -238,6 +305,10 @@ sealed interface ProductSheet {
         val userBookId: String,
         val clubId: String,
         val clubBookId: String,
+        val kind: String = com.bookclub.app.core.product.AnnotationKind.NOTE,
+        /** Set when editing the viewer's existing review; null composes a new annotation. */
+        val editingAnnotationId: String? = null,
+        val initialText: String = "",
     ) : ProductSheet
     data object EditName : ProductSheet
     data object ChangePassword : ProductSheet
@@ -284,8 +355,11 @@ data class ProductUiState(
     val account: AccountUiState = AccountUiState(),
     val library: LibraryUiState = LibraryUiState(),
     val search: SearchUiState = SearchUiState(),
+    /** Keyed by book id, shared by the search detail and the personal book screen. */
+    val communityNotes: Map<String, CommunityNotesUiState> = emptyMap(),
     val clubs: ClubsUiState = ClubsUiState(),
     val badges: BadgesUiState = BadgesUiState(),
+    val streak: StreakUiState = StreakUiState(),
     val sheet: ProductSheet? = null,
     val sheetBackStack: List<ProductSheet> = emptyList(),
     val noteEditorDraftDirty: Boolean = false,

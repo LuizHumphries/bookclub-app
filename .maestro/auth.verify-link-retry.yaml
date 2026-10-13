@@ -6,6 +6,8 @@ tags:
   - platform-android
   - auth.link.recovery-results
 
+onFlowComplete:
+  - runFlow: helpers/dismiss-open-dialog.yaml
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
 - runScript:
@@ -16,13 +18,14 @@ tags:
     clearState: true
     clearKeychain: true
     permissions:
-      notifications: deny
-      all: unset
+      notifications: allow
+      all: allow
 - extendedWaitUntil:
     visible:
       id: auth.landing
     timeout: 10000
 - openLink: "bookclub://auth/verify-email?token=fixture-verification-valid"
+- runFlow: helpers/accept-open-dialog.yaml
 - extendedWaitUntil:
     visible:
       text: "Try again|Tentar novamente"

@@ -7,7 +7,8 @@ Portuguese drafts contain explicit `PENDENTE` fields and are not release assets.
 - [Privacy policy draft](privacy-policy.pt-BR.md)
 - [Account-deletion page draft](account-deletion.pt-BR.md)
 - [Implementation evidence and unresolved production facts](data-inventory.md)
-- [Current legal/store requirements and first-party examples](../research/2026-09-04-privacy-policy-requirements.md)
+- [Terms and community standards draft](terms-community-standards.pt-BR.md)
+- [Moderation runbook](moderation-runbook.md)
 
 ## Finish the facts before publication
 
@@ -75,6 +76,30 @@ flow: a support email on the web page supplements it. An ordinary iOS app cannot
 replace in-app deletion with an email-only process. [Apple: Offering account
 deletion](https://developer.apple.com/support/offering-account-deletion-in-your-app/)
 
+## Community data store form checklist
+
+Owner task before submitting either form for a build that includes the community
+rating and notes. Facts come from the [inventory](data-inventory.md#community-rating-and-community-notes);
+the console answers themselves are the owner's and are not recorded as submitted.
+
+- [ ] **Apple App Privacy.** Confirm "Other User Content" (notes, ratings) and the
+      reading-activity categories are declared as collected, linked to the user, for App
+      Functionality, not for tracking. Community notes are shown to other users without
+      identification, but they stay linked to the account server-side and are collected
+      as linked data. Anonymity to readers does not make them "not linked".
+- [ ] **Google Play Data safety.** Declare user-generated content (notes, ratings) as
+      collected and optionally shared with other users in-app (the notes are anonymous to
+      readers); purpose App functionality; encrypted in transit; deletion available.
+      The "shared" field covers sharing with other users only if the Play definition for
+      that field applies to in-app visibility: confirm against the form's current help
+      text.
+- [ ] Re-check that no new SDK, identifier or analytics was added by these features
+      (none found in the code read for this task).
+- [ ] The privacy policy URL submitted already contains the community rating and notes
+      text (API `privacy.content.ts` at or after `69902a7`, and the final pt-BR draft).
+- [ ] Review the Terms/Community Standards draft for the community-note paragraph and
+      the report path before the build ships.
+
 ## What reduces exposure
 
 Prefer concrete operational controls: collect fewer fields, restrict access,
@@ -85,10 +110,7 @@ Do not promise perfect security or immediate erasure from every backup.
 Keep privacy disclosures separate from service terms. Future subscription terms
 need accurate price, renewal, cancellation and refund information. Neither
 document should claim that using Apple/Google billing removes Bookclub's legal
-duties, or waive mandatory consumer/LGPD rights. The [research
-note](../research/2026-09-04-privacy-policy-requirements.md) explains the legal
-limits and the potential role of an appropriately maintained LTDA/SLU in personal
-asset separation, with primary sources and qualifications.
+duties, or waive mandatory consumer/LGPD rights.
 
 The current draft describes purchases as **future functionality**. Before payment
 launch, inspect the actual Apple/Google transaction fields and any additional

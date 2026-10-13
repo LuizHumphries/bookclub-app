@@ -47,9 +47,12 @@ plate. The picker previews continue to use the same square masters.
 | `brand/app-icon-nookling-a6.png` | 1254² | Selectable Nookling app icon A6. |
 | [`illustration/reading-room.png`](illustration/reading-room-generation-report.md) | 1402 × 1122 | The corrected two-hand gouache-and-colored-pencil isometric reading room. The auth artwork. |
 | [`illustration/library-empty.png`](illustration/library-empty-generation-report.md) | 1254 × 1254 | Text-free gouache-and-colored-pencil open book, growing sprout, and stacked books for the Library empty state; emits as `LibraryEmpty` / `library_empty`. |
+| [`illustration/home-empty-club.png`](illustration/home-empty-club-generation-report.md) | 1536 × 1024 | Text-free editorial illustration of four friends reading together; trailing-side art on Home's empty club card; emits as `HomeEmptyClub` / `home_empty_club`. |
+| [`illustration/home-empty-reading.png`](illustration/home-empty-reading-generation-report.md) | 1536 × 1024 | Text-free editorial illustration of a quiet reading nook with an open book; trailing-side art on Home's empty reading card; emits as `HomeEmptyReading` / `home_empty_reading`. |
 | `illustration/club-reading-book.png` | 1698 × 926 | A text-free cosmic open book used as a quiet Club book-card treatment. |
 | [`illustration/club-limit-coming-soon.png`](illustration/club-limit-coming-soon-generation-report.md) | 1536 × 1024 | Text-free Nookling reading scene used at the top of the Free-tier Club-limit sheet; emits as `ClubLimitComingSoon` / `club_limit_coming_soon`. |
 | [`illustration/club-book-limit-coming-soon.png`](illustration/club-book-limit-coming-soon-generation-report.md) | 1536 × 1024 | Text-free future-book queue illustration used only in the full Add-to-Club picker; emits as `ClubBookLimitComingSoon` / `club_book_limit_coming_soon`. |
+| `illustration/review-nook-light.png` / `review-nook-dark.png` | — | Writing-nook art shown blurred (10pt), 30% opacity, faded toward the bottom, at the top of the note/review composer and the "view more" sheets (`components.nookArt`); emits as `ReviewNookLight`/`ReviewNookDark` / `review_nook_light`/`review_nook_dark`. |
 | `illustration/page-backdrop-home-light.png` | 853 × 1844 | Approved Home shelf, plant, and open-book scene for light appearance; emits as `PageBackdropHomeLight` / `page_backdrop_home_light`. |
 | `illustration/page-backdrop-home-dark.png` | 853 × 1844 | Approved Home scene for dark appearance; emits as `PageBackdropHomeDark` / `page_backdrop_home_dark`. |
 | `illustration/page-backdrop-club-detail-light.png` | 853 × 1844 | Approved two-reader Club-detail scene for light appearance; emits as `PageBackdropClubDetailLight` / `page_backdrop_club_detail_light`. |
@@ -88,3 +91,26 @@ appearance instead of synthesizing larger density variants.
   currently substitutes SF Symbols. A real set belongs in `assets/icons/` as SVG, with the
   generator producing platform families from it.
 - There is **no cover art and no photography.** Book covers render as typeset placeholders.
+
+## Streak frame accents
+
+`illustration/streak-frame/{drop,flame,flame-large,curl,cluster,laurel-flame,corner-bracket}.svg` are
+the original vector accents drawn on the Home streak calendar frame, one set per flame tier
+(`components.streakCalendar.tier.*.accents`, sizes in `components.streakCalendar.frame`). They are
+decorative, transparent, bitmap-free and work on light and dark surfaces. iOS converts them into
+the `streak-frame-<name>` imagesets in `Assets.xcassets` and Android into `drawable/streak_frame_<name>.xml`
+vector drawables (gradients preserved). The generator emits the iOS `streak-frame-<name>` imagesets
+from these masters (`swift assets/scripts/build-app-assets.swift`); edit the root SVG, re-run, commit.
+The Android vector drawables are generated from the same masters by
+`python3 assets/scripts/build-android-vectors.py` (light and dark; gradients, strokes and
+translate/rotate/scale transforms preserved; `--check` fails on any drift, so run it in CI or before
+committing). Never edit `streak_frame_*.xml` or `ic_reading_book_*.xml` by hand.
+
+## Reading-volume markers
+
+`illustration/reading-markers/book-{some,few,lots}.svg` and their `-dark.svg` variants are the
+vector day markers for the Home reading calendar (64 x 64 canvas, transparent, no bitmaps). Page
+thresholds and size live in `design-system/design-tokens.json` under
+`components.streakCalendar.readingVolumeMarker`; the artwork carries none. The generator emits the iOS
+`book-{some,few,lots}[-dark]` imagesets from them (`swift assets/scripts/build-app-assets.swift`); Android
+`ic_reading_book_{some,few,lots}[_dark].xml` come from `python3 assets/scripts/build-android-vectors.py`.

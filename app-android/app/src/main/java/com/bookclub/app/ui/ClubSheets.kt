@@ -14,7 +14,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,9 +28,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -107,6 +115,7 @@ import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
+import com.bookclub.app.ui.components.BookclubCommunityRating
 import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubDivider
@@ -115,11 +124,13 @@ import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubSearchField
+import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.BookclubViewModeToggle
 import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.components.bookclubPress
+import com.bookclub.app.app.AppRoute
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
@@ -495,6 +506,7 @@ private fun safetyReportTargetLabel(
     is SafetyReportTarget.MemberProfile -> copy.text("safetyReportTargetMember", language)
     is SafetyReportTarget.SharedNote -> copy.text("safetyReportTargetNote", language)
     is SafetyReportTarget.PageReaction -> copy.text("safetyReportTargetPageReaction", language)
+    is SafetyReportTarget.CommunityNote -> copy.text("safetyReportTargetCommunityNote", language)
 }
 
 private fun safetyReportReasonLabel(
@@ -1200,6 +1212,7 @@ private fun ClubSettingsSheet(
                     copy.text("clubRestrictedFallback", language)
                 } else copy.text("clubNamePlaceholder", language),
                 value = name,
+                modifier = Modifier.testTag("club.settings.name"),
                 onValueChange = {
                     actions.updateClubSettingsDraft(
                         draft.copy(name = it, nameWasEdited = true),
@@ -1282,6 +1295,39 @@ private fun ClubSettingsSheet(
                             draft.copy(allowsReadingImport = it == "yes"),
                         )
                     }
+                }
+            }
+            if (capabilities.canManageInvitations) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BookclubSpace.minimumTouchTarget)
+                        .testTag("club.settings.invitations")
+                        .clickable(role = Role.Button) {
+                            actions.dismissSheetKeepingSettingsDraft()
+                            actions.openDetail(AppRoute.ClubInvitations(club.id))
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                ) {
+                    Icon(
+                        Icons.Outlined.Email,
+                        contentDescription = null,
+                        tint = BookclubThemeValues.colors.primary,
+                        modifier = Modifier.size(BookclubIconSize.medium),
+                    )
+                    Text(
+                        copy.text("clubInvitationsAction", language),
+                        modifier = Modifier.weight(1f),
+                        style = BookclubThemeValues.type.headlineSmall,
+                        color = BookclubThemeValues.colors.onSurface,
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = BookclubThemeValues.colors.onSurfaceVariant,
+                        modifier = Modifier.size(BookclubIconSize.small),
+                    )
                 }
             }
             ClubMutationNotice(state, copy)
@@ -1419,12 +1465,21 @@ private fun ClubBookPickerSheet(
     val isFull = snapshot?.bookPolicy?.isAtCapacity == true
     // Every Add Book entry point starts in Para ler; capacity does not apply to Lidos.
     var addingPastRead by remember(clubId) { mutableStateOf(false) }
-    var memberCompletionSelection by remember(clubId) { mutableStateOf("all_read") }
-    var notReadMembershipIds by remember(clubId) { mutableStateOf<Set<String>>(emptySet()) }
-    // null is "date unknown"; a known date is calendar components, never an instant.
-    var readOn by remember(clubId) { mutableStateOf<PartialDate?>(null) }
+    // Past reads pick the book first; the member/date setup opens only after a selection.
+    var setupItem by remember(clubId) { mutableStateOf<SearchBook?>(null) }
     val clubs = state.product.clubs
-    ClubSheetColumn {
+    // Hoisted above the details early return so closing details lands on the same result.
+    val pickerScroll = rememberScrollState()
+    var detailItem by remember(clubId) { mutableStateOf<SearchBook?>(null) }
+    detailItem?.let { picked ->
+        ClubBookDetailsPane(picked, state, copy, actions) { detailItem = null }
+        return
+    }
+    setupItem?.let { picked ->
+        ClubPastReadSetupPane(clubId, picked, snapshot, state, copy, actions) { setupItem = null }
+        return
+    }
+    ClubSheetColumn(scrollState = pickerScroll) {
         Text(
             copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubAddBookTitle", language),
             style = BookclubThemeValues.type.headlineMedium,
@@ -1452,7 +1507,91 @@ private fun ClubBookPickerSheet(
                 true,
             )
         } else if (addingPastRead || canAdd) {
-            if (addingPastRead && snapshot != null) {
+            BookclubSearchField(
+                placeholder = copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubBookSearchPlaceholder", language),
+                value = clubs.bookPickerTerm,
+                onValueChange = actions.updateClubBookSearchTerm,
+                clearLabel = copy.text("searchClear", language),
+                onSubmit = actions.submitClubBookSearch,
+            )
+            clubs.bookPickerError?.let { BookclubNotice(it, true) }
+            when {
+                clubs.bookPickerError != null && clubs.bookPickerResults.isEmpty() && !clubs.bookPickerIsSearching -> Unit
+                clubs.bookPickerIsSearching && clubs.bookPickerResults.isEmpty() -> BookclubSearchLoadingRows(copy.text("clubLoading", language), showsDetails = false)
+                clubs.bookPickerResults.isEmpty() && !clubs.bookPickerHasSearched -> BookclubEmptyState(
+                    // intentionally no CTA: the search field above is the resolving action.
+                    title = copy.text("clubBooksTitle", language),
+                    body = copy.text("clubBookSearchEmpty", language),
+                    icon = Icons.Outlined.AutoStories,
+                    accent = BookclubThemeValues.accents.amber,
+                )
+                clubs.bookPickerResults.isEmpty() -> Text(
+                    copy.text("clubBookSearchNoResults", language),
+                    style = BookclubThemeValues.type.bodyMedium,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
+                    clubs.bookPickerResults.forEach { item ->
+                        ClubBookSearchRow(
+                            item,
+                            snapshot,
+                            true,
+                            addingPastRead,
+                            state,
+                            copy,
+                            language,
+                            actions,
+                            clubId,
+                            onDetails = { detailItem = item },
+                            onSelectPastRead = { setupItem = item },
+                        )
+                    }
+                }
+            }
+        } else {
+            BookclubNotice(copy.text("clubClosedNotice", language), false)
+        }
+        CancelSheet(language, copy, actions)
+    }
+}
+
+@Composable
+private fun ClubPastReadSetupPane(
+    clubId: String,
+    item: SearchBook,
+    snapshot: ClubSnapshot?,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+    onCancel: () -> Unit,
+) {
+    val language = state.language
+    val clubs = state.product.clubs
+    var memberCompletionSelection by remember(clubId, item.id) { mutableStateOf("all_read") }
+    var notReadMembershipIds by remember(clubId, item.id) { mutableStateOf<Set<String>>(emptySet()) }
+    // Starts on today; null is the explicit "club reading date unknown" choice. A known date is
+    // calendar components, never an instant.
+    var readOn by remember(clubId, item.id) { mutableStateOf<PartialDate?>(PartialDate.today()) }
+    val isSubmitting = clubs.bookPickerAddingId != null
+    // Back returns to the results (like Cancel) instead of dismissing the whole picker sheet.
+    BackHandler(enabled = !isSubmitting, onBack = onCancel)
+    // A successful import returns to the picker (kept open for consecutive additions), like
+    // dismissing the iOS setup sheet; a failure stays here with the error.
+    var wasSubmitting by remember(clubId, item.id) { mutableStateOf(false) }
+    LaunchedEffect(isSubmitting, clubs.bookPickerError) {
+        if (wasSubmitting && !isSubmitting && clubs.bookPickerError == null) onCancel()
+        wasSubmitting = isSubmitting
+    }
+    ClubSheetColumn {
+        Text(copy.text("clubAddPastReadTitle", language), style = BookclubThemeValues.type.headlineMedium)
+        Text(item.title, style = BookclubThemeValues.type.headlineLarge)
+        Text(
+            item.authorLine,
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        clubs.bookPickerError?.let { BookclubNotice(it, true) }
+        if (snapshot != null) {
                 Text(
                     copy.text("clubPastReadMemberCompletionLabel", language),
                     style = BookclubThemeValues.type.bodyMedium,
@@ -1507,79 +1646,52 @@ private fun ClubBookPickerSheet(
                 }
                 BookclubPartialDatePicker(
                     title = copy.text("clubPastReadDateLabel", language),
-                    notSetLabel = copy.text("clubPastReadDateUnknown", language),
+                    unknownLabel = copy.text("clubPastReadDateUnknown", language),
                     copy = copy,
                     language = language,
                     identifier = "club.past-read.date",
-                    notSetIdentifier = "club.past-read.date-unknown",
+                    unknownIdentifier = "club.past-read.date-unknown",
                     value = readOn,
                     onValueChange = { readOn = it },
                     enabled = clubs.bookPickerAddingId == null,
                 )
             }
-            BookclubSearchField(
-                placeholder = copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubBookSearchPlaceholder", language),
-                value = clubs.bookPickerTerm,
-                onValueChange = actions.updateClubBookSearchTerm,
-                clearLabel = copy.text("searchClear", language),
-                onSubmit = actions.submitClubBookSearch,
+            BookclubButton(
+                copy.text("clubPastReadSave", language),
+                onClick = {
+                    actions.addPastReadClubBookWithDraft(
+                        clubId,
+                        item.id,
+                        PastReadImportDraft(
+                            memberCompletionSelection = memberCompletionSelection,
+                            notReadMembershipIds = notReadMembershipIds.toList(),
+                            readOn = readOn,
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().testTag("club.past-read.save"),
+                isLoading = isSubmitting,
+                enabled = !isSubmitting &&
+                    !(memberCompletionSelection == "some_not_read" && notReadMembershipIds.isEmpty()),
             )
-            clubs.bookPickerError?.let { BookclubNotice(it, true) }
-            when {
-                clubs.bookPickerError != null && clubs.bookPickerResults.isEmpty() && !clubs.bookPickerIsSearching -> Unit
-                clubs.bookPickerIsSearching && clubs.bookPickerResults.isEmpty() -> BookclubSearchLoadingRows(copy.text("clubLoading", language), showsDetails = false)
-                clubs.bookPickerResults.isEmpty() && !clubs.bookPickerHasSearched -> BookclubEmptyState(
-                    // intentionally no CTA: the search field above is the resolving action.
-                    title = copy.text("clubBooksTitle", language),
-                    body = copy.text("clubBookSearchEmpty", language),
-                    icon = Icons.Outlined.AutoStories,
-                    accent = BookclubThemeValues.accents.amber,
-                )
-                clubs.bookPickerResults.isEmpty() -> Text(
-                    copy.text("clubBookSearchNoResults", language),
-                    style = BookclubThemeValues.type.bodyMedium,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                )
-                else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-                    clubs.bookPickerResults.forEach { item ->
-                        ClubBookSearchRow(
-                            item,
-                            snapshot,
-                            true,
-                            addingPastRead,
-                            memberCompletionSelection,
-                            notReadMembershipIds,
-                            readOn,
-                            state,
-                            copy,
-                            language,
-                            actions,
-                            clubId,
-                        )
-                    }
-                }
-            }
-        } else {
-            BookclubNotice(copy.text("clubClosedNotice", language), false)
-        }
-        CancelSheet(language, copy, actions)
+        ClubDialogAction(copy.text("cancelAction", language), onCancel, enabled = !isSubmitting)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ClubBookSearchRow(
     item: SearchBook,
     snapshot: ClubSnapshot?,
     canAdd: Boolean,
     addingPastRead: Boolean,
-    memberCompletionSelection: String,
-    notReadMembershipIds: Set<String>,
-    readOn: PartialDate?,
     state: BookclubUiState,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
     clubId: String,
+    onDetails: () -> Unit,
+    onSelectPastRead: () -> Unit,
 ) {
     val existing = snapshot?.books?.any {
         it.book.source == item.source &&
@@ -1589,7 +1701,7 @@ private fun ClubBookSearchRow(
     val adding = state.product.clubs.bookPickerAddingId == item.id
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
+            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubCoverMetric.mediumWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(item.title, style = BookclubThemeValues.type.headlineSmall)
                 Text(
@@ -1597,6 +1709,24 @@ private fun ClubBookSearchRow(
                     style = BookclubThemeValues.type.labelSmall,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                     maxLines = 2,
+                )
+                item.communityRating?.let { BookclubCommunityRating(it, copy, language, inline = true) }
+                // Details on the left, status/Add on the right; FlowRow wraps Add under Details at large font scales.
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.Center,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                Text(
+                    copy.text("clubBookDetailsAction", language),
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = BookclubSpace.minimumTouchTarget, minHeight = BookclubSpace.minimumTouchTarget)
+                        .bookclubPress(role = Role.Button, onClick = onDetails)
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .testTag("club.book-picker.details.${item.id}"),
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.onSurface,
                 )
                 when {
                     existing -> Row(
@@ -1627,36 +1757,18 @@ private fun ClubBookSearchRow(
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                     else -> BookclubButton(
-                        copy.text(if (addingPastRead) "clubPastReadSave" else "clubAddBookAction", language),
+                        copy.text(if (addingPastRead) "clubAddToClubAction" else "clubAddBookAction", language),
                         onClick = {
-                            if (addingPastRead) {
-                                if (memberCompletionSelection == "some_not_read" &&
-                                    notReadMembershipIds.isEmpty()
-                                ) {
-                                    Unit
-                                } else {
-                                    actions.addPastReadClubBookWithDraft(
-                                        clubId,
-                                        item.id,
-                                        PastReadImportDraft(
-                                            memberCompletionSelection = memberCompletionSelection,
-                                            notReadMembershipIds = notReadMembershipIds.toList(),
-                                            readOn = readOn,
-                                        ),
-                                    )
-                                }
-                            }
-                            else actions.addClubBook(clubId, item.id)
+                            if (addingPastRead) onSelectPastRead() else actions.addClubBook(clubId, item.id)
                         },
                         modifier = Modifier.padding(top = BookclubSpace.s1),
                         variant = BookclubButtonVariant.Tonal,
                         size = BookclubButtonSize.Small,
                         fullWidth = false,
                         enabled = (addingPastRead || canAdd) &&
-                            state.product.clubs.bookPickerAddingId == null &&
-                            !(addingPastRead && memberCompletionSelection == "some_not_read" &&
-                                notReadMembershipIds.isEmpty()),
+                            state.product.clubs.bookPickerAddingId == null,
                     )
+                }
                 }
             }
         }
@@ -2360,9 +2472,9 @@ private fun CancelSheet(
 @Composable
 private fun ClubSheetColumn(
     showOverscroll: Boolean = true,
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scrollState = rememberScrollState()
     val scrollModifier = if (showOverscroll) {
         Modifier.verticalScroll(scrollState)
     } else {
@@ -2378,5 +2490,21 @@ private fun ClubSheetColumn(
     ) {
         content()
         Spacer(Modifier.height(BookclubSpace.s2))
+    }
+}
+
+/** Read-only details for a book in the club picker; adding stays on the picker card. */
+@Composable
+private fun ClubBookDetailsPane(
+    item: SearchBook,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+    onBack: () -> Unit,
+) {
+    // Back returns to the result list instead of dismissing the whole picker sheet.
+    BackHandler(onBack = onBack)
+    ClubSheetColumn {
+        BookDetailsBody(item, state, copy, actions, readOnly = true, onBack = onBack)
     }
 }

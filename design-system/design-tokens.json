@@ -10,7 +10,7 @@
     "iosRuntimeMirror": "app-ios/Bookclub/BookclubTheme.swift",
     "androidRuntimeMirror": "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt",
     "implementationOrder": "Start visible product behavior in iOS, update this contract and the human-readable design-system mirror, then update Android parity.",
-    "conceptSource": "docs/product/design-concepts/interface-system-2026-09-03/"
+    "conceptSource": "docs/research/design-concepts/interface-system-2026-09-03/"
   },
   "referenceSyntax": {
     "layers": ["primitives", "semantic", "components"],
@@ -256,12 +256,15 @@
       "badgeSecondaryLight": 0.088,
       "badgeInProgressSaturation": 0.30,
       "badgeInProgressOpacity": 0.80,
+      "badgeLockedOpacity": 0.64,
       "sheetScrim": 0.32,
       "navigationChromeSurface": 0.72,
       "notificationCategoriesDisabled": 0.70,
       "sectionHeaderCount": 0.60,
       "homeCarouselInactiveDot": 0.90,
       "emptyIllustration": 0.60,
+      "emptySideArt": 0.55,
+      "emptySideArtDark": 0.55,
       "backdropPerceivedMaximum": 0.08
     },
     "elevation": {
@@ -530,6 +533,23 @@
       "border": "none",
       "accentRule": "Only a card that is one book or one Club may use its stable accent pair; an accent never carries status meaning."
     },
+    "nookArt": {
+      "placement": "Top edge of the note/review composer sheet and of the view-more sheets; the sheet surface shows through below the fade.",
+      "assets": { "light": "assets/illustration/review-nook-light.png", "dark": "assets/illustration/review-nook-dark.png" },
+      "height": 240,
+      "blurRadius": 10,
+      "opacity": 0.3,
+      "fade": "Linear mask from the sheet surface at the top to transparent at the bottom edge of the art."
+    },
+    "reviewPreview": {
+      "placement": "Reviews tab of Notes and Reviews: one review, clamped, with a fade into the card and a View more / Edit review footer.",
+      "maxHeight": 132,
+      "fadeHeight": 48,
+      "clubClampLines": 6,
+      "clubClampCharacters": 320,
+      "clubPreviewLines": 9,
+      "clubPreviewCharacters": 325
+    },
     "clubReactionCard": {
       "placement": "A distinct Reactions section immediately after the complete Notes/Annotations feed, inside the same 20pt/dp page insets; use the shared page-section gap before the section and shared section-title/content gap within it.",
       "sectionTitleCopyKey": "clubReactionsTitle",
@@ -658,6 +678,37 @@
       "tones": ["primary", "tertiary", "error", "neutral"],
       "semantics": "Noninteractive fact such as Verified or Read; never an achievement, never a count of attention."
     },
+    "communityRating": {
+      "status": "current",
+      "platforms": ["ios", "android"],
+      "name": "BookclubCommunityRating",
+      "fill": { "ref": "semantic.color.primaryFixed" },
+      "foreground": { "ref": "semantic.color.onPrimaryFixedVariant" },
+      "minimumHeight": { "ref": "semantic.size.statusBadgePaint" },
+      "shape": { "ref": "semantic.shape.small" },
+      "typography": { "ref": "semantic.typography.labelSm" },
+      "label": "BC",
+      "content": ["mark", "star", "average", "voterCount"],
+      "copyKeys": ["communityRatingMark", "communityRatingVoters", "communityRatingAccessibility"],
+      "semantics": "What Bookclub readers rated a book. Not a status badge and never the amber Google rating pill; the bold \"BC\" mark stands for Bookclub (spoken label stays Bookclub rating) and the voter count is always shown on the badge style (1 voter / 1 voto). The inline style used in the club book picker has no fill and drops the mark and count for three overlapping reader dots, a star and the average; the count stays in the accessibility label and on the details view. Hidden when the API sends no rating.",
+      "inline": {
+        "content": ["readerDots", "star", "average"],
+        "readerDots": {
+          "count": 3,
+          "fills": [
+            { "ref": "semantic.color.primaryFixed" },
+            { "ref": "semantic.color.tertiaryContainer" },
+            { "ref": "semantic.color.secondaryContainer" }
+          ],
+          "diameter": { "ref": "primitives.size.iconSm" },
+          "overlap": { "ref": "semantic.space.inlineIconLabel", "negate": true },
+          "decorative": true
+        },
+        "starForeground": { "ref": "semantic.color.primary" },
+        "averageForeground": { "ref": "semantic.color.onSurface" },
+        "averageTypography": { "ref": "semantic.typography.labelBold" }
+      }
+    },
     "achievementMedallion": {
       "status": "implemented",
       "artSize": { "ref": "primitives.size.badgeArt" },
@@ -676,6 +727,10 @@
         "saturation": { "ref": "primitives.opacity.badgeInProgressSaturation" },
         "opacity": { "ref": "primitives.opacity.badgeInProgressOpacity" },
         "rule": "Keep the next milestone recognizable with restrained chroma and opacity; do not add the earned coin's highlight sheen."
+      },
+      "lockedStyle": {
+        "saturation": 0,
+        "opacity": { "ref": "primitives.opacity.badgeLockedOpacity" }
       },
       "locked": "Use grayscale/subdued art and announce the lock state in the single assistive-technology label; do not repeat it with a visible overlay.",
       "data": "GET /v1/badges response; server-authoritative read-only catalogue and durable awards."
@@ -750,7 +805,7 @@
       "minimumTargetAndroid": { "ref": "semantic.size.minimumTargetAndroid" },
       "precisions": ["day", "month", "year"],
       "earliestYear": 1900,
-      "rule": "A not-set state, a segmented Day, Month, Year selector, then one native control: a date picker, month and year wheels, or a year wheel. The range ends at the reader's local today. The value is calendar components normalised to the first day of the period, never an instant, and no text field accepts a date."
+      "rule": "A segmented Day, Month, Year selector, then one native control (a date picker, month and year wheels, or a year wheel), always visible and starting on today; below it a labelled reading-date-unknown choice and an info button (44pt/48dp) that opens an explanation sheet. The range ends at the reader's local today. The value is calendar components normalised to the first day of the period, never an instant, and no text field accepts a date."
     },
     "statCard": {
       "valueLabelGap": { "ref": "primitives.space.s1" },
@@ -786,7 +841,7 @@
       "geometryRule": "Loaded remote art, typeset fallback art, missing-art placeholders, and loading skeletons occupy the same cover slot. One-line and two-line titles occupy the same exact metadata slot. Reading, finished, and want-to-read states occupy the same footer slot."
     },
     "sectionHeader": { "typography": { "ref": "semantic.typography.headlineLg" }, "gapToContent": { "ref": "semantic.space.sectionContent" }, "foreground": { "ref": "semantic.color.onSurface" }, "countOpacity": { "ref": "primitives.opacity.sectionHeaderCount" }, "rule": "Sentence case, no all-caps eyebrow, optional subordinate count after the title in label-sm at 60% opacity with s1 spacing, and optional text action." },
-    "emptyState": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "title": { "ref": "semantic.typography.headlineSm" }, "body": { "ref": "semantic.typography.bodyMd" }, "glyphTile": { "size": { "ref": "primitives.size.emptyArtwork" }, "shape": { "ref": "semantic.shape.small" }, "icon": { "ref": "primitives.size.emptyIcon" } }, "illustration": { "size": { "ref": "primitives.size.emptyIllustration" }, "opacity": { "ref": "primitives.opacity.emptyIllustration" }, "placement": "Decorative backdrop of the card's top band: full card width, size is the band height, clipped to the card shape, cropped to the artwork's focal area, faded into the card surface so copy never overlaps it; replaces glyphTile when provided." }, "actions": "At most one solid and one text action." },
+    "emptyState": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "title": { "ref": "semantic.typography.headlineSm" }, "body": { "ref": "semantic.typography.bodyMd" }, "glyphTile": { "size": { "ref": "primitives.size.emptyArtwork" }, "shape": { "ref": "semantic.shape.small" }, "icon": { "ref": "primitives.size.emptyIcon" } }, "illustration": { "size": { "ref": "primitives.size.emptyIllustration" }, "opacity": { "ref": "primitives.opacity.emptyIllustration" }, "placement": "Decorative backdrop of the card's top band: full card width, size is the band height, clipped to the card shape, cropped to the artwork's focal area, faded into the card surface so copy never overlaps it; replaces glyphTile when provided." }, "sideArt": { "opacity": { "ref": "primitives.opacity.emptySideArt" }, "opacityDark": { "ref": "primitives.opacity.emptySideArtDark" }, "aspectRatio": 1.5, "fadeStart": 0.50, "fadeEnd": 0.88, "club": { "heightScale": 1.18, "alignment": "trailing", "verticalAnchor": 0.30 }, "reading": { "heightScale": 1.35, "leadingOffset": 60, "verticalAnchor": 0.80 }, "placement": "Optional decorative 3:2 backdrop on the card's trailing side (Home empty club and empty reading cards), never at the top and with no glyph tile. Height is heightScale times the card height; verticalAnchor 0 pins the art to the top and 1 to the bottom of the card (overflow is cropped). A horizontal fade from the leading edge (transparent at fadeStart, opaque at fadeEnd, as fractions of card width) keeps copy on a clean surface. Clipped to the card shape, decorative, hidden from assistive technology." }, "actions": "At most one solid and one text action." },
     "settingsGroup": { "headingTypography": { "ref": "semantic.typography.headlineLg" }, "headingGap": { "ref": "semantic.space.sectionContent" }, "rows": "One opaque card with hairline separators; no card per row." },
     "settingsRow": { "minimumHeight": { "ref": "semantic.size.minimumTargetIos" }, "title": { "ref": "semantic.typography.bodyMd" }, "note": { "ref": "semantic.typography.labelSm" }, "rule": "Values wrap/move below labels; no silent truncation of names or email." },
     "appIconPicker": {
@@ -802,7 +857,103 @@
       "selectionRule": "Single choice. Show a check indicator and selected semantics; colour alone never communicates selection."
     },
     "searchField": { "fieldContract": "field", "height": { "ref": "primitives.size.controlHeight" }, "shape": { "ref": "semantic.shape.pill" }, "leadingIcon": { "ref": "primitives.size.searchGlyph" }, "rule": "Placeholder names what is searchable; clear action appears only when text exists." },
-    "pageBackdrop": { "ref": "semantic.backdrop", "rule": "Decorative image is optional, static, noninteractive, and hidden from accessibility; cards remain opaque semantic surfaces." }
+    "pageBackdrop": { "ref": "semantic.backdrop", "rule": "Decorative image is optional, static, noninteractive, and hidden from accessibility; cards remain opaque semantic surfaces." },
+    "streakCalendar": {
+      "status": "implemented",
+      "tier": {
+        "none": {
+          "color": { "ref": "semantic.color.outlineVariant" },
+          "gradient": { "start": { "ref": "semantic.color.outlineVariant" }, "end": { "ref": "semantic.color.outlineVariant" } },
+          "accents": {}
+        },
+        "ember": {
+          "color": { "type": "color", "light": "#8F5B3F", "dark": "#D9A98A" },
+          "gradient": {
+            "start": { "type": "color", "light": "#F2A58A", "dark": "#F0B29B" },
+            "end": { "type": "color", "light": "#E8806A", "dark": "#E39280" }
+          },
+          "accents": { "topTrailing": "drop" }
+        },
+        "flame": {
+          "color": { "type": "color", "light": "#B8501A", "dark": "#FFA566" },
+          "gradient": {
+            "start": { "type": "color", "light": "#F08A1C", "dark": "#FFA040" },
+            "end": { "type": "color", "light": "#E24B3A", "dark": "#FF6B57" }
+          },
+          "accents": { "topTrailing": "flame" }
+        },
+        "blaze": {
+          "color": { "type": "color", "light": "#CC4A0C", "dark": "#FF8040" },
+          "gradient": {
+            "start": { "type": "color", "light": "#F5A00A", "dark": "#FFB02E" },
+            "end": { "type": "color", "light": "#E5372A", "dark": "#FF5240" }
+          },
+          "accents": { "topTrailing": "flame", "bottomLeading": "curl" }
+        },
+        "inferno": {
+          "color": { "type": "color", "light": "#BA2410", "dark": "#FF6347" },
+          "gradient": {
+            "start": { "type": "color", "light": "#E8541A", "dark": "#FF7A3D" },
+            "end": { "type": "color", "light": "#C4161C", "dark": "#FF4A3A" }
+          },
+          "accents": { "topTrailing": "flame-large", "bottomLeading": "cluster" }
+        },
+        "legend": {
+          "color": { "type": "color", "light": "#8F6500", "dark": "#FFD24D" },
+          "gradient": {
+            "start": { "type": "color", "light": "#E0A526", "dark": "#FFD24D" },
+            "end": { "type": "color", "light": "#B8801A", "dark": "#E8A930" }
+          },
+          "accents": { "topTrailing": "laurel-flame", "topLeading": "corner-bracket", "bottomTrailing": "corner-bracket" }
+        }
+      },
+      "frame": {
+        "borderWidth": 2,
+        "accentOffset": -6,
+        "accentSizes": {
+          "drop": 20, "flame": 26, "flame-large": 32, "curl": 24, "cluster": 32, "laurel-flame": 40, "corner-bracket": 28
+        },
+        "accentSource": "assets/illustration/streak-frame",
+        "assetPrefix": "streak-frame-",
+        "accentsRendered": false,
+        "rule": "Same border width and layout at every tier, so tier changes never shift content. Accents are retired: the frame renders only the gradient stroke, and the accent definitions here are kept as dormant data. A failed load uses the none tier."
+      },
+      "calendarCell": {
+        "labelMinScale": 0.6,
+        "stackedCoverOpacity": 0.7
+      },
+      "readingVolumeMarker": {
+        "size": 30,
+        "thresholds": {
+          "none": { "pages": 0, "marker": null },
+          "some": { "minPages": 1, "maxPages": 20 },
+          "few": { "minPages": 21, "maxPages": 50 },
+          "lots": { "minPages": 51 }
+        },
+        "assets": {
+          "some": { "light": "book-some", "dark": "book-some-dark" },
+          "few": { "light": "book-few", "dark": "book-few-dark" },
+          "lots": { "light": "book-lots", "dark": "book-lots-dark" }
+        },
+        "assetSource": "assets/illustration/reading-markers",
+        "rule": "Day marker chosen from the API pagesAdvanced; zero pages shows no marker. Same size at every level; dark assets on dark surfaces."
+      },
+      "badgeMedallion": {
+        "borderWidthRatio": 0.04,
+        "minBorderWidth": 2,
+        "spacingRatio": 0.02,
+        "flameSizeRatio": 0.42,
+        "numberSizeRatio": 0.2,
+        "numberMinScale": 0.5
+      },
+      "rules": [
+        "The client maps the API flameTier to these tokens; thresholds live only in the API.",
+        "Tiers differ by gradient stroke colour at a constant border width (decorative accents are retired); nothing animates, so Reduce Motion needs no alternative.",
+        "No loss or shame copy, no confetti loops, no coins or points, no other readers' streaks.",
+        "The streak calendar is its own Home section beneath the status card; its header shows only the day count (\"7 day streak\", no tier name) and omits the streak text at 0. A failed load shows \"Streak unavailable\", never 0, with the none frame, no markers and a Try again footer.",
+        "Future days are inert; today is outlined; read days carry the reading-volume marker (some/few/lots by pagesAdvanced) in place of the cover thumbnail or book count; days with no pages show no marker. The day cell label announces the exact page count."
+      ]
+    }
   },
   "navigation": {
     "tabCount": 5,

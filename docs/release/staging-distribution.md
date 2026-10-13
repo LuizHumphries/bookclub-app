@@ -8,8 +8,8 @@ configure production. The checked-in release configurations currently use
 
 | Platform | Application ID | Version for the next update |
 |---|---|---|
-| iOS | `com.bookclub.app.staging` | `0.1.0 (7)` |
-| Android | `com.bookclub.app.staging` | `0.1.0 (7)` |
+| iOS | `com.bookclub.app.staging` | `0.9.0 (9)` |
+| Android | `com.bookclub.app.staging` | `0.9.0 (9)` |
 
 Keep the prior store build available until the new build has been installed and exercised.
 
@@ -29,7 +29,7 @@ xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
   -configuration Staging -sdk iphoneos \
   -destination 'generic/platform=iOS' \
   -archivePath /private/tmp/bookclub-ios-staging-build-7.xcarchive \
-  CURRENT_PROJECT_VERSION=7 MARKETING_VERSION=0.1.0 archive
+  CURRENT_PROJECT_VERSION=9 MARKETING_VERSION=0.9.0 archive
 ```
 
 For local export, use an export-options plist with these values:

@@ -26,6 +26,7 @@ struct HomeView: View {
     let onReopenClub: (String, String) async throws -> Void
     let badges: BadgesStore?
     let onOpenBadges: () -> Void
+    let streak: StreakStore?
 
     init(
         userName: String,
@@ -36,6 +37,7 @@ struct HomeView: View {
         onReopenClub: @escaping (String, String) async throws -> Void,
         badges: BadgesStore? = nil,
         onOpenBadges: @escaping () -> Void = {},
+        streak: StreakStore? = nil,
         greetingHour: Int = Calendar.current.component(.hour, from: Date())
     ) {
         self.userName = userName
@@ -46,6 +48,7 @@ struct HomeView: View {
         self.onReopenClub = onReopenClub
         self.badges = badges
         self.onOpenBadges = onOpenBadges
+        self.streak = streak
         _hour = State(initialValue: greetingHour)
     }
 
@@ -55,6 +58,8 @@ struct HomeView: View {
     @State private var isShowingFinishCelebration = false
     @State private var finishStats: BookclubCompletionStats?
     @State private var clubPendingReopen: ClubSummary?
+    @State private var dayLogModel: StreakDayLogModel?
+    @State private var dayLogInFlight = StreakDayLogInFlight()
 
     /// Read once at initialization so the greeting stays stable during one render.
     @State private var hour: Int
@@ -104,6 +109,19 @@ struct HomeView: View {
         .task {
             await store.loadIfNeeded()
             if let badges { await badges.loadIfNeeded() }
+            if let streak { await streak.refresh() }
+        }
+        // A progress mutation is also what can extend the streak.
+        .onReceive(NotificationCenter.default.publisher(for: .bookclubBadgeAffectingMutationSucceeded)) { _ in
+            guard let streak else { return }
+            Task { await streak.refresh() }
+        }
+        .sheet(item: $dayLogModel) { model in
+            StreakDayLogSheet(
+                model: model,
+                copy: copy,
+                dateLabel: streakDayLabel(model.day, language: settings.language)
+            )
         }
         .sheet(item: $clubPendingReopen) { club in
             HomeClubReopenSheet(
@@ -114,9 +132,32 @@ struct HomeView: View {
         }
     }
 
+    private func openDayLog(_ day: CalendarDay, streak: StreakStore) {
+        guard StreakDayKind.classify(day, today: streak.today).isLoggable else { return }
+        // Only records the reader is actively reading can take a page.
+        let reading = store.books.filter { $0.status == .reading }
+        let openToday = streak.today
+        let profileZone = streak.stats?.timeZone
+        dayLogModel = StreakDayLogModel(
+            day: day, today: openToday, books: reading, mode: .pagesRead,
+            todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, profileTimeZone: profileZone, now: Date()) }
+        ) { id, page, readAt in
+            try await dayLogInFlight.run(id) {
+                let updated = try await store.setPage(page, readAt: readAt, for: id)
+                return updated?.record?.activityDayReason
+            }
+        }
+    }
+
     @ViewBuilder
     private var loaded: some View {
         ReadingStats(store: store, copy: copy) { onNavigate(.library(filter: $0)) }
+
+        if let streak, streak.stats != nil || streak.hasLoadFailure {
+            StreakCalendarSection(store: streak, copy: copy, language: settings.language) { day in
+                openDayLog(day, streak: streak)
+            }
+        }
 
         HomeReadingCarousel(
             readings: store.homeReadings,
@@ -271,6 +312,7 @@ private struct HomeReadingCarousel: View {
                         BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
                     )
             }
+            .withSideArt(.reading)
         } else if readings.count == 1, let reading = readings.first {
             readingCard(reading)
         } else {
@@ -394,6 +436,7 @@ private struct HomeClubCarousel: View {
                         BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
                     )
             }
+            .withSideArt(.club)
         } else if clubs.count == 1, let club = clubs.first {
             clubCard(club)
         } else {
@@ -753,7 +796,7 @@ private struct ReadingCard: View {
             BookPageSheet(entry: reading, copy: copy) { page, finish, readAt in
                 await save(page: page, readAt: readAt, finishing: finish)
             }
-            .bookclubSheet([.medium, .large])
+            .bookclubSheet([.large])
         }
     }
 

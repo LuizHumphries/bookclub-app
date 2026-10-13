@@ -13,6 +13,7 @@ import json
 import secrets
 import socket
 import threading
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -26,12 +27,73 @@ RECORD_ID = "00000000-0000-4000-8000-000000000006"
 CREATED_CLUB_ID = "00000000-0000-4000-8000-000000000007"
 INVITATION_ID = "00000000-0000-4000-8000-000000000008"
 REACTION_ID = "00000000-0000-4000-8000-000000000009"
+# Books that carry community data. COMMUNITY_BOOK_ID has a rating (1 voter) and notes;
+# CROWD_BOOK_ID has a rating (12 voters) and no notes. "field-guide-to-wonder" has neither.
+COMMUNITY_BOOK_ID = "00000000-0000-4000-8000-00000000000a"
+CROWD_BOOK_ID = "00000000-0000-4000-8000-00000000000b"
 # Keep the fixture's onboarding response aligned with the current native clients.
-# iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 2.
-CURRENT_CHANGELOG_SEQUENCE = 2
+# iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 3.
+CURRENT_CHANGELOG_SEQUENCE = 3
+
+
+MILESTONE_NOTIFICATIONS = {"enabled": True}
+
+
+def engagement_settings() -> dict:
+    return {
+        "timeZone": "UTC",
+        "streakReminderEnabled": True,
+        "streakReminderLocalHour": 20,
+        "newClubBookNotificationsEnabled": True,
+        "milestoneNotificationEnabled": MILESTONE_NOTIFICATIONS["enabled"],
+        "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE,
+    }
+
+
+def utc_today() -> date:
+    return datetime.now(timezone.utc).date()
+
+
+def reading_stats() -> dict:
+    today = utc_today()
+    return {
+        "timeZone": "UTC",
+        "asOfDate": today.isoformat(),
+        "pagesAdvanced": 120,
+        "activeDays": 3,
+        "currentStreak": 3,
+        "longestStreak": 3,
+        "flameTier": "flame",
+        "completedBooks": 0,
+        "currentClubs": 0,
+    }
+
+
+def reading_calendar(query: dict) -> dict:
+    """Three consecutive read days ending today: two books today, one yesterday, one before."""
+    today = utc_today()
+    book_a = {"bookId": BOOK_ID, "title": "A Field Guide to Wonder", "coverUrl": None}
+    book_b = {"bookId": COMMUNITY_BOOK_ID, "title": "Community Reads", "coverUrl": None}
+    days = [
+        {"date": (today - timedelta(days=2)).isoformat(), "books": [book_a], "moreCount": 0, "pagesAdvanced": 18},
+        {"date": (today - timedelta(days=1)).isoformat(), "books": [book_a], "moreCount": 0, "pagesAdvanced": 35},
+        {"date": today.isoformat(), "books": [book_a, book_b], "moreCount": 0, "pagesAdvanced": 72},
+    ]
+    start = query.get("from", [None])[0]
+    end = query.get("to", [None])[0]
+    if start and end:
+        days = [day for day in days if start <= day["date"] <= end]
+    return {"days": days}
 
 
 def book(external_id: str = "field-guide-to-wonder") -> dict:
+    community = {}
+    if external_id == "community-reads":
+        community = {
+            "id": COMMUNITY_BOOK_ID,
+            "title": "Community Reads",
+            "communityRating": {"average": 4.5, "count": 1},
+        }
     return {
         "id": BOOK_ID,
         "source": "google_books",
@@ -51,6 +113,43 @@ def book(external_id: str = "field-guide-to-wonder") -> dict:
         "ratingsCount": None,
         "isbn10": None,
         "isbn13": None,
+        **community,
+    }
+
+
+def community_search_items() -> list[dict]:
+    base = {"source": "google_books", "subtitle": None, "description": None, "pageCount": 200,
+            "publisher": "Bookclub Press", "publishedDate": "2026", "categories": [], "coverImageUrl": None,
+            "language": "en", "averageRating": None, "ratingsCount": None, "isbn10": None, "isbn13": None,
+            "existsLocally": True}
+    return [
+        {**base, "id": COMMUNITY_BOOK_ID, "externalId": "community-reads", "title": "Community Reads",
+         "authors": ["Ines Rowe"], "communityRating": {"average": 4.5, "count": 1}},
+        {**base, "id": CROWD_BOOK_ID, "externalId": "crowded-shelf", "title": "Crowded Shelf",
+         "authors": ["Ines Rowe"], "communityRating": {"average": 3.5, "count": 12}},
+    ]
+
+
+def community_notes(book_id: str, page: int, limit: int = 20) -> dict:
+    stamp = "2026-10-01T10:00:00Z"
+    if book_id != COMMUNITY_BOOK_ID:
+        return {"page": 1, "limit": limit, "hasNextPage": False, "total": 0, "items": []}
+    notes = [
+        {"noteId": "note-1", "text": "The ending changed how I read the first chapter.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-2", "text": None, "restricted": True, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-3", "text": "Third reader note.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-4", "text": "Fourth reader note.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-5", "text": "Fifth reader note.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-6", "text": "A slow start that pays off.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-7", "text": "Seventh reader note.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+    ]
+    start = (page - 1) * limit
+    return {
+        "page": page,
+        "limit": limit,
+        "hasNextPage": start + limit < len(notes),
+        "total": len(notes),
+        "items": notes[start:start + limit],
     }
 
 
@@ -134,15 +233,20 @@ class FixtureState:
     def reset(self) -> None:
         with getattr(self, "lock", threading.RLock()):
             self.signed_in = False
+            MILESTONE_NOTIFICATIONS["enabled"] = True
             self.auth_case = "default"
             self.auth_attempts: dict[str, int] = {}
             self.auth_replacement_release = threading.Event()
             self.user_books: list[dict] = []
             self.reading_page = 0
+            # Adding a book creates only the user book (status "want to read"); a reading
+            # record exists once the client posts /v1/user-books/{id}/reading-records.
+            self.reading_started = False
             self.progress_entries: list[dict] = []
             self.clubs = [club()]
             self.reactions: list[dict] = []
             self.fail_next_path: str | None = None
+            self.fail_sticky = False
             self.expire_next = False
 
     def page(self, key: str, values: list[dict]) -> dict:
@@ -200,7 +304,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
     def _guard(self, path: str, authenticated: bool = True) -> bool:
         with STATE.lock:
             if STATE.fail_next_path and STATE.fail_next_path == path:
-                STATE.fail_next_path = None
+                if not STATE.fail_sticky:
+                    STATE.fail_next_path = None
                 self._write(503, {"code": "DATABASE_BAD_CONNECTION", "message": "fixture failure"})
                 return False
         if authenticated and not self._authorized():
@@ -262,7 +367,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             if path == "/v1/user-books":
                 self._write(200, {"items": STATE.user_books, "page": 1, "limit": 100, "hasNextPage": False})
             elif path == "/v1/reading-records":
-                records = [record(STATE.reading_page)] if STATE.user_books else []
+                records = [record(STATE.reading_page)] if STATE.user_books and STATE.reading_started else []
                 self._write(200, {"items": records, "page": 1, "limit": 100, "hasNextPage": False})
             elif path == f"/v1/reading-records/{RECORD_ID}":
                 query = parse_qs(parsed.query)
@@ -291,11 +396,22 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     "source": "google_books",
                 }
                 items = [item] if not query or "field" in query or "wonder" in query else []
+                if "community" in query:
+                    items = community_search_items()
                 self._write(200, {"items": items, "page": 1, "limit": 20, "hasNextPage": False})
+            elif path.startswith("/v1/books/") and path.endswith("/community-notes"):
+                book_id = path.split("/")[3]
+                page = int(parse_qs(parsed.query).get("page", ["1"])[0])
+                limit = int(parse_qs(parsed.query).get("limit", ["20"])[0])
+                self._write(200, community_notes(book_id, page, limit))
             elif path == "/v1/badges":
                 self._write(200, {"items": [], "families": []})
+            elif path == "/v1/reading-stats":
+                self._write(200, reading_stats())
+            elif path == "/v1/reading-calendar":
+                self._write(200, reading_calendar(parse_qs(parsed.query)))
             elif path == "/v1/engagement-settings":
-                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+                self._write(200, engagement_settings())
             elif path.startswith("/v1/user-books/") and path.endswith("/annotations"):
                 self._write(200, {"items": [], "page": 1, "limit": 100, "hasNextPage": False})
             elif path.startswith("/v1/user-books/") and path.endswith("/reactions"):
@@ -362,6 +478,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             target = parse_qs(parsed.query).get("path", [""])[0]
             with STATE.lock:
                 STATE.fail_next_path = target or None
+                STATE.fail_sticky = parse_qs(parsed.query).get("sticky", [""])[0] == "1"
             self._write(204)
             return
         if path == "/__fixture/expire":
@@ -494,6 +611,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 if not STATE.user_books:
                     STATE.user_books.append(user_book(external_id))
                 self._write(201, STATE.user_books[0])
+            elif path.startswith("/v1/user-books/") and path.endswith("/reading-records"):
+                STATE.reading_started = True
+                self._write(201, record(STATE.reading_page))
             elif path.startswith("/v1/reading-records/") and path.endswith("/progress"):
                 STATE.reading_page = int(body.get("currentPage", body.get("page", 0)))
                 STATE.progress_entries.append({
@@ -519,7 +639,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path.startswith("/v1/badges/") and path.endswith("/seen"):
                 self._write(200, {"id": path.split("/")[3], "seenAt": "2026-09-22T00:00:00Z"})
             elif path.startswith("/v1/engagement-settings"):
-                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+                self._write(200, engagement_settings())
             else:
                 print("fixture: unexpected POST route", flush=True)
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
@@ -536,7 +656,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
                 self._write(200, STATE.user_books[0] if STATE.user_books else user_book())
             elif path == "/v1/engagement-settings":
-                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+                if isinstance(body.get("milestoneNotificationEnabled"), bool):
+                    MILESTONE_NOTIFICATIONS["enabled"] = body["milestoneNotificationEnabled"]
+                self._write(200, engagement_settings())
             else:
                 print("fixture: unexpected PATCH route", flush=True)
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
@@ -552,6 +674,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 STATE.reactions.clear()
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
                 STATE.user_books.clear()
+                STATE.reading_started = False
             elif path == "/v1/push-installations/current":
                 # Sign-out removes the synthetic device registration before the
                 # session is cleared. The fixture has no device state to retain.

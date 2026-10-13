@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookclub.app.R
+import com.bookclub.app.core.product.FlameTier
 import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.pow
@@ -85,6 +86,171 @@ object BookclubEmphasis {
     const val homeCarouselInactiveDotOpacity = 0.90f
     /** Empty-state illustration backdrop opacity (design-tokens `primitives.opacity.emptyIllustration`). */
     const val emptyIllustrationOpacity = 0.60f
+
+    /** Empty-state side-art opacity (design-tokens `primitives.opacity.emptySideArt` / `emptySideArtDark`). */
+    const val emptySideArtOpacity = 0.55f
+    const val emptySideArtOpacityDark = 0.55f
+}
+
+/** Flame-tier calendar border from `components.streakCalendar.tier`; mirrors BookclubFlameTierStyle. */
+object BookclubFlameTierColor {
+    val emberLight = Color(0xFF8F5B3F)
+    val emberDark = Color(0xFFD9A98A)
+    val flameLight = Color(0xFFB8501A)
+    val flameDark = Color(0xFFFFA566)
+    val blazeLight = Color(0xFFCC4A0C)
+    val blazeDark = Color(0xFFFF8040)
+    val infernoLight = Color(0xFFBA2410)
+    val infernoDark = Color(0xFFFF6347)
+    val legendLight = Color(0xFF8F6500)
+    val legendDark = Color(0xFFFFD24D)
+    const val noneWidthDp = 1f
+    const val emberWidthDp = 1.5f
+    const val emberGlowOpacity = 0f
+    const val flameWidthDp = 2f
+    const val flameGlowOpacity = 0f
+    const val blazeWidthDp = 2.5f
+    const val blazeGlowOpacity = 0.18f
+    const val infernoWidthDp = 3f
+    const val infernoGlowOpacity = 0.28f
+    const val legendWidthDp = 3f
+    const val legendGlowOpacity = 0.32f
+    const val dashedPatternOnDp = 3f
+    const val dashedPatternOffDp = 3f
+    const val glowRadiusDp = 10f
+    const val innerRingInsetDp = 4f
+    const val innerRingWidthDp = 1f
+    const val innerRingOpacity = 0.55f
+    const val calendarLabelMinScale = 0.6f
+    const val stackedCoverOpacity = 0.7f
+    const val medallionBorderWidthRatio = 0.04f
+    const val medallionMinBorderWidthDp = 2f
+    const val medallionSpacingRatio = 0.02f
+    const val medallionFlameSizeRatio = 0.42f
+    const val medallionNumberSizeRatio = 0.2f
+    const val medallionNumberMinScale = 0.5f
+}
+
+/** Reading-volume day marker (`components.streakCalendar.readingVolumeMarker`); mirrors BookclubReadingVolumeMarker. */
+enum class BookclubReadingVolumeMarker(val lightAssetName: String, val darkAssetName: String) {
+    Some("book-some", "book-some-dark"),
+    Few("book-few", "book-few-dark"),
+    Lots("book-lots", "book-lots-dark");
+
+    /** Inclusive page range this marker stands for, derived from the thresholds below. */
+    val minPages: Int
+        get() = when (this) { Some -> SOME_MIN_PAGES; Few -> FEW_MIN_PAGES; Lots -> LOTS_MIN_PAGES }
+    val maxPages: Int?
+        get() = when (this) { Some -> FEW_MIN_PAGES - 1; Few -> LOTS_MIN_PAGES - 1; Lots -> null }
+
+    companion object {
+        const val SIZE_DP = 30f
+        const val SOME_MIN_PAGES = 1
+        const val FEW_MIN_PAGES = 21
+        const val LOTS_MIN_PAGES = 51
+
+        /** Null for zero (or fewer) pages: no marker. */
+        fun forPages(pagesAdvanced: Int): BookclubReadingVolumeMarker? = when {
+            pagesAdvanced < SOME_MIN_PAGES -> null
+            pagesAdvanced < FEW_MIN_PAGES -> Some
+            pagesAdvanced < LOTS_MIN_PAGES -> Few
+            else -> Lots
+        }
+    }
+}
+
+/** Resolved calendar border for a flame tier (tokens: `components.streakCalendar.tier`). */
+data class BookclubFlameTierStyle(
+    /** Null for the `none` tier, which uses the semantic outlineVariant colour. */
+    val color: Color?,
+    val borderWidth: Dp,
+    val dashed: Boolean,
+    val glowOpacity: Float,
+    val innerRing: Boolean,
+)
+
+object BookclubFlameTiers {
+    fun style(tier: FlameTier, darkTheme: Boolean): BookclubFlameTierStyle {
+        fun pick(light: Color, dark: Color) = if (darkTheme) dark else light
+        val c = BookclubFlameTierColor
+        return when (tier) {
+            FlameTier.None -> BookclubFlameTierStyle(null, c.noneWidthDp.dp, false, 0f, false)
+            FlameTier.Ember -> BookclubFlameTierStyle(pick(c.emberLight, c.emberDark), c.emberWidthDp.dp, true, c.emberGlowOpacity, false)
+            FlameTier.Flame -> BookclubFlameTierStyle(pick(c.flameLight, c.flameDark), c.flameWidthDp.dp, false, c.flameGlowOpacity, false)
+            FlameTier.Blaze -> BookclubFlameTierStyle(pick(c.blazeLight, c.blazeDark), c.blazeWidthDp.dp, false, c.blazeGlowOpacity, false)
+            FlameTier.Inferno -> BookclubFlameTierStyle(pick(c.infernoLight, c.infernoDark), c.infernoWidthDp.dp, false, c.infernoGlowOpacity, true)
+            FlameTier.Legend -> BookclubFlameTierStyle(pick(c.legendLight, c.legendDark), c.legendWidthDp.dp, false, c.legendGlowOpacity, true)
+        }
+    }
+
+    /** The tier a streak-badge milestone belongs to, matching the iOS StreakBadgeArt thresholds. */
+    fun tierForMilestone(days: Int): FlameTier = when {
+        days < 3 -> FlameTier.Ember
+        days < 7 -> FlameTier.Flame
+        days < 30 -> FlameTier.Blaze
+        days < 100 -> FlameTier.Inferno
+        else -> FlameTier.Legend
+    }
+}
+
+/**
+ * Decorative accent artwork under `assets/illustration/streak-frame`
+ * (`components.streakCalendar.frame.accentSizes`); drawables are `streak_frame_<name>`.
+ */
+enum class BookclubStreakAccent(val assetName: String, val size: Dp) {
+    Drop("drop", 20.dp),
+    Flame("flame", 26.dp),
+    FlameLarge("flame-large", 32.dp),
+    Curl("curl", 24.dp),
+    Cluster("cluster", 32.dp),
+    LaurelFlame("laurel-flame", 40.dp),
+    CornerBracket("corner-bracket", 28.dp),
+}
+
+/**
+ * Resolved calendar frame for a flame tier (`components.streakCalendar.tier.{tier}`). Every tier
+ * shares `borderWidth`, so the frame never changes the layout of its content. `none` uses the
+ * outlineVariant colour (null gradient).
+ */
+data class BookclubStreakFrameStyle(
+    val gradientStart: Color?,
+    val gradientEnd: Color?,
+    val topTrailing: BookclubStreakAccent? = null,
+    val bottomLeading: BookclubStreakAccent? = null,
+    /** Legend only: gold brackets at the top-leading and bottom-trailing corners. */
+    val hasCornerBrackets: Boolean = false,
+)
+
+object BookclubStreakFrame {
+    val borderWidth = 2.dp
+    val accentOffset = (-6).dp
+
+    fun style(tier: FlameTier, darkTheme: Boolean): BookclubStreakFrameStyle {
+        fun c(light: Long, dark: Long) = Color(if (darkTheme) dark else light)
+        return when (tier) {
+            FlameTier.None -> BookclubStreakFrameStyle(null, null)
+            FlameTier.Ember -> BookclubStreakFrameStyle(
+                c(0xFFF2A58A, 0xFFF0B29B), c(0xFFE8806A, 0xFFE39280),
+                topTrailing = BookclubStreakAccent.Drop,
+            )
+            FlameTier.Flame -> BookclubStreakFrameStyle(
+                c(0xFFF08A1C, 0xFFFFA040), c(0xFFE24B3A, 0xFFFF6B57),
+                topTrailing = BookclubStreakAccent.Flame,
+            )
+            FlameTier.Blaze -> BookclubStreakFrameStyle(
+                c(0xFFF5A00A, 0xFFFFB02E), c(0xFFE5372A, 0xFFFF5240),
+                topTrailing = BookclubStreakAccent.Flame, bottomLeading = BookclubStreakAccent.Curl,
+            )
+            FlameTier.Inferno -> BookclubStreakFrameStyle(
+                c(0xFFE8541A, 0xFFFF7A3D), c(0xFFC4161C, 0xFFFF4A3A),
+                topTrailing = BookclubStreakAccent.FlameLarge, bottomLeading = BookclubStreakAccent.Cluster,
+            )
+            FlameTier.Legend -> BookclubStreakFrameStyle(
+                c(0xFFE0A526, 0xFFFFD24D), c(0xFFB8801A, 0xFFE8A930),
+                topTrailing = BookclubStreakAccent.LaurelFlame, hasCornerBrackets = true,
+            )
+        }
+    }
 }
 
 /** Neutral art and capsule colors from `components.clubReactionCard`. */
@@ -366,6 +532,41 @@ object BookclubSize {
     val emptyIllustration = 160.dp
 }
 
+/** Geometry tokens for `components.emptyState.sideArt`; mirrors BookclubSideArt. */
+object BookclubSideArt {
+    const val aspectRatio = 1.5f
+    const val fadeStart = 0.50f
+    const val fadeEnd = 0.88f
+    const val clubHeightScale = 1.18f
+    const val clubVerticalAnchor = 0.30f
+    const val readingHeightScale = 1.35f
+    val readingLeadingOffset = 60.dp
+    const val readingVerticalAnchor = 0.80f
+}
+
+/** `components.nookArt`: the blurred writing-nook art behind the composer and "view more" sheets. */
+object BookclubNookArtMetric {
+    val height = 240.dp
+    val blurRadius = 10.dp
+    const val opacity = 0.3f
+
+    /** Android draws its own sheet handle over the art; iOS uses the system one. */
+    val handleWidth = 32.dp
+    val handleHeight = 4.dp
+    val handleTop = 12.dp
+    val contentTopInset = 40.dp
+}
+
+/** `components.reviewPreview`: the clamped review card on the book page. */
+object BookclubReviewMetric {
+    val previewMaxHeight = 132.dp
+    val previewFadeHeight = 48.dp
+    const val clubClampLines = 6
+    const val clubClampCharacters = 320
+    const val clubPreviewLines = 9
+    const val clubPreviewCharacters = 325
+}
+
 /** `components.clubReactionCard`: crop, geometry, capsule, and shadow measurements. */
 object BookclubClubReactionCardMetric {
     val minimumHeight = 120.dp
@@ -622,6 +823,7 @@ object BookclubMotion {
     const val badgeSecondaryLightOpacity = 0.088f
     const val badgeInProgressSaturation = 0.30f
     const val badgeInProgressOpacity = 0.80f
+    const val badgeLockedOpacity = 0.64f
     val badgeArt = 72.dp
     val homeBadgeArt = 96.dp
     val badgeExpandedArt = 200.dp

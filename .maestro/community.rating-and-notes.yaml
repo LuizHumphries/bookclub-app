@@ -1,0 +1,94 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - community.rating-and-notes
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Community"
+- pressKey: ENTER
+# The simulator language may be English or Portuguese, so labels accept both.
+# Both hits carry a Bookclub rating; the label is "Bookclub" with the voter count.
+- extendedWaitUntil:
+    visible:
+      id: community-rating
+    timeout: 10000
+- assertVisible:
+    text: "(Bookclub rating 4.5 out of 5 from 1 voter|Avaliação do Bookclub 4,5 de 5 com 1 voto)"
+- assertVisible:
+    text: "(Bookclub rating 3.5 out of 5 from 12 voters|Avaliação do Bookclub 3,5 de 5 com 12 votos)"
+# The detail shows the rating and the anonymous, paginated reader notes.
+- tapOn:
+    text: "Community Reads"
+- assertVisible:
+    id: community-rating
+- scrollUntilVisible:
+    element:
+      text: "(Add book to your library|Adicionar livro à sua biblioteca|In your library|Na sua biblioteca)"
+- scrollUntilVisible:
+    element:
+      id: community-notes
+- assertVisible:
+    text: "The ending changed how I read the first chapter."
+- scrollUntilVisible:
+    element:
+      text: "(This note isn't available.|Esta anotação não está disponível.)"
+- assertVisible:
+    text: "(Report|Denunciar)"
+- scrollUntilVisible:
+    element:
+      text: "(See more notes|Ver mais anotações)"
+- tapOn:
+    text: "(See more notes|Ver mais anotações)"
+# The sheet pages five at a time using the API total: 7 notes is two pages.
+- assertVisible:
+    text: "(Page 1 of 2|Página 1 de 2)"
+- tapOn:
+    id: community-notes.next
+- assertVisible:
+    text: "(Page 2 of 2|Página 2 de 2)"
+- assertVisible:
+    text: "A slow start that pays off."
+- tapOn:
+    id: community-notes.previous
+- assertVisible:
+    text: "(Page 1 of 2|Página 1 de 2)"

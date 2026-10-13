@@ -14,9 +14,11 @@
 		A100000000000000000000038 /* UserBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000038 /* UserBookView.swift */; };
 		A10000000000000000000070 /* PartialDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000070 /* PartialDate.swift */; };
 		A10000000000000000000074 /* BookclubStatTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000074 /* BookclubStatTile.swift */; };
+		A10000000000000000000076 /* CommunityNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000076 /* CommunityNotes.swift */; };
 		A10000000000000000000075 /* ClubMembersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000075 /* ClubMembersView.swift */; };
 		A10000000000000000000071 /* BookclubPartialDatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000071 /* BookclubPartialDatePicker.swift */; };
 		A10000000000000000000072 /* ProgressHistorySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000072 /* ProgressHistorySection.swift */; };
+		A10000000000000000000077 /* CommunityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000077 /* CommunityTests.swift */; };
 		A10000000000000000000073 /* PartialDateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000073 /* PartialDateTests.swift */; };
 		A10000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* Assets.xcassets */; };
 		A10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* PrivacyInfo.xcprivacy */; };
@@ -54,6 +56,11 @@
 		A10000000000000000000049 /* SharedReadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000049 /* SharedReadingView.swift */; };
 		A10000000000000000000050 /* SharedReadingSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000050 /* SharedReadingSelection.swift */; };
 		A10000000000000000000051 /* Badges.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000051 /* Badges.swift */; };
+		A10000000000000000000901 /* Streak.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000902 /* Streak.swift */; };
+		A10000000000000000000903 /* StreakViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000904 /* StreakViews.swift */; };
+		A10000000000000000000911 /* StreakDayLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000912 /* StreakDayLog.swift */; };
+		A10000000000000000000913 /* StreakDayLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000914 /* StreakDayLogTests.swift */; };
+		A10000000000000000000905 /* StreakTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000906 /* StreakTests.swift */; };
 		A10000000000000000000052 /* BadgesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000052 /* BadgesView.swift */; };
 		A10000000000000000000053 /* LibraryClubRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000053 /* LibraryClubRefreshTests.swift */; };
 		A10000000000000000000054 /* PushNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000054 /* PushNotifications.swift */; };
@@ -87,9 +94,11 @@
 		A200000000000000000000038 /* UserBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserBookView.swift; sourceTree = "<group>"; };
 		A20000000000000000000070 /* PartialDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartialDate.swift; sourceTree = "<group>"; };
 		A20000000000000000000074 /* BookclubStatTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubStatTile.swift; sourceTree = "<group>"; };
+		A20000000000000000000076 /* CommunityNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityNotes.swift; sourceTree = "<group>"; };
 		A20000000000000000000075 /* ClubMembersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubMembersView.swift; sourceTree = "<group>"; };
 		A20000000000000000000071 /* BookclubPartialDatePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubPartialDatePicker.swift; sourceTree = "<group>"; };
 		A20000000000000000000072 /* ProgressHistorySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressHistorySection.swift; sourceTree = "<group>"; };
+		A20000000000000000000077 /* CommunityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000073 /* PartialDateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartialDateTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -136,6 +145,11 @@
 		A20000000000000000000049 /* SharedReadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedReadingView.swift; sourceTree = "<group>"; };
 		A20000000000000000000050 /* SharedReadingSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedReadingSelection.swift; sourceTree = "<group>"; };
 		A20000000000000000000051 /* Badges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Badges.swift; sourceTree = "<group>"; };
+		A20000000000000000000902 /* Streak.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Streak.swift; sourceTree = "<group>"; };
+		A20000000000000000000904 /* StreakViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakViews.swift; sourceTree = "<group>"; };
+		A20000000000000000000912 /* StreakDayLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakDayLog.swift; sourceTree = "<group>"; };
+		A20000000000000000000914 /* StreakDayLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakDayLogTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000906 /* StreakTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000052 /* BadgesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgesView.swift; sourceTree = "<group>"; };
 		A20000000000000000000053 /* LibraryClubRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryClubRefreshTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000054 /* PushNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotifications.swift; sourceTree = "<group>"; };
@@ -214,6 +228,7 @@
 				A200000000000000000000038 /* UserBookView.swift */,
 				A20000000000000000000070 /* PartialDate.swift */,
 				A20000000000000000000074 /* BookclubStatTile.swift */,
+				A20000000000000000000076 /* CommunityNotes.swift */,
 				A20000000000000000000075 /* ClubMembersView.swift */,
 				A20000000000000000000071 /* BookclubPartialDatePicker.swift */,
 				A20000000000000000000072 /* ProgressHistorySection.swift */,
@@ -231,6 +246,9 @@
 				A20000000000000000000050 /* SharedReadingSelection.swift */,
 				A20000000000000000000051 /* Badges.swift */,
 				A20000000000000000000052 /* BadgesView.swift */,
+				A20000000000000000000904 /* StreakViews.swift */,
+				A20000000000000000000912 /* StreakDayLog.swift */,
+				A20000000000000000000902 /* Streak.swift */,
 				A20000000000000000000037 /* ClubVaultView.swift */,
 				A20000000000000000000033 /* LibraryView.swift */,
 				A20000000000000000000032 /* LibraryModels.swift */,
@@ -252,8 +270,11 @@
 				A20000000000000000000040 /* BookclubContractTests.swift */,
 				A20000000000000000000048 /* ParityGoldenTests.swift */,
 				A20000000000000000000053 /* LibraryClubRefreshTests.swift */,
+				A20000000000000000000077 /* CommunityTests.swift */,
 				A20000000000000000000073 /* PartialDateTests.swift */,
 				A20000000000000000000057 /* PushNotificationsTests.swift */,
+				A20000000000000000000906 /* StreakTests.swift */,
+				A20000000000000000000914 /* StreakDayLogTests.swift */,
 				A20000000000000000000058 /* PushPayloadTests.swift */,
 			);
 			path = BookclubTests;
@@ -439,6 +460,7 @@
 				A100000000000000000000038 /* UserBookView.swift in Sources */,
 				A10000000000000000000070 /* PartialDate.swift in Sources */,
 				A10000000000000000000074 /* BookclubStatTile.swift in Sources */,
+				A10000000000000000000076 /* CommunityNotes.swift in Sources */,
 				A10000000000000000000075 /* ClubMembersView.swift in Sources */,
 				A10000000000000000000071 /* BookclubPartialDatePicker.swift in Sources */,
 				A10000000000000000000072 /* ProgressHistorySection.swift in Sources */,
@@ -456,6 +478,9 @@
 				A10000000000000000000050 /* SharedReadingSelection.swift in Sources */,
 				A10000000000000000000051 /* Badges.swift in Sources */,
 				A10000000000000000000052 /* BadgesView.swift in Sources */,
+				A10000000000000000000903 /* StreakViews.swift in Sources */,
+				A10000000000000000000911 /* StreakDayLog.swift in Sources */,
+				A10000000000000000000901 /* Streak.swift in Sources */,
 				A10000000000000000000037 /* ClubVaultView.swift in Sources */,
 				A10000000000000000000033 /* LibraryView.swift in Sources */,
 				A10000000000000000000032 /* LibraryModels.swift in Sources */,
@@ -477,8 +502,11 @@
 				A10000000000000000000040 /* BookclubContractTests.swift in Sources */,
 				A10000000000000000000048 /* ParityGoldenTests.swift in Sources */,
 				A10000000000000000000053 /* LibraryClubRefreshTests.swift in Sources */,
+				A10000000000000000000077 /* CommunityTests.swift in Sources */,
 				A10000000000000000000073 /* PartialDateTests.swift in Sources */,
 				A10000000000000000000060 /* PushNotificationsTests.swift in Sources */,
+				A10000000000000000000905 /* StreakTests.swift in Sources */,
+				A10000000000000000000913 /* StreakDayLogTests.swift in Sources */,
 				A10000000000000000000061 /* PushPayloadTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -654,13 +682,13 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Bookclub/Bookclub.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Bookclub/Resources/Debug-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -681,7 +709,7 @@
 				CODE_SIGN_ENTITLEMENTS = Bookclub/Bookclub-Staging.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = NVK6CA65GX;
@@ -689,7 +717,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bookclub/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "Bookclub Staging App Store";
@@ -711,13 +739,13 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Bookclub/Bookclub.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bookclub/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;

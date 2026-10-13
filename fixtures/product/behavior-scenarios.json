@@ -331,9 +331,9 @@
       "area": "personal-reading",
       "given": ["the reader is composing or editing an annotation on a personal book"],
       "action": "choose who can see the annotation and save it",
-      "expect": ["use a UI-only global policy with All clubs, Everything private, and Per club", "do not open the Club editor when Per club is selected in the notes header", "default new notes to all_clubs under All clubs and private under Everything private or Per club until explicit targets exist", "render saved notes as moss/cobalt/amber privacy surfaces with matching ink and border", "show only trash on saved rows unless the global policy is Per club", "in Per club mode, make the saved-note privacy action open only eligible ClubBook switches", "keep the audience in the privacy control value instead of a second text row", "make All clubs dynamic for eligible current and future Clubs with the same Book/edition", "send an explicit private audience with no ClubBook IDs", "send the complete selected ClubBook audience when explicit Clubs are chosen", "keep the note and switch draft when the mutation fails", "prevent applying zero ClubBook targets", "show the shared success or failure toast for a saved-note audience edit"],
-      "iosEvidence": ["UserBookView.notesHeader", "UserBookView.noteRow", "UserBookNoteAudiencePicker", "UserBookService.createAnnotation", "UserBookService.updateAnnotation"],
-      "androidEvidence": ["PersonalBookScreen.noteAudienceMenu", "PersonalBookScreen.NoteAudienceDialog", "ProductRepository.createUserBookAnnotation", "SessionViewModel.updateBookNoteAudience"]
+      "expect": ["the personal book has no global privacy menu; a single Create your note button opens a modal with a text area, a Show on the book page switch (off by default) and Save", "save new notes with the all_clubs audience and sharedWithCommunity only when the switch is on", "show saved notes as borderless rows filled with the audience accent (All clubs moss, club amber, private cobalt) with bold accent-ink text, with an accent-ink trash action that asks for confirmation", "show an always-visible quiet text audience chip (no fill or outline) on every saved note (Only me, All clubs, 1 club, N clubs, suffixed Public when shown on the book page and not private), disabled for legacy notes without a stable ID", "tapping the chip opens an audience editor with Only me / All clubs / Pick clubs, an eligible ClubBook checklist for Pick clubs, and the book-page switch hidden for Only me", "applying updates the audience only when changed and sharedWithCommunity only when changed and not private; Only me clears the flag", "cap the saved notes list at the first 3 and add an All notes · N row that opens the full list; Notes from readers likewise cap at 3 with a See more notes row opening a sheet", "make All clubs dynamic for eligible current and future Clubs with the same Book/edition", "send an explicit private audience with no ClubBook IDs", "send the complete selected ClubBook audience when explicit Clubs are chosen", "keep the note and switch draft when the mutation fails", "prevent applying zero ClubBook targets", "show the shared success or failure toast for a saved-note audience edit", "do not show notes from readers on the personal book; a View more details link under the status and category badges opens the same details page as search, with Notes from readers"],
+      "iosEvidence": ["UserBookView.noteRow", "BookNoteComposerSheet", "AppRoute.bookDetails", "UserBookNoteAudienceEditor", "UserBookService.createAnnotation", "UserBookService.updateAnnotation"],
+      "androidEvidence": ["PersonalBookScreen.NoteAudienceEditorDialog", "LibraryBookDetailScreen", "ProductRepository.createUserBookAnnotation", "SessionViewModel.updateBookNoteAudience"]
     },
     {
       "id": "reading.progress.absolute",
@@ -869,6 +869,15 @@
       "iosEvidence": ["ClubInvitationsCoordinator", "BookclubTests.testInvitationRefreshFailurePreservesRowsAndNeverBecomesEmpty", "BookclubTests.testInvitationRefreshGenerationIgnoresStaleResponse"]
     },
     {
+      "id": "club.settings-invitations-keeps-draft",
+      "area": "club-invitations",
+      "given": ["a manager edited Club settings without saving", "staged a replacement or removed image"],
+      "action": "open Invitations from the settings form, then go Back",
+      "expect": ["return to the Club settings form", "keep unsaved name, rules and staged image edits", "apply a club returned by Invitations to the club detail"],
+      "iosEvidence": ["ClubSettingsView.invitationsLink", "ClubDetailView.onInvitationsClubUpdated"],
+      "androidEvidence": ["SessionViewModel.dismissSheetKeepingSettingsDraft", "SessionViewModel.closeDetail", ".maestro/club.settings-invitations-back.yaml"]
+    },
+    {
       "id": "club.invitation-revoke-exact-open",
       "area": "club-invitations",
       "given": ["an invitation has any known or unknown status"],
@@ -974,8 +983,8 @@
       "id": "engagement.changelog-show-once",
       "area": "engagement",
       "given": ["the authenticated engagement settings marker is behind the current app changelog sequence", "the signed-in shell may have a badge award, reconciliation dialog, or invitation sheet in flight"],
-      "action": "reach a presentation-safe shell state, navigate the four-step modal with swipe or Next, and choose the final check action",
-      "expect": ["keep the localized What’s new modal pending until the scene is active and higher-priority surfaces yield", "show four localized page-art steps with persistent progress dots and a raised ~76% modal", "write the current sequence through the authenticated engagement PATCH only after the final check action succeeds, without regressing a newer server marker", "keep the modal pending after outside tap, back, partial progress, or a failed marker write so the final action can be retried", "scope the successful dismissal to the authenticated account and never show it twice for the same account/sequence after the marker is successfully persisted"],
+      "action": "reach a presentation-safe shell state, navigate the five-step modal with swipe or Next, and choose the final check action",
+      "expect": ["keep the localized What’s new modal pending until the scene is active and higher-priority surfaces yield", "show five localized page-art steps with persistent progress dots and a raised ~76% modal", "write the current sequence through the authenticated engagement PATCH only after the final check action succeeds, without regressing a newer server marker", "keep the modal pending after outside tap, back, partial progress, or a failed marker write so the final action can be retried", "scope the successful dismissal to the authenticated account and never show it twice for the same account/sequence after the marker is successfully persisted"],
       "iosEvidence": ["ChangelogPresentationState", "ChangelogPresentationGate", "AppShellView", "PushNotificationsTests.testChangelogPresentationGateWaitsForHigherPrioritySurfaces"],
       "androidEvidence": ["ChangelogPresentationState", "SignedInApp", "ChangelogPresentationTest"]
     },
@@ -1071,18 +1080,36 @@
       "area": "personal-reading",
       "given": ["a reader sets a read date on the page report or the past-read setup sheet"],
       "action": "choose a Day, Month, or Year precision and a date",
-      "expect": ["start not set and offer an explicit not-set state that sends no date or precision", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
+      "expect": ["start on today with the picker always visible, never convert an unset value to another day, and offer an explicit, labelled reading-date-unknown choice that sends no date or precision an info control beside a Reading date header explaining what each choice saves with an example, with Reading date unknown or Club reading date unknown, Day, Month and Year in bold, and disable and dim the precision and date controls while unknown is selected", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
       "iosEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTests.testEachPrecisionNormalisesToTheFirstDayOfItsPeriod", "BookclubContractTests.testCreatePastReadClubBookSendsTheFirstDayOfAMonthOrYearWithItsPrecision"],
       "androidEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTest", "ProductRepositoryTest.pastReadCreateSendsYearAsFirstOfJanuary", "ProductRepositoryTest.recordProgressSendsReadAtWithPrecisionOnlyWhenSet"]
     },
     {
-      "id": "reading.progress-history-sort",
+      "id": "reading.progress-history-order",
       "area": "personal-reading",
       "given": ["a personal reading record has progress entries"],
-      "action": "choose Date added or Read date in the page history",
-      "expect": ["default to Date added", "request listReadingRecord progress with order recorded or read", "persist the choice locally", "list undated entries last under Read date", "show each entry's read date at its precision when present"],
-      "iosEvidence": ["ProgressHistorySection", "AppSettings.progressHistorySort", "PartialDateTests.testProgressHistorySortDefaultsToDateAddedAndPersists"],
-      "androidEvidence": ["ProgressHistorySection", "ProgressHistorySort", "PartialDateTest.staleResponsesAreDiscardedWhenRecordSortOrRefreshTokenChanged", "ProductRepositoryTest.progressHistoryAsksTheApiForTheSortAndPage"]
+      "action": "open the page history row below Reactions",
+      "expect": ["keep the history closed by default as a quiet row with no background that opens a sheet", "list entries only in insertion (date added) order with no sort control", "show each entry's read date at its precision when present"],
+      "iosEvidence": ["ProgressHistorySection"],
+      "androidEvidence": ["ProgressHistorySection"]
+    },
+    {
+      "id": "club-book-picker.details-and-rating",
+      "area": "clubs",
+      "given": ["a club book search result has a Bookclub rating"],
+      "action": "open the club book picker and search",
+      "expect": ["show the rating as a quiet inline line that never shares the Add button fill", "keep the Add or status control and a Details link on one line so the card stays short", "Details opens a read-only book details view with no add action and a back control"],
+      "iosEvidence": ["ClubBookSearchRow", "BookSearchDetailView"],
+      "androidEvidence": ["ClubBookSearchRow", "ClubBookDetailsPane"]
+    },
+    {
+      "id": "community-notes.preview-and-sheet",
+      "area": "personal-reading",
+      "given": ["a book has more than 3 notes from readers"],
+      "action": "open the book page and tap See more notes",
+      "expect": ["show only the first 3 notes inline", "open a sheet that pages five notes at a time with Previous and Next and a \"Page N of M\" label from the API total, never changing the inline preview, plus an error notice"],
+      "iosEvidence": ["CommunityNotes", "CommunityTests"],
+      "androidEvidence": ["CommunityNotesSection"]
     }
   ]
 }

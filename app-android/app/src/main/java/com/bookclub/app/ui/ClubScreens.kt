@@ -31,6 +31,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -89,7 +90,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -189,9 +193,11 @@ import com.bookclub.app.ui.components.BookclubRating
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.bookclubPress
+import com.bookclub.app.core.product.AnnotationKind
 import com.bookclub.app.ui.theme.BookclubBookDeck
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubCoverMetric
+import com.bookclub.app.ui.theme.BookclubReviewMetric
 import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubPageFlow
@@ -3189,6 +3195,9 @@ fun ClubVaultScreen(
                 it.book.externalId == book.book.externalId)
     }
     var noteEditorRequested by remember(clubId, clubBookId, local?.id) { mutableStateOf(false) }
+    var vaultTab by remember(clubId, clubBookId) { mutableStateOf(AnnotationKind.NOTE) }
+    var allEntriesOpen by remember(clubId, clubBookId) { mutableStateOf(false) }
+    var requestedKind by remember(clubId, clubBookId, local?.id) { mutableStateOf(AnnotationKind.NOTE) }
     val audienceOptionsLoaded = local?.id?.let {
         state.product.library.annotationAudienceOptions.containsKey(it)
     } == true
@@ -3214,7 +3223,19 @@ fun ClubVaultScreen(
         }
         if (audienceOptionsLoaded && !audienceOptionsLoading) {
             noteEditorRequested = false
-            actions.showSheet(ProductSheet.NoteEditor(entry.id, clubId, clubBookId))
+            val existingReview = entry.reviewAnnotation
+            actions.showSheet(
+                if (requestedKind == AnnotationKind.REVIEW && existingReview != null) {
+                    ProductSheet.NoteEditor(
+                        entry.id, clubId, clubBookId,
+                        kind = AnnotationKind.REVIEW,
+                        editingAnnotationId = existingReview.annotationId,
+                        initialText = existingReview.text.orEmpty(),
+                    )
+                } else {
+                    ProductSheet.NoteEditor(entry.id, clubId, clubBookId, kind = requestedKind)
+                },
+            )
         }
     }
     val viewerReading = if (book.state == "past_read") {
@@ -3512,14 +3533,25 @@ fun ClubVaultScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                val hasOwnReview = local?.reviewAnnotation != null
                 BookclubSectionTitle(
-                    title = copy.text("clubVaultTitle", language),
+                    title = copy.text("bookNotesTitle", language),
                     leadingIcon = Icons.Outlined.FormatQuote,
                     leadingIconSize = BookclubIconSize.large,
                     leadingIconTint = BookclubThemeValues.grades.goldDeep,
-                    actionLabel = local?.let { copy.text("clubVaultAddNote", language) },
+                    actionLabel = local?.let {
+                        copy.text(
+                            when {
+                                vaultTab == AnnotationKind.NOTE -> "clubVaultAddNote"
+                                hasOwnReview -> "bookEditReviewShort"
+                                else -> "clubVaultAddReview"
+                            },
+                            language,
+                        )
+                    },
                     onAction = local?.let { entry ->
                         {
+                            requestedKind = vaultTab
                             noteEditorRequested = true
                             if (entry.userBook.annotations == null) {
                                 actions.loadUserBookAnnotations(entry.id, entry.notesLoadFailed)
@@ -3528,6 +3560,13 @@ fun ClubVaultScreen(
                             }
                         }
                     },
+                )
+                AnnotationKindTabs(
+                    selected = vaultTab,
+                    onSelect = { vaultTab = it },
+                    noteLabel = copy.text("bookTabNotes", language),
+                    reviewLabel = copy.text("bookTabReviews", language),
+                    modifier = Modifier.testTag("club.annotations.tab"),
                 )
                 local?.let { entry ->
                     if (noteEditorRequested && entry.userBook.annotations == null) {
@@ -3559,16 +3598,45 @@ fun ClubVaultScreen(
                     else -> {
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                             sharedError?.let { BookclubNotice(it, true) }
-                            if (shared.isNullOrEmpty()) {
-                                // intentionally no CTA: the shared vault is read-only; personal note editing is exposed by the nearby Add note action when available.
+                            val inTab = shared.orEmpty().filter { entry ->
+                                if (vaultTab == AnnotationKind.REVIEW) {
+                                    entry.visibleAnnotations.any { it.isReview }
+                                } else {
+                                    true
+                                }
+                            }
+                            if (inTab.isEmpty()) {
+                                val reviews = vaultTab == AnnotationKind.REVIEW
                                 BookclubEmptyState(
-                                    copy.text("clubVaultEmptyTitle", language),
-                                    copy.text("clubVaultEmptyBody", language),
-                                    Icons.Outlined.FormatQuote,
-                                    accent = BookclubThemeValues.accents.amber,
+                                    copy.text(if (reviews) "clubVaultReviewsEmptyTitle" else "clubVaultEmptyTitle", language),
+                                    copy.text(if (reviews) "clubVaultReviewsEmptyBody" else "clubVaultEmptyBody", language),
+                                    if (reviews) Icons.Outlined.StarOutline else Icons.Outlined.FormatQuote,
+                                    accent = if (reviews) BookclubThemeValues.accents.lagoon else BookclubThemeValues.accents.amber,
+                                    action = local?.let {
+                                        copy.text(
+                                            when {
+                                                !reviews -> "clubVaultAddNote"
+                                                hasOwnReview -> "bookEditReviewShort"
+                                                else -> "clubVaultAddReview"
+                                            },
+                                            language,
+                                        )
+                                    },
+                                    onAction = local?.let { entry ->
+                                        {
+                                            requestedKind = vaultTab
+                                            noteEditorRequested = true
+                                            if (entry.userBook.annotations == null) {
+                                                actions.loadUserBookAnnotations(entry.id, entry.notesLoadFailed)
+                                            } else {
+                                                actions.loadAnnotationAudienceOptions(entry.id, false)
+                                            }
+                                        }
+                                    },
+                                    actionVariant = BookclubButtonVariant.Ghost,
                                 )
                             } else {
-                                shared.forEach {
+                                inTab.take(1).forEach {
                                     SharedVaultCard(
                                         entry = it,
                                         clubId = clubId,
@@ -3579,6 +3647,31 @@ fun ClubVaultScreen(
                                         isViewer = it.membershipId == viewerMembershipId,
                                         viewerRating = local?.userBook?.rating,
                                         viewerTrackedPages = viewerTrackedPages,
+                                        tab = vaultTab,
+                                    )
+                                }
+                                if (inTab.size > 1) {
+                                    BookclubButton(
+                                        label = copy.text("bookViewMore", language),
+                                        onClick = { allEntriesOpen = true },
+                                        modifier = Modifier.testTag("club.annotations.view-more"),
+                                        variant = BookclubButtonVariant.Tonal,
+                                        size = BookclubButtonSize.Medium,
+                                    )
+                                }
+                                if (allEntriesOpen) {
+                                    ClubEntriesSheet(
+                                        entries = inTab,
+                                        clubId = clubId,
+                                        clubBookId = clubBookId,
+                                        copy = copy,
+                                        language = language,
+                                        actions = actions,
+                                        viewerMembershipId = viewerMembershipId,
+                                        viewerRating = local?.userBook?.rating,
+                                        viewerTrackedPages = viewerTrackedPages,
+                                        tab = vaultTab,
+                                        onDismiss = { allEntriesOpen = false },
                                     )
                                 }
                             }
@@ -3775,6 +3868,137 @@ private fun ClubVerdict(ratings: List<Double>, copy: ProductCopy, language: Prod
     }
 }
 
+private const val CLUB_ENTRIES_PAGE_SIZE = 5
+
+/** Every member's entry for the selected tab, five per page; the club page itself shows one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ClubEntriesSheet(
+    entries: List<SharedClubBookEntry>,
+    clubId: String,
+    clubBookId: String,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    actions: BookclubActions,
+    viewerMembershipId: String?,
+    viewerRating: Double?,
+    viewerTrackedPages: Int?,
+    tab: String,
+    onDismiss: () -> Unit,
+) {
+    var page by remember { mutableStateOf(1) }
+    val pageCount = maxOf(1, (entries.size + CLUB_ENTRIES_PAGE_SIZE - 1) / CLUB_ENTRIES_PAGE_SIZE)
+    val current = page.coerceIn(1, pageCount)
+    val scroll = rememberScrollState()
+    var opened by remember { mutableStateOf<Pair<SharedClubBookEntry, String>?>(null) }
+    LaunchedEffect(current) { scroll.scrollTo(0) }
+    opened?.let { (openedEntry, annotationId) ->
+        ModalBottomSheet(
+            onDismissRequest = { opened = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            modifier = Modifier.testTag("club.review.sheet"),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = BookclubSpace.containerMargin)
+                    .padding(bottom = BookclubSpace.containerMargin),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+            ) {
+                Text(
+                    copy.text("bookTabReviews", language),
+                    modifier = Modifier.semantics { heading() },
+                    style = BookclubThemeValues.type.headlineSmall,
+                    color = BookclubThemeValues.colors.onSurface,
+                )
+                SharedVaultCard(
+                    entry = openedEntry,
+                    clubId = clubId,
+                    clubBookId = clubBookId,
+                    copy = copy,
+                    language = language,
+                    actions = actions,
+                    isViewer = openedEntry.membershipId == viewerMembershipId,
+                    viewerRating = viewerRating,
+                    viewerTrackedPages = viewerTrackedPages,
+                    tab = AnnotationKind.REVIEW,
+                    fullReviewId = annotationId,
+                )
+            }
+        }
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.testTag("club.entries.sheet"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(horizontal = BookclubSpace.containerMargin)
+                .padding(bottom = BookclubSpace.containerMargin),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+        ) {
+            Text(
+                copy.text(if (tab == AnnotationKind.REVIEW) "bookTabReviews" else "bookTabNotes", language),
+                modifier = Modifier.semantics { heading() },
+                style = BookclubThemeValues.type.headlineSmall,
+                color = BookclubThemeValues.colors.onSurface,
+            )
+            entries.drop((current - 1) * CLUB_ENTRIES_PAGE_SIZE).take(CLUB_ENTRIES_PAGE_SIZE).forEach {
+                SharedVaultCard(
+                    entry = it,
+                    clubId = clubId,
+                    clubBookId = clubBookId,
+                    copy = copy,
+                    language = language,
+                    actions = actions,
+                    isViewer = it.membershipId == viewerMembershipId,
+                    viewerRating = viewerRating,
+                    viewerTrackedPages = viewerTrackedPages,
+                    tab = tab,
+                    onOpenReview = { id -> opened = it to id },
+                )
+            }
+            if (pageCount > 1) {
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                    Text(
+                        copy.text(
+                            "homePageOf",
+                            language,
+                            parameters = mapOf("page" to current.toString(), "total" to pageCount.toString()),
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("club.entries.page"),
+                        style = BookclubThemeValues.type.labelBold,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                        BookclubButton(
+                            label = copy.text("communityNotesPreviousPage", language),
+                            onClick = { page = current - 1 },
+                            modifier = Modifier.weight(1f).testTag("club.entries.previous"),
+                            variant = BookclubButtonVariant.Tonal,
+                            size = BookclubButtonSize.Medium,
+                            enabled = current > 1,
+                        )
+                        BookclubButton(
+                            label = copy.text("communityNotesNextPage", language),
+                            onClick = { page = current + 1 },
+                            modifier = Modifier.weight(1f).testTag("club.entries.next"),
+                            variant = BookclubButtonVariant.Tonal,
+                            size = BookclubButtonSize.Medium,
+                            enabled = current < pageCount,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SharedVaultCard(
     entry: SharedClubBookEntry,
@@ -3786,7 +4010,11 @@ private fun SharedVaultCard(
     isViewer: Boolean,
     viewerRating: Double?,
     viewerTrackedPages: Int?,
+    tab: String = AnnotationKind.NOTE,
+    onOpenReview: ((String) -> Unit)? = null,
+    fullReviewId: String? = null,
 ) {
+    val reviewsTab = tab == AnnotationKind.REVIEW
     val name = entry.user.displayName(copy, language)
     val accent = BookclubThemeValues.accents.forKey(name)
     val displayedRating = if (isViewer) viewerRating else entry.rating
@@ -3832,15 +4060,20 @@ private fun SharedVaultCard(
             BookclubNotice(copy.text("clubVaultNotesRestrictedNotice", language), false)
         }
         if (entry.annotations.isEmpty()) {
-            entry.visibleNotes.forEach { VaultNote(it, accent.messageFill to accent.ink) }
+            if (!reviewsTab) entry.visibleNotes.forEach { VaultNote(it, accent.messageFill to accent.ink) }
         } else {
-            entry.visibleAnnotations.forEach { annotation ->
+            entry.visibleAnnotations
+                .filter { it.isReview == reviewsTab && (fullReviewId == null || it.annotationId == fullReviewId) }
+                .forEach { annotation ->
                 VaultNote(
                     text = requireNotNull(annotation.text),
                     colors = accent.messageFill to accent.ink,
-                    reportKey = annotation.annotationId.takeUnless { isViewer },
-                    reportLabel = copy.text("safetyReportNotesAction", language).takeUnless { isViewer },
-                    onReport = if (isViewer) {
+                    clamps = reviewsTab && fullReviewId == null,
+                    expandLabel = copy.text("bookViewMore", language),
+                    onOpen = onOpenReview?.takeIf { reviewsTab }?.let { open -> { open(annotation.annotationId) } },
+                    reportKey = annotation.annotationId.takeUnless { isViewer || fullReviewId != null },
+                    reportLabel = copy.text("safetyReportNotesAction", language).takeUnless { isViewer || fullReviewId != null },
+                    onReport = if (isViewer || fullReviewId != null) {
                         null
                     } else {
                         {
@@ -3891,11 +4124,23 @@ private fun NotesOnlyMark(accessibilityLabel: String) {
 private fun VaultNote(
     text: String,
     colors: Pair<Color, Color>?,
+    label: String? = null,
     reportKey: String? = null,
     reportLabel: String? = null,
     onReport: (() -> Unit)? = null,
+    clamps: Boolean = false,
+    expandLabel: String? = null,
+    onOpen: (() -> Unit)? = null,
 ) {
     var menuOpen by remember(reportKey) { mutableStateOf(false) }
+    var expanded by remember(text) { mutableStateOf(false) }
+    val canClamp = clamps && text.length > BookclubReviewMetric.clubClampCharacters
+    val previewing = onOpen != null
+    val shownText = if (previewing && text.length > BookclubReviewMetric.clubPreviewCharacters) {
+        text.take(BookclubReviewMetric.clubPreviewCharacters).trimEnd()
+    } else {
+        text
+    }
     Row(
         modifier = Modifier.fillMaxWidth().background(
             colors?.first ?: BookclubThemeValues.colors.surfaceContainerHigh,
@@ -3904,12 +4149,46 @@ private fun VaultNote(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
     ) {
-        Text(
-            text,
+        Column(
             modifier = Modifier.weight(1f),
-            style = BookclubThemeValues.type.bodyLarge,
-            color = colors?.second ?: BookclubThemeValues.colors.onSurface,
-        )
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+        ) {
+            label?.let {
+                Text(
+                    it,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = colors?.second ?: BookclubThemeValues.colors.onSurfaceVariant,
+                )
+            }
+            Text(
+                shownText,
+                modifier = when {
+                    previewing -> Modifier
+                        .then(if (text.length > BookclubReviewMetric.clubPreviewCharacters) Modifier.bottomFade(BookclubReviewMetric.previewFadeHeight) else Modifier)
+                        .clickable { onOpen?.invoke() }
+                    canClamp && !expanded -> Modifier.clickable { expanded = true }
+                    else -> Modifier
+                },
+                style = BookclubThemeValues.type.bodyLarge,
+                color = colors?.second ?: BookclubThemeValues.colors.onSurface,
+                maxLines = when {
+                    previewing -> Int.MAX_VALUE
+                    canClamp && !expanded -> BookclubReviewMetric.clubClampLines
+                    else -> Int.MAX_VALUE
+                },
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (canClamp && (previewing || !expanded) && expandLabel != null) {
+                BookclubButton(
+                    label = expandLabel,
+                    onClick = { if (previewing) onOpen?.invoke() else expanded = true },
+                    modifier = Modifier.testTag("club.review.view-more"),
+                    variant = BookclubButtonVariant.Text,
+                    size = BookclubButtonSize.Medium,
+                    fullWidth = false,
+                )
+            }
+        }
         if (onReport != null && reportLabel != null) {
             Box {
                 BookclubIconButton(

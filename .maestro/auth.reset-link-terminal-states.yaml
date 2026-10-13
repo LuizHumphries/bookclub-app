@@ -6,19 +6,22 @@ tags:
   - platform-android
   - auth.link.recovery-results
 
+onFlowComplete:
+  - runFlow: helpers/dismiss-open-dialog.yaml
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
 - launchApp:
     clearState: true
     clearKeychain: true
     permissions:
-      notifications: deny
-      all: unset
+      notifications: allow
+      all: allow
 - extendedWaitUntil:
     visible:
       id: auth.landing
     timeout: 10000
 - openLink: "bookclub://auth/password-reset?token=fixture-reset-expired"
+- runFlow: helpers/accept-open-dialog.yaml
 - extendedWaitUntil:
     visible:
       text: "Password|Senha"
@@ -52,6 +55,7 @@ tags:
 - assertVisible:
     id: auth.reset-request.email
 - openLink: "bookclub://auth/password-reset?token=fixture-reset-invalid"
+- runFlow: helpers/accept-open-dialog.yaml
 - extendedWaitUntil:
     visible:
       text: "Password|Senha"

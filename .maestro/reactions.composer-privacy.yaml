@@ -57,25 +57,47 @@ tags:
     timeout: 10000
 - tapOn:
     text: "A Field Guide to Wonder"
+- scrollUntilVisible:
+    element:
+      id: reactions.open
 - tapOn:
     id: reactions.open
 - tapOn:
     id: reactions.add
-- tapOn:
-    id: reactions.audience.only-you
-- tapOn:
-    id: reactions.continue
-- tapOn:
-    id: reactions.page
-- inputText: "1"
-- tapOn:
-    id: reactions.continue
-- tapOn:
-    id: reactions.compose.text
-- inputText: "A deterministic private reaction."
-- tapOn:
-    id: reactions.continue
-- tapOn:
-    id: reactions.publish
+# The Android composer dialog window does not expose testTags as resource ids (app follow-up),
+# so Android drives it by visible text; the page and text fields are auto-focused.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: reactions.audience.only-you
+      - tapOn:
+          id: reactions.continue
+      - tapOn:
+          id: reactions.page
+      - inputText: "1"
+      - tapOn:
+          id: reactions.continue
+      - tapOn:
+          id: reactions.compose.text
+      - inputText: "A deterministic private reaction."
+      - tapOn:
+          id: reactions.continue
+      - tapOn:
+          id: reactions.publish
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Only you"
+      - tapOn: "Continue"
+      - inputText: "1"
+      - tapOn: "Continue"
+      - tapOn: "Write a reaction.*"
+      - inputText: "A deterministic private reaction."
+      - tapOn: "Continue"
+      - tapOn: "Publish reaction"
 - assertVisible:
-    text: "Reaction saved"
+    # The confirmation toast is transient; the saved reaction is listed on the page group.
+    text: "Reaction saved|1 reaction"

@@ -1,6 +1,21 @@
 package com.bookclub.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.semantics.heading
+import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubSpace
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,31 +58,37 @@ import java.time.Month
 import java.time.format.TextStyle
 
 /**
- * One control for every date a reader may know only roughly: a not-set switch, a
- * Day/Month/Year selector, then the control that fits the precision. It emits calendar
+ * One control for every date a reader may know only roughly: a Day/Month/Year selector and the
+ * control that fits the precision, always visible and starting on [value] (callers pass today for
+ * a new date). A separate, labelled "unknown" choice emits no date, and an info button opens a
+ * sheet explaining what is saved for unknown, day, month and year. It emits calendar
  * components, never an instant, and accepts no typed date.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookclubPartialDatePicker(
     title: String,
-    notSetLabel: String,
+    unknownLabel: String,
     copy: ProductCopy,
     language: ProductLanguage,
     identifier: String,
     value: PartialDate?,
     onValueChange: (PartialDate?) -> Unit,
     modifier: Modifier = Modifier,
-    notSetIdentifier: String = "$identifier.not-set",
+    unknownIdentifier: String = "$identifier.unknown",
     enabled: Boolean = true,
 ) {
     val today = remember { PartialDate.todayLocal() }
     var selection by remember { mutableStateOf(PartialDateSelection.from(value, today)) }
     var dayDialogOpen by remember { mutableStateOf(false) }
+    var infoOpen by remember { mutableStateOf(false) }
+    val unknown = !selection.isSet
     fun update(next: PartialDateSelection) {
         selection = next.clamped(today)
         onValueChange(selection.value)
     }
+    /** Touching the picker is choosing a date, which leaves the unknown path. */
+    fun pick(next: PartialDateSelection) = update(next.copy(isSet = true))
 
     Column(
         modifier = modifier
@@ -72,86 +96,178 @@ fun BookclubPartialDatePicker(
             .semantics { contentDescription = title },
         verticalArrangement = Arrangement.spacedBy(BookclubPartialDatePickerMetric.gap),
     ) {
+        // The section header separates the date from the quick-adjust row above it; the info
+        // button belongs to this header.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BookclubPartialDatePickerMetric.minimumTarget)
-                .testTag(notSetIdentifier)
-                .toggleable(
-                    value = !selection.isSet,
-                    enabled = enabled,
-                    role = Role.Switch,
-                    onValueChange = { notSet -> update(selection.copy(isSet = !notSet)) },
-                ),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BookclubPartialDatePickerMetric.gap),
         ) {
-            Text(notSetLabel, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
-            Switch(checked = !selection.isSet, onCheckedChange = null, enabled = enabled)
-        }
-        if (selection.isSet) {
-            val precisionLabel = copy.text("partialDatePrecisionLabel", language)
-            SingleChoiceSegmentedButtonRow(
+            Text(
+                copy.text("partialDateSectionTitle", language),
+                style = BookclubThemeValues.type.labelBold,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            val infoLabel = copy.text("partialDateInfoLabel", language)
+            IconButton(
+                onClick = { infoOpen = true },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("$identifier.precision")
-                    .semantics { contentDescription = precisionLabel },
+                    .size(BookclubPartialDatePickerMetric.minimumTarget)
+                    .testTag("$identifier.info"),
             ) {
-                DatePrecision.entries.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = option == selection.precision,
-                        onClick = { update(selection.copy(precision = option)) },
-                        shape = SegmentedButtonDefaults.itemShape(index, DatePrecision.entries.size),
-                        enabled = enabled,
-                        modifier = Modifier
-                            .heightIn(min = BookclubPartialDatePickerMetric.minimumTarget)
-                            .testTag("$identifier.precision.${option.wireValue}"),
-                    ) {
-                        Text(copy.text("partialDatePrecision", language, variant = index + 1))
-                    }
+                Icon(Icons.Outlined.Info, contentDescription = infoLabel, tint = BookclubThemeValues.colors.onSurfaceVariant)
+            }
+        }
+        // While the date is unknown the date controls are disabled (each dims itself with the
+        // disabled alpha token and reports the disabled state); picking a date or
+        // precision again re-enables them.
+        val controlsEnabled = enabled && !unknown
+        Column(
+            verticalArrangement = Arrangement.spacedBy(BookclubPartialDatePickerMetric.gap),
+        ) {
+        val precisionLabel = copy.text("partialDatePrecisionLabel", language)
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("$identifier.precision")
+                .semantics { contentDescription = precisionLabel },
+        ) {
+            DatePrecision.entries.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = option == selection.precision,
+                    onClick = { pick(selection.copy(precision = option)) },
+                    shape = SegmentedButtonDefaults.itemShape(index, DatePrecision.entries.size),
+                    enabled = controlsEnabled,
+                    modifier = Modifier
+                        .heightIn(min = BookclubPartialDatePickerMetric.minimumTarget)
+                        .testTag("$identifier.precision.${option.wireValue}"),
+                ) {
+                    Text(copy.text("partialDatePrecision", language, variant = index + 1))
                 }
             }
-            when (selection.precision) {
-                DatePrecision.Day -> {
-                    val current = PartialDate.of(selection.year, selection.month, selection.day)!!
-                    BookclubButton(
-                        label = "$title: ${current.displayText(language)}",
-                        onClick = { dayDialogOpen = true },
-                        modifier = Modifier.testTag(identifier),
-                        variant = BookclubButtonVariant.Tonal,
-                        enabled = enabled,
+        }
+        if (selection.precision != DatePrecision.Day) Text(title, style = BookclubThemeValues.type.bodyMedium)
+        when (selection.precision) {
+            DatePrecision.Day -> {
+                val current = PartialDate.of(selection.year, selection.month, selection.day)!!
+                // The title sits above the button so a long label wraps as text instead of
+                // being clipped by the button's pill shape at large font scales.
+                Text(title, style = BookclubThemeValues.type.bodyMedium)
+                BookclubButton(
+                    label = current.displayText(language),
+                    onClick = { dayDialogOpen = true },
+                    modifier = Modifier.testTag(identifier),
+                    variant = BookclubButtonVariant.Tonal,
+                    enabled = controlsEnabled,
+                )
+                if (dayDialogOpen) {
+                    PastDatePickerDialog(
+                        initial = current.date,
+                        copy = copy,
+                        language = language,
+                        onDismiss = { dayDialogOpen = false },
+                        onConfirm = {
+                            dayDialogOpen = false
+                            pick(selection.copy(year = it.year, month = it.monthValue, day = it.dayOfMonth))
+                        },
                     )
-                    if (dayDialogOpen) {
-                        PastDatePickerDialog(
-                            initial = current.date,
-                            copy = copy,
-                            language = language,
-                            onDismiss = { dayDialogOpen = false },
-                            onConfirm = {
-                                dayDialogOpen = false
-                                update(selection.copy(year = it.year, month = it.monthValue, day = it.dayOfMonth))
-                            },
-                        )
-                    }
-                }
-                DatePrecision.Month -> Row(horizontalArrangement = Arrangement.spacedBy(BookclubPartialDatePickerMetric.gap)) {
-                    val monthLimit = if (selection.year == today.year) today.monthValue else 12
-                    PartialDateDropdown(
-                        label = copy.text("partialDateMonthLabel", language),
-                        selectedText = monthName(selection.month, language),
-                        options = (1..monthLimit).map { it to monthName(it, language) },
-                        onSelect = { update(selection.copy(month = it)) },
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f).testTag("$identifier.month"),
-                    )
-                    YearDropdown(copy, language, selection, today, enabled, identifier, Modifier.weight(1f)) {
-                        update(selection.copy(year = it))
-                    }
-                }
-                DatePrecision.Year -> YearDropdown(copy, language, selection, today, enabled, identifier, Modifier) {
-                    update(selection.copy(year = it))
                 }
             }
+            DatePrecision.Month -> Row(horizontalArrangement = Arrangement.spacedBy(BookclubPartialDatePickerMetric.gap)) {
+                val monthLimit = if (selection.year == today.year) today.monthValue else 12
+                PartialDateDropdown(
+                    label = copy.text("partialDateMonthLabel", language),
+                    selectedText = monthName(selection.month, language),
+                    options = (1..monthLimit).map { it to monthName(it, language) },
+                    onSelect = { pick(selection.copy(month = it)) },
+                    enabled = controlsEnabled,
+                    modifier = Modifier.weight(1f).testTag("$identifier.month"),
+                )
+                YearDropdown(copy, language, selection, today, controlsEnabled, identifier, Modifier.weight(1f)) {
+                    pick(selection.copy(year = it))
+                }
+            }
+            DatePrecision.Year -> YearDropdown(copy, language, selection, today, controlsEnabled, identifier, Modifier) {
+                pick(selection.copy(year = it))
+            }
+        }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubPartialDatePickerMetric.gap),
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = BookclubPartialDatePickerMetric.minimumTarget)
+                    .testTag(unknownIdentifier)
+                    .toggleable(
+                        value = unknown,
+                        enabled = enabled,
+                        role = Role.Checkbox,
+                        onValueChange = { nowUnknown -> update(selection.copy(isSet = !nowUnknown)) },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            ) {
+                Icon(
+                    imageVector = if (unknown) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                    contentDescription = null,
+                    modifier = Modifier.size(BookclubIconSize.extraLarge),
+                    tint = if (unknown) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                Text(unknownLabel, style = BookclubThemeValues.type.bodyMedium)
+            }
+        }
+    }
+    if (infoOpen) {
+        PartialDateInfoSheet(copy, language, identifier) { infoOpen = false }
+    }
+}
+
+/** Explains what is stored for each choice; copy is shared with iOS through the catalog. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PartialDateInfoSheet(
+    copy: ProductCopy,
+    language: ProductLanguage,
+    identifier: String,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.testTag("$identifier.info.sheet"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = BookclubSpace.containerMargin)
+                .padding(bottom = BookclubSpace.containerMargin),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+        ) {
+            Text(
+                copy.text("partialDateInfoTitle", language),
+                style = BookclubThemeValues.type.headlineSmall,
+                modifier = Modifier.semantics { heading() },
+            )
+            val boldPhrases = copy.text("partialDateInfoBoldWords", language).split(",").map { it.trim() }
+            val strong = BookclubThemeValues.type.bodyMediumStrong
+            listOf("partialDateInfoUnknown", "partialDateInfoDay", "partialDateInfoMonth", "partialDateInfoYear").forEach {
+                // One AnnotatedString in one Text, so TalkBack reads the sentence naturally.
+                Text(
+                    emphasised(copy.text(it, language), boldPhrases, SpanStyle(fontWeight = strong.fontWeight, fontFamily = strong.fontFamily)),
+                    style = BookclubThemeValues.type.bodyMedium,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+            }
+            BookclubButton(
+                copy.text("doneAction", language),
+                onClick = onDismiss,
+                modifier = Modifier.testTag("$identifier.info.done"),
+            )
         }
     }
 }
@@ -214,3 +330,21 @@ private fun PartialDateDropdown(
 private fun monthName(month: Int, language: ProductLanguage): String =
     Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, language.locale)
         .replaceFirstChar { it.titlecase(language.locale) }
+
+/** Unknown, day, month and year phrases in the strong body weight from the type tokens. */
+private fun emphasised(line: String, phrases: List<String>, strong: SpanStyle): AnnotatedString = buildAnnotatedString {
+    var i = 0
+    var last = 0
+    while (i < line.length) {
+        val phrase = phrases.filter { line.startsWith(it, i) }.maxByOrNull { it.length }
+        if (phrase == null) {
+            i++
+        } else {
+            append(line.substring(last, i))
+            withStyle(strong) { append(phrase) }
+            i += phrase.length
+            last = i
+        }
+    }
+    append(line.substring(last))
+}

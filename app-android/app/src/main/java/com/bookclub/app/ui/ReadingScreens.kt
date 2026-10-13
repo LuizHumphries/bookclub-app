@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -117,9 +119,11 @@ import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubClubMark
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubEmptyState
+import com.bookclub.app.ui.components.BookclubEmptyStateSideArt
 import com.bookclub.app.ui.components.BookclubEmptyStateTone
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubIdentityName
+import com.bookclub.app.ui.components.BookclubCommunityRating
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubProgressBar
@@ -160,15 +164,17 @@ fun HomeScreen(
     actions: BookclubActions,
     greetingHour: Int = LocalTime.now().hour,
 ) {
+    RecompositionProbe("HomeScreen")
     val language = state.language
     val library = state.product.library
-    val homeReadings = homeReadingEntries(library.entries)
-    val clubProjections = homeClubProjections(
-        library.clubs,
-        state.product.clubs.summaries,
-        state.product.clubs.snapshots,
-    )
-    val homeClubs = homeClubProjectionOrder(clubProjections)
+    // Derived once per input change: a new list instance per recomposition would defeat the
+    // carousels' skipping (unstable params compare by identity) on every streak page.
+    val homeReadings = remember(library.entries) { homeReadingEntries(library.entries) }
+    val clubSummaries = state.product.clubs.summaries
+    val clubSnapshots = state.product.clubs.snapshots
+    val homeClubs = remember(library.clubs, clubSummaries, clubSnapshots) {
+        homeClubProjectionOrder(homeClubProjections(library.clubs, clubSummaries, clubSnapshots))
+    }
 
     BookclubPage(
         flow = BookclubPageFlow.Page,
@@ -195,6 +201,8 @@ fun HomeScreen(
         } else {
             HomeStats(library.entries, copy, language, actions)
 
+            HomeStreakSection(state.product.streak, copy, language, actions, library.entries)
+
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 HomeReadingCarousel(
                     entries = homeReadings,
@@ -214,7 +222,7 @@ fun HomeScreen(
                 )
             }
 
-            HomeBadgesPreview(state, copy, actions)
+            HomeBadgesPreview(language, state.product.badges, copy, actions)
         }
     }
 }
@@ -291,7 +299,7 @@ private fun HomeSectionTitle(
         ) {
             Text(
                 title,
-                modifier = Modifier.weight(1f).alignByBaseline(),
+                modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
                 style = BookclubThemeValues.type.headlineLarge,
                 color = BookclubThemeValues.colors.onSurface,
             )
@@ -343,6 +351,7 @@ private fun HomeReadingCarousel(
     operationErrors: Map<String, String>,
     actions: BookclubActions,
 ) {
+    RecompositionProbe("HomeReadingCarousel")
     val pagerState = rememberPagerState(pageCount = { entries.size })
     var selectedID by remember { mutableStateOf<String?>(null) }
     val ids = entries.map(LibraryEntry::id)
@@ -379,6 +388,7 @@ private fun HomeReadingCarousel(
             icon = Icons.Outlined.AutoStories,
             action = copy.text("addFirstBook", language),
             onAction = { actions.selectTab(AppTab.Search) },
+            sideArt = BookclubEmptyStateSideArt.Reading,
         )
     } else if (entries.size == 1) {
         val entry = entries.single()
@@ -421,6 +431,7 @@ private fun HomeClubCarousel(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
+    RecompositionProbe("HomeClubCarousel")
     val pagerState = rememberPagerState(pageCount = { projections.size })
     var selectedID by remember { mutableStateOf<String?>(null) }
     val ids = projections.map { it.club.id }
@@ -458,6 +469,7 @@ private fun HomeClubCarousel(
             accent = BookclubThemeValues.accents.lagoon,
             action = copy.text("clubsCreateAction", language),
             onAction = { actions.openDetail(AppRoute.CreateClub) },
+            sideArt = BookclubEmptyStateSideArt.Club,
         )
     } else if (projections.size == 1) {
         val projection = projections.single()
@@ -575,6 +587,7 @@ private fun HomeStats(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
+    RecompositionProbe("HomeStats")
     val onTheGo = entries.count(LibraryFilter.OnTheGo::matches)
     val want = entries.count(LibraryFilter.WantToRead::matches)
     val finished = entries.count(LibraryFilter.Finished::matches)
@@ -1741,7 +1754,7 @@ internal fun PastDatePickerDialog(
                 TextButton(onClick = onDismiss) { Text(copy.text("libraryCancel", language)) }
             },
         ) {
-            DatePicker(state = pickerState)
+            DatePicker(state = pickerState, showModeToggle = false)
         }
     }
 }
@@ -2285,14 +2298,26 @@ private fun SearchResultCard(
                             item.averageRatingValue?.let { BookclubRatingBadge(it) }
                         }
                     }
+                    // The button is taller than one title line; pull it up so its centre sits on the title line.
+                    val titleLine = with(LocalDensity.current) { BookclubThemeValues.type.headlineSmall.lineHeight.toDp() }
                     BookclubIconButton(
                         icon = Icons.Outlined.Info,
                         contentDescription = copy.text("searchDetailsAction", language),
                         onClick = { actions.openSearchDetail(item.id) },
+                        modifier = Modifier.offset(y = (titleLine - BookclubSpace.minimumTouchTarget) / 2),
                         tint = BookclubThemeValues.colors.primary,
                     )
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Weighted without fill: the Add action is measured first so a wide rating or a large font scale can never squeeze it out.
+                    item.communityRating?.let {
+                        BookclubCommunityRating(it, copy, language, Modifier.weight(1f, fill = false))
+                    } ?: Spacer(Modifier.weight(1f, fill = false))
+                    Spacer(Modifier.width(BookclubSpace.s1))
                     SearchAddControl(item, owned, adding, search.addingId != null, copy, language, actions)
                 }
             }
@@ -2357,13 +2382,88 @@ fun SearchBookDetailScreen(
         }
         return
     }
-    val owned = isOwned(item, state.product.library.entries) || item.id in state.product.search.addedIds
-    val adding = state.product.search.addingId == item.id
+    BookDetailsContent(item, state, copy, actions)
+}
+
+/** The library's "View more details": the same details page, opened from a book the reader owns. */
+@Composable
+fun LibraryBookDetailScreen(
+    userBookId: String,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val entry = state.product.library.entries.firstOrNull { it.id == userBookId }
+    if (entry == null) {
+        BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
+            BookclubBackHeader(copy.text("backAction", state.language), actions.closeDetail)
+            BookclubNotice(copy.text("searchFailed", state.language), true)
+        }
+        return
+    }
+    val book = entry.book
+    BookDetailsContent(
+        SearchBook(
+            bookId = book.id,
+            source = book.source,
+            externalId = book.externalId,
+            title = book.title,
+            subtitle = book.subtitle,
+            authors = book.authors,
+            pageCount = book.pageCount.takeIf { it > 0 },
+            publisher = book.publisher,
+            coverImageUrl = book.coverImageUrl,
+            averageRating = book.averageRating,
+            ratingsCount = book.ratingsCount,
+            description = book.description,
+            publishedDate = book.publishedDate,
+            mainCategory = book.mainCategory,
+            categories = book.categories,
+            language = book.language,
+            isbn10 = book.isbn10,
+            isbn13 = book.isbn13,
+            communityRating = book.communityRating,
+            existsLocally = true,
+        ),
+        state,
+        copy,
+        actions,
+    )
+}
+
+@Composable
+private fun BookDetailsContent(
+    item: SearchBook,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
     BookclubPage(
         flow = BookclubPageFlow.Form,
         backdrop = PageBackdrop.None,
     ) {
-        BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
+        BookDetailsBody(item, state, copy, actions, readOnly = false, onBack = actions.closeDetail)
+    }
+}
+
+/**
+ * The shared details body. [readOnly] hides every path to an add action (the Add button and author
+ * results), which is how the club picker shows a book without leaving its own add flow.
+ */
+@Composable
+internal fun ColumnScope.BookDetailsBody(
+    item: SearchBook,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+    readOnly: Boolean,
+    onBack: () -> Unit,
+) {
+    val language = state.language
+    val owned = isOwned(item, state.product.library.entries) || item.id in state.product.search.addedIds
+    val adding = state.product.search.addingId == item.id
+    run {
+        BookclubBackHeader(copy.text("backAction", language), onBack)
         Text(copy.text("searchDetailsTitle", language), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
             BookclubCover(
@@ -2376,7 +2476,7 @@ fun SearchBookDetailScreen(
                 item.subtitle?.takeIf(String::isNotBlank)?.let {
                     Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
                 }
-                if (item.authors.isEmpty()) {
+                if (item.authors.isEmpty() || readOnly) {
                     Text(
                         item.authorLine,
                         style = BookclubThemeValues.type.labelBold,
@@ -2458,16 +2558,23 @@ fun SearchBookDetailScreen(
                 }
             }
         }
-        BookclubButton(
-            label = when {
-                owned -> copy.text("searchAdded", language)
-                adding -> copy.text("searchAdding", language)
-                else -> copy.text("searchAddAction", language)
-            },
-            onClick = { actions.addSearchBook(item.id) },
-            enabled = !owned && !adding && state.product.search.addingId == null && item.isAddable,
-            isLoading = adding,
-        )
+        item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
+        if (!readOnly) {
+            BookclubButton(
+                label = when {
+                    owned -> copy.text("searchAdded", language)
+                    adding -> copy.text("searchAdding", language)
+                    else -> copy.text("searchDetailAddAction", language)
+                },
+                onClick = { actions.addSearchBook(item.id) },
+                enabled = !owned && !adding && state.product.search.addingId == null && item.isAddable,
+                isLoading = adding,
+            )
+        }
+        // Only a row the API already stores has a book id to ask about.
+        if (item.existsLocally == true && item.bookId != null) {
+            CommunityNotesSection(item.bookId, state, copy, actions, allowsReport = !readOnly)
+        }
     }
 }
 

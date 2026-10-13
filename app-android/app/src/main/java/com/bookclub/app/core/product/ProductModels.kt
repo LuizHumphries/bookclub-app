@@ -41,6 +41,7 @@ data class CatalogBook(
     val ratingsCount: Int? = null,
     val isbn10: String? = null,
     val isbn13: String? = null,
+    val communityRating: CommunityRating? = null,
 ) {
     val authorLine: String get() = authors.takeIf(List<String>::isNotEmpty)?.joinToString(", ") ?: publisher
     val publishedYear: String? get() = publishedDate?.takeIf { it.length >= 4 }?.take(4)
@@ -60,13 +61,23 @@ data class UserBookAnnotation(
     val readingRecordId: String? = null,
     val text: String? = null,
     val reaction: String? = null,
+    /** "note" or "review"; older payloads omit it, which reads as a note. */
+    val kind: String = AnnotationKind.NOTE,
     val visibility: String = "all_clubs",
     val clubBookIds: List<String> = emptyList(),
     val page: Int? = null,
     val totalPagesSnapshot: Int? = null,
     val createdAt: String = "",
     val updatedAt: String = "",
+    /** Older payloads omit it, which reads as not shared. Only meaningful for non-private notes. */
+    val sharedWithCommunity: Boolean = false,
 ) {
+    val isReview: Boolean get() = kind == AnnotationKind.REVIEW
+
+    /** The switch is offered where the server accepts it: never for a private note. */
+    val canShareWithCommunity: Boolean
+        get() = UserBookAnnotationVisibility.fromWire(visibility).isSharableWithCommunity
+
     /** Returns a validated mutation audience when the server supplied a known shape. */
     val audience: UserBookAnnotationAudience?
         get() = runCatching {
@@ -77,12 +88,25 @@ data class UserBookAnnotation(
         }.getOrNull()
 }
 
+object AnnotationKind {
+    const val NOTE = "note"
+    const val REVIEW = "review"
+    const val NOTE_MAX_CODE_POINTS = 200
+    const val REVIEW_MAX_CODE_POINTS = 2_000
+}
+
+/** Note texts in server order; the one review per book is presented separately. */
+fun List<UserBookAnnotation>.noteTexts(): List<String> =
+    filterNot { it.isReview }.mapNotNull { it.text }
+
 enum class UserBookAnnotationVisibility(val wireValue: String) {
     AllClubs("all_clubs"),
     Private("private"),
     Club("club"),
     Unknown("unknown"),
     ;
+
+    val isSharableWithCommunity: Boolean get() = this == AllClubs || this == Club
 
     companion object {
         fun fromWire(value: String): UserBookAnnotationVisibility =
@@ -105,6 +129,10 @@ enum class UserBookNotePrivacyMode {
         AllClubs -> UserBookAnnotationAudience.AllClubs
         AllPrivate, PerClub -> UserBookAnnotationAudience.Private
     }
+
+    /** "Share with community" is offered for a new note only when it lands in a shareable audience. */
+    val offersCommunityShare: Boolean
+        get() = defaultNewNoteAudience().visibility.isSharableWithCommunity
 }
 
 data class UserBookAnnotationAudience(
@@ -184,9 +212,32 @@ data class ReadingRecord(
     val createdAt: String = "",
     val updatedAt: String = "",
     val book: CatalogBook,
+    /** Only the progress response carries the activity-day verdict; other record payloads omit it. */
+    val activityDayCounted: Boolean? = null,
+    private val activityDayReason: String? = null,
 ) {
     val readingStatus: ReadingStatus get() = ReadingStatus.fromWire(status)
     val pageCount: Int get() = totalPagesSnapshot.takeIf { it > 0 } ?: book.pageCount
+    /** The API's verdict on a claimed past day; null when the response did not carry one. */
+    val activityDayVerdict: ActivityDayReason? get() = activityDayReason?.let(ActivityDayReason::fromWire)
+}
+
+/**
+ * The API's verdict on whether a claimed past day became an activity day
+ * (`activityDayReason` on the progress response). Unknown future values degrade to [Unknown],
+ * whose copy claims nothing about the streak.
+ */
+enum class ActivityDayReason(val wire: String) {
+    Counted("counted"),
+    NoAdvancement("no_advancement"),
+    PartialDate("partial_date"),
+    OutsideWindow("outside_window"),
+    NotAdjacent("not_adjacent"),
+    Unknown("unknown");
+
+    companion object {
+        fun fromWire(value: String?): ActivityDayReason = entries.firstOrNull { it.wire == value } ?: Unknown
+    }
 }
 
 @Serializable
@@ -195,6 +246,8 @@ data class PagedResponse<T>(
     val page: Int = 1,
     val limit: Int = 0,
     val hasNextPage: Boolean = false,
+    /** Present only on endpoints that count their rows (community notes). */
+    val total: Long? = null,
 )
 
 @Serializable
@@ -203,12 +256,13 @@ data class EngagementSettings(
     val streakReminderEnabled: Boolean = true,
     val streakReminderLocalHour: Int = 20,
     val newClubBookNotificationsEnabled: Boolean = true,
+    val milestoneNotificationEnabled: Boolean = true,
     val lastPresentedChangelogSequence: Int = 0,
 )
 
 /** Version bundled in the client and compared with the server's monotonic marker. */
 object ChangelogPresentation {
-    const val CurrentSequence = 2
+    const val CurrentSequence = 3
 }
 
 /** Session-local modal lifecycle; the server marker remains the durable source of truth. */
@@ -241,17 +295,81 @@ data class BadgeFamily(val wireValue: String) {
         val Specials = BadgeFamily("specials")
         val LibraryMilestones = BadgeFamily("library_milestones")
         val ReadingMilestones = BadgeFamily("reading_milestones")
+        val StreakMilestones = BadgeFamily("streak_milestones")
         val Duration = BadgeFamily("duration")
         fun fromWire(value: String): BadgeFamily = when (value.trim().lowercase(Locale.ROOT)) {
             "first_events" -> FirstEvents
             "special", "specials" -> Specials
             "library_milestones" -> LibraryMilestones
             "reading_milestones" -> ReadingMilestones
+            "streak_milestones" -> StreakMilestones
             "duration" -> Duration
             else -> BadgeFamily(value)
         }
     }
 }
+
+/** Server-computed streak tier; the client only maps it to a presentation. */
+@Serializable(with = FlameTierSerializer::class)
+enum class FlameTier(val wireValue: String) {
+    None("none"),
+    Ember("ember"),
+    Flame("flame"),
+    Blaze("blaze"),
+    Inferno("inferno"),
+    Legend("legend");
+
+    companion object {
+        /** An unknown additive tier renders as no tier rather than failing the whole response. */
+        fun fromWire(value: String): FlameTier =
+            entries.firstOrNull { it.wireValue == value.trim().lowercase(Locale.ROOT) } ?: None
+    }
+}
+
+private object FlameTierSerializer : KSerializer<FlameTier> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("FlameTier", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: FlameTier) = encoder.encodeString(value.wireValue)
+    override fun deserialize(decoder: Decoder): FlameTier = FlameTier.fromWire(decoder.decodeString())
+}
+
+/** GET /v1/reading-stats. Streak math and the tier are server-owned. */
+@Serializable
+data class ReadingStats(
+    val timeZone: String = "UTC",
+    val asOfDate: String = "",
+    val pagesAdvanced: Int = 0,
+    val activeDays: Int = 0,
+    val currentStreak: Int = 0,
+    val longestStreak: Int = 0,
+    val flameTier: FlameTier = FlameTier.None,
+    val completedBooks: Int = 0,
+    val currentClubs: Int = 0,
+)
+
+@Serializable
+data class ReadingCalendarBook(
+    val bookId: String,
+    val title: String,
+    val coverUrl: String? = null,
+) {
+    val normalizedCoverUrl: String? get() = coverUrl?.replaceFirst("http://", "https://")
+}
+
+/** One reading-activity day: up to three books plus the count of further books. */
+@Serializable
+data class ReadingCalendarDay(
+    val date: String,
+    val books: List<ReadingCalendarBook> = emptyList(),
+    val moreCount: Int = 0,
+    /** Pages advanced that day (API `pagesAdvanced`, required, >= 0). */
+    val pagesAdvanced: Int,
+) {
+    /** Every book that advanced that day, including those the API trimmed from `books`; an activity day is never empty (iOS parity). */
+    val bookCount: Int get() = maxOf(books.size + moreCount, 1)
+}
+
+@Serializable
+data class ReadingCalendar(val days: List<ReadingCalendarDay> = emptyList())
 
 private object BadgeFamilySerializer : KSerializer<BadgeFamily> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("BadgeFamily", PrimitiveKind.STRING)
@@ -311,6 +429,9 @@ data class SearchBook(
     val language: String? = null,
     val isbn10: String? = null,
     val isbn13: String? = null,
+    val communityRating: CommunityRating? = null,
+    /** Absent reads as unknown, not stored: community notes are only offered when true. */
+    val existsLocally: Boolean? = null,
 ) {
     val id: String get() = bookId ?: externalId ?: title
     val authorLine: String get() = authors.takeIf(List<String>::isNotEmpty)?.joinToString(", ") ?: publisher
@@ -623,6 +744,7 @@ data class SharedClubBookAnnotation(
     val author: SharedClubBookAnnotationAuthor,
     val text: String? = null,
     val reaction: String? = null,
+    val kind: String = AnnotationKind.NOTE,
     val page: Int? = null,
     val totalPagesSnapshot: Int? = null,
     val createdAt: String = "",
@@ -632,6 +754,7 @@ data class SharedClubBookAnnotation(
     val profileRestricted: Boolean = false,
 ) {
     val membershipId: String get() = author.membershipId
+    val isReview: Boolean get() = kind == AnnotationKind.REVIEW
 
     val user: ClubUser
         get() {
@@ -707,9 +830,38 @@ data class SafetyReportReceipt(
     val expiresAt: String,
 )
 
+/** Mean of Bookclub readers' ratings (0 to 5) and how many gave one; `count` is at least 1. */
+@Serializable
+data class CommunityRating(val average: Double, val count: Int) {
+    init {
+        require(average in 0.0..5.0 && count >= 1) { "Community rating out of range" }
+    }
+}
+
+/** Anonymous by design: no author, avatar or club. `text` is null when the note is restricted. */
+@Serializable
+data class CommunityNote(
+    val noteId: String,
+    val text: String? = null,
+    val restricted: Boolean = false,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+    /** `note` or `review`: they share one list, newest first, and the kind only drives a label. */
+    val kind: String = "note",
+)
+
 sealed interface SafetyReportTarget {
     val type: String
-    val clubId: String
+    val clubId: String?
+
+    /** Addressed by book and opaque note id only, so reporting cannot reveal the author. */
+    data class CommunityNote(
+        val bookId: String,
+        val noteId: String,
+    ) : SafetyReportTarget {
+        override val type: String = "community_note"
+        override val clubId: String? = null
+    }
 
     data class SharedNote(
         override val clubId: String,
@@ -878,7 +1030,9 @@ data class LibraryEntry(
     val notesLoadFailed: Boolean = false,
 ) {
     val noteAnnotations: List<UserBookAnnotation> get() = userBook.annotations.orEmpty()
-    val notes: List<String> get() = userBook.annotations?.mapNotNull { it.text } ?: userBook.notes.orEmpty()
+    /** The reader's single review for this book, if any; excluded from [notes]. */
+    val reviewAnnotation: UserBookAnnotation? get() = noteAnnotations.firstOrNull { it.isReview }
+    val notes: List<String> get() = userBook.annotations?.noteTexts() ?: userBook.notes.orEmpty()
     val notesLoaded: Boolean get() = userBook.annotations != null || userBook.notes != null
     val id: String get() = userBook.id
     val book: CatalogBook get() = userBook.book

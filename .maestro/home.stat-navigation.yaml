@@ -53,7 +53,7 @@ tags:
 - tapOn:
     id: home.stat.wantToRead
 - assertVisible:
-    text: "Make room for a maybe|Abra espaço para um talvez"
+    text: "A Field Guide to Wonder"
 - tapOn:
     id: tab.home
 - tapOn:
@@ -64,5 +64,12 @@ tags:
     id: tab.home
 - tapOn:
     id: home.stat.onTheGo
-- assertVisible:
+# iOS does not expose tab.library.content to the accessibility tree (container identifier).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: tab.library.content
+- assertNotVisible:
     text: "A Field Guide to Wonder"

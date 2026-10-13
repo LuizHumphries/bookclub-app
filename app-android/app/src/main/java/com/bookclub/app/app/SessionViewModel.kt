@@ -20,6 +20,7 @@ import com.bookclub.app.core.push.PushSessionBinding
 import com.bookclub.app.core.push.PushTokenSyncResult
 import com.bookclub.app.core.push.PushTokenSynchronizer
 import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.product.ActivityDayReason
 import com.bookclub.app.core.product.APIClubBookPageReaction
 import com.bookclub.app.core.product.APIUserBookPageReaction
 import com.bookclub.app.core.product.BookNoteDeletion
@@ -40,6 +41,7 @@ import com.bookclub.app.core.product.ChangelogPresentation
 import com.bookclub.app.core.product.ChangelogPresentationState
 import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.AnnotationPatch
+import com.bookclub.app.core.product.CommunityNote
 import com.bookclub.app.core.product.ReactionKind
 import com.bookclub.app.core.product.ReactionsUiState
 import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
@@ -51,6 +53,8 @@ import com.bookclub.app.core.product.PageReactionMutationRequest
 import com.bookclub.app.core.product.PageReactionTarget
 import com.bookclub.app.core.product.PageReactionVisibility
 import com.bookclub.app.core.product.hasAtMostCodePoints
+import com.bookclub.app.core.product.AnnotationKind
+import com.bookclub.app.core.product.noteTexts
 import com.bookclub.app.core.product.pageReactionContainsPage
 import com.bookclub.app.core.product.shouldCelebrateFirstReaction
 import com.bookclub.app.core.product.MembershipMutation
@@ -153,6 +157,33 @@ internal fun authLinkSuccessState(state: BookclubUiState, message: String): Book
 
 internal const val RESEND_COOLDOWN_SECONDS = 60
 
+/**
+ * Drops screen-scoped state when the reader moves to another auth screen: feedback and the
+ * resend confirmation belong to the screen that produced them, and a carried-over password
+ * must come back masked. Typed field values and the resend cooldown intentionally survive.
+ */
+internal fun AuthFormState.leavingScreen(): AuthFormState = copy(
+    invalidField = null,
+    message = null,
+    messageIsError = true,
+    resendMessage = null,
+    resendMessageIsError = false,
+    passwordIsVisible = false,
+    isResendingVerification = false,
+)
+
+/**
+ * True while an in-flight auth request still belongs to the screen visit that started it.
+ * Leaving the screen bumps the generation, so a late completion cannot write into the form
+ * of whichever screen the reader is on now (including the same route visited again).
+ */
+internal fun requestOwnsScreen(
+    current: BookclubUiState,
+    route: AppRoute,
+    requestGeneration: Int,
+    currentGeneration: Int,
+): Boolean = current.authRoute == route && requestGeneration == currentGeneration
+
 data class AuthFormState(
     val name: String = "",
     val email: String = "",
@@ -185,7 +216,6 @@ data class BookclubUiState(
     val detailRoute: AppRoute? = null,
     val detailBackStack: List<AppRoute> = emptyList(),
     val appearance: BookclubAppearance = BookclubAppearance.Light,
-    val progressHistorySort: ProgressHistorySort = ProgressHistorySort.Recorded,
     val appIcon: BookclubAppIcon = BookclubAppIcon.NooklingA1,
     val product: ProductUiState = ProductUiState(),
     val reactions: ReactionsUiState = ReactionsUiState(),
@@ -406,7 +436,6 @@ class SessionViewModel(
         BookclubUiState(
             language = initialPreferences.language,
             appearance = initialPreferences.appearance,
-            progressHistorySort = initialPreferences.progressHistorySort,
             appIcon = appIconManager.current(),
         )
     )
@@ -417,6 +446,11 @@ class SessionViewModel(
     private var queuedInvitationToken: String? = null
     private var productLoadJob: Job? = null
     private var badgesLoadJob: Job? = null
+    private var streakLoadJob: Job? = null
+    private var streakLoadGeneration = 0L
+    private val streakMonthCache = StreakMonthCache()
+    /** The in-flight streak load also refreshes stats, so a cached month page must not cancel it. */
+    private var streakJobRefreshesStats = false
     private var productHasLoaded = false
     private var productLoadGeneration = 0L
     private var badgesLoadGeneration = 0L
@@ -440,9 +474,13 @@ class SessionViewModel(
     private val annotationAudienceLoadGenerations = mutableMapOf<String, Long>()
     private var searchJob: Job? = null
     private var searchGeneration = 0L
+    private val communityNotesGenerations = mutableMapOf<String, Long>()
+    private val communityNotesSheetTokens = mutableMapOf<String, Long>()
     private var authorSearchJob: Job? = null
     private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
+    /** Club whose settings form opened Invitations; only Back from that route reopens it. */
+    private var settingsReturnClubId: String? = null
     private val sharedReadingJobs = mutableMapOf<String, Job>()
     private val sharedClubBookJobs = mutableMapOf<String, Job>()
     private val userBookReactionJobs = mutableMapOf<String, Job>()
@@ -460,6 +498,8 @@ class SessionViewModel(
     private val pendingCompletionCorrections = mutableMapOf<String, PendingCompletionCorrection>()
     private val clubBookSearchGate = ClubBookSearchRequestGate()
     private var resendCooldownJob: Job? = null
+    private var authScreenGeneration = 0
+    private var passwordResetRequestInFlight = false
     private val invitationAuthenticationHandoffs = mutableSetOf<String>()
 
     init {
@@ -679,6 +719,7 @@ class SessionViewModel(
     }
 
     fun navigate(route: AppRoute) {
+        if (route != mutableState.value.authRoute) authScreenGeneration++
         mutableState.update {
             val returningFromVerifiedLink = route == AppRoute.SignIn &&
                 it.authRoute is AppRoute.VerifyEmail &&
@@ -698,7 +739,11 @@ class SessionViewModel(
                         it.form.copy(isSubmitting = false, invalidField = null)
                     }
                 } else {
-                    it.form.clearFeedback()
+                    val abandonedReset = passwordResetRequestInFlight
+                    passwordResetRequestInFlight = false
+                    it.form.leavingScreen().let { form ->
+                        if (abandonedReset) form.copy(isSubmitting = false) else form
+                    }
                 },
             )
         }
@@ -730,17 +775,14 @@ class SessionViewModel(
     }
 
     fun selectTab(tab: AppTab) {
+        discardSettingsReturn()
         mutableState.update { current -> current.selectingTab(tab) }
+        if (tab == AppTab.Home) refreshStreakIfIdle()
     }
 
     fun setLanguage(language: ProductLanguage) {
         preferences.setLanguage(language)
         mutableState.update { it.copy(language = language) }
-    }
-
-    fun setProgressHistorySort(sort: ProgressHistorySort) {
-        preferences.setProgressHistorySort(sort)
-        mutableState.update { it.copy(progressHistorySort = sort) }
     }
 
     suspend fun loadProgressHistory(recordId: String, order: ProgressHistorySort, page: Int): ProgressHistory =
@@ -757,6 +799,9 @@ class SessionViewModel(
     }
 
     fun openDetail(route: AppRoute) {
+        val target = route.clubIdOrNull()
+        val rejected = target != null && target in mutableState.value.product.clubs.departedClubIds
+        if (!rejected && route !is AppRoute.ClubInvitations) discardSettingsReturn()
         mutableState.update { current ->
             val routeClubId = route.clubIdOrNull()
             if (routeClubId != null && routeClubId in current.product.clubs.departedClubIds) {
@@ -821,7 +866,10 @@ class SessionViewModel(
                 loadClub(route.clubId)
                 loadSharedClubBook(route.clubId, route.clubBookId)
             }
-            is AppRoute.ClubInvitations -> loadInvitations(route.clubId)
+            is AppRoute.ClubInvitations -> {
+                if (settingsReturnClubId == route.clubId) loadClub(route.clubId, true)
+                loadInvitations(route.clubId)
+            }
             is AppRoute.Badges -> loadBadges()
             else -> Unit
         }
@@ -862,7 +910,7 @@ class SessionViewModel(
                                     row.copy(
                                         userBook = row.userBook.copy(
                                             annotations = annotations,
-                                            notes = annotations.mapNotNull { it.text },
+                                            notes = annotations.noteTexts(),
                                         ),
                                         notesLoadFailed = false,
                                     )
@@ -995,7 +1043,20 @@ class SessionViewModel(
         if (mutableState.value.detailRoute == AppRoute.CreateClub) {
             mutationIntents.abandon(clubCreateIntent())
         }
-        mutableState.update { popDetail(it).copy(product = it.product.copy(badges = it.product.badges.copy(selectedId = null))) }
+        mutableState.update { current ->
+            val closing = current.detailRoute
+            val popped = popDetail(current)
+            // Invitations opens from Club settings; Back returns to the settings form that was kept alive.
+            val reopenSettingsFor = (closing as? AppRoute.ClubInvitations)?.clubId
+                ?.takeIf { it == settingsReturnClubId && current.product.clubs.settingsDraft?.clubId == it }
+            settingsReturnClubId = null
+            popped.copy(
+                product = popped.product.copy(
+                    badges = popped.product.badges.copy(selectedId = null),
+                    sheet = reopenSettingsFor?.let { ProductSheet.ClubSettings(it) } ?: popped.product.sheet,
+                ),
+            )
+        }
     }
 
     fun loadBadges(force: Boolean = false) {
@@ -1251,9 +1312,111 @@ class SessionViewModel(
     }
 
     fun onAuthenticatedMutationSucceeded(operation: OperationId) {
-        if (operation.affectsBadges && mutableState.value.session is SessionState.Authenticated) {
-            loadBadges(force = true)
+        if (mutableState.value.session !is SessionState.Authenticated) return
+        if (operation.affectsBadges) loadBadges(force = true)
+        if (operation.affectsStreak) {
+            streakMonthCache.invalidate()
+            loadStreak()
         }
+    }
+
+    /**
+     * Loads reading stats (streak, tier, the reader's "today") and the visible month's calendar.
+     * Both are best effort: a failure keeps what Home already shows and never surfaces an error.
+     */
+    fun loadStreak(month: java.time.LocalDate? = null) {
+        if (mutableState.value.session !is SessionState.Authenticated) return
+        val capturedSessionGeneration = sessionGeneration
+        val cacheEpoch = streakMonthCache.epoch
+        // Paging to a month already fetched is a pure state change: no request, no loading flag,
+        // and stats (the frame tier, the streak) are untouched.
+        val cached = month?.let { streakMonthCache[it] }
+        if (month != null && cached != null) {
+            if (!(streakJobRefreshesStats && streakLoadJob?.isActive == true)) {
+                streakLoadGeneration++
+                streakLoadJob?.cancel()
+            }
+            mutableState.update { current ->
+                val streak = current.product.streak
+                current.copy(product = current.product.copy(streak = streak.copy(
+                    visibleMonth = month,
+                    paged = month != streakMonthStart(streak.stats?.asOfDate),
+                    days = cached,
+                    monthFailed = false,
+                    isLoadingCalendar = false,
+                )))
+            }
+            return
+        }
+        val generation = ++streakLoadGeneration
+        streakLoadJob?.cancel()
+        streakJobRefreshesStats = month == null
+        streakLoadJob = viewModelScope.launch {
+            val previous = mutableState.value.product.streak
+            val previousCurrentMonth = streakMonthStart(previous.stats?.asOfDate)
+            if (month != null) {
+                mutableState.update { current ->
+                    current.copy(product = current.product.copy(streak = current.product.streak.copy(
+                        isLoadingCalendar = true,
+                        visibleMonth = month,
+                        paged = month != previousCurrentMonth,
+                        monthFailed = if (month != current.product.streak.visibleMonth) false else current.product.streak.monthFailed,
+                    )))
+                }
+            } else if (previous.visibleMonth == null || previous.hasLoadFailure) {
+                // A revalidation of a month already on screen stays silent (stale-while-revalidate);
+                // only a first load or a retry shows the pending state.
+                mutableState.update { current ->
+                    current.copy(product = current.product.copy(streak = current.product.streak.copy(isLoadingCalendar = true)))
+                }
+            }
+            // Explicit month paging fetches only the calendar (like iOS loadMonth), so a stats-only
+            // failure cannot mark a successfully loaded month unavailable.
+            val statsFetched = month == null
+            val stats = if (statsFetched) sessionRunCatching { productRepository.getReadingStats() }.getOrNull() else null
+            val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
+            // Resolve against the latest state: the reader may have paged (to a cached month) while stats loaded.
+            val monthWhenResolved = mutableState.value.product.streak.visibleMonth
+            val (visibleMonth, paged) = resolveStreakMonth(month, mutableState.value.product.streak, currentMonth)
+            val calendar = sessionRunCatching {
+                productRepository.getReadingCalendar(
+                    from = visibleMonth,
+                    to = visibleMonth.plusMonths(1).minusDays(1),
+                )
+            }.getOrNull()
+            if (generation != streakLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
+            val days = calendar?.days?.associateBy { it.date }
+            if (days != null) streakMonthCache.put(visibleMonth, days, cacheEpoch)
+            mutableState.update { current ->
+                // The reader paged (to a cached month) while this refresh awaited its calendar:
+                // keep their month; only the stats half of the refresh applies (like iOS loadMonth).
+                if (month == null && current.product.streak.visibleMonth != monthWhenResolved) {
+                    return@update current.copy(product = current.product.copy(
+                        streak = current.product.streak.withStatsOnlyResult(stats, statsFetched),
+                    ))
+                }
+                current.copy(product = current.product.copy(streak = current.product.streak.withCalendarResult(
+                    stats = stats,
+                    previousMonth = mutableState.value.product.streak.visibleMonth,
+                    visibleMonth = visibleMonth,
+                    paged = paged,
+                    calendar = days,
+                    statsFetched = statsFetched,
+                )))
+            }
+        }
+    }
+
+    /** Retry after a failed load: an unpinned reload, like iOS retry(), so the profile month still wins. */
+    fun retryStreak() = loadStreak()
+
+    fun showStreakMonth(offset: Int) {
+        val streak = mutableState.value.product.streak
+        val current = streak.visibleMonth ?: return
+        val target = current.plusMonths(offset.toLong())
+        // Paging forward past the reader's current month has nothing to show.
+        if (target.isAfter(streakMonthStart(streak.stats?.asOfDate))) return
+        loadStreak(target)
     }
 
     fun selectBadge(id: String) {
@@ -1345,6 +1508,52 @@ class SessionViewModel(
                         current.product.sheetBackStack + it
                     } ?: emptyList(),
                 )
+            )
+        }
+    }
+
+    /** Abandons a pending settings-to-Invitations journey: the kept draft would otherwise leak into the next settings sheet. */
+    private fun discardSettingsReturn() {
+        val clubId = settingsReturnClubId ?: return
+        settingsReturnClubId = null
+        mutableState.update { current ->
+            val clubs = current.product.clubs
+            if (current.product.sheet is ProductSheet.ClubSettings) return@update current
+            current.copy(
+                product = current.product.copy(
+                    clubs = clubs.copy(
+                        settingsDraft = clubs.settingsDraft?.takeIf { it.clubId != clubId },
+                        settingsImageReferences = clubs.settingsImageReferences - clubId,
+                        imageErrors = clubs.imageErrors - clubId,
+                    ),
+                ),
+            )
+        }
+    }
+
+    /** Closes Club settings to open a related screen while keeping unsaved edits for when it reopens. */
+    fun dismissSheetKeepingSettingsDraft() {
+        val before = mutableState.value.product.clubs
+        val draft = before.settingsDraft
+        val staged = draft?.let { before.settingsImageReferences[it.clubId] }
+        val stagedError = draft?.let { before.imageErrors[it.clubId] }
+        dismissSheet()
+        if (draft == null) return
+        settingsReturnClubId = draft.clubId
+        mutableState.update { current ->
+            val clubs = current.product.clubs
+            current.copy(
+                product = current.product.copy(
+                    clubs = clubs.copy(
+                        settingsDraft = draft,
+                        settingsImageReferences = if (draft.clubId in before.settingsImageReferences) {
+                            clubs.settingsImageReferences + (draft.clubId to staged)
+                        } else {
+                            clubs.settingsImageReferences
+                        },
+                        imageErrors = stagedError?.let { clubs.imageErrors + (draft.clubId to it) } ?: clubs.imageErrors,
+                    ),
+                ),
             )
         }
     }
@@ -1894,6 +2103,7 @@ class SessionViewModel(
             snapshot.form.resendCooldownSeconds > 0
         ) return
 
+        val generation = authScreenGeneration
         mutableState.update { current ->
             if (current.authRoute != snapshot.authRoute ||
                 current.form.email.trim().lowercase() != email
@@ -1909,13 +2119,13 @@ class SessionViewModel(
         viewModelScope.launch {
             val result = repository.resendEmailVerification(email)
             mutableState.update { current ->
-                if (current.authRoute != snapshot.authRoute ||
+                if (!requestOwnsScreen(current, snapshot.authRoute, generation, authScreenGeneration) ||
                     current.form.email.trim().lowercase() != email
                 ) return@update current
                 resendVerificationState(current, result, copy)
             }
             val cooldown = resendVerificationState(snapshot, result, copy).form.resendCooldownSeconds
-            if (cooldown > 0) startResendCooldown(email, snapshot.authRoute, cooldown)
+            if (cooldown > 0 && generation == authScreenGeneration) startResendCooldown(email, snapshot.authRoute, cooldown)
         }
     }
 
@@ -2131,6 +2341,48 @@ class SessionViewModel(
                         current
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Logs reading for a tapped streak day. Today omits `readAt`; a past day sends its local date.
+     * Reuses the progress intent journal, so a retry of the same page and day replays the same
+     * clientMutationId. Resolves with the API's activity-day verdict, then refreshes the streak.
+     */
+    fun logStreakDay(
+        userBookId: String,
+        page: Int,
+        readAt: PartialDate?,
+        onResult: (Result<ActivityDayReason?>) -> Unit,
+    ) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+        val record = entry?.currentRecord?.takeIf { it.readingStatus == ReadingStatus.Reading }
+        if (record == null || userBookId in mutableState.value.product.library.mutatingIds) {
+            onResult(Result.failure(IllegalStateException("The book cannot take progress right now")))
+            return
+        }
+        val intent = readingProgressIntent(record.id, page, readAt)
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            try {
+                val progressed = productRepository.recordProgress(
+                    record.id, page, mutationIntents.idFor(intent), readAt,
+                    // The sheet already gated the day against the profile-local today.
+                    today = maxOf(readAt?.date ?: java.time.LocalDate.MIN, com.bookclub.app.core.product.PartialDate.todayLocal()),
+                )
+                mutationIntents.complete(intent)
+                applyReadingRecord(progressed, refreshStreak = false)
+                finishLibraryMutation(userBookId, null)
+                // Streak refresh comes from onAuthenticatedMutationSucceeded (affectsStreak).
+                onResult(Result.success(progressed.activityDayVerdict))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                mutationIntents.fail(intent, error)
+                // Nothing was accepted: clear the mutating state only, no club reconciliation.
+                setLibraryMutation(userBookId, false)
+                onResult(Result.failure(error))
             }
         }
     }
@@ -2392,23 +2644,45 @@ class SessionViewModel(
         userBookId: String,
         notes: List<String>,
         audience: UserBookAnnotationAudience,
+        sharedWithCommunity: Boolean = false,
     ) {
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
         if (entry?.userBook?.annotations == null) return
         val current = entry.notes
         if (notes.size == current.size + 1 && notes.dropLast(1) == current) {
-            addBookNote(userBookId, notes.last(), audience)
+            addBookNote(userBookId, notes.last(), audience, sharedWithCommunity)
         }
+    }
+
+    /** A book has at most one review; the composer hides the option once one exists. */
+    fun addBookReview(
+        userBookId: String,
+        text: String,
+        audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
+        sharedWithCommunity: Boolean = false,
+    ) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+        if (entry?.userBook?.annotations == null) return
+        addBookNote(userBookId, text, audience, sharedWithCommunity, AnnotationKind.REVIEW)
     }
 
     private fun addBookNote(
         userBookId: String,
         text: String,
         audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
+        sharedWithCommunity: Boolean = false,
+        kind: String = AnnotationKind.NOTE,
     ) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || userBookId in mutableState.value.product.library.mutatingIds) return
-        val intent = userBookAnnotationCreateIntent(userBookId, trimmed, audience.mutationKey)
+        // A private note is never shared; the flag is dropped rather than sent and rejected.
+        val shares = sharedWithCommunity && audience.visibility.isSharableWithCommunity
+        val intent = userBookAnnotationCreateIntent(
+            userBookId,
+            trimmed,
+            (if (shares) "${audience.mutationKey}:community" else audience.mutationKey) +
+                if (kind == AnnotationKind.REVIEW) ":review" else "",
+        )
         val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
@@ -2417,6 +2691,8 @@ class SessionViewModel(
                     userBookId = userBookId,
                     text = trimmed,
                     audience = audience,
+                    sharedWithCommunity = shares,
+                    kind = kind,
                     mutationId = mutationId,
                 )
             }.onSuccess { annotation ->
@@ -2439,8 +2715,54 @@ class SessionViewModel(
                 )
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)
-                setLibraryError(userBookId, error, "bookUpdateFailed")
-                showToast("bookUpdateFailed")
+                if (kind == AnnotationKind.REVIEW && isReviewAlreadyExists(error)) {
+                    // Another device already wrote the review: pull it in and offer to edit it.
+                    sessionRunCatching { productRepository.listUserBookAnnotations(userBookId) }
+                        .onSuccess { annotations -> annotations.forEach { applyAnnotation(userBookId, it) } }
+                    setLibraryError(userBookId, copy.text("bookReviewExists", mutableState.value.language))
+                    mutableState.update { current ->
+                        val library = current.product.library
+                        current.copy(product = current.product.copy(
+                            library = library.copy(reviewConflictIds = library.reviewConflictIds + userBookId),
+                        ))
+                    }
+                } else {
+                    setLibraryError(userBookId, error, "bookUpdateFailed")
+                    showToast("bookUpdateFailed")
+                }
+            }
+        }
+    }
+
+    private fun isReviewAlreadyExists(error: Throwable): Boolean =
+        ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+            ?.code?.rawValue == "REVIEW_ALREADY_EXISTS"
+
+    /** Replaces the text of the viewer's own review; the audience is left as saved. */
+    fun updateBookReviewText(userBookId: String, annotationId: String, text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || userBookId in mutableState.value.product.library.mutatingIds) return
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        if (entry.noteAnnotations.none { it.annotationId == annotationId && it.isReview }) return
+        val intent = userBookAnnotationUpdateIntent(userBookId, annotationId, "text:${trimmed.hashCode()}")
+        val mutationId = mutationIdOrNull(intent) ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.updateUserBookAnnotation(
+                    userBookId = userBookId,
+                    annotationId = annotationId,
+                    text = trimmed,
+                    mutationId = mutationId,
+                )
+            }.onSuccess { updated ->
+                mutationIntents.complete(intent)
+                applyAnnotation(userBookId, updated)
+                finishLibraryMutation(userBookId, copy.text("clubVaultReviewUpdated", mutableState.value.language))
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, error, "bookNotePrivacySaveFailed")
+                showToast("bookNotePrivacySaveFailed")
             }
         }
     }
@@ -2476,6 +2798,79 @@ class SessionViewModel(
                 mutationIntents.fail(intent, error)
                 setLibraryError(userBookId, error, "bookNotePrivacySaveFailed")
                 showToast("bookNotePrivacySaveFailed")
+            }
+        }
+    }
+
+    /**
+     * Applies the note audience editor in one library mutation: the audience (when changed) and the anonymous book-page flag in a single PATCH, so a failure cannot leave the privacy
+     * choice half applied.
+     */
+    fun updateBookNoteAudienceAndSharing(
+        userBookId: String,
+        annotationId: String,
+        audience: UserBookAnnotationAudience?,
+        sharedWithCommunity: Boolean?,
+    ) {
+        if (audience == null && sharedWithCommunity == null) return
+        if (userBookId in mutableState.value.product.library.mutatingIds) return
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        if (entry.noteAnnotations.none { it.annotationId == annotationId }) return
+        val intent = userBookAnnotationUpdateIntent(
+            userBookId,
+            annotationId,
+            listOfNotNull(audience?.mutationKey, sharedWithCommunity?.let { "community:$it" }).joinToString(":"),
+        )
+        val mutationId = mutationIdOrNull(intent) ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            sessionRunCatching {
+                val updated = productRepository.updateUserBookAnnotation(
+                    userBookId = userBookId,
+                    annotationId = annotationId,
+                    text = com.bookclub.app.core.product.AnnotationPatch.Omit,
+                    reaction = com.bookclub.app.core.product.AnnotationPatch.Omit,
+                    audience = audience,
+                    sharedWithCommunity = sharedWithCommunity,
+                    mutationId = mutationId,
+                )
+                mutationIntents.complete(intent)
+                applyAnnotation(userBookId, updated)
+            }.onSuccess {
+                finishLibraryMutation(userBookId, copy.text("bookNotePrivacySaved", mutableState.value.language))
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, error, "bookNotePrivacySaveFailed")
+                showToast("bookNotePrivacySaveFailed")
+            }
+        }
+    }
+
+    /** PATCHes only the flag, so text and audience are untouched. The accepted response replaces the note. */
+    fun setBookNoteSharedWithCommunity(userBookId: String, annotationId: String, shared: Boolean) {
+        if (userBookId in mutableState.value.product.library.mutatingIds) return
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        val annotation = entry.noteAnnotations.firstOrNull { it.annotationId == annotationId } ?: return
+        if (shared && !annotation.canShareWithCommunity) return
+        val intent = userBookAnnotationUpdateIntent(userBookId, annotationId, "community:$shared")
+        val mutationId = mutationIdOrNull(intent) ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.updateUserBookAnnotation(
+                    userBookId = userBookId,
+                    annotationId = annotationId,
+                    sharedWithCommunity = shared,
+                    mutationId = mutationId,
+                )
+            }.onSuccess { updated ->
+                mutationIntents.complete(intent)
+                applyAnnotation(userBookId, updated)
+                finishLibraryMutation(userBookId, null)
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, error, "shareWithCommunityFailed")
+                showToast("shareWithCommunityFailed")
             }
         }
     }
@@ -2516,7 +2911,7 @@ class SessionViewModel(
             return
         }
         val normalizedCommentary = commentary?.trim()?.takeIf(String::isNotEmpty)
-        if (normalizedCommentary != null && !normalizedCommentary.hasAtMostCodePoints(2_000)) {
+        if (normalizedCommentary != null && !normalizedCommentary.hasAtMostCodePoints(AnnotationKind.NOTE_MAX_CODE_POINTS)) {
             setLibraryError(userBookId, copy.text("reactionsSaveFailed", current.language))
             showToast("reactionsSaveFailed")
             return
@@ -2669,7 +3064,9 @@ class SessionViewModel(
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
         if (entry?.userBook?.annotations == null) return
         val currentNotes = entry.notes
-        if (deletion.remainingNotes(currentNotes) == null || deletion.annotationId.isNullOrBlank()) {
+        // A review is not in the notes list, so only a note's snapshot is validated.
+        val deletesReview = entry.noteAnnotations.any { it.annotationId == deletion.annotationId && it.isReview }
+        if ((!deletesReview && deletion.remainingNotes(currentNotes) == null) || deletion.annotationId.isNullOrBlank()) {
             setLibraryError(userBookId, copy.text("bookNoteDeleteFailed", mutableState.value.language))
             showToast("bookNoteDeleteFailed")
             return
@@ -3019,6 +3416,132 @@ class SessionViewModel(
                     )
                 }
             }
+        }
+    }
+
+    /** Notes and reviews page separately, so a reviews list lives under its own key. */
+    private fun communityNotesKey(bookId: String, kind: String?) = if (kind == null) bookId else "$bookId#$kind"
+
+    /** Starts over from page one. A reload makes any older in-flight request stale. */
+    fun loadCommunityNotes(bookId: String, kind: String? = null) {
+        val key = communityNotesKey(bookId, kind)
+        val generation = (communityNotesGenerations[key] ?: 0L) + 1L
+        communityNotesGenerations[key] = generation
+        updateCommunityNotes(key) {
+            it.copy(
+                phase = CommunityNotesPhase.Loading,
+                sheetPage = 1,
+                isLoadingSheet = false,
+                sheetFailed = false,
+            )
+        }
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.listBookCommunityNotes(bookId, 1, COMMUNITY_NOTES_PAGE_SIZE, kind)
+            }.onSuccess { page ->
+                if (communityNotesGenerations[key] != generation) return@onSuccess
+                val notes = page.items.distinctBy(CommunityNote::noteId)
+                updateCommunityNotes(key) {
+                    it.copy(
+                        notes = notes,
+                        phase = CommunityNotesPhase.Loaded,
+                        hasNextPage = page.hasNextPage,
+                        total = page.total,
+                        sheetNotes = notes,
+                        sheetHasNextPage = page.hasNextPage,
+                    )
+                }
+            }.onFailure { error ->
+                if (communityNotesGenerations[key] != generation) return@onFailure
+                settleCommunityNotesFailure(key, error, isFirstPage = true)
+            }
+        }
+    }
+
+    /** Reopens the sheet on the cached first page so a page the reader left on never reappears. */
+    fun resetCommunityNotesSheet(bookId: String, kind: String? = null) {
+        val key = communityNotesKey(bookId, kind)
+        // A page still in flight from the last time the sheet was open must not land on this one.
+        communityNotesSheetTokens[key] = (communityNotesSheetTokens[key] ?: 0L) + 1L
+        updateCommunityNotes(key) {
+            it.copy(
+                sheetNotes = it.notes,
+                sheetPage = 1,
+                sheetHasNextPage = it.hasNextPage,
+                sheetFailed = false,
+                isLoadingSheet = false,
+            )
+        }
+    }
+
+    /** Shows one page of the "See more notes" sheet; the page that was showing stays until the new one arrives. */
+    fun loadCommunityNotesPage(bookId: String, page: Int, kind: String? = null) {
+        val key = communityNotesKey(bookId, kind)
+        val state = mutableState.value.product.communityNotes[key] ?: return
+        if (state.phase != CommunityNotesPhase.Loaded || state.isLoadingSheet) return
+        if (page < 1 || page > state.sheetPageCount) return
+        val generation = communityNotesGenerations[key] ?: return
+        val sheetToken = communityNotesSheetTokens[key] ?: 0L
+        updateCommunityNotes(key) { it.copy(isLoadingSheet = true, sheetFailed = false) }
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.listBookCommunityNotes(bookId, page, COMMUNITY_NOTES_PAGE_SIZE, kind)
+            }.onSuccess { response ->
+                if (communityNotesGenerations[key] != generation || (communityNotesSheetTokens[key] ?: 0L) != sheetToken) return@onSuccess
+                updateCommunityNotes(key) {
+                    val refreshed = it.copy(
+                        sheetNotes = response.items.distinctBy(CommunityNote::noteId),
+                        sheetHasNextPage = response.hasNextPage,
+                        total = response.total ?: it.total,
+                        isLoadingSheet = false,
+                    )
+                    // A smaller total (notes unshared meanwhile) must not leave "Page 3 of 1".
+                    refreshed.copy(
+                        sheetPage = if (refreshed.total == null) {
+                            response.page
+                        } else {
+                            response.page.coerceIn(1, refreshed.sheetPageCount)
+                        },
+                    )
+                }
+            }.onFailure { error ->
+                if (communityNotesGenerations[key] != generation || (communityNotesSheetTokens[key] ?: 0L) != sheetToken) return@onFailure
+                updateCommunityNotes(key) { it.copy(isLoadingSheet = false) }
+                settleCommunityNotesFailure(key, error, isFirstPage = false)
+            }
+        }
+    }
+
+    /** A 404 is terminal: the book is gone, so nothing already shown for it is kept. */
+    private fun settleCommunityNotesFailure(key: String, error: Throwable, isFirstPage: Boolean) {
+        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
+        updateCommunityNotes(key) { current ->
+            when {
+                code == "NOT_FOUND" -> current.copy(
+                    notes = emptyList(),
+                    sheetNotes = emptyList(),
+                    hasNextPage = false,
+                    phase = CommunityNotesPhase.NotFound,
+                )
+                isFirstPage -> current.copy(
+                    notes = emptyList(),
+                    sheetNotes = emptyList(),
+                    hasNextPage = false,
+                    phase = CommunityNotesPhase.Failed,
+                )
+                else -> current.copy(sheetFailed = true)
+            }
+        }
+    }
+
+    private fun updateCommunityNotes(key: String, transform: (CommunityNotesUiState) -> CommunityNotesUiState) {
+        mutableState.update { current ->
+            val notes = current.product.communityNotes
+            current.copy(
+                product = current.product.copy(
+                    communityNotes = notes + (key to transform(notes[key] ?: CommunityNotesUiState())),
+                )
+            )
         }
     }
 
@@ -5721,9 +6244,15 @@ class SessionViewModel(
             return
         }
         if (!beginSubmission()) return
+        val generation = authScreenGeneration
+        passwordResetRequestInFlight = true
         viewModelScope.launch {
             val result = repository.requestPasswordReset(snapshot.form.email.trim().lowercase())
+            if (generation == authScreenGeneration) passwordResetRequestInFlight = false
             mutableState.update { current ->
+                if (!requestOwnsScreen(current, snapshot.authRoute, generation, authScreenGeneration)) {
+                    return@update current
+                }
                 current.copy(
                     form = current.form.copy(
                         isSubmitting = false,
@@ -5826,6 +6355,18 @@ class SessionViewModel(
             )))
         }
         synchronizePush(notificationPermissionGranted)
+        refreshStreakIfIdle()
+    }
+
+    /** Foreground / Home re-entry refresh (iOS Home `.task`); skipped while a load is in flight. */
+    internal fun refreshStreakIfIdle() {
+        val authenticated = mutableState.value.session is SessionState.Authenticated
+        // Foreground boundary: every cached month may be stale after time away, even when a request is
+        // already active (its epoch predates this, so its result is not stored as fresh). The visible
+        // month stays on screen (state.days) and re-enters the cache only when a successful response
+        // refreshes that same month, so a failure or a month rollover never leaves stale entries.
+        if (authenticated) streakMonthCache.invalidate()
+        if (shouldRefreshStreakOnEntry(authenticated, streakLoadJob?.isActive == true)) loadStreak()
     }
 
     fun enableNotifications(notificationPermissionGranted: Boolean) {
@@ -5967,6 +6508,14 @@ class SessionViewModel(
         )
     }
 
+    fun setMilestoneNotifications(enabled: Boolean) {
+        if (!mutableState.value.product.account.notificationsEnabled) return
+        val settings = mutableState.value.product.account.engagementSettings ?: return
+        updateEngagementSettings(
+            settings.copy(milestoneNotificationEnabled = enabled),
+        )
+    }
+
     fun setStreakReminderHour(hour: Int) {
         val settings = mutableState.value.product.account.engagementSettings ?: return
         updateEngagementSettings(settings.copy(streakReminderLocalHour = hour.coerceIn(0, 23)))
@@ -6058,6 +6607,7 @@ class SessionViewModel(
                     streakReminderEnabled = settings.streakReminderEnabled,
                     streakReminderLocalHour = settings.streakReminderLocalHour,
                     newClubBookNotificationsEnabled = settings.newClubBookNotificationsEnabled,
+                    milestoneNotificationEnabled = settings.milestoneNotificationEnabled,
                 )
             }
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
@@ -6260,8 +6810,10 @@ class SessionViewModel(
     ) {
         if (result is AuthResult.Authenticated || result is AuthResult.SignedOut) {
             sessionGeneration += 1L
+            streakMonthCache.invalidate()
             changelogPresentationState = ChangelogPresentationState()
             pastReadReviewLoadGenerations.clear()
+            communityNotesGenerations.clear()
         }
         if (result is AuthResult.Authenticated) {
             mutationIntents.setAccount(result.user.id)
@@ -6287,6 +6839,7 @@ class SessionViewModel(
                             notificationError = null,
                         ),
                         library = current.product.library.copy(isInitialLoad = !productHasLoaded),
+                        communityNotes = emptyMap(),
                         clubs = current.product.clubs.copy(
                             settingsDraft = null,
                             settingsImageReferences = emptyMap(),
@@ -6321,6 +6874,7 @@ class SessionViewModel(
         if (result is AuthResult.Authenticated) {
             loadProduct()
             loadBadges()
+            loadStreak()
             loadEngagementSettings()
             synchronizePush(mutableState.value.product.account.notificationsPermissionGranted)
             pendingInvitationToken?.let(::openInvitation)
@@ -6357,6 +6911,7 @@ class SessionViewModel(
             mutationIntents.clear()
             productLoadJob?.cancel()
             badgesLoadJob?.cancel()
+            streakLoadJob?.cancel()
             searchJob?.cancel()
             authorSearchJob?.cancel()
             clubBookSearchJob?.cancel()
@@ -6413,12 +6968,15 @@ class SessionViewModel(
 
     private fun openPush(destination: PushDestination) {
         when (destination) {
-            PushDestination.Home -> mutableState.update { current ->
+            PushDestination.Home -> {
+                discardSettingsReturn()
+                mutableState.update { current ->
                 current.copy(
                     selectedTab = AppTab.Home,
                     detailRoute = null,
                     detailBackStack = emptyList(),
                 )
+                }
             }
             is PushDestination.Club -> openDetail(AppRoute.Club(destination.clubId))
             is PushDestination.ClubBook -> openDetail(
@@ -6492,6 +7050,7 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors + (id to message),
+                        reviewConflictIds = library.reviewConflictIds - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     )
                 )
@@ -6499,7 +7058,7 @@ class SessionViewModel(
         }
     }
 
-    private fun finishLibraryMutation(id: String, toast: String) {
+    private fun finishLibraryMutation(id: String, toast: String?) {
         mutableState.update { current ->
             val library = current.product.library
             current.copy(
@@ -6507,9 +7066,10 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors - id,
+                        reviewConflictIds = library.reviewConflictIds - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     ),
-                    toast = toast,
+                    toast = toast ?: current.product.toast,
                 )
             )
         }
@@ -6662,7 +7222,7 @@ class SessionViewModel(
                     .sortedByDescending(UserBookAnnotation::createdAt)
                 entry.copy(userBook = entry.userBook.copy(
                     annotations = annotations,
-                    notes = annotations.mapNotNull { it.text },
+                    notes = annotations.noteTexts(),
                 ))
             }
             current.copy(product = current.product.copy(library = current.product.library.copy(entries = entries)))
@@ -6677,7 +7237,7 @@ class SessionViewModel(
                     .filterNot { it.annotationId == annotationId }
                 entry.copy(userBook = entry.userBook.copy(
                     annotations = annotations,
-                    notes = annotations.mapNotNull { it.text },
+                    notes = annotations.noteTexts(),
                 ))
             }
             current.copy(product = current.product.copy(library = current.product.library.copy(entries = entries)))
@@ -6699,7 +7259,15 @@ class SessionViewModel(
         }
     }
 
-    private fun applyReadingRecord(record: ReadingRecord, removeRecordId: String? = null) {
+    private fun applyReadingRecord(
+        record: ReadingRecord,
+        removeRecordId: String? = null,
+        refreshStreak: Boolean = true,
+    ) {
+        // Every reading-advancing success path funnels through here; refresh the Home streak
+        // explicitly rather than relying only on the ApiClient mutation hook. The day drawer
+        // opts out because its progress request already refreshes through the hook.
+        if (refreshStreak) loadStreak()
         mutableState.update { current ->
             val updated = current.product.library.entries.map { entry ->
                 if (entry.id != record.userBookId) return@map entry
@@ -6719,6 +7287,7 @@ class SessionViewModel(
     }
 
     private fun removeReadingRecordLocally(userBookId: String, recordId: String) {
+        loadStreak()
         mutableState.update { current ->
             val entries = current.product.library.entries.map { entry ->
                 if (entry.id != userBookId) return@map entry
@@ -6968,6 +7537,7 @@ class SessionViewModel(
     }
 
     private fun removeClubLocally(clubId: String) {
+        if (settingsReturnClubId == clubId) settingsReturnClubId = null
         clubRemovalGenerations[clubId] = productLoadGeneration
         clubLoadGenerations[clubId] = (clubLoadGenerations[clubId] ?: 0L) + 1L
         invitationLoadGenerations[clubId] = (invitationLoadGenerations[clubId] ?: 0L) + 1L
@@ -6996,6 +7566,9 @@ class SessionViewModel(
                         sharedReadingErrors = current.product.clubs.sharedReadingErrors - clubId,
                         transferPreviews = current.product.clubs.transferPreviews - clubId,
                         departedClubIds = current.product.clubs.departedClubIds + clubId,
+                        settingsDraft = current.product.clubs.settingsDraft?.takeIf { it.clubId != clubId },
+                        settingsImageReferences = current.product.clubs.settingsImageReferences - clubId,
+                        imageErrors = current.product.clubs.imageErrors - clubId,
                         mutationMessage = null,
                         mutationErrorCode = null,
                     ),
@@ -7168,6 +7741,7 @@ class SessionViewModel(
     private companion object {
         const val CREATE_CLUB_IMAGE_KEY = "__create__"
         const val PAGE_REACTION_MAX_MEDIA_BYTES = 1_000_000
+        const val COMMUNITY_NOTES_PAGE_SIZE = COMMUNITY_NOTES_SHEET_PAGE_SIZE
     }
 
     class Factory(
@@ -7204,6 +7778,71 @@ private fun popDetail(state: BookclubUiState): BookclubUiState {
         detailBackStack = if (previous == null) emptyList() else state.detailBackStack.dropLast(1),
     )
 }
+
+/** Applies a calendar fetch: a failure keeps same-month marks, empties a new month, and flags it. */
+internal fun StreakUiState.withCalendarResult(
+    stats: com.bookclub.app.core.product.ReadingStats?,
+    previousMonth: java.time.LocalDate?,
+    visibleMonth: java.time.LocalDate,
+    paged: Boolean,
+    calendar: Map<String, com.bookclub.app.core.product.ReadingCalendarDay>?,
+    statsFetched: Boolean = true,
+): StreakUiState = copy(
+    stats = stats ?: this.stats,
+    visibleMonth = visibleMonth,
+    paged = paged,
+    days = calendar ?: if (visibleMonth != previousMonth) emptyMap() else days,
+    monthFailed = calendar == null,
+    statsFailed = if (statsFetched) stats == null else statsFailed,
+    isLoadingCalendar = false,
+)
+
+
+/** Applies only the stats half of a refresh whose calendar no longer matches the month on screen. */
+internal fun StreakUiState.withStatsOnlyResult(
+    stats: com.bookclub.app.core.product.ReadingStats?,
+    statsFetched: Boolean,
+): StreakUiState {
+    val newStats = stats ?: this.stats
+    return copy(
+        stats = newStats,
+        paged = visibleMonth != streakMonthStart(newStats?.asOfDate),
+        statsFailed = if (statsFetched) stats == null else statsFailed,
+        isLoadingCalendar = false,
+    )
+}
+
+/**
+ * Mirrors iOS StreakStore: an unpaged calendar follows the profile month (so it crosses a month
+ * boundary and aligns on first load); a deliberately paged month is never snapped back.
+ * Returns the month to show and whether the reader is paged away from the current month.
+ */
+internal fun resolveStreakMonth(
+    explicit: java.time.LocalDate?,
+    previous: StreakUiState,
+    currentMonth: java.time.LocalDate,
+): Pair<java.time.LocalDate, Boolean> {
+    val kept = previous.visibleMonth
+    return when {
+        explicit != null -> explicit to (explicit != currentMonth)
+        kept == null || !previous.paged -> currentMonth to false
+        else -> kept to (kept != currentMonth)
+    }
+}
+
+internal fun shouldRefreshStreakOnEntry(authenticated: Boolean, loadInFlight: Boolean): Boolean =
+    authenticated && !loadInFlight
+
+internal val OperationId.affectsStreak: Boolean
+    get() = method != com.bookclub.app.core.network.HttpMethod.GET &&
+        (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records") ||
+            // Club past reads (and their review resolution) create completed personal records.
+            (pathTemplate.startsWith("/v1/clubs/") &&
+                (pathTemplate.endsWith("/past-reads") || pathTemplate.contains("/past-read-reviews"))))
+
+private fun streakMonthStart(asOfDate: String?): java.time.LocalDate =
+    (asOfDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: java.time.LocalDate.now())
+        .withDayOfMonth(1)
 
 private val OperationId.affectsBadges: Boolean
     get() = method != com.bookclub.app.core.network.HttpMethod.GET &&
@@ -7253,6 +7892,7 @@ private fun AppRoute.clubIdOrNull(): String? = when (this) {
 private fun BookclubUiState.isShowingUserBook(userBookId: String): Boolean = when (val route = detailRoute) {
     is AppRoute.PersonalBook -> route.userBookId == userBookId
     is AppRoute.Reactions -> route.route.userBookId == userBookId
+    is AppRoute.BookDetails -> route.userBookId == userBookId
     else -> false
 }
 
@@ -7262,8 +7902,17 @@ internal sealed interface ClubBookSearchRequestDecision {
     data class Cached(val items: List<SearchBook>) : ClubBookSearchRequestDecision
 }
 
-internal class ClubBookSearchRequestGate {
-    private val cache = mutableMapOf<String, List<SearchBook>>()
+/**
+ * Community ratings change whenever any reader rates, so a cached answer is only
+ * reusable briefly; after that the term is searched again.
+ */
+internal class ClubBookSearchRequestGate(
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val lifetimeMillis: Long = CACHE_LIFETIME_MILLIS,
+) {
+    private class CachedResults(val items: List<SearchBook>, val storedAtMillis: Long)
+
+    private val cache = mutableMapOf<String, CachedResults>()
     private var inFlightQuery: String? = null
 
     fun begin(query: String): ClubBookSearchRequestDecision {
@@ -7271,8 +7920,11 @@ internal class ClubBookSearchRequestGate {
 
         val cached = cache[query]
         if (cached != null) {
-            inFlightQuery = null
-            return ClubBookSearchRequestDecision.Cached(cached)
+            if (nowMillis() - cached.storedAtMillis < lifetimeMillis) {
+                inFlightQuery = null
+                return ClubBookSearchRequestDecision.Cached(cached.items)
+            }
+            cache.remove(query)
         }
 
         inFlightQuery = query
@@ -7281,7 +7933,7 @@ internal class ClubBookSearchRequestGate {
 
     fun complete(query: String, items: List<SearchBook>): Boolean {
         if (inFlightQuery != query) return false
-        cache[query] = items
+        cache[query] = CachedResults(items, nowMillis())
         inFlightQuery = null
         return true
     }
@@ -7294,6 +7946,10 @@ internal class ClubBookSearchRequestGate {
 
     fun cancel() {
         inFlightQuery = null
+    }
+
+    companion object {
+        const val CACHE_LIFETIME_MILLIS = 60_000L
     }
 }
 

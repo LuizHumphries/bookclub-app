@@ -173,6 +173,7 @@ struct SignInView: View {
         }
         .accessibilityIdentifier("auth.sign-in")
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { model.screenDidDisappear() }
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -323,6 +324,8 @@ struct CreateAccountView: View {
         }
         .accessibilityIdentifier("auth.create-account")
         .navigationBarTitleDisplayMode(.inline)
+        // The native back button pops without any closure; re-mask the inherited password.
+        .onDisappear { model.screenDidDisappear() }
     }
 }
 
@@ -393,6 +396,7 @@ struct PasswordResetView: View {
         }
         .accessibilityIdentifier("auth.reset-request")
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { model.screenDidDisappear() }
     }
 }
 
@@ -461,6 +465,7 @@ struct EmailVerificationView: View {
         }
         .accessibilityIdentifier("auth.email-instructions")
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { model.screenDidDisappear() }
     }
 }
 
@@ -533,6 +538,7 @@ struct EmailNotVerifiedView: View {
         }
         .accessibilityIdentifier("auth.email-not-verified")
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { model.screenDidDisappear() }
     }
 }
 

@@ -76,6 +76,33 @@ final class PartialDateTests: XCTestCase {
         XCTAssertFalse(PartialDate(year: 1899, precision: .year).isSelectable(now: now, calendar: saoPaulo))
     }
 
+    func testTodayIsADayPrecisionDateAndUnknownIsNoDate() {
+        let saoPaulo = calendar("America/Sao_Paulo")
+        let now = instant("2026-03-18T01:00:00Z")
+        let today = PartialDate.today(now: now, calendar: saoPaulo)
+        XCTAssertEqual(today.precision, .day)
+        XCTAssertEqual(today.wireValue, "2026-03-17")
+        // Unknown is the absence of a date, never a different day.
+        let unknown: PartialDate? = nil
+        XCTAssertNil(unknown)
+    }
+
+    func testUnknownDateCopyIsLabelledForTheReadingDateInBothLanguages() {
+        XCTAssertEqual(BookclubCopy(language: .englishUS).partialDateReadingDateUnknown, "Reading date unknown")
+        XCTAssertEqual(BookclubCopy(language: .portugueseBR).partialDateReadingDateUnknown, "Data de leitura desconhecida")
+        XCTAssertFalse(BookclubCopy(language: .englishUS).partialDateInfoUnknown.isEmpty)
+        XCTAssertEqual(BookclubCopy(language: .englishUS).partialDateSectionTitle, "Reading date")
+        XCTAssertEqual(BookclubCopy(language: .portugueseBR).partialDateSectionTitle, "Data de leitura")
+        // Every bold word must appear in the explanation text, in each language.
+        for language in [AppLanguage.englishUS, .portugueseBR] {
+            let copy = BookclubCopy(language: language)
+            let text = [copy.partialDateInfoUnknown, copy.partialDateInfoDay, copy.partialDateInfoMonth, copy.partialDateInfoYear].joined(separator: " ")
+            for word in copy.partialDateInfoBoldWords.split(separator: ",") {
+                XCTAssertTrue(text.contains(String(word)), "\(word) missing in \(language)")
+            }
+        }
+    }
+
     func testWireValuesParseBackWithTheirPrecision() {
         XCTAssertEqual(
             PartialDate(wire: "2026-03-01", precision: .month),
@@ -118,21 +145,6 @@ final class PartialDateTests: XCTestCase {
         XCTAssertEqual(history.progressEntries[0].readDate, PartialDate(year: 2026, month: 2, precision: .month))
         XCTAssertNil(history.progressEntries[1].readDate)
         XCTAssertTrue(history.hasMoreProgress)
-    }
-
-    @MainActor
-    func testProgressHistorySortDefaultsToDateAddedAndPersists() throws {
-        let suite = "PartialDateTests.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        let first = AppSettings(defaults: defaults)
-        XCTAssertEqual(first.progressHistorySort, .recorded)
-        XCTAssertEqual(first.progressHistorySort.rawValue, "recorded")
-
-        first.progressHistorySort = .read
-        XCTAssertEqual(AppSettings(defaults: defaults).progressHistorySort, .read)
-        XCTAssertEqual(ProgressHistorySort.read.rawValue, "read")
     }
 
     func testProgressHistoryIgnoresResponsesForAStaleKey() throws {

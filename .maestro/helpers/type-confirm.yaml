@@ -1,0 +1,28 @@
+# Type ${VALUE} into the Create account confirm-password field.
+# iOS: the field sits under the keyboard, so reach it by tapping the (visible) password field and
+# pressing Return; retype from a cleared field (see type-password.yaml).
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: auth.create-account.password
+      - pressKey: enter
+      - eraseText: 60
+      - inputText: ${VALUE}
+      - eraseText: 60
+      - inputText: ${VALUE}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          file: reveal.yaml
+          env:
+            TARGET: auth.create-account.confirm-password
+      - tapOn:
+          id: auth.create-account.confirm-password
+      - eraseText: 60
+      - inputText: ${VALUE}

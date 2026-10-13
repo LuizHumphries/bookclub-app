@@ -643,8 +643,12 @@ struct APIClubBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
     let visibility: String
     let notesRestricted: Bool
     let profileRestricted: Bool
+    /// Absent on older payloads, which only ever carried notes.
+    var kind: UserBookAnnotationKind? = nil
 
     var id: String { annotationId }
+
+    var isReview: Bool { kind == .review }
 
     var membershipId: String { author.membershipId }
 
@@ -4256,6 +4260,30 @@ struct ClubDetailView: View {
         }
     }
 
+    @ViewBuilder
+    private var clubSettingsSheet: some View {
+        if let club {
+            ClubSettingsView(
+            club: club,
+            service: service,
+            onSaved: { updated in
+                projection.applyReturnedClub(updated)
+                store.applyUpdatedClub(updated)
+                lifecycle.adopt(updated)
+                toasts.show(copy.clubSettingsSaved)
+            },
+            onInvitationsClubUpdated: { updated in
+                projection.applyReturnedClub(updated)
+                store.updateClubProjection(updated)
+                lifecycle.adopt(updated)
+            },
+            onDeleted: {
+                handleDeletedClub()
+            }
+            )
+        }
+    }
+
     private var surfaceCapabilities: ClubDetailSurfaceCapabilities {
         ClubDetailSurfaceCapabilities.resolve(
             club: club,
@@ -5691,14 +5719,7 @@ struct ClubDetailView: View {
             )
         }
         .sheet(isPresented: $isShowingSettings) {
-            ClubSettingsView(club: club, service: service) { updated in
-                projection.applyReturnedClub(updated)
-                store.applyUpdatedClub(updated)
-                lifecycle.adopt(updated)
-                toasts.show(copy.clubSettingsSaved)
-            } onDeleted: {
-                handleDeletedClub()
-            }
+            clubSettingsSheet
         }
         .sheet(isPresented: $isShowingSafetyReport, onDismiss: {
             safetyReportTarget = nil
@@ -8549,6 +8570,7 @@ private struct ClubSettingsView: View {
     let club: APIClub
     let service: ClubService
     let onSaved: (APIClub) -> Void
+    let onInvitationsClubUpdated: @MainActor (APIClub) -> Void
     let onDeleted: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -8612,11 +8634,13 @@ private struct ClubSettingsView: View {
         club: APIClub,
         service: ClubService,
         onSaved: @escaping (APIClub) -> Void,
+        onInvitationsClubUpdated: @escaping @MainActor (APIClub) -> Void,
         onDeleted: @escaping () -> Void
     ) {
         self.club = club
         self.service = service
         self.onSaved = onSaved
+        self.onInvitationsClubUpdated = onInvitationsClubUpdated
         self.onDeleted = onDeleted
         _clubImage = State(
             initialValue: club.isRestricted
@@ -8674,6 +8698,7 @@ private struct ClubSettingsView: View {
                             && errorMessage != nil ? copy.enterName : nil,
                         inputAutocapitalization: .sentences
                     )
+                    .accessibilityIdentifier("club.settings.name")
 
                     BookclubField(
                         label: copy.clubSettingsDescriptionLabel,
@@ -8692,6 +8717,10 @@ private struct ClubSettingsView: View {
                     .focused($focusedField, equals: .description)
 
                     policySection
+
+                    if surfaceCapabilities.canManageInvitations {
+                        invitationsLink
+                    }
 
                     if let errorMessage {
                         BookclubNotice(text: errorMessage, isError: true)
@@ -8768,6 +8797,33 @@ private struct ClubSettingsView: View {
 
     private var deletionIsAvailable: Bool {
         surfaceCapabilities.canDeleteClub
+    }
+
+    private var invitationsLink: some View {
+        NavigationLink {
+            ClubInvitationsView(
+                clubID: club.id,
+                service: service,
+                onClubUpdated: onInvitationsClubUpdated
+            )
+        } label: {
+            HStack(spacing: BookclubSpace.stackSm) {
+                Image(systemName: "envelope.badge")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(BookclubColor.primary)
+                Text(copy.clubInvitationsAction)
+                    .bookclubText(.headlineSm)
+                    .foregroundStyle(BookclubColor.onSurface)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+            }
+            .frame(minHeight: BookclubSpace.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BookclubPressStyle())
+        .accessibilityIdentifier("club.settings.invitations")
     }
 
     private var policySection: some View {
@@ -9114,7 +9170,7 @@ private struct PastReadSetupSheet: View {
     @State private var members: [APIClubMembership] = []
     @State private var notReadMembershipIDs: Set<String> = []
     @State private var memberCompletion = "all_read"
-    @State private var readOn: PartialDate?
+    @State private var readOn: PartialDate? = PartialDate.today()
     @State private var isLoadingMembers = true
     @State private var isSubmitting = false
     @State private var memberLoadErrorMessage: String?
@@ -9185,7 +9241,8 @@ private struct PastReadSetupSheet: View {
                 }
             }
         }
-        .bookclubSheet([.medium, .large])
+        // The date picker is always visible, so the form needs the full height to keep Save reachable.
+        .bookclubSheet([.large])
         .task { await loadMembers() }
     }
 
@@ -9216,10 +9273,10 @@ private struct PastReadSetupSheet: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubPartialDatePicker(
                 title: copy.clubPastReadDateLabel,
-                notSetLabel: copy.clubPastReadDateUnknown,
+                unknownLabel: copy.clubPastReadDateUnknown,
                 copy: copy,
                 identifier: "club.past-read.date",
-                notSetIdentifier: "club.past-read.date-unknown",
+                unknownIdentifier: "club.past-read.date-unknown",
                 value: $readOn
             )
         }
@@ -9300,6 +9357,8 @@ struct ClubBookPickerView: View {
     @State private var pastReadSetupItem: BookSearchItem?
     @State private var knownBookIDs: Set<String>
     @State private var knownExternalBookIDs: Set<String> = []
+    @State private var detailItem: BookSearchItem?
+    @State private var detailModel: SearchViewModel
 
     init(
         clubID: String,
@@ -9329,6 +9388,7 @@ struct ClubBookPickerView: View {
         self.previewPastRead = previewPastRead
         _term = State(initialValue: previewTerm)
         _knownBookIDs = State(initialValue: existingBookIDs)
+        _detailModel = State(initialValue: SearchViewModel(service: searchService))
     }
 
     private var copy: BookclubCopy {
@@ -9391,10 +9451,10 @@ struct ClubBookPickerView: View {
                                         (item.externalId.map(knownExternalBookIDs.contains) ?? false),
                                     isAdding: addingID == item.id,
                                     isAddInFlight: addingID != nil,
-                                    addActionLabel: addingPastRead ? copy.clubAddToClubAction : copy.clubAddBookAction
-                                ) {
-                                    Task { await add(item) }
-                                }
+                                    addActionLabel: addingPastRead ? copy.clubAddToClubAction : copy.clubAddBookAction,
+                                    onAdd: { Task { await add(item) } },
+                                    onDetails: { detailItem = item }
+                                )
                             }
                         }
                     } else if hasSearched {
@@ -9416,6 +9476,14 @@ struct ClubBookPickerView: View {
             }
             .navigationTitle(addingPastRead ? copy.clubAddPastReadTitle : copy.clubAddBookTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: Binding(
+                get: { detailItem != nil },
+                set: { if !$0 { detailItem = nil } }
+            )) {
+                if let detailItem {
+                    BookSearchDetailView(item: detailItem, model: detailModel, showsAddAction: false)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(copy.cancelAction) { dismiss() }
@@ -9638,15 +9706,30 @@ struct ClubBookSearchRequestGate {
 
     private var generation: UInt64 = 0
     private var inFlightQuery: String?
-    private var cache: [String: [BookSearchItem]] = [:]
+    /// Community ratings change whenever any reader rates, so a cached answer is only
+    /// reusable briefly; after that the term is searched again.
+    private var cache: [String: (results: [BookSearchItem], storedAt: Date)] = [:]
+    private let now: @Sendable () -> Date
+    private let lifetime: TimeInterval
+
+    init(
+        now: @escaping @Sendable () -> Date = { Date() },
+        lifetime: TimeInterval = SearchViewModel.cachedPageLifetime
+    ) {
+        self.now = now
+        self.lifetime = lifetime
+    }
 
     mutating func begin(query: String) -> Decision {
         if inFlightQuery == query { return .inFlight }
 
         generation &+= 1
         if let cached = cache[query] {
-            inFlightQuery = nil
-            return .cached(cached)
+            if now().timeIntervalSince(cached.storedAt) < lifetime {
+                inFlightQuery = nil
+                return .cached(cached.results)
+            }
+            cache[query] = nil
         }
 
         inFlightQuery = query
@@ -9659,7 +9742,7 @@ struct ClubBookSearchRequestGate {
         results: [BookSearchItem]
     ) -> Bool {
         guard self.generation == generation, inFlightQuery == query else { return false }
-        cache[query] = results
+        cache[query] = (results, now())
         inFlightQuery = nil
         return true
     }
@@ -9701,7 +9784,7 @@ private func isClubBookCapacityError(_ error: Error) -> Bool {
     return clientError.errorCode?.rawValue == "CLUB_BOOK_LIMIT_REACHED"
 }
 
-private struct ClubBookSearchRow: View {
+struct ClubBookSearchRow: View {
     let item: BookSearchItem
     let copy: BookclubCopy
     let isAlreadyAdded: Bool
@@ -9709,11 +9792,56 @@ private struct ClubBookSearchRow: View {
     let isAddInFlight: Bool
     let addActionLabel: String?
     let onAdd: () -> Void
+    let onDetails: () -> Void
+
+    @ViewBuilder private var statusControl: some View {
+        if isAlreadyAdded {
+            HStack(spacing: BookclubSpace.s1) {
+                Image(systemName: "checkmark.circle.fill")
+                    .bookclubIcon(BookclubIcon.sm)
+                Text(copy.clubBookAlreadyAdded)
+                    .bookclubText(.labelBold)
+            }
+            .foregroundStyle(BookclubColor.primary)
+        } else if isAdding {
+            ProgressView()
+                .tint(BookclubColor.primary)
+        } else if item.isAddable {
+            Button(action: onAdd) {
+                Text(addActionLabel ?? copy.clubAddBookAction)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .allowsTightening(true)
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
+            .disabled(isAddInFlight)
+        } else {
+            Text(copy.clubBookNotAddable)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+        }
+    }
+
+    private var detailsButton: some View {
+        Button(action: onDetails) {
+            HStack(spacing: BookclubSpace.micro) {
+                Text(copy.clubBookDetailsAction)
+                    .bookclubText(.labelBold)
+                Image(systemName: "chevron.right")
+                    .bookclubIcon(BookclubIcon.sm)
+            }
+            .foregroundStyle(BookclubColor.onSurface)
+            .frame(minWidth: BookclubSpace.tapTarget, minHeight: BookclubSpace.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BookclubPressStyle())
+        .accessibilityIdentifier("club.book-picker.details.\(item.id)")
+    }
 
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
             HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                BookclubCover(title: item.title, url: item.coverURL, size: .sm)
+                BookclubCover(title: item.title, url: item.coverURL, size: .md)
 
                 VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                     Text(item.title)
@@ -9726,34 +9854,23 @@ private struct ClubBookSearchRow: View {
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
                         .lineLimit(2)
 
-                    if isAlreadyAdded {
-                        HStack(spacing: BookclubSpace.s1) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .bookclubIcon(BookclubIcon.sm)
-                            Text(copy.clubBookAlreadyAdded)
-                                .bookclubText(.labelBold)
+                    if let community = item.communityRating {
+                        BookclubCommunityRating(rating: community, language: copy.language, style: .inline)
+                    }
+
+                    // Quiet Details link on the left, status or Add on the right where the eye and thumb
+                    // land; at large type sizes Add wraps under Details, still trailing.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: BookclubSpace.gutter) {
+                            detailsButton
+                            Spacer(minLength: 0)
+                            statusControl
                         }
-                        .foregroundStyle(BookclubColor.primary)
-                        .padding(.top, BookclubSpace.s1)
-                    } else if isAdding {
-                        ProgressView()
-                            .tint(BookclubColor.primary)
-                            .padding(.top, BookclubSpace.s1)
-                    } else if item.isAddable {
-                        Button(action: onAdd) {
-                            Text(addActionLabel ?? copy.clubAddBookAction)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                                .allowsTightening(true)
+                        VStack(alignment: .trailing, spacing: BookclubSpace.s1) {
+                            detailsButton
+                            statusControl
                         }
-                            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
-                            .padding(.top, BookclubSpace.s1)
-                            .disabled(isAddInFlight)
-                    } else {
-                        Text(copy.clubBookNotAddable)
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                            .padding(.top, BookclubSpace.s1)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

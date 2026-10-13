@@ -53,6 +53,17 @@ estes padrões, uma ordem válida ou uma solicitação de direitos. A política 
 retenção, cópias de segurança e conteúdo que permanece após a exclusão da conta
 é **PENDENTE — confirmar operação real e publicar prazos ou critérios**.
 
+### Anotações da comunidade
+
+Uma anotação pode ser publicada para outros leitores do livro com o interruptor
+**Compartilhar com a comunidade**, sem nome ou perfil do autor. O texto está sujeito
+aos padrões da seção 2, e a pessoa responde pelo que publica mesmo sem
+identificação visível. Ela pode retirar a anotação a qualquer momento. Uma
+anotação da comunidade pode ser denunciada no aplicativo; a operação consegue
+identificar o autor para analisar o caso, e uma restrição aplicada ao conteúdo
+oculta o texto da lista. **PENDENTE — confirmar a redação com a assessoria
+jurídica e alinhar prazos e recurso à seção 5.**
+
 ## 4. Denúncia, bloqueio e moderação
 
 ### O que já existe no aplicativo

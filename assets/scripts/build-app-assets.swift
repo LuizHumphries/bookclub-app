@@ -42,6 +42,8 @@ let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-b
 let clubLimitComingSoon = assets.appendingPathComponent("illustration/club-limit-coming-soon.png")
 let clubBookLimitComingSoon = assets.appendingPathComponent("illustration/club-book-limit-coming-soon.png")
 let clubReactionsCard = assets.appendingPathComponent("illustration/club-reactions-card.png")
+let homeEmptyClub = assets.appendingPathComponent("illustration/home-empty-club.png")
+let homeEmptyReading = assets.appendingPathComponent("illustration/home-empty-reading.png")
 
 // The v2 "What's new" release-note artwork: five text-free, locale-neutral 2:1 masters, one
 // per tour step. The native modal owns the localized kicker, title, and body, so a single
@@ -51,13 +53,23 @@ struct WhatsNewMaster {
     let source: URL
 }
 let whatsNewMasters: [WhatsNewMaster] = [
-    WhatsNewMaster(step: "intro", source: assets.appendingPathComponent("illustration/intro.png")),
-    WhatsNewMaster(step: "reactions", source: assets.appendingPathComponent("illustration/club-reactions-keepsakes-card.png")),
-    WhatsNewMaster(step: "control", source: assets.appendingPathComponent("illustration/control-card.png")),
-    WhatsNewMaster(step: "past", source: assets.appendingPathComponent("illustration/past.png")),
-    WhatsNewMaster(step: "who", source: assets.appendingPathComponent("illustration/who.png")),
+    WhatsNewMaster(step: "intro", source: assets.appendingPathComponent("illustration/update-v3/intro.png")),
+    WhatsNewMaster(step: "calendar", source: assets.appendingPathComponent("illustration/update-v3/calendar.png")),
+    WhatsNewMaster(step: "flame", source: assets.appendingPathComponent("illustration/update-v3/flame.png")),
+    WhatsNewMaster(step: "backdate", source: assets.appendingPathComponent("illustration/update-v3/backdate.png")),
+    WhatsNewMaster(step: "badges", source: assets.appendingPathComponent("illustration/update-v3/badges.png")),
 ]
 let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
+    (
+        "illustration/review-nook-light.png",
+        "ReviewNookLight",
+        "review_nook_light"
+    ),
+    (
+        "illustration/review-nook-dark.png",
+        "ReviewNookDark",
+        "review_nook_dark"
+    ),
     (
         "illustration/page-backdrop-home-light.png",
         "PageBackdropHomeLight",
@@ -361,6 +373,39 @@ func iosOriginalImageSet(_ name: String, source: URL, scale: String = "2x") {
     )
 }
 
+/// A vector (SVG) imageset that preserves its vector representation. Used for the streak-frame
+/// accents and reading-volume markers, whose root SVG files are the masters.
+func iosVectorImageSet(_ name: String, source: URL) {
+    let directory = iosCatalog.appendingPathComponent("\(name).imageset")
+    try? FileManager.default.removeItem(at: directory)
+    let file = "\(name).svg"
+    guard let data = try? Data(contentsOf: source) else {
+        fatalError("missing master: \(source.path)")
+    }
+    write(data, to: directory.appendingPathComponent(file))
+    writeJSON(
+        """
+        {
+          "images" : [
+            {
+              "filename" : "\(file)",
+              "idiom" : "universal"
+            }
+          ],
+          "info" : {
+            "author" : "assets/scripts/build-app-assets.swift",
+            "version" : 1
+          },
+          "properties" : {
+            "preserves-vector-representation" : true
+          }
+        }
+
+        """,
+        to: directory.appendingPathComponent("Contents.json")
+    )
+}
+
 /// A single-size iOS app icon. Opaque by contract — the App Store rejects alpha.
 func iosAppIcon(_ name: String, _ image: NSImage) {
     let directory = iosCatalog.appendingPathComponent("\(name).appiconset")
@@ -572,12 +617,19 @@ iosImageSet(
 )
 iosOriginalImageSet("ClubReactionsCard", source: clubReactionsCard)
 
-// The v2 release-note artwork. Displayed at the card's full width as a quiet 2:1 band, so a
+// The Home empty-state side art: 3:2 masters shown on the trailing side of the empty club and
+// empty reading cards. 360pt wide covers the card at @3x (1080 px) without shipping the masters.
+let homeEmptyClubArt = load(homeEmptyClub)
+let homeEmptyReadingArt = load(homeEmptyReading)
+iosImageSet("HomeEmptyClub", homeEmptyClubArt, base: CGSize(width: 360, height: 240))
+iosImageSet("HomeEmptyReading", homeEmptyReadingArt, base: CGSize(width: 360, height: 240))
+
+// The v3 release-note artwork. Displayed at the card's full width as a quiet 2:1 band, so a
 // 380pt base covers the widest iPhone at @3x while staying well inside the 2048px masters.
 for master in whatsNewMasters {
     let art = load(master.source)
     iosImageSet(
-        "bookclub-update-v2-\(master.step)",
+        "bookclub-update-v3-\(master.step)",
         art,
         base: CGSize(width: 380, height: 380 * art.size.height / art.size.width)
     )
@@ -666,12 +718,24 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         pixels: CGSize(width: 1080, height: 1080 * clubBookLimitArt.size.height / clubBookLimitArt.size.width)
     )
     androidOriginalDrawable("club_reactions_card", source: clubReactionsCard, directory: "drawable-nodpi")
-    // The v2 release-note artwork, rendered to a 1080-wide 2:1 band to match the modal's
+    androidRenderedDrawable(
+        "home_empty_club",
+        homeEmptyClubArt,
+        pixels: CGSize(width: 1080, height: 720),
+        directory: "drawable-nodpi"
+    )
+    androidRenderedDrawable(
+        "home_empty_reading",
+        homeEmptyReadingArt,
+        pixels: CGSize(width: 1080, height: 720),
+        directory: "drawable-nodpi"
+    )
+    // The v3 release-note artwork, rendered to a 1080-wide 2:1 band to match the modal's
     // display width without shipping the full 2048px masters.
     for master in whatsNewMasters {
         let art = load(master.source)
         androidRenderedDrawable(
-            "bookclub_update_v2_\(master.step)",
+            "bookclub_update_v3_\(master.step)",
             art,
             pixels: CGSize(width: 1080, height: 1080 * art.size.height / art.size.width)
         )
@@ -691,6 +755,22 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
     }
 } else {
     print("skipped Android: \(androidRes.path) has no project yet\n")
+}
+
+// Vector artwork whose root SVGs are the masters: streak-frame accents and reading markers.
+for accent in ["drop", "flame", "flame-large", "curl", "cluster", "laurel-flame", "corner-bracket"] {
+    iosVectorImageSet(
+        "streak-frame-\(accent)",
+        source: assets.appendingPathComponent("illustration/streak-frame/\(accent).svg")
+    )
+}
+for volume in ["some", "few", "lots"] {
+    for suffix in ["", "-dark"] {
+        iosVectorImageSet(
+            "book-\(volume)\(suffix)",
+            source: assets.appendingPathComponent("illustration/reading-markers/book-\(volume)\(suffix).svg")
+        )
+    }
 }
 
 print("wrote \(written.count) files:")
