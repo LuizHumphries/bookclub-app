@@ -46,7 +46,6 @@
 642 app-ios/Bookclub/CreateClubView.swift
 637 app-ios/Bookclub/AccountViewModel.swift
 634 app-android/app/src/androidTest/java/com/bookclub/app/app/ReadingMutationRefreshAndroidRuntimeTest.kt
-634 app-android/app/src/main/java/com/bookclub/app/ui/AccountScreen.kt
 617 app-android/app/src/main/java/com/bookclub/app/core/product/PageReactionService.kt
 611 app-ios/Bookclub/APIClient.swift
 603 app-android/app/src/main/java/com/bookclub/app/app/MutationIntentStore.kt

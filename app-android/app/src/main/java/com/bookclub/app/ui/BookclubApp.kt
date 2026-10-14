@@ -1,5 +1,4 @@
 package com.bookclub.app.ui
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -92,6 +91,7 @@ import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.feature.account.LegalAccessLinks
 
 data class BookclubActions(
     val navigate: (AppRoute) -> Unit = {},

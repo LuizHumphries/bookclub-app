@@ -70,6 +70,8 @@ import com.bookclub.app.ui.components.BookclubFinishCelebration
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.feature.reactions.ReactionsScreen
+import com.bookclub.app.feature.account.AccountScreen
+import com.bookclub.app.feature.account.AccountSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

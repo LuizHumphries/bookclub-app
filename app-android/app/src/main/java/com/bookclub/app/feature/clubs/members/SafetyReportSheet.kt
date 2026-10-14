@@ -36,7 +36,7 @@ import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubTextButton
-import com.bookclub.app.ui.openExternalDestination
+import com.bookclub.app.feature.account.openExternalDestination
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 

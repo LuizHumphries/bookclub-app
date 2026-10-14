@@ -1,9 +1,5 @@
-package com.bookclub.app.ui
+package com.bookclub.app.feature.account
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,18 +15,8 @@ import androidx.compose.ui.platform.LocalDensity
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.legal.LegalAccessConfiguration
-import com.bookclub.app.ui.components.BookclubInlineLink
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubSpace
-
-internal fun openExternalDestination(context: Context, uri: Uri): Boolean = try {
-    val intent = Intent(Intent.ACTION_VIEW, uri)
-    if (intent.resolveActivity(context.packageManager) == null) return false
-    context.startActivity(intent)
-    true
-} catch (_: ActivityNotFoundException) {
-    false
-}
 
 @Composable
 internal fun LegalAccessLinks(
@@ -108,62 +94,5 @@ internal fun LegalAccessLinks(
             ) { links() }
         }
         feedback?.let { BookclubNotice(it, isError = true) }
-    }
-}
-
-@Composable
-private fun LegalLink(
-    title: String,
-    uri: Uri?,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    unavailableMessage: String = copy.text("legalLinkUnavailable", language),
-    onFeedback: (String) -> Unit,
-    onOpen: (Uri) -> Unit,
-    centered: Boolean,
-) {
-    BookclubInlineLink(
-        label = title,
-        textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
-    ) {
-        if (uri == null) onFeedback(unavailableMessage) else onOpen(uri)
-    }
-}
-
-@Composable
-internal fun AccountLegalGroup(
-    configuration: LegalAccessConfiguration,
-    copy: ProductCopy,
-    language: ProductLanguage,
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var feedback by remember { mutableStateOf<String?>(null) }
-    com.bookclub.app.ui.components.BookclubSettingsGroup(copy.text("accountSectionLegal", language)) {
-        com.bookclub.app.ui.components.BookclubSettingsRow(
-            title = copy.text("privacyPolicy", language),
-            actionTone = true,
-            onClick = { configuration.privacyPolicyUri?.let { uri ->
-                feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language)
-            } ?: run { feedback = copy.text("legalLinkUnavailable", language) } },
-        )
-        com.bookclub.app.ui.components.BookclubDivider()
-        com.bookclub.app.ui.components.BookclubSettingsRow(
-            title = copy.text("termsAndCommunityStandards", language),
-            actionTone = true,
-            onClick = { configuration.termsUri?.let { uri ->
-                feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language)
-            } ?: run { feedback = copy.text("legalLinkUnavailable", language) } },
-        )
-        com.bookclub.app.ui.components.BookclubDivider()
-        com.bookclub.app.ui.components.BookclubSettingsRow(
-            title = copy.text("support", language),
-            actionTone = true,
-            onClick = { configuration.supportUri?.let { uri ->
-                feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language)
-            } ?: run { feedback = copy.text("supportUnavailable", language) } },
-        )
-        feedback?.let {
-            BookclubNotice(it, isError = true, modifier = Modifier.padding(BookclubSpace.cardPadding))
-        }
     }
 }
