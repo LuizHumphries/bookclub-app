@@ -4,6 +4,9 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
+/// Edits a club's profile, rules and, for the owner, reaches invitations and deletion.
+/// State, init and the save/image actions live here; the composition is in `+Body`.
+/// Android counterpart: `ClubSettingsScreen`.
 struct ClubSettingsView: View {
     let club: APIClub
     let service: ClubService
@@ -11,44 +14,40 @@ struct ClubSettingsView: View {
     let onInvitationsClubUpdated: @MainActor (APIClub) -> Void
     let onDeleted: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
-    @Environment(AppSettings.self) private var settings
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pickedPhoto: PhotosPickerItem?
-    @State private var clubImage: UIImage?
-    @State private var clubImageReference: String?
-    @State private var clubImageChanged = false
-    @State private var clubImageErrorMessage: String?
-    @State private var name: String
-    @State private var nameWasEdited = false
-    @State private var description: String
-    @State private var descriptionWasEdited = false
-    @State private var allowsReadingImport: Bool
-    @State private var readingMode: ClubReadingMode
-    @State private var sharedReadingDurationDays: Int
-    @State private var lateJoinPolicy: ClubLateJoinPolicy
-    @State private var isSaving = false
-    @State private var errorMessage: String?
-    @State private var isShowingDelete = false
-    @State private var isShowingRulesInfo = false
-    @FocusState private var focusedField: Field?
+    @Environment(\.dismiss) var dismiss
+    @Environment(AppSettings.self) var settings
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @State var pickedPhoto: PhotosPickerItem?
+    @State var clubImage: UIImage?
+    @State var clubImageReference: String?
+    @State var clubImageChanged = false
+    @State var clubImageErrorMessage: String?
+    @State var name: String
+    @State var nameWasEdited = false
+    @State var description: String
+    @State var descriptionWasEdited = false
+    @State var allowsReadingImport: Bool
+    @State var readingMode: ClubReadingMode
+    @State var sharedReadingDurationDays: Int
+    @State var lateJoinPolicy: ClubLateJoinPolicy
+    @State var isSaving = false
+    @State var errorMessage: String?
+    @State var isShowingDelete = false
+    @State var isShowingRulesInfo = false
+    @FocusState var focusedField: ClubSettingsField?
 
-    private enum Field {
-        case description
-    }
+    var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
-    private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
-
-    private var surfaceCapabilities: ClubDetailSurfaceCapabilities {
+    var surfaceCapabilities: ClubDetailSurfaceCapabilities {
         ClubDetailSurfaceCapabilities.resolve(club: club)
     }
 
-    private var canEditSettings: Bool {
+    var canEditSettings: Bool {
         surfaceCapabilities.canEditSettings
     }
 
-    private var nameBinding: Binding<String> {
+    var nameBinding: Binding<String> {
         Binding(
             get: { name },
             set: {
@@ -58,7 +57,7 @@ struct ClubSettingsView: View {
         )
     }
 
-    private var descriptionBinding: Binding<String> {
+    var descriptionBinding: Binding<String> {
         Binding(
             get: { description },
             set: {
@@ -95,241 +94,15 @@ struct ClubSettingsView: View {
         _lateJoinPolicy = State(initialValue: ClubLateJoinPolicy(rawValue: club.lateJoinPolicy ?? "wait_for_next") ?? .waitForNext)
     }
 
-    var body: some View {
-        NavigationStack {
-            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
-                VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-                    if club.isRestricted {
-                        BookclubNotice(text: copy.clubRestrictedNotice, tone: .info)
-                    }
-                    if club.isReadOnly {
-                        BookclubNotice(
-                            text: club.state == .closed
-                                ? copy.clubClosedNotice
-                                : copy.clubUnknownStateNotice,
-                            tone: .info
-                        )
-                    }
-
-                    ClubImagePicker(
-                        copy: copy,
-                        selectedItem: $pickedPhoto,
-                        localImage: clubImage,
-                        remoteImage: club.isRestricted || clubImageChanged ? nil : club.image,
-                        errorMessage: clubImageErrorMessage,
-                        onRemove: {
-                            clubImage = nil
-                            clubImageReference = nil
-                            clubImageChanged = true
-                            clubImageErrorMessage = nil
-                        }
-                    )
-
-                    BookclubField(
-                        label: copy.clubSettingsNameLabel,
-                        placeholder: club.isRestricted && !nameWasEdited
-                            ? copy.clubRestrictedFallback
-                            : copy.clubNamePlaceholder,
-                        text: nameBinding,
-                        isFocused: false,
-                        errorMessage: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            && errorMessage != nil ? copy.enterName : nil,
-                        inputAutocapitalization: .sentences
-                    )
-                    .accessibilityIdentifier("club.settings.name")
-
-                    BookclubField(
-                        label: copy.clubSettingsDescriptionLabel,
-                        placeholder: club.isRestricted && !descriptionWasEdited
-                            ? copy.clubRestrictedNotice
-                            : copy.clubSettingsDescriptionPlaceholder,
-                        text: descriptionBinding,
-                        isFocused: focusedField == .description,
-                        submitLabel: .return,
-                        inputAutocapitalization: .sentences,
-                        axis: .vertical,
-                        lineLimit: 4...6,
-                        minHeight: BookclubSpace.controlHeight * 2,
-                        fieldAlignment: .topLeading
-                    )
-                    .focused($focusedField, equals: .description)
-
-                    policySection
-
-                    if surfaceCapabilities.canManageInvitations {
-                        invitationsLink
-                    }
-
-                    if let errorMessage {
-                        BookclubNotice(text: errorMessage, isError: true)
-                    }
-
-                    Button {
-                        Task { await save() }
-                    } label: {
-                        Text(copy.clubSettingsSave)
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isSaving))
-                    .disabled(isSaving || !canEditSettings)
-
-                    if surfaceCapabilities.canDeleteClub {
-                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                            Button(copy.clubDeleteAction) {
-                                isShowingDelete = true
-                            }
-                            .buttonStyle(
-                                BookclubButtonStyle(
-                                    variant: .danger,
-                                    size: .md
-                                )
-                            )
-                            .disabled(!deletionIsAvailable || isSaving)
-
-                        }
-                    }
-                }
-            }
-            .navigationTitle(copy.clubSettingsTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(copy.cancelAction) { dismiss() }
-                        .bookclubText(.labelBold)
-                        .foregroundStyle(BookclubColor.primary)
-                }
-            }
-        }
-        .onChange(of: pickedPhoto) { _, item in
-            guard item != nil else { return }
-            Task { await loadClubImage(item) }
-        }
-        .onChange(of: club.isRestricted) { _, isRestricted in
-            guard isRestricted else { return }
-            // A refresh can replace the projection while this sheet is presented.
-            // Retire every field that belonged to the formerly visible profile so a
-            // stale name, description, or locally cached artwork cannot be submitted
-            // or remain on screen after access is masked.
-            clubImage = nil
-            clubImageReference = nil
-            clubImageChanged = false
-            name = ""
-            nameWasEdited = false
-            description = ""
-            descriptionWasEdited = false
-        }
-        .sheet(isPresented: $isShowingDelete) {
-            ClubDeleteSheet(
-                clubID: club.id,
-                clubName: club.name,
-                service: service,
-                copy: copy,
-                canDelete: deletionIsAvailable,
-                onDeleted: onDeleted
-            )
-        }
-        .sheet(isPresented: $isShowingRulesInfo) {
-            ClubRulesInfoSheet(copy: copy)
-        }
-        .bookclubSheet([.medium, .large])
-    }
-
-    private var deletionIsAvailable: Bool {
+    var deletionIsAvailable: Bool {
         surfaceCapabilities.canDeleteClub
     }
 
-    private var invitationsLink: some View {
-        NavigationLink {
-            ClubInvitationsView(
-                clubID: club.id,
-                service: service,
-                onClubUpdated: onInvitationsClubUpdated
-            )
-        } label: {
-            HStack(spacing: BookclubSpace.stackSm) {
-                Image(systemName: "envelope.badge")
-                    .bookclubIcon(BookclubIcon.md)
-                    .foregroundStyle(BookclubColor.primary)
-                Text(copy.clubInvitationsAction)
-                    .bookclubText(.headlineSm)
-                    .foregroundStyle(BookclubColor.onSurface)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .bookclubIcon(BookclubIcon.sm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-            }
-            .frame(minHeight: BookclubSpace.tapTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityIdentifier("club.settings.invitations")
+    var nameError: String? {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && errorMessage != nil ? copy.enterName : nil
     }
 
-    private var policySection: some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.sectionContent) {
-            HStack(spacing: BookclubSpace.stackSm) {
-                Text(copy.clubRulesTitle)
-                    .bookclubText(.headlineSm)
-                    .foregroundStyle(BookclubColor.onSurface)
-
-                Spacer(minLength: 0)
-
-                Button {
-                    isShowingRulesInfo = true
-                } label: {
-                    Image(systemName: "info.circle")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.primary)
-                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                }
-                .buttonStyle(BookclubPressStyle())
-                .accessibilityLabel(copy.clubRulesInfoTitle)
-            }
-
-            VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
-                policyPicker(title: copy.sharedReadingModeLabel, options: ClubReadingMode.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .sharedReading ? copy.sharedReadingModeShared : copy.sharedReadingModeFree) }, selectedID: readingMode.rawValue, onSelect: { id in if let value = ClubReadingMode(rawValue: id) { readingMode = value } })
-                if readingMode == .sharedReading {
-                    VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
-                        ClubDurationField(days: $sharedReadingDurationDays, copy: copy)
-                        policyPicker(title: copy.sharedReadingLateJoinLabel, options: ClubLateJoinPolicy.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .joinCurrent ? copy.sharedReadingLateJoinCurrent : copy.sharedReadingLateJoinNext) }, selectedID: lateJoinPolicy.rawValue, onSelect: { id in if let value = ClubLateJoinPolicy(rawValue: id) { lateJoinPolicy = value } })
-                    }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-
-                policyPicker(
-                    title: copy.clubRuleImportLabel,
-                    options: [
-                        PolicyOption(id: "yes", label: copy.clubRuleImportAllowed),
-                        PolicyOption(id: "no", label: copy.clubRuleImportNotAllowed)
-                    ],
-                    selectedID: allowsReadingImport ? "yes" : "no",
-                    onSelect: { allowsReadingImport = $0 == "yes" }
-                )
-            }
-            .animation(reduceMotion ? nil : BookclubMotion.standard, value: readingMode)
-        }
-    }
-
-    private func policyPicker(
-        title: String,
-        options: [PolicyOption],
-        selectedID: String?,
-        onSelect: @escaping (String) -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-            Text(title)
-                .bookclubText(.labelBold)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-            ClubRuleChoiceGrid(
-                options: options,
-                selectedID: selectedID,
-                copy: copy,
-                onSelect: onSelect
-            )
-        }
-    }
-
-    private func save() async {
+    func save() async {
         guard canEditSettings else {
             errorMessage = club.state == .closed
                 ? copy.clubClosedNotice
@@ -379,7 +152,7 @@ struct ClubSettingsView: View {
         }
     }
 
-    private func loadClubImage(_ item: PhotosPickerItem?) async {
+    func loadClubImage(_ item: PhotosPickerItem?) async {
         defer { pickedPhoto = nil }
         guard let item else { return }
 
@@ -405,5 +178,17 @@ struct ClubSettingsView: View {
         }
     }
 
-    private typealias PolicyOption = ClubRuleChoiceOption
+    /// A refresh can replace the projection while this sheet is presented.
+    /// Retire every field that belonged to the formerly visible profile so a
+    /// stale name, description, or locally cached artwork cannot be submitted
+    /// or remain on screen after access is masked.
+    func retireRestrictedFields() {
+        clubImage = nil
+        clubImageReference = nil
+        clubImageChanged = false
+        name = ""
+        nameWasEdited = false
+        description = ""
+        descriptionWasEdited = false
+    }
 }
