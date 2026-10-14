@@ -3533,6 +3533,12 @@ struct BookclubCopy {
             : localized("\(pages) pages", "\(pages) páginas")
         return "\(daysText) · \(pagesText)"
     }
+    /// The plural summary split around its two numbers, so a spinner can stand in for each while the month loads.
+    func streakMonthSummaryLoadingParts() -> (beforeDays: String, betweenDays: String, afterPages: String) {
+        let days = localized("reading days", "dias de leitura")
+        let pages = localized("pages", "páginas")
+        return ("", " \(days) · ", " \(pages)")
+    }
     func readingVolumeLabel(_ marker: BookclubReadingVolumeMarker) -> String {
         switch marker {
         case .some: localized("Some", "Pouco")

@@ -160,21 +160,39 @@ struct StreakCalendarCard: View {
         let failed = store.hasLoadFailure
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             // The month's reading days and pages sit above the month selector, with a bottom
-            // border. The slot is always laid out (invisible while the month loads or history is
-            // unavailable) so paging never changes the calendar's height.
-            let showSummary = !failed && store.isVisibleMonthLoaded
-            let summary = showSummary ? store.monthSummary : (readingDays: 0, pages: 0)
-            Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(showSummary ? 1 : 0)
-                .accessibilityHidden(!showSummary)
-                .accessibilityIdentifier(showSummary ? "home.streak.summary" : "home.streak.summary.placeholder")
+            // border. The line is always shown: while the month loads each number is replaced by a
+            // small spinner (a pending month never reads as zero), so nothing hides or reflows.
+            // Only when history is unavailable does the line keep its height but go invisible.
+            let loading = !failed && !store.isVisibleMonthLoaded
+            let summary = (failed || loading) ? (readingDays: 0, pages: 0) : store.monthSummary
+            Group {
+                if loading {
+                    let parts = copy.streakMonthSummaryLoadingParts()
+                    HStack(spacing: 0) {
+                        Text(parts.beforeDays)
+                        ProgressView().controlSize(.mini).padding(.horizontal, 2)
+                        Text(parts.betweenDays)
+                        ProgressView().controlSize(.mini).padding(.horizontal, 2)
+                        Text(parts.afterPages)
+                        Spacer(minLength: 0)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("home.streak.summary.loading")
+                } else {
+                    Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .opacity(failed ? 0 : 1)
+                        .accessibilityHidden(failed)
+                        .accessibilityIdentifier(failed ? "home.streak.summary.placeholder" : "home.streak.summary")
+                }
+            }
+            .bookclubText(.labelSm)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Divider()
-                .opacity(showSummary ? 1 : 0)
-                .accessibilityHidden(!showSummary)
-                .accessibilityIdentifier(showSummary ? "home.streak.summary.divider" : "home.streak.summary.divider.placeholder")
+                .opacity(failed ? 0 : 1)
+                .accessibilityHidden(failed)
+                .accessibilityIdentifier(failed ? "home.streak.summary.divider.placeholder" : "home.streak.summary.divider")
             monthHeader
             weekdayRow
             LazyVGrid(columns: columns, spacing: BookclubSpace.micro) {
