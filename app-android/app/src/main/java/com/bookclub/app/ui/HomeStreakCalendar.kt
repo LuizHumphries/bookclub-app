@@ -502,7 +502,12 @@ internal fun HomeStreakCalendar(
                 copy = copy,
                 language = language,
             )
-            StreakDivider(Modifier.testTag("home.streak.summary.divider"))
+            // Same treatment as iOS: with the summary invisible (history unavailable) the divider keeps its space but hides.
+            StreakDivider(
+                Modifier
+                    .then(if (failed) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
+                    .testTag("home.streak.summary.divider"),
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 MonthButton(
                     forward = false,
