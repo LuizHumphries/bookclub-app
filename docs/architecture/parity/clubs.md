@@ -1,6 +1,6 @@
 # iOS Clubs componentization
 
-Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` file at the root of `app-ios/Bookclub/` (except `ClubService`/`ClubModels`, covered with the service moves) now lives under `app-ios/Bookclub/Features/Clubs/<Area>/`. No behavior, copy, layout, animation or accessibility change; no type renames. Shared Reading is documented in `shared-reading.md`; Vault and Contract were already split. Android counterpart: see the clubs Android doc.
+Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` file at the root of `app-ios/Bookclub/` now lives under `app-ios/Bookclub/Features/Clubs/<Area>/`. No behavior, copy, layout, animation or accessibility change; no type renames. Shared Reading is documented in `shared-reading.md`; Vault and Contract were already split. Android counterpart: see the clubs Android doc.
 
 ## Layout
 
@@ -19,6 +19,8 @@ Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` fi
 | `Lifecycle/Withdrawal/` | `ClubReadingWithdrawalCoordinator` + `+Actions`, `+Refresh` | `ClubReadingWithdrawalState` | `ClubReadingWithdrawalSheet` |
 
 Shared-reading logic extracted from `ClubDetailView` lives in `SharedReading/ClubDetailView+SharedReadingLoading.swift` and `+SharedReadingActions.swift`.
+
+`Models/` holds the former `ClubModels.swift` (one file per API type group: `ClubState`, `ClubAccess`, `ClubServiceError`, `APIClub`, memberships, books, shared, annotations, readings, `ClubImageCache`). `Service/` holds `ClubService` (stored state, init) with extensions by concern: `+Commands`, `+Snapshots`, `+Overlays`, `+Lifecycle`, `+Books`, `+Reactions`, `+Invitations`, `+Members`, plus `ClubReadingRequests`. Service/model moves rely on the existing unit tests (no UI to snapshot). `private(set)` state on `ClubService` is internally settable so the extensions can mutate it.
 
 ## Large types split by extension
 

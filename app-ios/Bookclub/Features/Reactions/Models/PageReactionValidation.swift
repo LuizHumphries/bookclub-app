@@ -1,12 +1,12 @@
 import Foundation
 
-// MARK: - PageReaction transport facade
-
 /// The feature started life alongside the legacy annotation transport. Keep these names as
 /// explicit aliases while the existing screens migrate: the owner and public projections have
 /// different server fields, but their shared identity/content fields are intentionally lossless.
 typealias APIUserBookPageReaction = APIPageReaction
+
 typealias APIClubBookPageReaction = APIPageReaction
+
 typealias PageReactionContentInput = PageReactionContent
 
 /// Shared request validation keeps owner and ClubBook mutations subject to the same limits before

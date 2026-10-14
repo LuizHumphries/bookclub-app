@@ -656,7 +656,7 @@ def check_design_tokens() -> None:
     if "trackHeight: CGFloat = 8" not in swift_progress_metric or "trackHeight = 8.dp" not in kotlin_progress_metric:
         fail("ProgressBar track height drifted from the canonical 8pt/dp token")
 
-    ios_navigation = (ROOT / "app-ios/Bookclub/AppShellView.swift").read_text(encoding="utf-8")
+    ios_navigation = (ROOT / "app-ios/Bookclub/App/Navigation/AppShellNavigationState.swift").read_text(encoding="utf-8")
     ios_select_tab = ios_navigation.split("mutating func selectTab(_ tab: AppTab) {", 1)[1].split("\n    }", 1)[0]
     if "path.removeAll()" not in ios_select_tab or "guard" in ios_select_tab:
         fail("iOS active-tab selection must clear the pushed path")
@@ -733,14 +733,8 @@ def check_design_tokens() -> None:
     ios_home = read_ios_feature("Features/Home")
     if "backdrop: .home" not in ios_home:
         fail("iOS Home must render the dedicated home PageBackdrop")
-    # The Club screens live across Features/Clubs/** plus the shared club service/models.
-    ios_club_detail = read_ios_feature("Features/Clubs") + "\n".join(
-        (ROOT / "app-ios/Bookclub" / name).read_text(encoding="utf-8")
-        for name in (
-            "ClubModels.swift",
-            "ClubService.swift",
-        )
-    )
+    # The Club screens live across Features/Clubs/** (screens, models, service).
+    ios_club_detail = read_ios_feature("Features/Clubs")
     if "backdrop: .clubDetail" not in ios_club_detail:
         fail("iOS Club detail must render the dedicated clubDetail PageBackdrop")
     ios_account = (ROOT / "app-ios/Bookclub/Features/Account/AccountTabView.swift").read_text(encoding="utf-8")
@@ -1118,7 +1112,7 @@ def check_reactions() -> None:
     ):
         if marker not in ios_reactions:
             fail(f"iOS Reactions must keep current-book and legacy annotation seams ({marker})")
-    ios_transport = (ROOT / "app-ios/Bookclub/PageReactionService.swift").read_text(encoding="utf-8")
+    ios_transport = (ROOT / "app-ios/Bookclub/Features/Reactions/Models/PageReactionValidation.swift").read_text(encoding="utf-8")
     for marker in ("validatePageReactionInput", "validatePageReactionPatch", "PageReactionContentInput"):
         if marker not in ios_transport:
             fail(f"iOS PageReaction transport is missing {marker}")
@@ -1626,7 +1620,7 @@ def check_badges() -> None:
     evidence = {
         "app-ios/Bookclub/Features/Badges/Services/BadgeService.swift|app-ios/Bookclub/Features/Badges/State/BadgesStore.swift": ("BadgeService", "BadgesStore", "getBadges"),
         "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift|app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift|app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift|app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift": ("struct BadgesView", "narrowWidthThreshold", "AccessibilityFocusState", "badgeTurn"),
-        "app-ios/Bookclub/AppShellView.swift": ("case .badges:", "BadgesView(store: badges)"),
+        "app-ios/Bookclub/App/AppShellView+Navigation.swift": ("case .badges:", "BadgesView(store: badges)"),
         "app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgeMedallion.kt": ("fun BadgesScreen", "BadgesLoadState", "contentDescription", "badgeTurnMillis"),
         "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesController.kt": ("loadBadges", "distinctBy { it.id }", "sessionGeneration"),
     }

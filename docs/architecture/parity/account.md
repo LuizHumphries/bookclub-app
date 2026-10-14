@@ -51,7 +51,7 @@ kept in the leaf through `acceptsChange`, and each caller supplies only the mode
 - Android splits sign-in, sign-up, reset and verification into separate screens
   (`feature/auth/*Screen.kt`); iOS keeps one `AccountViewModel` behind all six auth views.
 - Android hosts the auth-link result screens in `VerificationResultScreen`; iOS still has
-  `VerificationRecoveryView` inside `ContentView.swift` until the app shell moves.
+  `VerificationRecoveryView` in `App/Components/VerificationRecoveryView.swift`.
 - The email capsule chip is repeated in `EmailVerificationView` and `EmailNotVerifiedView`. It was
   left inline because the accessibility dump must stay identical.
 - Android groups the legal links in `AccountLegalGroup`; iOS uses both `LegalGroup` and
