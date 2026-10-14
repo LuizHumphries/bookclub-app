@@ -124,8 +124,8 @@ class StreakRefreshTest {
     @org.junit.Test
     fun monthTitleFollowsLocale() {
         val m = java.time.LocalDate.of(2026, 10, 1)
-        org.junit.Assert.assertEquals("October 2026", com.bookclub.app.ui.streakMonthTitle(m, java.util.Locale.US))
-        org.junit.Assert.assertEquals("Outubro de 2026", com.bookclub.app.ui.streakMonthTitle(m, java.util.Locale.forLanguageTag("pt-BR")))
+        org.junit.Assert.assertEquals("October 2026", com.bookclub.app.feature.streak.streakMonthTitle(m, java.util.Locale.US))
+        org.junit.Assert.assertEquals("Outubro de 2026", com.bookclub.app.feature.streak.streakMonthTitle(m, java.util.Locale.forLanguageTag("pt-BR")))
     }
 
     @Test

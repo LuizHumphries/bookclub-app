@@ -1,5 +1,7 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.feature.streak.STREAK_GRID_ROWS
+import com.bookclub.app.feature.streak.streakLeadingBlanks
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth

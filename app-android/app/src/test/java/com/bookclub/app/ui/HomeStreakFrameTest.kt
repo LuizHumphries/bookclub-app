@@ -15,6 +15,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.bookclub.app.feature.streak.streakFrameTier
+import com.bookclub.app.feature.streak.streakHeaderLabel
+import com.bookclub.app.feature.streak.streakLegendSpoken
+import com.bookclub.app.feature.streak.streakSummaryText
+import com.bookclub.app.feature.streak.streakTierName
+import com.bookclub.app.feature.streak.streakVolumeDetail
 
 class HomeStreakFrameTest {
     private val copy = ProductCopy.forTesting(

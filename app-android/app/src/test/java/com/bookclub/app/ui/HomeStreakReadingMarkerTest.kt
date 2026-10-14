@@ -3,6 +3,8 @@ package com.bookclub.app.ui
 import com.bookclub.app.R
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.feature.streak.streakDayDescription
+import com.bookclub.app.feature.streak.streakMarkerDrawable
 import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import java.io.File
 import org.junit.Assert.assertEquals

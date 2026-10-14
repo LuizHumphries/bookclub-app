@@ -1356,7 +1356,7 @@ def check_reading_calendar_pages(spec: dict[str, object]) -> None:
                 day = resolve_ref(spec, schema["properties"]["days"]["items"])
                 if "pagesAdvanced" not in day["required"] or day["properties"]["pagesAdvanced"].get("minimum") != 0:
                     fail("getReadingCalendar days[] must require pagesAdvanced integer >= 0")
-                if "pagesAdvanced" not in (ROOT / "app-ios/Bookclub/Streak.swift").read_text():
+                if "pagesAdvanced" not in read_ios_feature("Features/Streak"):
                     fail("iOS ReadingCalendarDay lacks pagesAdvanced")
                 if "val pagesAdvanced" not in (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt").read_text():
                     fail("Android ReadingCalendarDay lacks pagesAdvanced")

@@ -12,6 +12,12 @@ import com.bookclub.app.core.product.ActivityDayReason
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.security.InMemoryCredentialStore
+import com.bookclub.app.feature.streak.StreakDayKind
+import com.bookclub.app.feature.streak.StreakDayLogMode
+import com.bookclub.app.feature.streak.StreakDayLogValidation
+import com.bookclub.app.feature.streak.streakDayReadAt
+import com.bookclub.app.feature.streak.streakDayResultText
+import com.bookclub.app.feature.streak.streakTodayAtSubmit
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
