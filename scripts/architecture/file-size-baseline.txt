@@ -4,13 +4,11 @@
 5787 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
 4362 app-ios/Bookclub/BookclubTheme.swift
 1885 app-ios/Bookclub/ClubDetailView.swift
-1524 app-android/app/src/main/java/com/bookclub/app/ui/components/BookclubComponents.kt
 1483 app-ios/Bookclub/PushNotifications.swift
 1428 app-ios/BookclubTests/BookclubContractTests.swift
 1427 app-ios/Bookclub/ClubService.swift
 1395 app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt
 1364 app-ios/Bookclub/ClubOwnershipTransferView.swift
-1297 app-android/app/src/main/java/com/bookclub/app/ui/components/FeatureComponents.kt
 1268 app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt
 1255 app-ios/Bookclub/UserBookService.swift
 1231 app-ios/Bookclub/ContentView.swift

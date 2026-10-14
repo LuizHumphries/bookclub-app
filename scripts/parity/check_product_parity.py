@@ -702,11 +702,9 @@ def check_design_tokens() -> None:
         fail("iOS Page must claim the full viewport before applying its content inset")
 
     android_components = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/components/BookclubComponents.kt"
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/components/BookclubPage.kt"
     ).read_text(encoding="utf-8")
-    android_page = android_components.split("fun BookclubPage(", 1)[1].split(
-        "private fun BookclubPageBackdrop", 1
-    )[0]
+    android_page = android_components.split("fun BookclubPage(", 1)[1]
     if "modifier.fillMaxSize()" not in android_page or ".fillMaxSize()" not in android_page:
         fail("Android Page must claim the full viewport before applying its content inset")
 
@@ -986,12 +984,9 @@ def check_reactions() -> None:
     kotlin_backdrop = kotlin_theme.split("enum class PageBackdrop", 1)[1].split("}", 1)[0]
     if "Reactions" not in kotlin_backdrop:
         fail("Android PageBackdrop enum is missing Reactions")
-    kotlin_components = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/components/BookclubComponents.kt"
+    kotlin_mapping = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/components/BookclubPageBackdrop.kt"
     ).read_text(encoding="utf-8")
-    kotlin_mapping = kotlin_components.split("private fun BookclubPageBackdrop", 1)[1].split(
-        "private fun BookclubPatternBackground", 1
-    )[0]
     for marker in (
         "PageBackdrop.Reactions ->",
         "R.drawable.page_backdrop_reactions_dark",
