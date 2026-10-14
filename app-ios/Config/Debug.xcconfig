@@ -3,6 +3,7 @@ PRODUCT_BUNDLE_IDENTIFIER = com.bookclub.app.debug
 // Debug always talks to the local API (`pnpm dev` in bookclub-api, port 3000).
 // Staging and Release stay on the deployed staging API.
 API_BASE_URL = http:/$()/localhost:3000
-APP_LINK_BASE_URL = http:/$()/localhost:3000
+// Universal-link origin must be HTTPS, so it stays on the staging host.
+APP_LINK_BASE_URL = https:/$()/bookclub-api-staging.vercel.app
 APP_LINK_DOMAIN = bookclub-api-staging.vercel.app
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG
