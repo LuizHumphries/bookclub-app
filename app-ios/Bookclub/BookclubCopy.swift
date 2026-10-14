@@ -3533,11 +3533,19 @@ struct BookclubCopy {
             : localized("\(pages) pages", "\(pages) páginas")
         return "\(daysText) · \(pagesText)"
     }
-    /// The plural summary split around its two numbers, so a spinner can stand in for each while the month loads.
-    func streakMonthSummaryLoadingParts() -> (beforeDays: String, betweenDays: String, afterPages: String) {
-        let days = localized("reading days", "dias de leitura")
-        let pages = localized("pages", "páginas")
-        return ("", " \(days) · ", " \(pages)")
+    /// Labels under the month's two big numbers; the numerals are rendered separately.
+    func streakMonthStatLabels(readingDays: Int, pages: Int) -> (readingDays: String, pages: String) {
+        let daysLabel = readingDays == 1
+            ? localized("reading day", "dia de leitura")
+            : localized("reading days", "dias de leitura")
+        let pagesLabel = pages == 1
+            ? localized("page", "página")
+            : localized("pages", "páginas")
+        return (daysLabel, pagesLabel)
+    }
+    /// Shown in place of "0 reading days · 0 pages" when the month has no reading yet.
+    func streakMonthEmpty() -> String {
+        localized("No reading logged this month yet", "Nenhuma leitura registrada neste mês")
     }
     func readingVolumeLabel(_ marker: BookclubReadingVolumeMarker) -> String {
         switch marker {

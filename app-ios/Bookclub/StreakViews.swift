@@ -165,30 +165,13 @@ struct StreakCalendarCard: View {
             // Only when history is unavailable does the line keep its height but go invisible.
             let loading = !failed && !store.isVisibleMonthLoaded
             let summary = (failed || loading) ? (readingDays: 0, pages: 0) : store.monthSummary
-            Group {
-                if loading {
-                    let parts = copy.streakMonthSummaryLoadingParts()
-                    HStack(spacing: 0) {
-                        Text(parts.beforeDays)
-                        ProgressView().controlSize(.mini).padding(.horizontal, 2)
-                        Text(parts.betweenDays)
-                        ProgressView().controlSize(.mini).padding(.horizontal, 2)
-                        Text(parts.afterPages)
-                        Spacer(minLength: 0)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("home.streak.summary.loading")
-                } else {
-                    Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .opacity(failed ? 0 : 1)
-                        .accessibilityHidden(failed)
-                        .accessibilityIdentifier(failed ? "home.streak.summary.placeholder" : "home.streak.summary")
-                }
-            }
-            .bookclubText(.labelSm)
-            .foregroundStyle(BookclubColor.onSurfaceVariant)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            StreakMonthSummaryBlock(
+                copy: copy,
+                readingDays: summary.readingDays,
+                pages: summary.pages,
+                isLoading: loading,
+                isHidden: failed
+            )
             Divider()
                 .opacity(failed ? 0 : 1)
                 .accessibilityHidden(failed)
@@ -479,5 +462,73 @@ struct StreakFrame: ViewModifier {
                     .accessibilityHidden(true)
             }
             .accessibilityIdentifier("home.streak.frame.\(tier.rawValue)")
+    }
+}
+
+
+/// The month's reading days and pages as two big numerals on a soft reading-progress wash.
+/// While the month loads each numeral is replaced in place by a spinner of the same size, and a
+/// month with no reading shows one friendly line in the same slot, so the block never changes height.
+private struct StreakMonthSummaryBlock: View {
+    let copy: BookclubCopy
+    let readingDays: Int
+    let pages: Int
+    let isLoading: Bool
+    let isHidden: Bool
+
+    private var isEmpty: Bool { !isLoading && !isHidden && readingDays == 0 }
+
+    var body: some View {
+        let labels = copy.streakMonthStatLabels(readingDays: isLoading ? 2 : readingDays, pages: isLoading ? 2 : pages)
+        ZStack {
+            if isEmpty {
+                Text(copy.streakMonthEmpty())
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, BookclubSpace.stackSm)
+                    .accessibilityIdentifier("home.streak.summary")
+            } else {
+                HStack(spacing: 0) {
+                    stat(value: readingDays, label: labels.readingDays, id: "days")
+                    Rectangle()
+                        .fill(BookclubColor.tertiary.opacity(0.24))
+                        .frame(width: 1, height: 28)
+                        .accessibilityHidden(true)
+                    stat(value: pages, label: labels.pages, id: "pages")
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(isLoading ? "\(labels.readingDays), \(labels.pages)" : copy.streakMonthSummary(readingDays: readingDays, pages: pages))
+                .accessibilityIdentifier(isLoading ? "home.streak.summary.loading" : "home.streak.summary")
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 64)
+        .background(BookclubColor.tertiaryTint10, in: RoundedRectangle(cornerRadius: BookclubRadius.reactionMessage, style: .continuous))
+        .opacity(isHidden ? 0 : 1)
+        .accessibilityHidden(isHidden)
+        .animation(.easeOut(duration: 0.18), value: isLoading)
+    }
+
+    private func stat(value: Int, label: String, id: String) -> some View {
+        VStack(spacing: BookclubSpace.tightGap) {
+            ZStack {
+                Text(value.formatted())
+                    .bookclubText(.headlineMd)
+                    .foregroundStyle(BookclubColor.tertiary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.numericText(value: Double(value)))
+                    .opacity(isLoading ? 0 : 1)
+                if isLoading {
+                    ProgressView().tint(BookclubColor.tertiary)
+                }
+            }
+            Text(label)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, BookclubSpace.micro)
     }
 }

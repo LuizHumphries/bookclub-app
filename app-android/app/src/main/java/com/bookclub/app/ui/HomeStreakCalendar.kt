@@ -178,19 +178,80 @@ internal fun streakSummaryText(readingDays: Int, pages: Int, copy: ProductCopy, 
     return "$dayText · $pageText"
 }
 
-private const val STREAK_SUMMARY_SPINNER = "\u0001"
+/** The month's reading days and pages as two big numerals on a soft reading-progress wash. */
+@Composable
+internal fun StreakMonthSummaryBlock(
+    readingDays: Int,
+    pages: Int,
+    isLoading: Boolean,
+    isHidden: Boolean,
+    copy: ProductCopy,
+    language: ProductLanguage,
+) {
+    val colors = BookclubThemeValues.colors
+    val isEmpty = !isLoading && !isHidden && readingDays == 0
+    val dayLabel = copy.text("streakMonthStatLabels", language, variant = if (!isLoading && readingDays == 1) 1 else 2)
+    val pageLabel = copy.text("streakMonthStatLabels", language, variant = if (!isLoading && pages == 1) 3 else 4)
+    val spoken = if (isLoading) "$dayLabel, $pageLabel" else streakSummaryText(readingDays, pages, copy, language)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .then(if (isHidden) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
+            .background(colors.tertiaryTint10, RoundedCornerShape(BookclubRadius.reactionMessage)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isEmpty) {
+            Text(
+                copy.text("streakMonthEmpty", language),
+                modifier = Modifier.padding(horizontal = BookclubSpace.stackSm).testTag("home.streak.summary"),
+                style = BookclubThemeValues.type.labelSmall,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { contentDescription = spoken }
+                    .testTag(if (isLoading) "home.streak.summary.loading" else if (isHidden) "home.streak.summary.placeholder" else "home.streak.summary"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StreakSummaryStat(readingDays, dayLabel, isLoading, Modifier.weight(1f))
+                Box(Modifier.size(width = 1.dp, height = 28.dp).background(colors.tertiary.copy(alpha = 0.24f)))
+                StreakSummaryStat(pages, pageLabel, isLoading, Modifier.weight(1f))
+            }
+        }
+    }
+}
 
-/** The summary line split around its two numbers: text, spinner, text, spinner, text (plural forms). */
-internal fun streakSummaryLoadingText(copy: ProductCopy, language: ProductLanguage): List<String> {
-    val dayText = copy.text(
-        "streakMonthSummary", language, variant = 2,
-        parameters = mapOf("readingDays" to STREAK_SUMMARY_SPINNER),
-    )
-    val pageText = copy.text(
-        "streakMonthSummary", language, variant = 4,
-        parameters = mapOf("pages" to STREAK_SUMMARY_SPINNER),
-    )
-    return "$dayText · $pageText".split(Regex("(?=\u0001)|(?<=\u0001)")).filter { it.isNotEmpty() }
+@Composable
+private fun StreakSummaryStat(value: Int, label: String, isLoading: Boolean, modifier: Modifier) {
+    val colors = BookclubThemeValues.colors
+    Column(
+        modifier = modifier.padding(vertical = BookclubSpace.micro),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.Primitive.tightGap),
+    ) {
+        val numeral = BookclubThemeValues.type.headlineMedium
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                value.toString(),
+                modifier = Modifier.alpha(if (isLoading) 0f else 1f),
+                style = numeral,
+                color = colors.tertiary,
+                maxLines = 1,
+            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = colors.tertiary,
+                )
+            }
+        }
+        Text(label, style = BookclubThemeValues.type.labelSmall, color = colors.onSurfaceVariant)
+    }
 }
 
 /** The frame tier: the API tier, or the neutral frame whenever the history is unavailable. */
@@ -443,49 +504,20 @@ internal fun HomeStreakCalendar(
             modifier = Modifier.fillMaxWidth().padding(BookclubSpace.s2),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
-            // The month's reading days and pages sit above the month selector, with a bottom
-            // border. The line is always shown: while the month loads each number is replaced by a
-            // small spinner (a pending month never reads as zero), so nothing hides or reflows.
-            // Only when history is unavailable does the line keep its height but go invisible.
+            // The month's reading days and pages sit above the month selector as two big numerals.
+            // While the month loads each numeral becomes a spinner of the same size (a pending month
+            // never reads as zero); a month with no reading shows one friendly line in the same slot,
+            // so the block never changes height. Only when history is unavailable is it invisible.
             val summaryLoading = !failed && streak.isLoadingCalendar
             val (readingDays, pages) = if (failed || summaryLoading) 0 to 0 else streakMonthTotals(streak.days, month)
-            if (summaryLoading) {
-                val parts = streakSummaryLoadingText(copy, language)
-                val spinner = InlineTextContent(
-                    Placeholder(width = 12.sp, height = 12.sp, placeholderVerticalAlign = PlaceholderVerticalAlign.Center),
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.fillMaxSize(),
-                        strokeWidth = 1.5.dp,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    buildAnnotatedString {
-                        parts.forEach { part ->
-                            if (part == STREAK_SUMMARY_SPINNER) appendInlineContent(STREAK_SUMMARY_SPINNER, "…") else append(part)
-                        }
-                    },
-                    inlineContent = mapOf(STREAK_SUMMARY_SPINNER to spinner),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("home.streak.summary.loading"),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Start,
-                )
-            } else {
-                Text(
-                    streakSummaryText(readingDays, pages, copy, language),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (failed) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
-                        .testTag(if (failed) "home.streak.summary.placeholder" else "home.streak.summary"),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Start,
-                )
-            }
+            StreakMonthSummaryBlock(
+                readingDays = readingDays,
+                pages = pages,
+                isLoading = summaryLoading,
+                isHidden = failed,
+                copy = copy,
+                language = language,
+            )
             StreakDivider(Modifier.testTag("home.streak.summary.divider"))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 MonthButton(
