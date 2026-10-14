@@ -43,7 +43,7 @@ remain unresolved. The mobile September 5 work adds Android legal-link parity.
 | Profile photos | `app-ios/Bookclub/Features/Account/Components/ProfileGroup.swift` and `AppSettings.swift`; Android `core/settings/ProfileImageStore.kt`. A selected image becomes a JPEG data reference sent by `updateAccount`; a thumbnail is cached locally. | Do not describe the photo as device-only or assert access to all photos. |
 | Local storage | `AuthTokenStore.swift`, `AppSettings.swift`; Android `core/security/AndroidKeystoreCredentialStore.kt`, `core/settings/`. | Protected credentials, ordinary local preferences and cached profile art are distinct. Avoid claiming all local state is server-side collection. |
 | Book search | Backend `src/modules/v1/books/books.adapter.ts` forwards the query to `https://www.googleapis.com/books/v1/volumes`. | Name Google Books and search terms. The adapter does not add the Bookclub user's name/email to that search request. |
-| Remote imagery | iOS remote image URLs and Android `core/product/ProductModels.kt` / image loading. | Direct remote image requests expose connection metadata to the image host even if the book-search request passes through the API. |
+| Remote imagery | iOS remote image URLs and Android `ui/components/BookclubBitmap.kt` image loading. | Direct remote image requests expose connection metadata to the image host even if the book-search request passes through the API. |
 | Transactional email | Backend `src/plugins/email/auth-email.ts` calls Resend with destination, content and one-time link. | Identify Resend; avoid claiming passwords/recovery links never reach any third party. No marketing-email flow was established. |
 | Hosting/database | Backend uses Vercel functions and PostgreSQL via `infra/db/database.ts`. Database origin is runtime configuration. | Vercel is evidenced; a specific managed database vendor and storage country are not. Do not infer Neon/Supabase or Brazil-only storage. |
 | Durable jobs | Backend `src/plugins/inngest/inngest.ts` and `inngest.functions.ts` dispatch events and run scheduled work. Step results may be retained by the job service. | Disclose Inngest independently of push activation. Verify which identifiers/content/step results reach the hosted service and its actual retention. |
@@ -56,7 +56,7 @@ remain unresolved. The mobile September 5 work adds Android legal-link parity.
 Added 2026-10-06 from the merged API (`bookclub-api` `docs/architecture/privacy-data-inventory.md`
 and `src/modules/legal/privacy.content.ts`, `dev` at `69902a7`), iOS
 (`app-ios/Bookclub/Features/CommunityNotes/`, `Features/Search/`, `AppSettings.swift`) and Android
-(`ui/CommunityNotesSection.kt`, `core/product/ProductModels.kt`). Source reading only; no
+(`feature/communitynotes/CommunityNotesSection.kt`, `core/product/communitynotes/`). Source reading only; no
 deployed-environment test.
 
 | Data | Observed behavior | Policy consequence |
