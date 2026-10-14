@@ -1,5 +1,4 @@
 package com.bookclub.app.ui
-
 import com.bookclub.app.feature.userbook.AnnotationKindTabs
 import com.bookclub.app.ui.components.*
 import androidx.compose.foundation.background
@@ -95,6 +94,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.bookclub.app.feature.communitynotes.bottomFade
 
 @Composable
 fun ClubVaultScreen(

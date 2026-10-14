@@ -26,7 +26,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.ui.BookclubActions
-import com.bookclub.app.ui.CommunityNotesSection
+import com.bookclub.app.feature.communitynotes.CommunityNotesSection
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubCommunityRating

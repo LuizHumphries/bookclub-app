@@ -30,7 +30,7 @@ import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.takeCodePoints
 import com.bookclub.app.ui.BookclubActions
-import com.bookclub.app.ui.ShareWithCommunityToggle
+import com.bookclub.app.feature.communitynotes.ShareWithCommunityToggle
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubCard

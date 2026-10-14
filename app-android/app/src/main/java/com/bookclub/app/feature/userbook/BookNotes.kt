@@ -41,7 +41,7 @@ import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubBookAudienceOption
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
-import com.bookclub.app.ui.ShareWithCommunityToggle
+import com.bookclub.app.feature.communitynotes.ShareWithCommunityToggle
 import com.bookclub.app.ui.components.BookclubActionGroup
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize

@@ -71,7 +71,7 @@ import com.bookclub.app.core.product.takeCodePoints
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.ClubReactionsCard
 import com.bookclub.app.ui.ProgressHistorySection
-import com.bookclub.app.ui.ShareWithCommunityToggle
+import com.bookclub.app.feature.communitynotes.ShareWithCommunityToggle
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
