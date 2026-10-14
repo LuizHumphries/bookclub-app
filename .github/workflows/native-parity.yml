@@ -53,6 +53,16 @@ jobs:
               - '.maestro/**'
               - '.github/workflows/native-parity.yml'
 
+  architecture:
+    name: File-size ratchet
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out application repository
+        uses: actions/checkout@v6
+
+      - name: Check source file sizes
+        run: python3 scripts/architecture/check_file_size.py
+
   ios-functional:
     name: iOS functional and contract tests
     needs: changes
@@ -69,7 +79,31 @@ jobs:
             -configuration Staging \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
             -parallel-testing-enabled NO \
-            -only-testing:BookclubTests/BookclubTests \
+            -only-testing:BookclubTests/APIClientTests \
+            -only-testing:BookclubTests/APIErrorCopyTests \
+            -only-testing:BookclubTests/AccountTests \
+            -only-testing:BookclubTests/AppConfigurationTests \
+            -only-testing:BookclubTests/AuthTests \
+            -only-testing:BookclubTests/BadgesTests \
+            -only-testing:BookclubTests/ClubBooksTests \
+            -only-testing:BookclubTests/ClubCapabilitiesTests \
+            -only-testing:BookclubTests/ClubInvitationsTests \
+            -only-testing:BookclubTests/ClubLeaveTests \
+            -only-testing:BookclubTests/ClubLifecycleTests \
+            -only-testing:BookclubTests/ClubMembersTests \
+            -only-testing:BookclubTests/ClubOwnershipTests \
+            -only-testing:BookclubTests/ClubReadingsTests \
+            -only-testing:BookclubTests/ClubSafetyTests \
+            -only-testing:BookclubTests/ClubTransportTests \
+            -only-testing:BookclubTests/ClubVaultTests \
+            -only-testing:BookclubTests/HomeTests \
+            -only-testing:BookclubTests/InvitationAcceptanceTests \
+            -only-testing:BookclubTests/LibraryTests \
+            -only-testing:BookclubTests/MutationJournalTests \
+            -only-testing:BookclubTests/NotesTests \
+            -only-testing:BookclubTests/ReactionsTests \
+            -only-testing:BookclubTests/SearchTests \
+            -only-testing:BookclubTests/SharedReadingTests \
             -only-testing:BookclubTests/BookclubContractTests \
             -only-testing:BookclubTests/LibraryClubRefreshTests \
             -only-testing:BookclubTests/PageReactionTransportTests \
