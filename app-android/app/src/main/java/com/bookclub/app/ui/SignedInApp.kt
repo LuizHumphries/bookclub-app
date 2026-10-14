@@ -1,12 +1,11 @@
 package com.bookclub.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -22,11 +21,11 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -51,28 +50,36 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
+import com.bookclub.app.feature.account.AccountScreen
+import com.bookclub.app.feature.account.AccountSheet
 import com.bookclub.app.feature.badges.BadgeAwardDialog
 import com.bookclub.app.feature.badges.BadgesScreen
+import com.bookclub.app.feature.clubs.create.CreateClubScreen
+import com.bookclub.app.feature.clubs.create.EnterClubScreen
+import com.bookclub.app.feature.clubs.detail.ClubDetailScreen
+import com.bookclub.app.feature.clubs.detail.ClubMembersScreen
+import com.bookclub.app.feature.clubs.invitations.ClubInvitationsScreen
+import com.bookclub.app.feature.clubs.list.ClubsScreen
 import com.bookclub.app.feature.clubs.overview.ClubConfirmationDialog
 import com.bookclub.app.feature.clubs.overview.ClubSheet
+import com.bookclub.app.feature.clubs.ownership.OwnershipTransferScreen
+import com.bookclub.app.feature.clubs.vault.ClubVaultScreen
 import com.bookclub.app.feature.home.HomeScreen
 import com.bookclub.app.feature.library.LibraryScreen
+import com.bookclub.app.feature.reactions.ReactionsScreen
 import com.bookclub.app.feature.search.AuthorBooksSheet
 import com.bookclub.app.feature.search.SearchScreen
+import com.bookclub.app.feature.sharedreading.SharedReadingScreen
 import com.bookclub.app.feature.userbook.BookSheet
 import com.bookclub.app.feature.userbook.LibraryBookDetailScreen
 import com.bookclub.app.feature.userbook.PersonalBookScreen
 import com.bookclub.app.feature.userbook.SearchBookDetailScreen
 import com.bookclub.app.feature.userbook.finishStatsFor
+import com.bookclub.app.ui.components.BookclubFinishCelebration
 import com.bookclub.app.ui.components.BookclubTabBar
 import com.bookclub.app.ui.components.BookclubTabItem
-import com.bookclub.app.ui.components.BookclubFinishCelebration
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubThemeValues
-import com.bookclub.app.feature.reactions.ReactionsScreen
-import com.bookclub.app.feature.account.AccountScreen
-import com.bookclub.app.feature.account.AccountSheet
-import com.bookclub.app.feature.sharedreading.SharedReadingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

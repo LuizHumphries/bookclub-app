@@ -5,14 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.item
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.overview.CancelSheet
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
@@ -20,7 +19,6 @@ import com.bookclub.app.feature.userbook.BookDetailsBody
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
-import com.bookclub.app.ui.displayName
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 

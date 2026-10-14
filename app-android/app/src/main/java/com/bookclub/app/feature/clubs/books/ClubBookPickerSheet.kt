@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,8 +36,8 @@ import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.feature.clubs.overview.CancelSheet
 import com.bookclub.app.feature.clubs.overview.ClubBookLimitExplanation
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
+import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import com.bookclub.app.ui.BookclubActions
-import com.bookclub.app.ui.clubCapabilities
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

@@ -22,6 +22,7 @@ import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.PastReadImportDraft
 import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.overview.ClubDialogAction
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
 import com.bookclub.app.ui.BookclubActions
@@ -29,7 +30,6 @@ import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPartialDatePicker
-import com.bookclub.app.ui.displayName
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 

@@ -1,0 +1,90 @@
+package com.bookclub.app.feature.clubs.list
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.feature.sharedreading.*
+import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonSize
+import com.bookclub.app.ui.components.BookclubButtonVariant
+import com.bookclub.app.ui.components.BookclubFloatingActionButton
+import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubLayout
+import com.bookclub.app.ui.theme.BookclubSpace
+import com.bookclub.app.ui.theme.BookclubThemeValues
+
+/**
+ * The two ways into a club, read as one lockup on a single baseline: the tonal pill for a link
+ * someone sent you, then the prominent create action. The pill carries the resting floating
+ * elevation so it separates from the scrolling list the way the squircle does instead of looking
+ * pasted on. Accessibility font scales stack them, because by then the label needs more width
+ * than the row can spare.
+ */
+@Composable
+internal fun ClubsFloatingActions(
+    modifier: Modifier,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onEnterClub: () -> Unit,
+    onCreateClub: () -> Unit,
+) {
+    val stacked = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
+    val enterClub = @Composable {
+        BookclubButton(
+            label = copy.text("clubEnterAction", language),
+            onClick = onEnterClub,
+            variant = BookclubButtonVariant.Tonal,
+            size = BookclubButtonSize.Medium,
+            fullWidth = false,
+            leadingIcon = Icons.Outlined.Link,
+            isElevated = true,
+        )
+    }
+    val createClub = @Composable {
+        BookclubFloatingActionButton(
+            onClick = onCreateClub,
+            modifier = Modifier.testTag("club.create.open"),
+            size = BookclubSpace.floatingActionProminent,
+            containerColor = BookclubThemeValues.colors.primary,
+            contentColor = BookclubThemeValues.colors.onPrimary,
+        ) {
+            Icon(
+                Icons.Outlined.Add,
+                contentDescription = copy.text("clubsCreateAccessibility", language),
+                modifier = Modifier.size(BookclubIconSize.floatingAction),
+            )
+        }
+    }
+    if (stacked) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        ) {
+            enterClub()
+            createClub()
+        }
+    } else {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        ) {
+            enterClub()
+            createClub()
+        }
+    }
+}

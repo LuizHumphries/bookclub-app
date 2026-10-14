@@ -4,6 +4,7 @@ import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubBookPolicy
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

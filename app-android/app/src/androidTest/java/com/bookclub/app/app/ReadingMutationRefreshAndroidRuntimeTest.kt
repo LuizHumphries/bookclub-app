@@ -1,5 +1,4 @@
 package com.bookclub.app.app
-
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.KeyEvent
@@ -20,13 +19,17 @@ import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.ProfileImageStore
+import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.clubs.invitations.memberCount
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.theme.BookclubTheme
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -34,21 +37,18 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Interceptor
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
-import okhttp3.MediaType.Companion.toMediaType
 import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
-import java.util.concurrent.atomic.AtomicInteger
-
 private const val CLUB_ID = "club-1"
 private const val CLUB_BOOK_ID = "club-book-1"
 private const val USER_BOOK_ID = "user-book-1"

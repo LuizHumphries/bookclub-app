@@ -10,6 +10,7 @@ import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.LibraryQuery
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.UserBook
+import com.bookclub.app.feature.clubs.invitations.memberCount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

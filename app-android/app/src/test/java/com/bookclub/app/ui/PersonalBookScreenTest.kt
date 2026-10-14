@@ -2,13 +2,13 @@ package com.bookclub.app.ui
 
 import com.bookclub.app.core.product.AnnotationKind
 import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.UserBookAnnotation
+import com.bookclub.app.core.product.ClubBookAudienceOption
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.UserBook
-import com.bookclub.app.core.product.UserBookAnnotationVisibility
+import com.bookclub.app.core.product.UserBookAnnotation
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookNotePrivacyMode
-import com.bookclub.app.core.product.ClubBookAudienceOption
+import com.bookclub.app.feature.clubs.readings.defaultClubVaultNoteAudience
 import com.bookclub.app.feature.userbook.BookMenuAction
 import com.bookclub.app.feature.userbook.bookMenuActions
 import com.bookclub.app.feature.userbook.bookMenuShowsRemoveSeparator

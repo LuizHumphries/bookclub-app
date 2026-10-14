@@ -18,9 +18,7 @@ import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -33,9 +31,11 @@ import com.bookclub.app.core.product.ClubBook
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.ClubSummary
+import com.bookclub.app.feature.clubs.clubNoBookCopyKey
+import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.clubs.invitations.memberCount
 import com.bookclub.app.feature.userbook.clubSummary
 import com.bookclub.app.feature.userbook.pageLine
-import com.bookclub.app.ui.clubNoBookCopyKey
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -44,8 +44,6 @@ import com.bookclub.app.ui.components.BookclubClubMark
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubProgressBar
 import com.bookclub.app.ui.components.bookclubPress
-import com.bookclub.app.ui.displayName
-import com.bookclub.app.ui.memberCount
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubRadius

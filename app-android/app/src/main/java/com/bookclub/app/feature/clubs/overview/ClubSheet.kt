@@ -15,14 +15,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,11 +34,11 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.Club
 import com.bookclub.app.feature.clubs.books.ClubBookManagementSheet
 import com.bookclub.app.feature.clubs.books.ClubBookPickerSheet
 import com.bookclub.app.feature.clubs.books.ClubBooksDrawer
 import com.bookclub.app.feature.clubs.books.PastReadReviewsSheet
+import com.bookclub.app.feature.clubs.create.EnterClubContent
 import com.bookclub.app.feature.clubs.invitations.ClubInviteSheet
 import com.bookclub.app.feature.clubs.lifecycle.ClubLeaveSheet
 import com.bookclub.app.feature.clubs.lifecycle.ClubLifecycleSheet
@@ -53,7 +50,6 @@ import com.bookclub.app.feature.clubs.settings.ClubSettingsSheet
 import com.bookclub.app.feature.clubs.sharedreading.ClubReadingSetupSheet
 import com.bookclub.app.feature.clubs.sharedreading.ClubReadingWithdrawalSheet
 import com.bookclub.app.ui.BookclubActions
-import com.bookclub.app.ui.EnterClubContent
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

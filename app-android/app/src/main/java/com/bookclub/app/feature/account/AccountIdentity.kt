@@ -9,8 +9,8 @@ import androidx.compose.ui.text.style.LineBreak
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.ui.components.BookclubIdentityName
-import com.bookclub.app.ui.displayName
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 

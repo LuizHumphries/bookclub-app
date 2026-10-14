@@ -1,11 +1,14 @@
 package com.bookclub.app.core.product
-
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiFailure
+import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.ProgressHistorySort
-import com.bookclub.app.core.security.CredentialKey
+import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.clubs.invitations.memberCount
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -20,9 +23,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneId
-
 class ProductRepositoryTest {
     private lateinit var server: MockWebServer
     private lateinit var credentials: InMemoryCredentialStore

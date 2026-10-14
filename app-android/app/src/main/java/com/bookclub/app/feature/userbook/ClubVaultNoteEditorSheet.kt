@@ -29,8 +29,9 @@ import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.takeCodePoints
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.feature.clubs.readings.defaultClubVaultNoteAudience
 import com.bookclub.app.feature.communitynotes.ShareWithCommunityToggle
+import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubCard
@@ -41,7 +42,6 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubRating
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
-import com.bookclub.app.ui.defaultClubVaultNoteAudience
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubNookArtMetric
 import com.bookclub.app.ui.theme.BookclubSpace

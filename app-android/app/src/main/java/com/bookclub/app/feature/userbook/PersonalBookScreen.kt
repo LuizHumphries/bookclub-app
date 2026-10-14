@@ -68,10 +68,11 @@ import com.bookclub.app.core.product.UserBookAnnotation
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.takeCodePoints
-import com.bookclub.app.ui.BookclubActions
-import com.bookclub.app.ui.ClubReactionsCard
-import com.bookclub.app.ui.ProgressHistorySection
+import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.communitynotes.ShareWithCommunityToggle
+import com.bookclub.app.feature.reactions.ClubReactionsCard
+import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.ui.ProgressHistorySection
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -91,7 +92,6 @@ import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.BookclubTextButton
-import com.bookclub.app.ui.displayName
 import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubIconSize

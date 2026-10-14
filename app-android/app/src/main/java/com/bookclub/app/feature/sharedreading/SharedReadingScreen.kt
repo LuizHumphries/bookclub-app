@@ -19,8 +19,8 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import com.bookclub.app.ui.BookclubActions
-import com.bookclub.app.ui.clubCapabilities
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubIconButton

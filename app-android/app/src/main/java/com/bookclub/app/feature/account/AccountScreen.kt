@@ -29,6 +29,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
+import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.components.BookclubAppIconPicker
 import com.bookclub.app.ui.components.BookclubAppIconPickerItem
@@ -40,7 +41,6 @@ import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubSettingsGroup
 import com.bookclub.app.ui.components.BookclubSettingsRow
 import com.bookclub.app.ui.components.BookclubTextButton
-import com.bookclub.app.ui.displayName
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubPageFlow

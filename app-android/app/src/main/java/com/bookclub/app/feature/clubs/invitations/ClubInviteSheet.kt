@@ -9,8 +9,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -18,18 +16,17 @@ import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.overview.ClubDialogAction
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
+import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import com.bookclub.app.ui.BookclubActions
-import com.bookclub.app.ui.clubCapabilities
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubNotice
-import com.bookclub.app.ui.displayName
-import com.bookclub.app.ui.localizedDate
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 

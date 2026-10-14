@@ -1,7 +1,8 @@
 package com.bookclub.app.core.product
 
-import java.time.Instant
+import com.bookclub.app.feature.clubs.displayName
 import java.security.MessageDigest
+import java.time.Instant
 
 /** PATCH fields intentionally distinguish an unchanged value from an explicit null. */
 sealed interface AnnotationPatch {

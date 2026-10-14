@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.app.BookclubUiState
@@ -16,11 +14,11 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.RecompositionProbe
 import com.bookclub.app.ui.components.BookclubIdentityName
 import com.bookclub.app.ui.components.BookclubPage
-import com.bookclub.app.ui.displayName
 import com.bookclub.app.ui.theme.BookclubPageBackdropExtent
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubSpace

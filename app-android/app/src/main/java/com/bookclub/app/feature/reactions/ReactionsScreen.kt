@@ -52,13 +52,13 @@ import com.bookclub.app.core.product.mergedReactionSections
 import com.bookclub.app.core.product.mergedReactionSectionsOnPage
 import com.bookclub.app.core.product.pageReactionRowsForPrivacy
 import com.bookclub.app.core.product.toPageReactionRow
+import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubLazyPage
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubTextButton
-import com.bookclub.app.ui.displayName
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
