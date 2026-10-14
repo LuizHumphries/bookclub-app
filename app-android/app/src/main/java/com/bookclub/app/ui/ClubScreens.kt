@@ -1,5 +1,5 @@
 package com.bookclub.app.ui
-
+import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.BookclubSkeletonCircle
 import com.bookclub.app.ui.components.BookclubStatStrip
 import com.bookclub.app.ui.components.BookclubStatTileSpec

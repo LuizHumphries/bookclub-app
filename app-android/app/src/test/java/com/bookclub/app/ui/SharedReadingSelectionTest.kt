@@ -10,6 +10,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import java.time.Instant
 import org.junit.Test
+import com.bookclub.app.feature.sharedreading.canStartSharedReadingRound
+import com.bookclub.app.feature.sharedreading.sharedReadingDidFinalize
+import com.bookclub.app.feature.sharedreading.sharedReadingRoundNeedsParticipantSelection
+import com.bookclub.app.feature.sharedreading.SharedReadingDrawPlan
+import com.bookclub.app.feature.sharedreading.sharedReadingPollCandidates
 
 class SharedReadingSelectionTest {
     @Test

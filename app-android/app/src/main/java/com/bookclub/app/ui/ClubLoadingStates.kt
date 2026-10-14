@@ -25,6 +25,7 @@ import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSelectedBook
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.feature.sharedreading.SharedReadingBlendedCover
 
 @Composable
 internal fun ClubsLoadingState(label: String) {

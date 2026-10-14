@@ -18,13 +18,11 @@
 1212 app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt
 1190 app-android/app/src/main/java/com/bookclub/app/ui/ClubVaultScreen.kt
 1141 app-ios/Bookclub/SharedReadingView.swift
-1129 app-android/app/src/main/java/com/bookclub/app/ui/SharedReadingScreen.kt
 1097 app-ios/BookclubTests/ParityViewTests.swift
 1090 app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt
 1066 app-ios/Bookclub/ClubBookManagement.swift
 1010 app-android/app/src/main/java/com/bookclub/app/feature/userbook/PersonalBookScreen.kt
 957 app-ios/BookclubTests/PushNotificationsTests.swift
-955 app-android/app/src/main/java/com/bookclub/app/ui/ClubSharedReadingSections.kt
 954 app-android/app/src/test/java/com/bookclub/app/core/product/ProductRepositoryTest.kt
 919 app-ios/Bookclub/ClubBooksView.swift
 918 app-ios/Bookclub/ClubInvitationsView.swift
@@ -32,7 +30,6 @@
 889 app-ios/Bookclub/AccountTabView.swift
 882 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt
 845 app-ios/Bookclub/SharedReadingSelection.swift
-818 app-ios/Bookclub/BookSearch.swift
 806 app-ios/Bookclub/AppShellView.swift
 804 app-ios/Bookclub/AuthTokenStore.swift
 778 app-ios/BookclubTests/LibraryClubRefreshTests.swift

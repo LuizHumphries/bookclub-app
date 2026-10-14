@@ -37,7 +37,7 @@ import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.ClubImagePicker
 import com.bookclub.app.ui.ClubPolicyPicker
 import com.bookclub.app.ui.ClubRuleVisibility
-import com.bookclub.app.ui.SharedReadingDurationControl
+import com.bookclub.app.feature.sharedreading.SharedReadingDurationControl
 import com.bookclub.app.ui.clubCapabilities
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize

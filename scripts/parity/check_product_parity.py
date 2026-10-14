@@ -717,7 +717,7 @@ def check_design_tokens() -> None:
         fail("iOS Shared Reading detail must render the literary PageBackdrop")
 
     android_shared_reading = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/SharedReadingScreen.kt"
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/sharedreading/SharedReadingScreen.kt"
     ).read_text(encoding="utf-8")
     if "backdrop = PageBackdrop.Literary" not in android_shared_reading:
         fail("Android Shared Reading detail must render the literary PageBackdrop")

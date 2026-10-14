@@ -5,6 +5,9 @@ import com.bookclub.app.core.product.ClubBook
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.feature.sharedreading.ClubBookCollectionPresentation
+import com.bookclub.app.feature.sharedreading.clubBookCollectionPresentation
+import com.bookclub.app.feature.sharedreading.clubBookParticipationPresentation
 import com.bookclub.app.ui.theme.BookclubBookDeck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

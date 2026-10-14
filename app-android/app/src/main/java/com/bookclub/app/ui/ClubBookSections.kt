@@ -59,6 +59,9 @@ import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.feature.sharedreading.ClubBookCollectionPresentation
+import com.bookclub.app.feature.sharedreading.clubBookCollectionPresentation
+import com.bookclub.app.feature.sharedreading.clubBookParticipationPresentation
 
 @Composable
 internal fun ClubBooksSection(

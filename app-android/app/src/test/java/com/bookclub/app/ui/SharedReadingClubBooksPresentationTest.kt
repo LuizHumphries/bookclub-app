@@ -3,6 +3,8 @@ package com.bookclub.app.ui
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingPollOption
 import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.feature.sharedreading.SharedReadingClubBooksPresentation
+import com.bookclub.app.feature.sharedreading.sharedReadingClubBooksPresentation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

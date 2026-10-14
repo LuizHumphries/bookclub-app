@@ -32,7 +32,7 @@ import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.displayName
-import com.bookclub.app.ui.formatSharedDate
+import com.bookclub.app.feature.sharedreading.formatSharedDate
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues

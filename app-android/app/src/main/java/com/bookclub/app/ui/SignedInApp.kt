@@ -72,6 +72,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.feature.reactions.ReactionsScreen
 import com.bookclub.app.feature.account.AccountScreen
 import com.bookclub.app.feature.account.AccountSheet
+import com.bookclub.app.feature.sharedreading.SharedReadingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
