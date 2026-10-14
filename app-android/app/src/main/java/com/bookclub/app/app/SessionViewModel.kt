@@ -41,6 +41,8 @@ import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.feature.account.AccountController
 import com.bookclub.app.feature.account.AccountHost
+import com.bookclub.app.feature.clubs.ClubMembersController
+import com.bookclub.app.feature.clubs.ClubMembersHost
 import com.bookclub.app.feature.clubs.ClubReadingsController
 import com.bookclub.app.feature.clubs.ClubReadingsHost
 import com.bookclub.app.feature.clubs.InvitationsController
@@ -286,6 +288,32 @@ class SessionViewModel(
             set(value) { this@SessionViewModel.productHasLoaded = value }
     }
     private val clubReadings = ClubReadingsController(store, productRepository, copy, mutationIntents, helpers, clubReadingsHost)
+    private val clubMembersHost = object : ClubMembersHost {
+        override fun closeAllSheets() =
+            this@SessionViewModel.closeAllSheets()
+
+        override fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState): Unit =
+            this@SessionViewModel.updateClubsState(transform)
+
+        override fun setClubMutation(active: Boolean): Unit =
+            this@SessionViewModel.setClubMutation(active)
+
+        override fun setClubFailure(error: Throwable?, fallbackKey: String): Unit =
+            this@SessionViewModel.setClubFailure(error, fallbackKey)
+
+        override fun installClubProjection(club: Club): Unit =
+            this@SessionViewModel.installClubProjection(club)
+
+        override fun publishMembershipChange(clubId: String, membershipId: String, updated: ClubMembership?): Unit =
+            this@SessionViewModel.publishMembershipChange(clubId, membershipId, updated)
+
+        override fun refreshClubAfterAcceptedMutation(clubId: String): Unit =
+            this@SessionViewModel.refreshClubAfterAcceptedMutation(clubId)
+
+        override fun replaceMembership(clubId: String, membership: ClubMembership): Unit =
+            this@SessionViewModel.replaceMembership(clubId, membership)
+    }
+    private val clubMembers = ClubMembersController(store, productRepository, copy, mutationIntents, helpers, clubMembersHost)
     private val userBookReactionLoadGenerations get() = reactions.userBookReactionLoadGenerations
     private val clubBookReactionLoadGenerations get() = reactions.clubBookReactionLoadGenerations
     private val userBookReactionJobs get() = reactions.userBookReactionJobs
@@ -1393,7 +1421,7 @@ class SessionViewModel(
 
     fun activateClubReading(clubId: String, readingId: String) = clubReadings.activateClubReading(clubId, readingId)
 
-    private fun refreshClubAfterAcceptedMutation(clubId: String) = clubReadings.refreshClubAfterAcceptedMutation(clubId)
+    private fun refreshClubAfterAcceptedMutation(clubId: String): Unit = clubReadings.refreshClubAfterAcceptedMutation(clubId)
 
     fun updateCreateClubName(value: String) = clubs.updateCreateClubName(value)
     fun updateCreateClubDescription(value: String) = clubs.updateCreateClubDescription(value)
@@ -1456,61 +1484,13 @@ class SessionViewModel(
 
     fun withdrawClubReading(clubId: String, readingId: String) = clubReadings.withdrawClubReading(clubId, readingId)
 
-    fun changeMembership(clubId: String, membershipId: String, action: MembershipMutation) {
-        if (mutableState.value.product.clubs.isMutating) return
-        val intent = membershipMutationIntent(clubId, membershipId, action.name)
-        val mutationId = mutationIdOrNull(intent) ?: return
-        setClubMutation(active = true)
-        viewModelScope.launch {
-            sessionRunCatching { productRepository.changeMembership(clubId, membershipId, action, mutationId) }
-                .onSuccess { membership ->
-                    mutationIntents.complete(intent)
-                    publishMembershipChange(clubId, membership.id, membership)
-                    setClubMutation(active = false)
-                    closeAllSheets()
-                    showToast(
-                        when (action) {
-                            MembershipMutation.Promote -> "clubMemberPromotedToast"
-                            MembershipMutation.Demote -> "clubMemberDemotedToast"
-                            MembershipMutation.Block -> "clubMemberBlockedToast"
-                            MembershipMutation.Unblock -> "clubMemberUnblockedToast"
-                        }
-                    )
-                }
-                .onFailure {
-                    mutationIntents.fail(intent, it)
-                    setClubFailure(it, "clubMemberActionFailed")
-                }
-        }
-    }
+    fun changeMembership(
+        clubId: String,
+        membershipId: String,
+        action: MembershipMutation,
+    ) = clubMembers.changeMembership(clubId, membershipId, action)
 
-    fun removeMembership(clubId: String, membershipId: String) {
-        if (mutableState.value.product.clubs.isMutating) return
-        val intent = membershipMutationIntent(clubId, membershipId, "remove")
-        val mutationId = mutationIdOrNull(intent) ?: return
-        setClubMutation(active = true)
-        viewModelScope.launch {
-            sessionRunCatching { productRepository.removeMembership(clubId, membershipId, mutationId) }
-                .onSuccess {
-                    mutationIntents.complete(intent)
-                    publishMembershipChange(clubId, membershipId, updated = null)
-                    mutableState.update { current ->
-                        current.copy(
-                            product = current.product.copy(
-                                clubs = current.product.clubs.copy(isMutating = false),
-                                sheet = null,
-                                sheetBackStack = emptyList(),
-                                toast = copy.text("clubMemberRemovedToast", current.language),
-                            )
-                        )
-                    }
-                }
-                .onFailure {
-                    mutationIntents.fail(intent, it)
-                    setClubFailure(it, "clubMemberActionFailed")
-                }
-        }
-    }
+    fun removeMembership(clubId: String, membershipId: String) = clubMembers.removeMembership(clubId, membershipId)
 
     fun updateClubSettings(
         clubId: String,
@@ -2046,81 +2026,12 @@ class SessionViewModel(
         }
     }
 
-    fun previewOwnershipTransfer(clubId: String, candidateId: String) {
-        updateClubsState {
-            it.copy(
-                selectedTransferCandidate = candidateId,
-                transferPreviews = it.transferPreviews - clubId,
-                mutationMessage = null,
-                mutationErrorCode = null,
-            )
-        }
-        viewModelScope.launch {
-            sessionRunCatching { productRepository.previewOwnershipTransfer(clubId, candidateId) }
-                .onSuccess { preview ->
-                    updateClubsState { current ->
-                        if (current.selectedTransferCandidate != candidateId) current
-                        else current.copy(transferPreviews = current.transferPreviews + (clubId to preview))
-                    }
-                }
-                .onFailure { error ->
-                    if (mutableState.value.product.clubs.selectedTransferCandidate == candidateId) {
-                        setClubFailure(error, "clubTransferFailure")
-                    }
-                }
-        }
-    }
-
-    fun transferOwnership(
+    fun previewOwnershipTransfer(
         clubId: String,
         candidateId: String,
-    ) {
-        val preview = mutableState.value.product.clubs.transferPreviews[clubId]
-        if (preview?.eligible != true || preview.candidateMembershipId != candidateId ||
-            mutableState.value.product.clubs.selectedTransferCandidate != candidateId
-        ) return
-        if (mutableState.value.product.clubs.isMutating) return
-        val intent = clubTransferIntent(clubId, candidateId)
-        val mutationId = mutationIdOrNull(intent) ?: return
-        setClubMutation(active = true)
-        viewModelScope.launch {
-            sessionRunCatching { productRepository.transferOwnership(clubId, candidateId, mutationId) }
-                .onSuccess { result ->
-                    mutationIntents.complete(intent)
-                    installClubProjection(result.club)
-                    replaceMembership(clubId, result.newOwnerMembership)
-                    replaceMembership(clubId, result.previousOwnerMembership)
-                    setClubMutation(active = false)
-                    closeAllSheets()
-                    showToast("clubTransferSuccess")
-                    refreshClubAfterAcceptedMutation(clubId)
-                }
-                .onFailure { error ->
-                    mutationIntents.fail(intent, error)
-                    setClubFailure(error, "clubTransferFailure")
-                    dismissTransferConfirmationAfterFailure(clubId, candidateId)
-                }
-        }
-    }
+    ) = clubMembers.previewOwnershipTransfer(clubId, candidateId)
 
-    private fun dismissTransferConfirmationAfterFailure(clubId: String, candidateId: String) {
-        mutableState.update { current ->
-            val sheet = current.product.sheet
-            if (sheet !is ProductSheet.TransferConfirmation ||
-                sheet.clubId != clubId || sheet.candidateMembershipId != candidateId
-            ) {
-                return@update current
-            }
-            val previous = current.product.sheetBackStack.lastOrNull()
-            current.copy(
-                product = current.product.copy(
-                    sheet = previous,
-                    sheetBackStack = if (previous == null) emptyList()
-                    else current.product.sheetBackStack.dropLast(1),
-                )
-            )
-        }
-    }
+    fun transferOwnership(clubId: String, candidateId: String) = clubMembers.transferOwnership(clubId, candidateId)
 
     fun signIn() = account.signIn()
 
@@ -2597,7 +2508,7 @@ class SessionViewModel(
         front: Boolean = false,
     ): List<Club> = this.clubs.upsertClub(clubs, club, front)
 
-    private fun installClubProjection(club: Club) = clubs.installClubProjection(club)
+    private fun installClubProjection(club: Club): Unit = clubs.installClubProjection(club)
 
     private fun removeClubLocally(clubId: String) = clubs.removeClubLocally(clubId)
 
@@ -2605,12 +2516,12 @@ class SessionViewModel(
         clubId: String,
         membershipId: String,
         updated: ClubMembership?,
-    ) = clubs.publishMembershipChange(clubId, membershipId, updated)
+    ): Unit = clubs.publishMembershipChange(clubId, membershipId, updated)
 
     private fun replaceMembership(
         clubId: String,
         membership: ClubMembership,
-    ) = clubs.replaceMembership(clubId, membership)
+    ): Unit = clubs.replaceMembership(clubId, membership)
 
     private fun replaceClubBook(
         clubId: String,
