@@ -1,5 +1,5 @@
 {
-  "count" : 1566,
+  "count" : 1568,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -11981,12 +11981,30 @@
       "variant" : 4
     },
     {
+      "enUS" : "reading days",
+      "key" : "streakMonthSummaryLoadingParts.1",
+      "member" : "streakMonthSummaryLoadingParts",
+      "ptBR" : "dias de leitura",
+      "section" : "Account",
+      "sourceLine" : 3538,
+      "variant" : 1
+    },
+    {
+      "enUS" : "pages",
+      "key" : "streakMonthSummaryLoadingParts.2",
+      "member" : "streakMonthSummaryLoadingParts",
+      "ptBR" : "páginas",
+      "section" : "Account",
+      "sourceLine" : 3539,
+      "variant" : 2
+    },
+    {
       "enUS" : "Some",
       "key" : "readingVolumeLabel.1",
       "member" : "readingVolumeLabel",
       "ptBR" : "Pouco",
       "section" : "Account",
-      "sourceLine" : 3538,
+      "sourceLine" : 3544,
       "variant" : 1
     },
     {
@@ -11995,7 +12013,7 @@
       "member" : "readingVolumeLabel",
       "ptBR" : "Mais",
       "section" : "Account",
-      "sourceLine" : 3539,
+      "sourceLine" : 3545,
       "variant" : 2
     },
     {
@@ -12004,7 +12022,7 @@
       "member" : "readingVolumeLabel",
       "ptBR" : "Muito",
       "section" : "Account",
-      "sourceLine" : 3540,
+      "sourceLine" : 3546,
       "variant" : 3
     },
     {
@@ -12013,7 +12031,7 @@
       "member" : "readingVolumeRange",
       "ptBR" : "{lower}–{upper}",
       "section" : "Account",
-      "sourceLine" : 3547,
+      "sourceLine" : 3553,
       "variant" : 1
     },
     {
@@ -12022,7 +12040,7 @@
       "member" : "readingVolumeRange",
       "ptBR" : "{lower}–{upper}",
       "section" : "Account",
-      "sourceLine" : 3548,
+      "sourceLine" : 3554,
       "variant" : 2
     },
     {
@@ -12031,7 +12049,7 @@
       "member" : "readingVolumeRange",
       "ptBR" : "{lower}+",
       "section" : "Account",
-      "sourceLine" : 3549,
+      "sourceLine" : 3555,
       "variant" : 3
     },
     {
@@ -12040,7 +12058,7 @@
       "member" : "readingVolumeDetail",
       "ptBR" : "{lower}–{upper} páginas",
       "section" : "Account",
-      "sourceLine" : 3557,
+      "sourceLine" : 3563,
       "variant" : 1
     },
     {
@@ -12049,7 +12067,7 @@
       "member" : "readingVolumeDetail",
       "ptBR" : "{lower}–{upper} páginas",
       "section" : "Account",
-      "sourceLine" : 3558,
+      "sourceLine" : 3564,
       "variant" : 2
     },
     {
@@ -12058,7 +12076,7 @@
       "member" : "readingVolumeDetail",
       "ptBR" : "{lower}+ páginas",
       "section" : "Account",
-      "sourceLine" : 3559,
+      "sourceLine" : 3565,
       "variant" : 3
     },
     {
@@ -12067,7 +12085,7 @@
       "member" : "readingVolumeAccessibility",
       "ptBR" : "de {lower} a {upper} páginas",
       "section" : "Account",
-      "sourceLine" : 3567,
+      "sourceLine" : 3573,
       "variant" : 1
     },
     {
@@ -12076,7 +12094,7 @@
       "member" : "readingVolumeAccessibility",
       "ptBR" : "de {lower} a {upper} páginas",
       "section" : "Account",
-      "sourceLine" : 3568,
+      "sourceLine" : 3574,
       "variant" : 2
     },
     {
@@ -12085,7 +12103,7 @@
       "member" : "readingVolumeAccessibility",
       "ptBR" : "{lower} páginas ou mais",
       "section" : "Account",
-      "sourceLine" : 3569,
+      "sourceLine" : 3575,
       "variant" : 3
     },
     {
@@ -12094,7 +12112,7 @@
       "member" : "streakAccessibility",
       "ptBR" : "Sequência de 1 dia",
       "section" : "Account",
-      "sourceLine" : 3575,
+      "sourceLine" : 3581,
       "variant" : 1
     },
     {
@@ -12103,7 +12121,7 @@
       "member" : "streakAccessibility",
       "ptBR" : "Sequência de {days} dias",
       "section" : "Account",
-      "sourceLine" : 3576,
+      "sourceLine" : 3582,
       "variant" : 2
     },
     {
@@ -12112,7 +12130,7 @@
       "member" : "verifyEmailRow",
       "ptBR" : "Confirmar seu e-mail",
       "section" : "Account",
-      "sourceLine" : 3579,
+      "sourceLine" : 3585,
       "variant" : 1
     },
     {
@@ -12121,7 +12139,7 @@
       "member" : "verifyEmailSent",
       "ptBR" : "Confirmação enviada. Abra o link na sua caixa de entrada.",
       "section" : "Account",
-      "sourceLine" : 3581,
+      "sourceLine" : 3587,
       "variant" : 1
     },
     {
@@ -12130,7 +12148,7 @@
       "member" : "sendingValue",
       "ptBR" : "Enviando…",
       "section" : "Account",
-      "sourceLine" : 3586,
+      "sourceLine" : 3592,
       "variant" : 1
     },
     {
@@ -12139,7 +12157,7 @@
       "member" : "changePasswordRow",
       "ptBR" : "Senha",
       "section" : "Account",
-      "sourceLine" : 3588,
+      "sourceLine" : 3594,
       "variant" : 1
     },
     {
@@ -12148,7 +12166,7 @@
       "member" : "changePasswordNeedsEmail",
       "ptBR" : "Confirme seu e-mail primeiro.",
       "section" : "Account",
-      "sourceLine" : 3590,
+      "sourceLine" : 3596,
       "variant" : 1
     },
     {
@@ -12157,7 +12175,7 @@
       "member" : "changePasswordTitle",
       "ptBR" : "Trocar sua senha",
       "section" : "Account",
-      "sourceLine" : 3592,
+      "sourceLine" : 3598,
       "variant" : 1
     },
     {
@@ -12166,7 +12184,7 @@
       "member" : "changePasswordBody",
       "ptBR" : "Vamos enviar um link para {email}. Abra o link para definir uma nova senha.",
       "section" : "Account",
-      "sourceLine" : 3594,
+      "sourceLine" : 3600,
       "variant" : 1
     },
     {
@@ -12175,7 +12193,7 @@
       "member" : "changePasswordSend",
       "ptBR" : "Enviar link",
       "section" : "Account",
-      "sourceLine" : 3599,
+      "sourceLine" : 3605,
       "variant" : 1
     },
     {
@@ -12184,7 +12202,7 @@
       "member" : "changePasswordSent",
       "ptBR" : "Link enviado. Confira sua caixa de entrada.",
       "section" : "Account",
-      "sourceLine" : 3601,
+      "sourceLine" : 3607,
       "variant" : 1
     },
     {
@@ -12193,7 +12211,7 @@
       "member" : "deleteAccountTitle",
       "ptBR" : "Excluir conta",
       "section" : "Account",
-      "sourceLine" : 3606,
+      "sourceLine" : 3612,
       "variant" : 1
     },
     {
@@ -12202,7 +12220,7 @@
       "member" : "deleteAccountBody",
       "ptBR" : "Isso apaga sua biblioteca, suas anotações e todas as páginas que você marcou. Não dá para desfazer.",
       "section" : "Account",
-      "sourceLine" : 3608,
+      "sourceLine" : 3614,
       "variant" : 1
     },
     {
@@ -12211,7 +12229,7 @@
       "member" : "deleteAccountAction",
       "ptBR" : "Excluir conta",
       "section" : "Account",
-      "sourceLine" : 3613,
+      "sourceLine" : 3619,
       "variant" : 1
     },
     {
@@ -12220,7 +12238,7 @@
       "member" : "deleteConfirmTitle",
       "ptBR" : "Excluir sua conta?",
       "section" : "Account",
-      "sourceLine" : 3614,
+      "sourceLine" : 3620,
       "variant" : 1
     },
     {
@@ -12229,7 +12247,7 @@
       "member" : "deleteConfirmBody",
       "ptBR" : "Confirme com sua senha. Sua biblioteca, suas anotações e seu progresso de leitura vão junto.",
       "section" : "Account",
-      "sourceLine" : 3616,
+      "sourceLine" : 3622,
       "variant" : 1
     },
     {
@@ -12238,7 +12256,7 @@
       "member" : "deleteConfirmAction",
       "ptBR" : "Excluir para sempre",
       "section" : "Account",
-      "sourceLine" : 3621,
+      "sourceLine" : 3627,
       "variant" : 1
     },
     {
@@ -12247,7 +12265,7 @@
       "member" : "cancelAction",
       "ptBR" : "Cancelar",
       "section" : "Account",
-      "sourceLine" : 3622,
+      "sourceLine" : 3628,
       "variant" : 1
     },
     {
@@ -12256,7 +12274,7 @@
       "member" : "closeAction",
       "ptBR" : "Fechar",
       "section" : "Account",
-      "sourceLine" : 3623,
+      "sourceLine" : 3629,
       "variant" : 1
     },
     {
@@ -12265,7 +12283,7 @@
       "member" : "doneAction",
       "ptBR" : "Concluído",
       "section" : "Account",
-      "sourceLine" : 3624,
+      "sourceLine" : 3630,
       "variant" : 1
     },
     {
@@ -12274,7 +12292,7 @@
       "member" : "currentPasswordLabel",
       "ptBR" : "Senha atual",
       "section" : "Account",
-      "sourceLine" : 3625,
+      "sourceLine" : 3631,
       "variant" : 1
     },
     {
@@ -12283,7 +12301,7 @@
       "member" : "deleteWrongPassword",
       "ptBR" : "Essa senha não confere.",
       "section" : "Account",
-      "sourceLine" : 3628,
+      "sourceLine" : 3634,
       "variant" : 1
     },
     {
@@ -12292,7 +12310,7 @@
       "member" : "deleteOwnsClub",
       "ptBR" : "Você ainda é dono de um clube. Passe para outro membro ou exclua o clube antes.",
       "section" : "Account",
-      "sourceLine" : 3631,
+      "sourceLine" : 3637,
       "variant" : 1
     },
     {
@@ -12301,7 +12319,7 @@
       "member" : "languageLabel",
       "ptBR" : "Idioma",
       "section" : "Account settings",
-      "sourceLine" : 3639,
+      "sourceLine" : 3645,
       "variant" : 1
     },
     {
@@ -12310,7 +12328,7 @@
       "member" : "themeLabel",
       "ptBR" : "Tema",
       "section" : "Account settings",
-      "sourceLine" : 3640,
+      "sourceLine" : 3646,
       "variant" : 1
     },
     {
@@ -12319,7 +12337,7 @@
       "member" : "themeLight",
       "ptBR" : "Claro",
       "section" : "Account settings",
-      "sourceLine" : 3641,
+      "sourceLine" : 3647,
       "variant" : 1
     },
     {
@@ -12328,7 +12346,7 @@
       "member" : "themeDark",
       "ptBR" : "Escuro",
       "section" : "Account settings",
-      "sourceLine" : 3642,
+      "sourceLine" : 3648,
       "variant" : 1
     },
     {
@@ -12337,7 +12355,7 @@
       "member" : "appIconLabel",
       "ptBR" : "Ícone do app",
       "section" : "Account settings",
-      "sourceLine" : 3643,
+      "sourceLine" : 3649,
       "variant" : 1
     },
     {
@@ -12346,7 +12364,7 @@
       "member" : "appIconOriginal",
       "ptBR" : "Original",
       "section" : "Account settings",
-      "sourceLine" : 3644,
+      "sourceLine" : 3650,
       "variant" : 1
     },
     {
@@ -12355,7 +12373,7 @@
       "member" : "appIconSpark",
       "ptBR" : "Faísca",
       "section" : "Account settings",
-      "sourceLine" : 3645,
+      "sourceLine" : 3651,
       "variant" : 1
     },
     {
@@ -12364,7 +12382,7 @@
       "member" : "appIconTide",
       "ptBR" : "Maré",
       "section" : "Account settings",
-      "sourceLine" : 3646,
+      "sourceLine" : 3652,
       "variant" : 1
     },
     {
@@ -12373,7 +12391,7 @@
       "member" : "appIconGarden",
       "ptBR" : "Jardim",
       "section" : "Account settings",
-      "sourceLine" : 3647,
+      "sourceLine" : 3653,
       "variant" : 1
     },
     {
@@ -12382,7 +12400,7 @@
       "member" : "appIconCozy",
       "ptBR" : "Aconchego",
       "section" : "Account settings",
-      "sourceLine" : 3648,
+      "sourceLine" : 3654,
       "variant" : 1
     },
     {
@@ -12391,7 +12409,7 @@
       "member" : "appIconNight",
       "ptBR" : "Noite",
       "section" : "Account settings",
-      "sourceLine" : 3649,
+      "sourceLine" : 3655,
       "variant" : 1
     },
     {
@@ -12400,7 +12418,7 @@
       "member" : "photoLabel",
       "ptBR" : "Foto",
       "section" : "Account settings",
-      "sourceLine" : 3651,
+      "sourceLine" : 3657,
       "variant" : 1
     },
     {
@@ -12409,7 +12427,7 @@
       "member" : "photoAdd",
       "ptBR" : "Escolher foto",
       "section" : "Account settings",
-      "sourceLine" : 3652,
+      "sourceLine" : 3658,
       "variant" : 1
     },
     {
@@ -12418,7 +12436,7 @@
       "member" : "photoChange",
       "ptBR" : "Trocar foto",
       "section" : "Account settings",
-      "sourceLine" : 3653,
+      "sourceLine" : 3659,
       "variant" : 1
     },
     {
@@ -12427,7 +12445,7 @@
       "member" : "photoRemove",
       "ptBR" : "Remover foto",
       "section" : "Account settings",
-      "sourceLine" : 3654,
+      "sourceLine" : 3660,
       "variant" : 1
     },
     {
@@ -12436,7 +12454,7 @@
       "member" : "photoRemoving",
       "ptBR" : "Removendo foto",
       "section" : "Account settings",
-      "sourceLine" : 3655,
+      "sourceLine" : 3661,
       "variant" : 1
     },
     {
@@ -12445,7 +12463,7 @@
       "member" : "photoFailed",
       "ptBR" : "Não foi possível salvar essa foto. Escolha outra.",
       "section" : "Account settings",
-      "sourceLine" : 3657,
+      "sourceLine" : 3663,
       "variant" : 1
     },
     {
@@ -12454,7 +12472,7 @@
       "member" : "photoTooLarge",
       "ptBR" : "Essa foto é grande demais. Escolha uma imagem mais simples.",
       "section" : "Account settings",
-      "sourceLine" : 3663,
+      "sourceLine" : 3669,
       "variant" : 1
     },
     {
@@ -12463,7 +12481,7 @@
       "member" : "editName",
       "ptBR" : "Editar nome",
       "section" : "Account settings",
-      "sourceLine" : 3668,
+      "sourceLine" : 3674,
       "variant" : 1
     },
     {
@@ -12472,7 +12490,7 @@
       "member" : "saveChanges",
       "ptBR" : "Salvar alterações",
       "section" : "Account settings",
-      "sourceLine" : 3669,
+      "sourceLine" : 3675,
       "variant" : 1
     },
     {
@@ -12481,7 +12499,7 @@
       "member" : "profileUpdateFailed",
       "ptBR" : "Não foi possível atualizar seu perfil. Tente de novo.",
       "section" : "Account settings",
-      "sourceLine" : 3671,
+      "sourceLine" : 3677,
       "variant" : 1
     },
     {
@@ -12490,7 +12508,7 @@
       "member" : "profileUpdated",
       "ptBR" : "Perfil atualizado",
       "section" : "Account settings",
-      "sourceLine" : 3676,
+      "sourceLine" : 3682,
       "variant" : 1
     },
     {
@@ -12499,7 +12517,7 @@
       "member" : "launchTitle",
       "ptBR" : "Um espaço para o próximo capítulo.",
       "section" : "Launch",
-      "sourceLine" : 3681,
+      "sourceLine" : 3687,
       "variant" : 1
     },
     {
@@ -12508,7 +12526,7 @@
       "member" : "launchSubtitle",
       "ptBR" : "Sua biblioteca está preparando tudo.",
       "section" : "Launch",
-      "sourceLine" : 3684,
+      "sourceLine" : 3690,
       "variant" : 1
     },
     {
@@ -12517,7 +12535,7 @@
       "member" : "enterValidEmail",
       "ptBR" : "Digite um e-mail válido, como voce@exemplo.com.",
       "section" : "Feedback",
-      "sourceLine" : 3690,
+      "sourceLine" : 3696,
       "variant" : 1
     },
     {
@@ -12526,7 +12544,7 @@
       "member" : "enterPassword",
       "ptBR" : "Digite sua senha.",
       "section" : "Feedback",
-      "sourceLine" : 3695,
+      "sourceLine" : 3701,
       "variant" : 1
     },
     {
@@ -12535,7 +12553,7 @@
       "member" : "enterName",
       "ptBR" : "Digite seu nome.",
       "section" : "Feedback",
-      "sourceLine" : 3696,
+      "sourceLine" : 3702,
       "variant" : 1
     },
     {
@@ -12544,7 +12562,7 @@
       "member" : "passwordTooShort",
       "ptBR" : "A senha precisa de pelo menos 8 caracteres.",
       "section" : "Feedback",
-      "sourceLine" : 3698,
+      "sourceLine" : 3704,
       "variant" : 1
     },
     {
@@ -12553,7 +12571,7 @@
       "member" : "passwordsDoNotMatch",
       "ptBR" : "As senhas não são iguais.",
       "section" : "Feedback",
-      "sourceLine" : 3704,
+      "sourceLine" : 3710,
       "variant" : 1
     },
     {
@@ -12562,7 +12580,7 @@
       "member" : "invalidCredentials",
       "ptBR" : "Esse e-mail e senha não conferem. Revise os dois e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 3707,
+      "sourceLine" : 3713,
       "variant" : 1
     },
     {
@@ -12571,7 +12589,7 @@
       "member" : "emailAlreadyRegistered",
       "ptBR" : "Já existe uma conta com esse e-mail. Faça login.",
       "section" : "Feedback",
-      "sourceLine" : 3713,
+      "sourceLine" : 3719,
       "variant" : 1
     },
     {
@@ -12580,7 +12598,7 @@
       "member" : "emailNotVerified",
       "ptBR" : "Confirme seu e-mail primeiro. Abra o link que enviamos.",
       "section" : "Feedback",
-      "sourceLine" : 3719,
+      "sourceLine" : 3725,
       "variant" : 1
     },
     {
@@ -12589,7 +12607,7 @@
       "member" : "authRequestFailed",
       "ptBR" : "Não foi possível concluir. Confira sua conexão e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 3725,
+      "sourceLine" : 3731,
       "variant" : 1
     },
     {
@@ -12598,7 +12616,7 @@
       "member" : "sessionExpired",
       "ptBR" : "Sua sessão terminou. Entre novamente para continuar.",
       "section" : "Feedback",
-      "sourceLine" : 3731,
+      "sourceLine" : 3737,
       "variant" : 1
     },
     {
@@ -12607,7 +12625,7 @@
       "member" : "sessionTokenMissing",
       "ptBR" : "O servidor não retornou uma sessão. Tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 3737,
+      "sourceLine" : 3743,
       "variant" : 1
     },
     {
@@ -12616,7 +12634,7 @@
       "member" : "sessionNotPersisted",
       "ptBR" : "Este aparelho não guardou sua sessão, então você vai precisar entrar de novo na próxima vez que abrir o Bookclub.",
       "section" : "Feedback",
-      "sourceLine" : 3743,
+      "sourceLine" : 3749,
       "variant" : 1
     },
     {
@@ -12625,7 +12643,7 @@
       "member" : "authStorageUnavailable",
       "ptBR" : "O armazenamento seguro não está disponível. Rode o app assinado pelo Xcode e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 3749,
+      "sourceLine" : 3755,
       "variant" : 1
     },
     {
@@ -12634,7 +12652,7 @@
       "member" : "resetRequested",
       "ptBR" : "Se existir conta para este endereço, o link de redefinição está a caminho.",
       "section" : "Feedback",
-      "sourceLine" : 3755,
+      "sourceLine" : 3761,
       "variant" : 1
     },
     {
@@ -12643,7 +12661,7 @@
       "member" : "clubLimitReachedNotice",
       "ptBR" : "Você atingiu o limite de clubes.",
       "section" : "Clubs",
-      "sourceLine" : 3764,
+      "sourceLine" : 3770,
       "variant" : 1
     },
     {
@@ -12652,7 +12670,7 @@
       "member" : "apiErrorBadGateway",
       "ptBR" : "O serviço está indisponível agora. Tente novamente mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3860,
+      "sourceLine" : 3866,
       "variant" : 1
     },
     {
@@ -12661,7 +12679,7 @@
       "member" : "apiErrorBadRequest",
       "ptBR" : "Confira as informações e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3863,
+      "sourceLine" : 3869,
       "variant" : 1
     },
     {
@@ -12670,7 +12688,7 @@
       "member" : "apiErrorClubBookNotFound",
       "ptBR" : "Este livro do clube não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3866,
+      "sourceLine" : 3872,
       "variant" : 1
     },
     {
@@ -12679,7 +12697,7 @@
       "member" : "apiErrorClubCapacity",
       "ptBR" : "Este clube não tem vaga agora.",
       "section" : "API errors",
-      "sourceLine" : 3869,
+      "sourceLine" : 3875,
       "variant" : 1
     },
     {
@@ -12688,7 +12706,7 @@
       "member" : "apiErrorClubAlreadyOpen",
       "ptBR" : "Este clube já está aberto.",
       "section" : "API errors",
-      "sourceLine" : 3872,
+      "sourceLine" : 3878,
       "variant" : 1
     },
     {
@@ -12697,7 +12715,7 @@
       "member" : "apiErrorReadingNotPending",
       "ptBR" : "Esta leitura não está mais aguardando uma escolha.",
       "section" : "API errors",
-      "sourceLine" : 3875,
+      "sourceLine" : 3881,
       "variant" : 1
     },
     {
@@ -12706,7 +12724,7 @@
       "member" : "apiErrorDatabaseUnavailable",
       "ptBR" : "O serviço não conseguiu carregar os dados agora. Tente novamente mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3878,
+      "sourceLine" : 3884,
       "variant" : 1
     },
     {
@@ -12715,7 +12733,7 @@
       "member" : "apiErrorClubReadingAlreadyExists",
       "ptBR" : "Você já tem uma leitura aberta deste livro no clube.",
       "section" : "API errors",
-      "sourceLine" : 3881,
+      "sourceLine" : 3887,
       "variant" : 1
     },
     {
@@ -12724,7 +12742,7 @@
       "member" : "apiErrorEmailAlreadyVerified",
       "ptBR" : "Seu e-mail já está confirmado.",
       "section" : "API errors",
-      "sourceLine" : 3884,
+      "sourceLine" : 3890,
       "variant" : 1
     },
     {
@@ -12733,7 +12751,7 @@
       "member" : "apiErrorForbidden",
       "ptBR" : "Você não tem permissão para fazer isso.",
       "section" : "API errors",
-      "sourceLine" : 3887,
+      "sourceLine" : 3893,
       "variant" : 1
     },
     {
@@ -12742,7 +12760,7 @@
       "member" : "apiErrorRequestAlreadyUsed",
       "ptBR" : "Esta solicitação já foi usada. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3890,
+      "sourceLine" : 3896,
       "variant" : 1
     },
     {
@@ -12751,7 +12769,7 @@
       "member" : "apiErrorInternal",
       "ptBR" : "Algo deu errado do nosso lado. Tente novamente mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3893,
+      "sourceLine" : 3899,
       "variant" : 1
     },
     {
@@ -12760,7 +12778,7 @@
       "member" : "apiErrorInvalidInput",
       "ptBR" : "Algumas informações são inválidas. Confira e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3896,
+      "sourceLine" : 3902,
       "variant" : 1
     },
     {
@@ -12769,7 +12787,7 @@
       "member" : "apiErrorInvalidToken",
       "ptBR" : "Este link é inválido. Solicite um novo.",
       "section" : "API errors",
-      "sourceLine" : 3899,
+      "sourceLine" : 3905,
       "variant" : 1
     },
     {
@@ -12778,7 +12796,7 @@
       "member" : "apiErrorReadingTransition",
       "ptBR" : "Essa leitura ainda não pode mudar para esse estado. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3902,
+      "sourceLine" : 3908,
       "variant" : 1
     },
     {
@@ -12787,7 +12805,7 @@
       "member" : "apiErrorInvalidInvite",
       "ptBR" : "Este convite não está mais disponível. Peça um novo.",
       "section" : "API errors",
-      "sourceLine" : 3905,
+      "sourceLine" : 3911,
       "variant" : 1
     },
     {
@@ -12796,7 +12814,7 @@
       "member" : "apiErrorInviteRevoked",
       "ptBR" : "Quem enviou revogou este convite. Peça um novo.",
       "section" : "API errors",
-      "sourceLine" : 3908,
+      "sourceLine" : 3914,
       "variant" : 1
     },
     {
@@ -12805,7 +12823,7 @@
       "member" : "apiErrorAlreadyMember",
       "ptBR" : "Você já está neste clube.",
       "section" : "API errors",
-      "sourceLine" : 3911,
+      "sourceLine" : 3917,
       "variant" : 1
     },
     {
@@ -12814,7 +12832,7 @@
       "member" : "apiErrorMembershipNotBlocked",
       "ptBR" : "Este integrante não está mais bloqueado. Atualize o clube.",
       "section" : "API errors",
-      "sourceLine" : 3914,
+      "sourceLine" : 3920,
       "variant" : 1
     },
     {
@@ -12823,7 +12841,7 @@
       "member" : "apiErrorMembershipNotFound",
       "ptBR" : "Esta participação não está mais disponível. Atualize o clube.",
       "section" : "API errors",
-      "sourceLine" : 3917,
+      "sourceLine" : 3923,
       "variant" : 1
     },
     {
@@ -12832,7 +12850,7 @@
       "member" : "apiErrorRoleChanged",
       "ptBR" : "A função deste integrante mudou. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3920,
+      "sourceLine" : 3926,
       "variant" : 1
     },
     {
@@ -12841,7 +12859,7 @@
       "member" : "apiErrorNotFound",
       "ptBR" : "Esse item não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3923,
+      "sourceLine" : 3929,
       "variant" : 1
     },
     {
@@ -12850,7 +12868,7 @@
       "member" : "apiErrorPasswordTooLong",
       "ptBR" : "Essa senha é longa demais. Escolha uma mais curta.",
       "section" : "API errors",
-      "sourceLine" : 3926,
+      "sourceLine" : 3932,
       "variant" : 1
     },
     {
@@ -12859,7 +12877,7 @@
       "member" : "apiErrorPageCountExceeded",
       "ptBR" : "Essa página ultrapassa o total do livro. Escolha uma página anterior.",
       "section" : "API errors",
-      "sourceLine" : 3929,
+      "sourceLine" : 3935,
       "variant" : 1
     },
     {
@@ -12868,7 +12886,7 @@
       "member" : "apiErrorPageReactionLimit",
       "ptBR" : "Você atingiu o limite de reações deste livro. Exclua uma reação existente antes de adicionar outra.",
       "section" : "API errors",
-      "sourceLine" : 3932,
+      "sourceLine" : 3938,
       "variant" : 1
     },
     {
@@ -12877,7 +12895,7 @@
       "member" : "apiErrorPageReactionMediaQuota",
       "ptBR" : "Você atingiu o limite de armazenamento de mídia. Remova uma reação existente com imagem ou GIF, ou publique texto.",
       "section" : "API errors",
-      "sourceLine" : 3938,
+      "sourceLine" : 3944,
       "variant" : 1
     },
     {
@@ -12886,7 +12904,7 @@
       "member" : "apiErrorPayloadTooLarge",
       "ptBR" : "Esse arquivo é grande demais. Escolha um menor.",
       "section" : "API errors",
-      "sourceLine" : 3944,
+      "sourceLine" : 3950,
       "variant" : 1
     },
     {
@@ -12895,7 +12913,7 @@
       "member" : "apiErrorReadingConnected",
       "ptBR" : "Esta leitura está ligada a um clube e não pode ser alterada aqui.",
       "section" : "API errors",
-      "sourceLine" : 3947,
+      "sourceLine" : 3953,
       "variant" : 1
     },
     {
@@ -12904,7 +12922,7 @@
       "member" : "apiErrorRoundDeadline",
       "ptBR" : "O prazo desta rodada ainda não permite essa ação.",
       "section" : "API errors",
-      "sourceLine" : 3950,
+      "sourceLine" : 3956,
       "variant" : 1
     },
     {
@@ -12913,7 +12931,7 @@
       "member" : "apiErrorPollAlreadyOpen",
       "ptBR" : "Já existe uma votação aberta neste clube. Encerre-a antes de iniciar outra.",
       "section" : "API errors",
-      "sourceLine" : 3953,
+      "sourceLine" : 3959,
       "variant" : 1
     },
     {
@@ -12922,7 +12940,7 @@
       "member" : "apiErrorPollBookConflict",
       "ptBR" : "Esse livro já faz parte de outra opção de votação. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3956,
+      "sourceLine" : 3962,
       "variant" : 1
     },
     {
@@ -12931,7 +12949,7 @@
       "member" : "apiErrorPollClosed",
       "ptBR" : "Esta votação já foi encerrada. Atualize para ver o resultado.",
       "section" : "API errors",
-      "sourceLine" : 3959,
+      "sourceLine" : 3965,
       "variant" : 1
     },
     {
@@ -12940,7 +12958,7 @@
       "member" : "apiErrorPollNotFound",
       "ptBR" : "Esta votação não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3962,
+      "sourceLine" : 3968,
       "variant" : 1
     },
     {
@@ -12949,7 +12967,7 @@
       "member" : "apiErrorPollOptionNotFound",
       "ptBR" : "Essa opção de votação não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3965,
+      "sourceLine" : 3971,
       "variant" : 1
     },
     {
@@ -12958,7 +12976,7 @@
       "member" : "apiErrorRoundActive",
       "ptBR" : "Já existe uma rodada ativa neste clube.",
       "section" : "API errors",
-      "sourceLine" : 3968,
+      "sourceLine" : 3974,
       "variant" : 1
     },
     {
@@ -12967,7 +12985,7 @@
       "member" : "apiErrorRoundBookConflict",
       "ptBR" : "Esse livro já faz parte de outra rodada. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3971,
+      "sourceLine" : 3977,
       "variant" : 1
     },
     {
@@ -12976,7 +12994,7 @@
       "member" : "apiErrorRoundFinalized",
       "ptBR" : "Esta rodada já terminou e não pode ser alterada.",
       "section" : "API errors",
-      "sourceLine" : 3974,
+      "sourceLine" : 3980,
       "variant" : 1
     },
     {
@@ -12985,7 +13003,7 @@
       "member" : "apiErrorRoundGateOpen",
       "ptBR" : "Conclua a leitura atual antes de finalizar esta rodada.",
       "section" : "API errors",
-      "sourceLine" : 3977,
+      "sourceLine" : 3983,
       "variant" : 1
     },
     {
@@ -12994,7 +13012,7 @@
       "member" : "apiErrorRoundModeConflict",
       "ptBR" : "Essa ação não combina com o modo de leitura deste clube.",
       "section" : "API errors",
-      "sourceLine" : 3980,
+      "sourceLine" : 3986,
       "variant" : 1
     },
     {
@@ -13003,7 +13021,7 @@
       "member" : "apiErrorRoundNotFound",
       "ptBR" : "Esta rodada não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3983,
+      "sourceLine" : 3989,
       "variant" : 1
     },
     {
@@ -13012,7 +13030,7 @@
       "member" : "apiErrorRoundRequired",
       "ptBR" : "Esta ação exige uma rodada de leitura compartilhada.",
       "section" : "API errors",
-      "sourceLine" : 3986,
+      "sourceLine" : 3992,
       "variant" : 1
     },
     {
@@ -13021,7 +13039,7 @@
       "member" : "apiErrorRoundScheduled",
       "ptBR" : "Esta rodada está agendada para começar mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3989,
+      "sourceLine" : 3995,
       "variant" : 1
     },
     {
@@ -13030,7 +13048,7 @@
       "member" : "apiErrorTooManyRequests",
       "ptBR" : "Muitas solicitações. Aguarde um momento e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3992,
+      "sourceLine" : 3998,
       "variant" : 1
     },
     {
@@ -13039,7 +13057,7 @@
       "member" : "apiErrorUnauthorized",
       "ptBR" : "Você não tem acesso para fazer isso. Entre novamente, se necessário.",
       "section" : "API errors",
-      "sourceLine" : 3995,
+      "sourceLine" : 4001,
       "variant" : 1
     },
     {
@@ -13048,7 +13066,7 @@
       "member" : "apiErrorUnsupportedMedia",
       "ptBR" : "Esse formato não é compatível. Escolha outro arquivo.",
       "section" : "API errors",
-      "sourceLine" : 3998,
+      "sourceLine" : 4004,
       "variant" : 1
     },
     {
@@ -13057,7 +13075,7 @@
       "member" : "apiErrorUserBookConnected",
       "ptBR" : "Este livro está ligado a um clube e não pode ser removido aqui.",
       "section" : "API errors",
-      "sourceLine" : 4001,
+      "sourceLine" : 4007,
       "variant" : 1
     },
     {
@@ -13066,7 +13084,7 @@
       "member" : "apiErrorUserBookLimit",
       "ptBR" : "Sua biblioteca atingiu o limite de livros.",
       "section" : "API errors",
-      "sourceLine" : 4004,
+      "sourceLine" : 4010,
       "variant" : 1
     },
     {
@@ -13075,7 +13093,7 @@
       "member" : "apiErrorUnknown",
       "ptBR" : "Não foi possível concluir. Tente novamente mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 4007,
+      "sourceLine" : 4013,
       "variant" : 1
     },
     {
@@ -13084,7 +13102,7 @@
       "member" : "reactionsTitle",
       "ptBR" : "Reações",
       "section" : "Reactions",
-      "sourceLine" : 4012,
+      "sourceLine" : 4018,
       "variant" : 1
     },
     {
@@ -13093,7 +13111,7 @@
       "member" : "bookClubReactionsAction",
       "ptBR" : "Reações do clube",
       "section" : "Reactions",
-      "sourceLine" : 4014,
+      "sourceLine" : 4020,
       "variant" : 1
     },
     {
@@ -13102,7 +13120,7 @@
       "member" : "reactionsSeeAll",
       "ptBR" : "Ver todas",
       "section" : "Reactions",
-      "sourceLine" : 4015,
+      "sourceLine" : 4021,
       "variant" : 1
     },
     {
@@ -13111,7 +13129,7 @@
       "member" : "reactionsSeeAllCount",
       "ptBR" : "Ver todas · {count}",
       "section" : "Reactions",
-      "sourceLine" : 4017,
+      "sourceLine" : 4023,
       "variant" : 1
     },
     {
@@ -13120,7 +13138,7 @@
       "member" : "reactionsAdd",
       "ptBR" : "Adicionar reação",
       "section" : "Reactions",
-      "sourceLine" : 4019,
+      "sourceLine" : 4025,
       "variant" : 1
     },
     {
@@ -13129,7 +13147,7 @@
       "member" : "reactionsComposerTitle",
       "ptBR" : "Guarde o momento",
       "section" : "Reactions",
-      "sourceLine" : 4020,
+      "sourceLine" : 4026,
       "variant" : 1
     },
     {
@@ -13138,7 +13156,7 @@
       "member" : "reactionsAudienceStep",
       "ptBR" : "Quem pode ver isso?",
       "section" : "Reactions",
-      "sourceLine" : 4021,
+      "sourceLine" : 4027,
       "variant" : 1
     },
     {
@@ -13147,7 +13165,7 @@
       "member" : "reactionsAudienceOnlyYou",
       "ptBR" : "Somente você",
       "section" : "Reactions",
-      "sourceLine" : 4022,
+      "sourceLine" : 4028,
       "variant" : 1
     },
     {
@@ -13156,7 +13174,7 @@
       "member" : "reactionsAudienceEveryone",
       "ptBR" : "Todos",
       "section" : "Reactions",
-      "sourceLine" : 4023,
+      "sourceLine" : 4029,
       "variant" : 1
     },
     {
@@ -13165,7 +13183,7 @@
       "member" : "reactionsAudiencePersonalized",
       "ptBR" : "Personalizado",
       "section" : "Reactions",
-      "sourceLine" : 4024,
+      "sourceLine" : 4030,
       "variant" : 1
     },
     {
@@ -13174,7 +13192,7 @@
       "member" : "reactionsAudiencePersonalizedBody",
       "ptBR" : "Escolha os clubes que têm este livro.",
       "section" : "Reactions",
-      "sourceLine" : 4026,
+      "sourceLine" : 4032,
       "variant" : 1
     },
     {
@@ -13183,7 +13201,7 @@
       "member" : "reactionsAudienceEveryoneBody",
       "ptBR" : "Visível em todos os seus clubes que têm este livro.",
       "section" : "Reactions",
-      "sourceLine" : 4029,
+      "sourceLine" : 4035,
       "variant" : 1
     },
     {
@@ -13192,7 +13210,7 @@
       "member" : "reactionsAudienceOnlyYouBody",
       "ptBR" : "Somente você pode ver esta reação.",
       "section" : "Reactions",
-      "sourceLine" : 4032,
+      "sourceLine" : 4038,
       "variant" : 1
     },
     {
@@ -13201,7 +13219,7 @@
       "member" : "reactionsAudienceNoEligibleClubs",
       "ptBR" : "Este livro ainda não está em nenhum clube elegível.",
       "section" : "Reactions",
-      "sourceLine" : 4035,
+      "sourceLine" : 4041,
       "variant" : 1
     },
     {
@@ -13210,7 +13228,7 @@
       "member" : "reactionsAudienceUnavailable",
       "ptBR" : "Indisponível para este livro",
       "section" : "Reactions",
-      "sourceLine" : 4038,
+      "sourceLine" : 4044,
       "variant" : 1
     },
     {
@@ -13219,7 +13237,7 @@
       "member" : "reactionsAudienceRetry",
       "ptBR" : "Tentar carregar clubes",
       "section" : "Reactions",
-      "sourceLine" : 4040,
+      "sourceLine" : 4046,
       "variant" : 1
     },
     {
@@ -13228,7 +13246,7 @@
       "member" : "reactionsAudienceLoadFailed",
       "ptBR" : "Seus clubes não carregaram. Você ainda pode manter esta reação privada.",
       "section" : "Reactions",
-      "sourceLine" : 4041,
+      "sourceLine" : 4047,
       "variant" : 1
     },
     {
@@ -13237,7 +13255,7 @@
       "member" : "reactionsPagesStep",
       "ptBR" : "Onde isso aconteceu?",
       "section" : "Reactions",
-      "sourceLine" : 4042,
+      "sourceLine" : 4048,
       "variant" : 1
     },
     {
@@ -13246,7 +13264,7 @@
       "member" : "reactionsSinglePage",
       "ptBR" : "Uma página",
       "section" : "Reactions",
-      "sourceLine" : 4043,
+      "sourceLine" : 4049,
       "variant" : 1
     },
     {
@@ -13255,7 +13273,7 @@
       "member" : "reactionsPageRange",
       "ptBR" : "Intervalo de páginas",
       "section" : "Reactions",
-      "sourceLine" : 4044,
+      "sourceLine" : 4050,
       "variant" : 1
     },
     {
@@ -13264,7 +13282,7 @@
       "member" : "reactionsPageRange",
       "ptBR" : "Páginas {start}–{end}",
       "section" : "Reactions",
-      "sourceLine" : 4046,
+      "sourceLine" : 4052,
       "variant" : 2
     },
     {
@@ -13273,7 +13291,7 @@
       "member" : "reactionsPageBounds",
       "ptBR" : "Escolha entre as páginas 1–{count}.",
       "section" : "Reactions",
-      "sourceLine" : 4049,
+      "sourceLine" : 4055,
       "variant" : 1
     },
     {
@@ -13282,7 +13300,7 @@
       "member" : "reactionsStartPage",
       "ptBR" : "Página inicial",
       "section" : "Reactions",
-      "sourceLine" : 4051,
+      "sourceLine" : 4057,
       "variant" : 1
     },
     {
@@ -13291,7 +13309,7 @@
       "member" : "reactionsEndPage",
       "ptBR" : "Página final",
       "section" : "Reactions",
-      "sourceLine" : 4052,
+      "sourceLine" : 4058,
       "variant" : 1
     },
     {
@@ -13300,7 +13318,7 @@
       "member" : "reactionsComposeStep",
       "ptBR" : "O que esse momento fez você sentir?",
       "section" : "Reactions",
-      "sourceLine" : 4053,
+      "sourceLine" : 4059,
       "variant" : 1
     },
     {
@@ -13309,7 +13327,7 @@
       "member" : "reactionsComposePlaceholder",
       "ptBR" : "Escreva uma reação…",
       "section" : "Reactions",
-      "sourceLine" : 4054,
+      "sourceLine" : 4060,
       "variant" : 1
     },
     {
@@ -13318,7 +13336,7 @@
       "member" : "reactionsAddImage",
       "ptBR" : "Adicionar imagem",
       "section" : "Reactions",
-      "sourceLine" : 4055,
+      "sourceLine" : 4061,
       "variant" : 1
     },
     {
@@ -13327,7 +13345,7 @@
       "member" : "reactionsAddGIF",
       "ptBR" : "Adicionar GIF",
       "section" : "Reactions",
-      "sourceLine" : 4056,
+      "sourceLine" : 4062,
       "variant" : 1
     },
     {
@@ -13336,7 +13354,7 @@
       "member" : "reactionsAddEmoji",
       "ptBR" : "Adicionar emoji",
       "section" : "Reactions",
-      "sourceLine" : 4057,
+      "sourceLine" : 4063,
       "variant" : 1
     },
     {
@@ -13345,7 +13363,7 @@
       "member" : "reactionsEmojiPlaceholder",
       "ptBR" : "Emoji",
       "section" : "Reactions",
-      "sourceLine" : 4058,
+      "sourceLine" : 4064,
       "variant" : 1
     },
     {
@@ -13354,7 +13372,7 @@
       "member" : "reactionsMediaAltText",
       "ptBR" : "Descreva esta imagem",
       "section" : "Reactions",
-      "sourceLine" : 4059,
+      "sourceLine" : 4065,
       "variant" : 1
     },
     {
@@ -13363,7 +13381,7 @@
       "member" : "reactionsMediaCaption",
       "ptBR" : "Legenda (opcional)",
       "section" : "Reactions",
-      "sourceLine" : 4060,
+      "sourceLine" : 4066,
       "variant" : 1
     },
     {
@@ -13372,7 +13390,7 @@
       "member" : "reactionsMediaTooLarge",
       "ptBR" : "Escolha um arquivo menor que 1 MB.",
       "section" : "Reactions",
-      "sourceLine" : 4061,
+      "sourceLine" : 4067,
       "variant" : 1
     },
     {
@@ -13381,7 +13399,7 @@
       "member" : "reactionsMediaLoadFailed",
       "ptBR" : "Não foi possível adicionar essa mídia. Tente outro arquivo.",
       "section" : "Reactions",
-      "sourceLine" : 4062,
+      "sourceLine" : 4068,
       "variant" : 1
     },
     {
@@ -13390,7 +13408,7 @@
       "member" : "reactionsRemoveMedia",
       "ptBR" : "Remover mídia",
       "section" : "Reactions",
-      "sourceLine" : 4063,
+      "sourceLine" : 4069,
       "variant" : 1
     },
     {
@@ -13399,7 +13417,7 @@
       "member" : "reactionsReviewStep",
       "ptBR" : "Revisar reação",
       "section" : "Reactions",
-      "sourceLine" : 4064,
+      "sourceLine" : 4070,
       "variant" : 1
     },
     {
@@ -13408,7 +13426,7 @@
       "member" : "reactionsReviewPublish",
       "ptBR" : "Publicar reação",
       "section" : "Reactions",
-      "sourceLine" : 4065,
+      "sourceLine" : 4071,
       "variant" : 1
     },
     {
@@ -13417,7 +13435,7 @@
       "member" : "reactionsContinue",
       "ptBR" : "Continuar",
       "section" : "Reactions",
-      "sourceLine" : 4066,
+      "sourceLine" : 4072,
       "variant" : 1
     },
     {
@@ -13426,7 +13444,7 @@
       "member" : "reactionsBack",
       "ptBR" : "Voltar",
       "section" : "Reactions",
-      "sourceLine" : 4067,
+      "sourceLine" : 4073,
       "variant" : 1
     },
     {
@@ -13435,7 +13453,7 @@
       "member" : "reactionsEdit",
       "ptBR" : "Editar",
       "section" : "Reactions",
-      "sourceLine" : 4068,
+      "sourceLine" : 4074,
       "variant" : 1
     },
     {
@@ -13444,7 +13462,7 @@
       "member" : "reactionsEmojiContent",
       "ptBR" : "Reação com emoji",
       "section" : "Reactions",
-      "sourceLine" : 4069,
+      "sourceLine" : 4075,
       "variant" : 1
     },
     {
@@ -13453,7 +13471,7 @@
       "member" : "reactionsMediaLoading",
       "ptBR" : "Carregando mídia",
       "section" : "Reactions",
-      "sourceLine" : 4070,
+      "sourceLine" : 4076,
       "variant" : 1
     },
     {
@@ -13462,7 +13480,7 @@
       "member" : "reactionsContentRestricted",
       "ptBR" : "Conteúdo indisponível",
       "section" : "Reactions",
-      "sourceLine" : 4071,
+      "sourceLine" : 4077,
       "variant" : 1
     },
     {
@@ -13471,7 +13489,7 @@
       "member" : "reactionsPageReactionAccessibility",
       "ptBR" : "{author}, página {page}",
       "section" : "Reactions",
-      "sourceLine" : 4073,
+      "sourceLine" : 4079,
       "variant" : 1
     },
     {
@@ -13480,7 +13498,7 @@
       "member" : "reactionsChooseReaction",
       "ptBR" : "Escolha uma reação",
       "section" : "Reactions",
-      "sourceLine" : 4075,
+      "sourceLine" : 4081,
       "variant" : 1
     },
     {
@@ -13489,7 +13507,7 @@
       "member" : "reactionsWholeBookOption",
       "ptBR" : "Livro inteiro",
       "section" : "Reactions",
-      "sourceLine" : 4076,
+      "sourceLine" : 4082,
       "variant" : 1
     },
     {
@@ -13498,7 +13516,7 @@
       "member" : "reactionsSpecificPage",
       "ptBR" : "Página específica",
       "section" : "Reactions",
-      "sourceLine" : 4077,
+      "sourceLine" : 4083,
       "variant" : 1
     },
     {
@@ -13507,7 +13525,7 @@
       "member" : "reactionsReadingPass",
       "ptBR" : "Leitura",
       "section" : "Reactions",
-      "sourceLine" : 4078,
+      "sourceLine" : 4084,
       "variant" : 1
     },
     {
@@ -13516,7 +13534,7 @@
       "member" : "reactionsPass",
       "ptBR" : "Leitura {number}",
       "section" : "Reactions",
-      "sourceLine" : 4079,
+      "sourceLine" : 4085,
       "variant" : 1
     },
     {
@@ -13525,7 +13543,7 @@
       "member" : "reactionsNoReadingPass",
       "ptBR" : "Comece uma leitura para vincular uma página",
       "section" : "Reactions",
-      "sourceLine" : 4080,
+      "sourceLine" : 4086,
       "variant" : 1
     },
     {
@@ -13534,7 +13552,7 @@
       "member" : "reactionsCommentaryPlaceholder",
       "ptBR" : "Comentário (opcional)",
       "section" : "Reactions",
-      "sourceLine" : 4081,
+      "sourceLine" : 4087,
       "variant" : 1
     },
     {
@@ -13543,7 +13561,7 @@
       "member" : "reactionsAudience",
       "ptBR" : "Quem pode ver",
       "section" : "Reactions",
-      "sourceLine" : 4082,
+      "sourceLine" : 4088,
       "variant" : 1
     },
     {
@@ -13552,7 +13570,7 @@
       "member" : "reactionsSaved",
       "ptBR" : "Reação salva",
       "section" : "Reactions",
-      "sourceLine" : 4083,
+      "sourceLine" : 4089,
       "variant" : 1
     },
     {
@@ -13561,7 +13579,7 @@
       "member" : "reactionsFirstSaved",
       "ptBR" : "Primeira reação publicada 🎉",
       "section" : "Reactions",
-      "sourceLine" : 4084,
+      "sourceLine" : 4090,
       "variant" : 1
     },
     {
@@ -13570,7 +13588,7 @@
       "member" : "reactionsSaveFailed",
       "ptBR" : "Não foi possível salvar esta reação. Tente de novo.",
       "section" : "Reactions",
-      "sourceLine" : 4085,
+      "sourceLine" : 4091,
       "variant" : 1
     },
     {
@@ -13579,7 +13597,7 @@
       "member" : "reactionsPageInvalid",
       "ptBR" : "Digite páginas entre 1 e o fim do livro.",
       "section" : "Reactions",
-      "sourceLine" : 4086,
+      "sourceLine" : 4092,
       "variant" : 1
     },
     {
@@ -13588,7 +13606,7 @@
       "member" : "reactionsYours",
       "ptBR" : "Suas",
       "section" : "Reactions",
-      "sourceLine" : 4087,
+      "sourceLine" : 4093,
       "variant" : 1
     },
     {
@@ -13597,7 +13615,7 @@
       "member" : "reactionsYou",
       "ptBR" : "Você",
       "section" : "Reactions",
-      "sourceLine" : 4088,
+      "sourceLine" : 4094,
       "variant" : 1
     },
     {
@@ -13606,7 +13624,7 @@
       "member" : "reactionsClub",
       "ptBR" : "Clube",
       "section" : "Reactions",
-      "sourceLine" : 4089,
+      "sourceLine" : 4095,
       "variant" : 1
     },
     {
@@ -13615,7 +13633,7 @@
       "member" : "reactionsOpen",
       "ptBR" : "Abrir reações",
       "section" : "Reactions",
-      "sourceLine" : 4090,
+      "sourceLine" : 4096,
       "variant" : 1
     },
     {
@@ -13624,7 +13642,7 @@
       "member" : "reactionsOpenBody",
       "ptBR" : "Veja suas reações, agrupadas por página.",
       "section" : "Reactions",
-      "sourceLine" : 4092,
+      "sourceLine" : 4098,
       "variant" : 1
     },
     {
@@ -13633,7 +13651,7 @@
       "member" : "reactionsCommentaryPresent",
       "ptBR" : "Com comentário",
       "section" : "Reactions",
-      "sourceLine" : 4094,
+      "sourceLine" : 4100,
       "variant" : 1
     },
     {
@@ -13642,7 +13660,7 @@
       "member" : "reactionsCommentaryAbsent",
       "ptBR" : "Sem comentário",
       "section" : "Reactions",
-      "sourceLine" : 4095,
+      "sourceLine" : 4101,
       "variant" : 1
     },
     {
@@ -13651,7 +13669,7 @@
       "member" : "reactionsRowAccessibilityLabel",
       "ptBR" : "{author}, {reaction}, {page}",
       "section" : "Reactions",
-      "sourceLine" : 4097,
+      "sourceLine" : 4103,
       "variant" : 1
     },
     {
@@ -13660,7 +13678,7 @@
       "member" : "reactionsBookLoading",
       "ptBR" : "Livro",
       "section" : "Reactions",
-      "sourceLine" : 4099,
+      "sourceLine" : 4105,
       "variant" : 1
     },
     {
@@ -13669,7 +13687,7 @@
       "member" : "reactionExcited",
       "ptBR" : "Empolgado",
       "section" : "Reactions",
-      "sourceLine" : 4100,
+      "sourceLine" : 4106,
       "variant" : 1
     },
     {
@@ -13678,7 +13696,7 @@
       "member" : "reactionMoved",
       "ptBR" : "Comovido",
       "section" : "Reactions",
-      "sourceLine" : 4101,
+      "sourceLine" : 4107,
       "variant" : 1
     },
     {
@@ -13687,7 +13705,7 @@
       "member" : "reactionSurprised",
       "ptBR" : "Surpreso",
       "section" : "Reactions",
-      "sourceLine" : 4102,
+      "sourceLine" : 4108,
       "variant" : 1
     },
     {
@@ -13696,7 +13714,7 @@
       "member" : "reactionConfused",
       "ptBR" : "Confuso",
       "section" : "Reactions",
-      "sourceLine" : 4103,
+      "sourceLine" : 4109,
       "variant" : 1
     },
     {
@@ -13705,7 +13723,7 @@
       "member" : "reactionSad",
       "ptBR" : "Triste",
       "section" : "Reactions",
-      "sourceLine" : 4104,
+      "sourceLine" : 4110,
       "variant" : 1
     },
     {
@@ -13714,7 +13732,7 @@
       "member" : "reactionUnknown",
       "ptBR" : "Reação",
       "section" : "Reactions",
-      "sourceLine" : 4105,
+      "sourceLine" : 4111,
       "variant" : 1
     },
     {
@@ -13723,7 +13741,7 @@
       "member" : "reactionsFilter",
       "ptBR" : "Filtrar reações",
       "section" : "Reactions",
-      "sourceLine" : 4106,
+      "sourceLine" : 4112,
       "variant" : 1
     },
     {
@@ -13732,7 +13750,7 @@
       "member" : "reactionsFilterAll",
       "ptBR" : "Todas",
       "section" : "Reactions",
-      "sourceLine" : 4107,
+      "sourceLine" : 4113,
       "variant" : 1
     },
     {
@@ -13741,7 +13759,7 @@
       "member" : "reactionsFilterShared",
       "ptBR" : "Compartilhadas",
       "section" : "Reactions",
-      "sourceLine" : 4108,
+      "sourceLine" : 4114,
       "variant" : 1
     },
     {
@@ -13750,7 +13768,7 @@
       "member" : "reactionsFilterPrivate",
       "ptBR" : "Privadas",
       "section" : "Reactions",
-      "sourceLine" : 4109,
+      "sourceLine" : 4115,
       "variant" : 1
     },
     {
@@ -13759,7 +13777,7 @@
       "member" : "reactionsSort",
       "ptBR" : "Ordenar reações",
       "section" : "Reactions",
-      "sourceLine" : 4110,
+      "sourceLine" : 4116,
       "variant" : 1
     },
     {
@@ -13768,7 +13786,7 @@
       "member" : "reactionsBookOrder",
       "ptBR" : "Ordem do livro",
       "section" : "Reactions",
-      "sourceLine" : 4111,
+      "sourceLine" : 4117,
       "variant" : 1
     },
     {
@@ -13777,7 +13795,7 @@
       "member" : "reactionsLatestFirst",
       "ptBR" : "Mais recentes",
       "section" : "Reactions",
-      "sourceLine" : 4112,
+      "sourceLine" : 4118,
       "variant" : 1
     },
     {
@@ -13786,7 +13804,7 @@
       "member" : "reactionsJumpToPage",
       "ptBR" : "Ir para a página",
       "section" : "Reactions",
-      "sourceLine" : 4113,
+      "sourceLine" : 4119,
       "variant" : 1
     },
     {
@@ -13795,7 +13813,7 @@
       "member" : "reactionsJump",
       "ptBR" : "Ir",
       "section" : "Reactions",
-      "sourceLine" : 4114,
+      "sourceLine" : 4120,
       "variant" : 1
     },
     {
@@ -13804,7 +13822,7 @@
       "member" : "reactionsPagePlaceholder",
       "ptBR" : "Número da página",
       "section" : "Reactions",
-      "sourceLine" : 4115,
+      "sourceLine" : 4121,
       "variant" : 1
     },
     {
@@ -13813,7 +13831,7 @@
       "member" : "reactionsJumpBody",
       "ptBR" : "Escolha uma página de 0 a {total}.",
       "section" : "Reactions",
-      "sourceLine" : 4117,
+      "sourceLine" : 4123,
       "variant" : 1
     },
     {
@@ -13822,7 +13840,7 @@
       "member" : "reactionsPage",
       "ptBR" : "Página {page}",
       "section" : "Reactions",
-      "sourceLine" : 4120,
+      "sourceLine" : 4126,
       "variant" : 1
     },
     {
@@ -13831,7 +13849,7 @@
       "member" : "reactionsWholeBook",
       "ptBR" : "Livro inteiro",
       "section" : "Reactions",
-      "sourceLine" : 4122,
+      "sourceLine" : 4128,
       "variant" : 1
     },
     {
@@ -13840,7 +13858,7 @@
       "member" : "reactionsCount",
       "ptBR" : "reação",
       "section" : "Reactions",
-      "sourceLine" : 4125,
+      "sourceLine" : 4131,
       "variant" : 1
     },
     {
@@ -13849,7 +13867,7 @@
       "member" : "reactionsCount",
       "ptBR" : "reações",
       "section" : "Reactions",
-      "sourceLine" : 4126,
+      "sourceLine" : 4132,
       "variant" : 2
     },
     {
@@ -13858,7 +13876,7 @@
       "member" : "reactionsGroupAccessibility",
       "ptBR" : "expandido",
       "section" : "Reactions",
-      "sourceLine" : 4130,
+      "sourceLine" : 4136,
       "variant" : 1
     },
     {
@@ -13867,7 +13885,7 @@
       "member" : "reactionsGroupAccessibility",
       "ptBR" : "recolhido",
       "section" : "Reactions",
-      "sourceLine" : 4130,
+      "sourceLine" : 4136,
       "variant" : 2
     },
     {
@@ -13876,7 +13894,7 @@
       "member" : "reactionsGroupAccessibility",
       "ptBR" : "{reactionsCount(count)}, {state}",
       "section" : "Reactions",
-      "sourceLine" : 4131,
+      "sourceLine" : 4137,
       "variant" : 3
     },
     {
@@ -13885,7 +13903,7 @@
       "member" : "reactionsViewMore",
       "ptBR" : "Ver mais {count}",
       "section" : "Reactions",
-      "sourceLine" : 4134,
+      "sourceLine" : 4140,
       "variant" : 1
     },
     {
@@ -13894,7 +13912,7 @@
       "member" : "reactionsEmptyTitle",
       "ptBR" : "Ainda não há reações",
       "section" : "Reactions",
-      "sourceLine" : 4136,
+      "sourceLine" : 4142,
       "variant" : 1
     },
     {
@@ -13903,7 +13921,7 @@
       "member" : "reactionsYoursEmptyBody",
       "ptBR" : "As reações que você salvar para este livro aparecerão aqui.",
       "section" : "Reactions",
-      "sourceLine" : 4138,
+      "sourceLine" : 4144,
       "variant" : 1
     },
     {
@@ -13912,7 +13930,7 @@
       "member" : "reactionsClubEmptyBody",
       "ptBR" : "As reações deste livro vão aparecer aqui.",
       "section" : "Reactions",
-      "sourceLine" : 4141,
+      "sourceLine" : 4147,
       "variant" : 1
     },
     {
@@ -13921,7 +13939,7 @@
       "member" : "reactionsLoadFailed",
       "ptBR" : "Não foi possível carregar as reações. Tente de novo.",
       "section" : "Reactions",
-      "sourceLine" : 4144,
+      "sourceLine" : 4150,
       "variant" : 1
     },
     {
@@ -13930,7 +13948,7 @@
       "member" : "reactionsLoading",
       "ptBR" : "Carregando reações",
       "section" : "Reactions",
-      "sourceLine" : 4146,
+      "sourceLine" : 4152,
       "variant" : 1
     },
     {
@@ -13939,7 +13957,7 @@
       "member" : "reactionsChooseClub",
       "ptBR" : "Escolha um clube",
       "section" : "Reactions",
-      "sourceLine" : 4147,
+      "sourceLine" : 4153,
       "variant" : 1
     },
     {
@@ -13948,7 +13966,7 @@
       "member" : "reactionsChangePrivacy",
       "ptBR" : "Alterar privacidade da reação",
       "section" : "Reactions",
-      "sourceLine" : 4148,
+      "sourceLine" : 4154,
       "variant" : 1
     },
     {
@@ -13957,7 +13975,7 @@
       "member" : "reactionsMoreActions",
       "ptBR" : "Mais ações da reação",
       "section" : "Reactions",
-      "sourceLine" : 4149,
+      "sourceLine" : 4155,
       "variant" : 1
     },
     {
@@ -13966,7 +13984,7 @@
       "member" : "reactionsHide",
       "ptBR" : "Ocultar deste clube",
       "section" : "Reactions",
-      "sourceLine" : 4150,
+      "sourceLine" : 4156,
       "variant" : 1
     },
     {
@@ -13975,7 +13993,7 @@
       "member" : "reactionsReport",
       "ptBR" : "Denunciar reação",
       "section" : "Reactions",
-      "sourceLine" : 4151,
+      "sourceLine" : 4157,
       "variant" : 1
     },
     {
@@ -13984,7 +14002,7 @@
       "member" : "reactionsDeleteAction",
       "ptBR" : "Excluir reação",
       "section" : "Reactions",
-      "sourceLine" : 4152,
+      "sourceLine" : 4158,
       "variant" : 1
     },
     {
@@ -13993,7 +14011,7 @@
       "member" : "reactionsDeleteTitle",
       "ptBR" : "Excluir esta reação?",
       "section" : "Reactions",
-      "sourceLine" : 4153,
+      "sourceLine" : 4159,
       "variant" : 1
     },
     {
@@ -14002,7 +14020,7 @@
       "member" : "reactionsDeleteBody",
       "ptBR" : "Seu comentário permanece, a menos que esteja vazio.",
       "section" : "Reactions",
-      "sourceLine" : 4155,
+      "sourceLine" : 4161,
       "variant" : 1
     },
     {
@@ -14011,7 +14029,7 @@
       "member" : "reactionsPageReactionDeleteBody",
       "ptBR" : "Esta reação de página e seu texto ou mídia serão removidos.",
       "section" : "Reactions",
-      "sourceLine" : 4158,
+      "sourceLine" : 4164,
       "variant" : 1
     },
     {
@@ -14020,7 +14038,7 @@
       "member" : "reactionsDeleted",
       "ptBR" : "Reação excluída",
       "section" : "Reactions",
-      "sourceLine" : 4163,
+      "sourceLine" : 4169,
       "variant" : 1
     },
     {
@@ -14029,7 +14047,7 @@
       "member" : "reactionsDeleteFailed",
       "ptBR" : "Não foi possível excluir esta reação. Tente de novo.",
       "section" : "Reactions",
-      "sourceLine" : 4165,
+      "sourceLine" : 4171,
       "variant" : 1
     },
     {
@@ -14038,7 +14056,7 @@
       "member" : "reactionsHidden",
       "ptBR" : "Reação ocultada deste clube",
       "section" : "Reactions",
-      "sourceLine" : 4167,
+      "sourceLine" : 4173,
       "variant" : 1
     },
     {
@@ -14047,7 +14065,7 @@
       "member" : "reactionsHideFailed",
       "ptBR" : "Não foi possível ocultar esta reação. Tente de novo.",
       "section" : "Reactions",
-      "sourceLine" : 4169,
+      "sourceLine" : 4175,
       "variant" : 1
     },
     {
@@ -14056,7 +14074,7 @@
       "member" : "reactionsPrivacySaved",
       "ptBR" : "Privacidade da reação salva",
       "section" : "Reactions",
-      "sourceLine" : 4171,
+      "sourceLine" : 4177,
       "variant" : 1
     },
     {
@@ -14065,7 +14083,7 @@
       "member" : "reactionsPrivacySaveFailed",
       "ptBR" : "Não foi possível salvar a privacidade da reação",
       "section" : "Reactions",
-      "sourceLine" : 4173,
+      "sourceLine" : 4179,
       "variant" : 1
     },
     {
@@ -14074,7 +14092,7 @@
       "member" : "reactionsNoPage",
       "ptBR" : "Nenhuma reação na página {page}",
       "section" : "Reactions",
-      "sourceLine" : 4176,
+      "sourceLine" : 4182,
       "variant" : 1
     },
     {
@@ -14083,7 +14101,7 @@
       "member" : "reactionsShowAll",
       "ptBR" : "Mostrar todas as reações",
       "section" : "Reactions",
-      "sourceLine" : 4178,
+      "sourceLine" : 4184,
       "variant" : 1
     },
     {
@@ -14092,7 +14110,7 @@
       "member" : "clubJoinedToast",
       "ptBR" : "Você entrou — boas-vindas a {clubName}",
       "section" : "Club join feedback",
-      "sourceLine" : 4185,
+      "sourceLine" : 4191,
       "variant" : 1
     }
   ],
