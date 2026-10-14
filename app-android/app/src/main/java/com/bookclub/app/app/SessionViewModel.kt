@@ -99,27 +99,14 @@ class SessionViewModel(
 
     private val store = SessionStore(mutableState, viewModelScope)
 
-    private val helpers = object : SessionHelpers {
-        override fun showToast(key: String) = this@SessionViewModel.showToast(key)
-
-        override fun setLibraryMutation(id: String, active: Boolean) =
-            this@SessionViewModel.setLibraryMutation(id, active)
-
-        override fun setLibraryError(id: String, error: Throwable, fallbackKey: String) =
-            this@SessionViewModel.setLibraryError(id, error, fallbackKey)
-
-        override fun setLibraryError(id: String, message: String) =
-            this@SessionViewModel.setLibraryError(id, message)
-
-        override fun finishLibraryMutation(id: String, toast: String?) =
-            this@SessionViewModel.finishLibraryMutation(id, toast)
-
-        override fun clubError(error: Throwable?, language: ProductLanguage, fallbackKey: String): String =
-            this@SessionViewModel.clubError(error, language, fallbackKey)
-
-        override fun mutationIdOrNull(intent: MutationIntent): String? =
-            this@SessionViewModel.mutationIdOrNull(intent)
-    }
+    private val helpers: SessionHelpers = SessionMutationWriter(
+        store,
+        copy,
+        mutationIntents,
+        pendingCompletionCorrectionBookIds = ::pendingCompletionCorrectionBookIds,
+        refreshClubProjectionsAfterLibraryMutation = ::refreshClubProjectionsAfterLibraryMutation,
+        requestMutationReconciliation = ::requestMutationReconciliation,
+    )
     private val feedHelpers = object : ReactionFeedHelpers {
         override fun loadUserBookReactions(userBookId: String, force: Boolean) =
             reactions.loadUserBookReactions(userBookId, force)
@@ -566,16 +553,11 @@ class SessionViewModel(
         authSession.restoreSession()
     }
 
+    private fun mutationIdOrNull(intent: MutationIntent): String? = helpers.mutationIdOrNull(intent)
+
     private fun requestMutationReconciliation(
         intent: MutationIntent,
     ) = productSync.requestMutationReconciliation(intent)
-
-    private fun mutationIdOrNull(intent: MutationIntent): String? = try {
-        mutationIntents.idFor(intent)
-    } catch (_: MutationIntentExpiredException) {
-        requestMutationReconciliation(intent)
-        null
-    }
 
     fun dismissMutationReconciliation() {
         mutableState.update { current ->
@@ -1142,70 +1124,6 @@ class SessionViewModel(
         records: List<ReadingRecord>,
     ): List<LibraryEntry> = library.joinLibrary(userBooks, records)
 
-    private fun setLibraryMutation(id: String, active: Boolean) {
-        mutableState.update { current ->
-            val library = current.product.library
-            current.copy(
-                product = current.product.copy(
-                    library = library.copy(
-                        mutatingIds = if (active) library.mutatingIds + id else library.mutatingIds - id,
-                        operationErrors = library.operationErrors - id,
-                        pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
-                    )
-                )
-            )
-        }
-    }
-
-    private fun setLibraryError(id: String, error: Throwable, fallbackKey: String) {
-        val language = mutableState.value.language
-        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
-            ?.code
-            ?.rawValue
-        setLibraryError(
-            id = id,
-            message = copy.apiErrorMessage(
-                code = code,
-                language = language,
-                fallback = copy.text(fallbackKey, language),
-            ),
-        )
-    }
-
-    private fun setLibraryError(id: String, message: String) {
-        mutableState.update { current ->
-            val library = current.product.library
-            current.copy(
-                product = current.product.copy(
-                    library = library.copy(
-                        mutatingIds = library.mutatingIds - id,
-                        operationErrors = library.operationErrors + (id to message),
-                        reviewConflictIds = library.reviewConflictIds - id,
-                        pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
-                    )
-                )
-            )
-        }
-    }
-
-    private fun finishLibraryMutation(id: String, toast: String?) {
-        mutableState.update { current ->
-            val library = current.product.library
-            current.copy(
-                product = current.product.copy(
-                    library = library.copy(
-                        mutatingIds = library.mutatingIds - id,
-                        operationErrors = library.operationErrors - id,
-                        reviewConflictIds = library.reviewConflictIds - id,
-                        pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
-                    ),
-                    toast = toast ?: current.product.toast,
-                )
-            )
-        }
-        refreshClubProjectionsAfterLibraryMutation(id)
-    }
-
     private fun refreshClubProjectionsAfterLibraryMutation(
         userBookId: String,
     ): Unit = clubs.loaders.refreshClubProjectionsAfterLibraryMutation(userBookId)
@@ -1224,27 +1142,6 @@ class SessionViewModel(
     private fun setClubMutation(active: Boolean): Unit = clubs.projection.setClubMutation(active)
 
     private fun setClubFailure(error: Throwable?, fallbackKey: String): Unit = clubs.projection.setClubFailure(error, fallbackKey)
-
-    private fun clubError(
-        error: Throwable?,
-        language: ProductLanguage,
-        fallbackKey: String,
-    ): String {
-        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
-            ?.code
-            ?.rawValue
-        return copy.apiErrorMessage(
-            code = code,
-            language = language,
-            fallback = copy.text(fallbackKey, language),
-        )
-    }
-
-    private fun showToast(key: String) {
-        mutableState.update { current ->
-            current.copy(product = current.product.copy(toast = copy.text(key, current.language)))
-        }
-    }
 
     private fun upsertClub(
         clubs: List<Club>,
