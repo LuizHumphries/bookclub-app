@@ -1,9 +1,16 @@
-# Library and UserBook controller (Android)
+# Library and UserBook controllers (Android)
 
-`SessionViewModel` delegates the library and user-book flows (hydration, annotations, page and streak-day logging, start/resume/transition reading, completion corrections, rating, notes, reviews, book reactions, removal, reading deletion and the apply/insert helpers) to `feature/library/LibraryController`.
+`SessionViewModel` stays a facade over small feature controllers; the former 1447-line `LibraryController` is split by responsibility and no longer baselined.
 
-- Moved verbatim with the same private member names (`mutableState`, `viewModelScope`, `sessionGeneration`, `pendingCompletionCorrections`). The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
-- `setLibraryMutation`, `setLibraryError`, `finishLibraryMutation` stay in the ViewModel and reach the controller through `SessionHelpers`.
-- Calls into other features (`loadStreak`, `closeAllSheets`, `loadSharedClubBook`, club projection refresh, mutation success hook) go through the small `LibraryHost` interface; the controller never calls another controller.
-- `popDetail` and `PendingCompletionCorrection` were widened from private to internal. `LibraryController.kt` stays baselined (one cohesive state machine).
-- verify_split against `HEAD` (`--ignore-visibility`): 0 removed; added lines are only constructor, delegate and wiring declarations.
+| Controller | Folder | Owns |
+| --- | --- | --- |
+| `LibraryController` | `feature/library` | filter and grid selection, add ClubBook to library, remove book, `joinLibrary`, `preserveHydratedNotes`, `insertUserBook` |
+| `UserBookController` | `feature/userbook` | note and annotation hydration, audience options, note-editor draft flag, rating, clearing operation errors |
+| `UserBookNotesController` | `feature/userbook` | add note/review, review text, note audience and community sharing, delete note |
+| `UserBookReactionsController` | `feature/userbook` | save, delete and hide book reactions |
+| `ReadingController` | `feature/userbook` | page progress, streak-day logging, start/resume/transition reading, completion correction run, delete reading, progress history |
+| `CompletionCorrectionLedger` | `feature/userbook` | pending completion-correction bookkeeping and recovery (not a controller; `ReadingController` receives it) |
+| `UserBookAnnotationWriter` | `feature/userbook` | applies accepted annotation responses to cached entries (shared by notes and reactions) |
+
+- Members moved verbatim with the same names. The only text changes are call-site qualifications (`annotationWriter.applyAnnotation`, `ledger.recoverableCompletionCorrection`, `ledger.pendingCompletionCorrections`, `ledger.syncPendingCompletionCorrectionState`) and `private` to `internal` on the shared ledger and writer members; `PendingCompletionCorrection` became a top-level internal class.
+- The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged. `SessionHelpers` and `LibraryHost` are reused unchanged; no controller calls another controller (the writer and ledger are injected collaborators).

@@ -55,6 +55,12 @@ import com.bookclub.app.feature.clubs.ClubsController
 import com.bookclub.app.feature.clubs.ClubsHost
 import com.bookclub.app.feature.library.LibraryController
 import com.bookclub.app.feature.library.LibraryHost
+import com.bookclub.app.feature.userbook.CompletionCorrectionLedger
+import com.bookclub.app.feature.userbook.ReadingController
+import com.bookclub.app.feature.userbook.UserBookAnnotationWriter
+import com.bookclub.app.feature.userbook.UserBookController
+import com.bookclub.app.feature.userbook.UserBookNotesController
+import com.bookclub.app.feature.userbook.UserBookReactionsController
 import com.bookclub.app.feature.badges.BadgesController
 import com.bookclub.app.feature.communitynotes.CommunityNotesController
 import com.bookclub.app.feature.push.PushController
@@ -178,6 +184,12 @@ class SessionViewModel(
             this@SessionViewModel.refreshClubProjectionsAfterLibraryMutation(userBookId)
     }
     private val library = LibraryController(store, productRepository, copy, mutationIntents, helpers, libraryHost)
+    private val userBookAnnotationWriter = UserBookAnnotationWriter(store)
+    private val completionCorrections = CompletionCorrectionLedger(store, mutationIntents, helpers)
+    private val userBook = UserBookController(store, productRepository, copy, mutationIntents, helpers, libraryHost)
+    private val userBookNotes = UserBookNotesController(store, productRepository, copy, mutationIntents, userBookAnnotationWriter, helpers, libraryHost)
+    private val userBookReactions = UserBookReactionsController(store, productRepository, copy, mutationIntents, userBookAnnotationWriter, helpers, libraryHost)
+    private val reading = ReadingController(store, productRepository, copy, mutationIntents, completionCorrections, helpers, libraryHost)
     private val clubsHost = object : ClubsHost {
         override fun openDetail(route: AppRoute) =
             this@SessionViewModel.openDetail(route)
@@ -482,7 +494,7 @@ class SessionViewModel(
     private var clubBookSearchGeneration by clubBooks::clubBookSearchGeneration
     private var bookPickerMutationGeneration by clubBooks::bookPickerMutationGeneration
     private var bookPickerMutationIntent by clubBooks::bookPickerMutationIntent
-    private val pendingCompletionCorrections get() = library.pendingCompletionCorrections
+    private val pendingCompletionCorrections get() = completionCorrections.pendingCompletionCorrections
     private val clubBookSearchGate get() = clubBooks.clubBookSearchGate
     private var resendCooldownJob by account::resendCooldownJob
     private var authScreenGeneration by account::authScreenGeneration
@@ -521,7 +533,7 @@ class SessionViewModel(
             failure?.code?.rawValue in setOf("FORBIDDEN", "NOT_FOUND")
     }
 
-    private fun markAbsentCorrectionDeletions() = library.markAbsentCorrectionDeletions()
+    private fun markAbsentCorrectionDeletions() = completionCorrections.markAbsentCorrectionDeletions()
 
     fun navigate(route: AppRoute) = navigation.navigate(route)
 
@@ -551,7 +563,7 @@ class SessionViewModel(
         recordId: String,
         order: ProgressHistorySort,
         page: Int,
-    ): ProgressHistory = library.loadProgressHistory(recordId, order, page)
+    ): ProgressHistory = reading.loadProgressHistory(recordId, order, page)
 
     fun setAppearance(appearance: BookclubAppearance) {
         preferences.setAppearance(appearance)
@@ -568,19 +580,19 @@ class SessionViewModel(
     private fun hydrateUserBook(
         userBookId: String,
         allowWhenNotVisible: Boolean = false,
-    ) = library.hydrateUserBook(userBookId, allowWhenNotVisible)
+    ) = userBook.hydrateUserBook(userBookId, allowWhenNotVisible)
 
     fun loadUserBookAnnotations(
         userBookId: String,
         force: Boolean = false,
-    ) = library.loadUserBookAnnotations(userBookId, force)
+    ) = userBook.loadUserBookAnnotations(userBookId, force)
 
-    fun setNoteEditorDraftDirty(dirty: Boolean) = library.setNoteEditorDraftDirty(dirty)
+    fun setNoteEditorDraftDirty(dirty: Boolean) = userBook.setNoteEditorDraftDirty(dirty)
 
     fun loadAnnotationAudienceOptions(
         userBookId: String,
         force: Boolean = false,
-    ) = library.loadAnnotationAudienceOptions(userBookId, force)
+    ) = userBook.loadAnnotationAudienceOptions(userBookId, force)
 
     fun closeDetail() = navigation.closeDetail()
 
@@ -700,68 +712,68 @@ class SessionViewModel(
         page: Int,
         finish: Boolean,
         readAt: PartialDate? = null,
-    ) = library.updateBookPage(userBookId, page, finish, readAt)
+    ) = reading.updateBookPage(userBookId, page, finish, readAt)
 
     fun logStreakDay(
         userBookId: String,
         page: Int,
         readAt: PartialDate?,
         onResult: (Result<ActivityDayReason?>) -> Unit,
-    ) = library.logStreakDay(userBookId, page, readAt, onResult)
+    ) = reading.logStreakDay(userBookId, page, readAt, onResult)
 
-    fun startOrResumeReading(userBookId: String) = library.startOrResumeReading(userBookId)
+    fun startOrResumeReading(userBookId: String) = reading.startOrResumeReading(userBookId)
 
     fun transitionReading(
         userBookId: String,
         transition: ReadingTransition,
-    ) = library.transitionReading(userBookId, transition)
+    ) = reading.transitionReading(userBookId, transition)
 
-    fun correctCompletion(userBookId: String) = library.correctCompletion(userBookId)
+    fun correctCompletion(userBookId: String) = reading.correctCompletion(userBookId)
 
-    fun setBookRating(userBookId: String, rating: Double?) = library.setBookRating(userBookId, rating)
+    fun setBookRating(userBookId: String, rating: Double?) = userBook.setBookRating(userBookId, rating)
 
-    fun setBookNotes(userBookId: String, notes: List<String>) = library.setBookNotes(userBookId, notes)
+    fun setBookNotes(userBookId: String, notes: List<String>) = userBookNotes.setBookNotes(userBookId, notes)
 
     fun setBookNotesAudience(
         userBookId: String,
         notes: List<String>,
         audience: UserBookAnnotationAudience,
         sharedWithCommunity: Boolean = false,
-    ) = library.setBookNotesAudience(userBookId, notes, audience, sharedWithCommunity)
+    ) = userBookNotes.setBookNotesAudience(userBookId, notes, audience, sharedWithCommunity)
 
     fun addBookReview(
         userBookId: String,
         text: String,
         audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
         sharedWithCommunity: Boolean = false,
-    ) = library.addBookReview(userBookId, text, audience, sharedWithCommunity)
+    ) = userBookNotes.addBookReview(userBookId, text, audience, sharedWithCommunity)
 
     fun updateBookReviewText(
         userBookId: String,
         annotationId: String,
         text: String,
-    ) = library.updateBookReviewText(userBookId, annotationId, text)
+    ) = userBookNotes.updateBookReviewText(userBookId, annotationId, text)
 
     fun updateBookNoteAudience(
         userBookId: String,
         annotationId: String,
         audience: UserBookAnnotationAudience,
-    ) = library.updateBookNoteAudience(userBookId, annotationId, audience)
+    ) = userBookNotes.updateBookNoteAudience(userBookId, annotationId, audience)
 
     fun updateBookNoteAudienceAndSharing(
         userBookId: String,
         annotationId: String,
         audience: UserBookAnnotationAudience?,
         sharedWithCommunity: Boolean?,
-    ) = library.updateBookNoteAudienceAndSharing(userBookId, annotationId, audience, sharedWithCommunity)
+    ) = userBookNotes.updateBookNoteAudienceAndSharing(userBookId, annotationId, audience, sharedWithCommunity)
 
     fun setBookNoteSharedWithCommunity(
         userBookId: String,
         annotationId: String,
         shared: Boolean,
-    ) = library.setBookNoteSharedWithCommunity(userBookId, annotationId, shared)
+    ) = userBookNotes.setBookNoteSharedWithCommunity(userBookId, annotationId, shared)
 
-    fun clearBookOperationError(userBookId: String) = library.clearBookOperationError(userBookId)
+    fun clearBookOperationError(userBookId: String) = userBook.clearBookOperationError(userBookId)
 
     fun saveBookReaction(
         userBookId: String,
@@ -770,25 +782,25 @@ class SessionViewModel(
         readingRecordId: String?,
         commentary: String?,
         audience: UserBookAnnotationAudience,
-    ) = library.saveBookReaction(userBookId, reaction, page, readingRecordId, commentary, audience)
+    ) = userBookReactions.saveBookReaction(userBookId, reaction, page, readingRecordId, commentary, audience)
 
     fun deleteBookReaction(
         userBookId: String,
         annotationId: String,
-    ) = library.deleteBookReaction(userBookId, annotationId)
+    ) = userBookReactions.deleteBookReaction(userBookId, annotationId)
 
     fun hideBookReactionFromClub(
         userBookId: String,
         annotationId: String,
         clubId: String,
         clubBookId: String,
-    ) = library.hideBookReactionFromClub(userBookId, annotationId, clubId, clubBookId)
+    ) = userBookReactions.hideBookReactionFromClub(userBookId, annotationId, clubId, clubBookId)
 
-    fun deleteBookNote(userBookId: String, deletion: BookNoteDeletion) = library.deleteBookNote(userBookId, deletion)
+    fun deleteBookNote(userBookId: String, deletion: BookNoteDeletion) = userBookNotes.deleteBookNote(userBookId, deletion)
 
     fun removeBook(userBookId: String) = library.removeBook(userBookId)
 
-    fun deleteReading(userBookId: String, recordId: String) = library.deleteReading(userBookId, recordId)
+    fun deleteReading(userBookId: String, recordId: String) = reading.deleteReading(userBookId, recordId)
 
     fun updateSearchTerm(value: String) = search.updateSearchTerm(value)
 
@@ -1440,7 +1452,7 @@ class SessionViewModel(
         userBookId: String,
     ): Unit = clubs.refreshClubProjectionsAfterLibraryMutation(userBookId)
 
-    private fun pendingCompletionCorrectionBookIds(): Set<String> = library.pendingCompletionCorrectionBookIds()
+    private fun pendingCompletionCorrectionBookIds(): Set<String> = completionCorrections.pendingCompletionCorrectionBookIds()
 
     private fun preserveHydratedNotes(
         fresh: List<LibraryEntry>,
