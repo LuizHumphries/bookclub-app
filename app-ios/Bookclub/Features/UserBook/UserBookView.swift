@@ -15,7 +15,6 @@ struct UserBookView: View {
     @Environment(BookclubToastCenter.self) var toasts
     @Environment(\.dismiss) var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .body) var noteFirstLineHeight = BookclubTextStyle.bodyMd.lineHeight
 
     @State var isEditingPage = false
     @State var isConfirmingRemove = false
@@ -52,21 +51,13 @@ struct UserBookView: View {
             if let entry {
                 content(entry)
             } else {
-                BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.left")
-                            .bookclubIcon(BookclubIcon.sm)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                    }
-                    .accessibilityLabel(copy.backAction)
-
-                    if store.isInitialLoad {
-                        PersonalBookLoadingState(label: copy.libraryLoading)
-                    } else {
-                        BookclubNotice(text: copy.bookLoadFailed, isError: true)
-                    }
-                }
+                PersonalBookMissing(
+                    isInitialLoad: store.isInitialLoad,
+                    backLabel: copy.backAction,
+                    loadingLabel: copy.libraryLoading,
+                    failedText: copy.bookLoadFailed,
+                    onBack: { dismiss() }
+                )
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -86,43 +77,6 @@ struct UserBookView: View {
             reduceMotion ? nil : BookclubMotion.standard,
             value: isShowingFinishCelebration
         )
-        .sheet(isPresented: $isEditingPage) {
-            if let entry {
-                BookPageSheet(entry: entry, copy: copy) { page, finish, readAt in
-                    await save(page: page, readAt: readAt, finishing: finish)
-                }
-                .bookclubSheet([.large])
-            }
-        }
-        .sheet(isPresented: Binding(
-            get: { isShowingAudiencePicker && !isShowingAllNotes },
-            set: { isShowingAudiencePicker = $0 }
-        )) {
-            audienceEditorSheet()
-        }
-        .sheet(isPresented: $isShowingAllNotes) {
-            allNotesSheet()
-        }
-        .sheet(isPresented: $isShowingReview) {
-            reviewSheet()
-        }
-        .sheet(item: $composerTarget) { target in
-            BookNoteComposerSheet(
-                copy: copy,
-                bookTitle: entry?.title ?? "",
-                editing: target.annotation,
-                canWriteReview: entry?.reviewAnnotation == nil,
-                initialKind: target.initialKind,
-                onSave: { text, kind, sharesWithCommunity in
-                    await saveNote(text, kind: kind, sharesWithCommunity: sharesWithCommunity, editing: target.annotation)
-                },
-                onEditExistingReview: {
-                    if let review = entry?.reviewAnnotation {
-                        composerTarget = NoteComposerTarget(annotation: review)
-                    }
-                }
-            )
-            .bookclubSheet([.medium, .large])
-        }
+        .modifier(sheets)
     }
 }

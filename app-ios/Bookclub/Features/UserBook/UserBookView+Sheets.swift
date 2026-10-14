@@ -1,6 +1,48 @@
 import SwiftUI
 
 extension UserBookView {
+    /// The sheet group, composed from the screen's own sheet bodies.
+    var sheets: PersonalBookSheets<some View, some View, some View, some View, some View> {
+        PersonalBookSheets(
+            isEditingPage: $isEditingPage,
+            isShowingAudiencePicker: $isShowingAudiencePicker,
+            isShowingAllNotes: $isShowingAllNotes,
+            isShowingReview: $isShowingReview,
+            composerTarget: $composerTarget,
+            page: {
+                if let entry {
+                    BookPageSheet(entry: entry, copy: copy) { page, finish, readAt in
+                        await save(page: page, readAt: readAt, finishing: finish)
+                    }
+                    .bookclubSheet([.large])
+                }
+            },
+            audience: { audienceEditorSheet() },
+            allNotes: { allNotesSheet() },
+            review: { reviewSheet() },
+            composer: { target in composerSheet(target) }
+        )
+    }
+
+    func composerSheet(_ target: NoteComposerTarget) -> some View {
+        BookNoteComposerSheet(
+            copy: copy,
+            bookTitle: entry?.title ?? "",
+            editing: target.annotation,
+            canWriteReview: entry?.reviewAnnotation == nil,
+            initialKind: target.initialKind,
+            onSave: { text, kind, sharesWithCommunity in
+                await saveNote(text, kind: kind, sharesWithCommunity: sharesWithCommunity, editing: target.annotation)
+            },
+            onEditExistingReview: {
+                if let review = entry?.reviewAnnotation {
+                    composerTarget = NoteComposerTarget(annotation: review)
+                }
+            }
+        )
+        .bookclubSheet([.medium, .large])
+    }
+
     func audienceEditorSheet() -> some View {
         UserBookNoteAudienceEditor(
             copy: copy,
@@ -57,77 +99,39 @@ extension UserBookView {
     }
 
     func reviewSheet() -> some View {
-        NavigationStack {
-            ScrollView {
+        PersonalBookReviewSheet(
+            title: copy.bookReviewTitle,
+            text: entry?.reviewAnnotation.map { $0.text ?? "" },
+            editLabel: copy.bookEditReviewShort,
+            doneLabel: copy.bookNoteAudienceDone,
+            onEdit: {
                 if let review = entry?.reviewAnnotation {
-                    Text(review.text ?? "")
-                        .bookclubText(.bodyMdStrong)
-                        .foregroundStyle(BookclubColor.onSurface)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(BookclubSpace.containerMargin)
+                    presentComposer(NoteComposerTarget(annotation: review))
                 }
-            }
-            .background { BookclubNookArtBackground() }
-            .navigationTitle(copy.bookReviewTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(copy.bookEditReviewShort) {
-                        if let review = entry?.reviewAnnotation {
-                            presentComposer(NoteComposerTarget(annotation: review))
-                        }
-                    }
-                    .accessibilityIdentifier("review.sheet.edit")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.bookNoteAudienceDone) { isShowingReview = false }
-                }
-            }
-        }
-        .bookclubSheet([.medium, .large])
+            },
+            onDone: { isShowingReview = false }
+        )
     }
 
     func allNotesSheet() -> some View {
-        NavigationStack {
-            ScrollView {
-                if let entry {
-                    VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                        noteRows(entry, limit: nil)
-                    }
-                    .padding(BookclubSpace.containerMargin)
-                }
-            }
-            .background { BookclubNookArtBackground() }
-            .navigationTitle(copy.bookNotesAllTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(copy.bookWriteNote) { presentComposer(NoteComposerTarget(annotation: nil)) }
-                        .accessibilityIdentifier("notes.write")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.bookNoteAudienceDone) { isShowingAllNotes = false }
-                }
-            }
-            .sheet(isPresented: Binding(
-                get: { isShowingAudiencePicker && isShowingAllNotes },
-                set: { isShowingAudiencePicker = $0 }
-            )) {
-                audienceEditorSheet()
-            }
-            .confirmationDialog(
-                copy.bookDeleteNoteTitle,
-                isPresented: Binding(
-                    get: { isConfirmingNoteDelete && isShowingAllNotes },
-                    set: { isConfirmingNoteDelete = $0 }
+        PersonalBookAllNotesSheet(
+            title: copy.bookNotesAllTitle,
+            writeLabel: copy.bookWriteNote,
+            doneLabel: copy.bookNoteAudienceDone,
+            hasEntry: entry != nil,
+            onWrite: { presentComposer(NoteComposerTarget(annotation: nil)) },
+            onDone: { isShowingAllNotes = false },
+            presentations: PersonalBookAllNotesPresentations(
+                isShowingAudience: Binding(
+                    get: { isShowingAudiencePicker && isShowingAllNotes },
+                    set: { isShowingAudiencePicker = $0 }
                 ),
-                titleVisibility: .visible
-            ) {
-                noteDeleteDialogActions()
-            } message: {
-                Text(copy.bookDeleteNoteBody)
+                audience: { audienceEditorSheet() },
+                deleteDialog: noteDeleteDialog(inAllNotes: true)
+            ),
+            rows: {
+                if let entry { noteRows(entry, limit: nil) }
             }
-        }
-        .bookclubSheet([.large])
+        )
     }
 }

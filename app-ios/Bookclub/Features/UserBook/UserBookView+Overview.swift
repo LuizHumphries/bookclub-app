@@ -22,28 +22,12 @@ extension UserBookView {
         return copy.libraryCategoryLabel(for: subject)
     }
 
-    /// The shared neutral badge keeps the category fact on the same geometry as
-    /// the status badge without adding a meaning-bearing stroke.
-    private func categoryBadge(_ name: String) -> some View {
-        BookclubStatusBadge(label: name, tone: .neutral)
-    }
-
-    @ViewBuilder
     func badges(_ entry: LibraryBook) -> some View {
-        statusPill(entry)
-
-        if let category = category(entry) {
-            categoryBadge(category)
-        }
-    }
-
-    /// The shared Badge, not a capsule typeset here. This screen used to draw its own at
-    /// 26pt while the club member row drew one at 40pt and the club book row drew none at
-    /// all — three surfaces, three answers.
-    private func statusPill(_ entry: LibraryBook) -> some View {
-        let mint = entry.status == .reading || entry.status == .completed
-
-        return BookclubStatusBadge(label: statusLabel(entry), tone: mint ? .progress : .neutral)
+        PersonalBookBadges(
+            statusLabel: statusLabel(entry),
+            isProgress: entry.status == .reading || entry.status == .completed,
+            category: category(entry)
+        )
     }
 
     private func statusLabel(_ entry: LibraryBook) -> String {
@@ -58,113 +42,42 @@ extension UserBookView {
 
     // MARK: Progress
 
-    @ViewBuilder
     func finishedPanel(_ entry: LibraryBook) -> some View {
-        BookclubCard(padding: BookclubSpace.cardPadding, fill: BookclubColor.tertiaryTint10) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .bookclubIcon(BookclubIcon.xl)
-                        .foregroundStyle(BookclubColor.tertiary)
-
-                    VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                        Text(copy.bookFinishedTitle)
-                            .bookclubText(.headlineSm)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        if let record = entry.record, let duration = durationText(for: record) {
-                            Text(copy.bookFinishedIn(duration))
-                                .bookclubText(.bodyMd)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        PersonalBookFinishedCard(
+            title: copy.bookFinishedTitle,
+            durationText: entry.record.flatMap { durationText(for: $0) }.map { copy.bookFinishedIn($0) },
+            editableHint: copy.bookFinishedEditable,
+            readAgainLabel: copy.bookReadAgain,
+            didNotFinishLabel: copy.bookDidNotFinish,
+            isWorking: isWorking,
+            onReadAgain: {
+                run(confirming: true) {
+                    try await store.startReading(id: bookID)
                 }
-
-                Text(copy.bookFinishedEditable)
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                VStack(spacing: BookclubSpace.stackSm) {
-                    Button {
-                        run(confirming: true) {
-                            try await store.startReading(id: bookID)
-                        }
-                    } label: {
-                        HStack(spacing: BookclubSpace.s1) {
-                            Image(systemName: "book.closed")
-                            Text(copy.bookReadAgain)
-                        }
-                    }
-                    .buttonStyle(
-                        BookclubButtonStyle(variant: .solid, size: .md)
-                    )
-
-                    Button {
-                        isConfirmingDidNotFinish = true
-                    } label: {
-                        HStack(spacing: BookclubSpace.s1) {
-                            Image(systemName: "arrow.counterclockwise")
-                            Text(copy.bookDidNotFinish)
-                        }
-                    }
-                    .buttonStyle(
-                        BookclubButtonStyle(variant: .ghost, size: .md)
-                    )
-                }
-                .disabled(isWorking)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
+            },
+            onDidNotFinish: { isConfirmingDidNotFinish = true }
+        )
     }
 
-    @ViewBuilder
     func readingHistorySection(_ entry: LibraryBook) -> some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubSectionHeader(title: copy.bookReadingHistoryTitle)
-
-            BookclubCard {
-                VStack(spacing: 0) {
-                    ForEach(Array(entry.previousReadings.enumerated()), id: \.element.id) { index, record in
-                        let period = readingPeriod(for: record, fallbackIndex: index + 1)
-
-                        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                                Text(period)
-                                    .bookclubText(.labelBold)
-                                    .foregroundStyle(BookclubColor.onSurface)
-
-                                Text(readingHistoryDetail(for: record))
-                                    .bookclubText(.labelSm)
-                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                    .lineLimit(2)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            Button {
-                                readingRecordToDelete = record
-                                isConfirmingReadingDelete = true
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .bookclubIcon(BookclubIcon.sm)
-                                    .foregroundStyle(BookclubColor.error)
-                                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(BookclubPressStyle())
-                            .accessibilityLabel(copy.bookDeleteReadingAction(period))
-                        }
-                        .padding(.horizontal, BookclubSpace.cardPadding)
-                        .padding(.vertical, BookclubSpace.stackSm)
-
-                        if index < entry.previousReadings.count - 1 {
-                            BookclubRowDivider()
-                        }
-                    }
-                }
+        let records = entry.previousReadings
+        return PersonalBookHistorySection(
+            title: copy.bookReadingHistoryTitle,
+            items: records.enumerated().map { index, record in
+                let period = readingPeriod(for: record, fallbackIndex: index + 1)
+                return PersonalBookHistoryItem(
+                    id: record.id,
+                    period: period,
+                    detail: readingHistoryDetail(for: record),
+                    deleteLabel: copy.bookDeleteReadingAction(period)
+                )
+            },
+            onDelete: { id in
+                guard let record = records.first(where: { $0.id == id }) else { return }
+                readingRecordToDelete = record
+                isConfirmingReadingDelete = true
             }
-        }
+        )
     }
 
     var pendingReadingPeriod: String {

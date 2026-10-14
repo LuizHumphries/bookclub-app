@@ -1106,7 +1106,7 @@ def check_reactions() -> None:
         fail("iOS PageReaction composer must not depend on reading records or emotion presets")
     for marker in (
         "let sourceBook = entry?.book ?? book",
-        "pageCount: sourceBook.pageCount",
+        "composerPageCount: book?.pageCount",
         "store.updateNoteAudience",
         "store.deleteReaction",
     ):

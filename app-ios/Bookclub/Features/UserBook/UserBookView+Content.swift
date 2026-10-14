@@ -40,27 +40,29 @@ extension UserBookView {
                 BookclubNotice(text: errorMessage, isError: true)
             }
         }
-        .confirmationDialog(
-            copy.bookDeleteReadingTitle(pendingReadingPeriod),
-            isPresented: $isConfirmingReadingDelete,
-            titleVisibility: .visible
+        .modifier(
+            PersonalBookDeleteReadingDialog(
+                isPresented: $isConfirmingReadingDelete,
+                title: copy.bookDeleteReadingTitle(pendingReadingPeriod),
+                confirmLabel: copy.bookDeleteReadingConfirm,
+                cancelLabel: copy.bookCancel,
+                message: copy.bookDeleteReadingBody,
+                canConfirm: readingRecordToDelete != nil,
+                onConfirm: { confirmReadingDelete() }
+            )
+        )
+    }
+
+    private func confirmReadingDelete() {
+        guard let record = readingRecordToDelete else { return }
+        let recordID = record.id
+        readingRecordToDelete = nil
+        run(
+            confirming: true,
+            successMessage: copy.bookReadingDeleted,
+            failureMessage: copy.bookReadingDeleteFailed
         ) {
-            if let record = readingRecordToDelete {
-                Button(copy.bookDeleteReadingConfirm, role: .destructive) {
-                    let recordID = record.id
-                    readingRecordToDelete = nil
-                    run(
-                        confirming: true,
-                        successMessage: copy.bookReadingDeleted,
-                        failureMessage: copy.bookReadingDeleteFailed
-                    ) {
-                        try await store.deleteReadingRecord(recordID: recordID)
-                    }
-                }
-            }
-            Button(copy.bookCancel, role: .cancel) {}
-        } message: {
-            Text(copy.bookDeleteReadingBody)
+            try await store.deleteReadingRecord(recordID: recordID)
         }
     }
 
@@ -73,40 +75,27 @@ extension UserBookView {
         if !pendingRecords.isEmpty {
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 ForEach(pendingRecords) { record in
-                    BookclubCard(padding: BookclubSpace.cardPadding, fill: BookclubColor.tertiaryTint10) {
-                        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                            Label(copy.bookImportedReadingPendingTitle, systemImage: "arrow.down.doc")
-                                .bookclubText(.headlineSm)
-                                .foregroundStyle(BookclubColor.onSurface)
-
-                            Text(copy.bookImportedReadingPendingBody)
-                                .bookclubText(.bodyMd)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                            BookclubActionGroup {
-                                Button(copy.bookConfirmImportedReading) {
-                                    run(
-                                        confirming: true,
-                                        successMessage: copy.bookImportedReadingConfirmed,
-                                        failureMessage: copy.bookImportedReadingConfirmFailed,
-                                        showsFailureToast: true
-                                    ) {
-                                        try await store.confirmImportedReadingRecord(recordID: record.id)
-                                    }
-                                }
-                                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
-                                .disabled(isWorking)
-
-                                Button(copy.bookRejectImportedReading, role: .destructive) {
-                                    readingRecordToDelete = record
-                                    isConfirmingReadingDelete = true
-                                }
-                                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                                .disabled(isWorking)
+                    PersonalBookPendingImport(
+                        title: copy.bookImportedReadingPendingTitle,
+                        message: copy.bookImportedReadingPendingBody,
+                        confirmLabel: copy.bookConfirmImportedReading,
+                        rejectLabel: copy.bookRejectImportedReading,
+                        isWorking: isWorking,
+                        onConfirm: {
+                            run(
+                                confirming: true,
+                                successMessage: copy.bookImportedReadingConfirmed,
+                                failureMessage: copy.bookImportedReadingConfirmFailed,
+                                showsFailureToast: true
+                            ) {
+                                try await store.confirmImportedReadingRecord(recordID: record.id)
                             }
+                        },
+                        onReject: {
+                            readingRecordToDelete = record
+                            isConfirmingReadingDelete = true
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    )
                 }
             }
         }
@@ -135,173 +124,69 @@ extension UserBookView {
 
     // MARK: Header
 
-    @ViewBuilder
     private func header(_ entry: LibraryBook) -> some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            HStack(spacing: 0) {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .bookclubIcon(BookclubIcon.sm)
-                        .foregroundStyle(BookclubColor.onSurface)
-                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .accessibilityLabel(copy.backAction)
+            PersonalBookTopBar(
+                backLabel: copy.backAction,
+                onBack: { dismiss() },
+                menu: { actionsMenu(entry) }
+            )
 
-                Spacer(minLength: 0)
-
-                Menu {
-                    ForEach(actions(for: entry), id: \.self) { action in
-                        Button {
-                            if action == .didNotFinish {
-                                isConfirmingDidNotFinish = true
-                                return
-                            }
-                            run(confirming: action != .transition(.complete)) {
-                                switch action {
-                                case .transition(let move):
-                                    let updated = try await store.transition(id: bookID, to: move)
-                                    if move == .complete, updated?.isFinished == true {
-                                        isShowingFinishCelebration = true
-                                    }
-                                case .readAgain, .startAgain:
-                                    try await store.startReading(id: bookID)
-                                case .didNotFinish:
-                                    break
-                                }
-                            }
-                        } label: {
-                            Label(label(for: action), systemImage: symbol(for: action))
-                        }
-                    }
-
-                    Divider()
-
-                    Button(copy.bookRemove, systemImage: "trash", role: .destructive) {
-                        isConfirmingRemove = true
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .bookclubIcon(BookclubIcon.sm)
-                        .foregroundStyle(BookclubColor.onSurface)
-                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                        .contentShape(Rectangle())
-                        .opacity(isWorking ? 0 : 1)
-                        .overlay {
-                            if isWorking {
-                                ProgressView()
-                                    .tint(BookclubColor.primary)
-                            }
-                        }
-                        .animation(BookclubMotion.standard, value: isWorking)
-                }
-                .menuOrder(.fixed)
-                .disabled(isWorking)
-                .accessibilityLabel(copy.bookMoreActions)
-                .confirmationDialog(
-                    copy.bookDidNotFinish,
-                    isPresented: $isConfirmingDidNotFinish,
-                    titleVisibility: .visible
-                ) {
-                    Button(copy.bookDidNotFinishConfirm, role: .destructive) {
-                        run(
-                            confirming: true,
-                            successMessage: copy.bookCompletionCorrected,
-                            failureMessage: copy.bookCompletionCorrectionFailed
-                        ) {
-                            try await store.correctMistakenCompletion(id: bookID)
-                        }
-                    }
-                    Button(copy.bookCancel, role: .cancel) {}
-                } message: {
-                    Text(copy.bookDidNotFinishBody)
-                }
-                .confirmationDialog(
-                    copy.bookRemoveTitle,
-                    isPresented: $isConfirmingRemove,
-                    titleVisibility: .visible
-                ) {
-                    Button(copy.bookRemoveConfirm, role: .destructive) {
-                        run {
-                            try await store.remove(id: bookID)
-                            dismiss()
-                        }
-                    }
-                    Button(copy.bookCancel, role: .cancel) {}
-                } message: {
-                    Text(copy.bookRemoveBody)
-                }
-            }
-            // The two glyphs are 44pt targets around 17pt marks; pulling the row out by
-            // the difference lands the marks on the page margin instead of inside it.
-            .padding(.horizontal, -13)
-
-            HStack(alignment: .top, spacing: BookclubSpace.stackMd) {
-                coverArt(entry)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(entry.title)
-                        .bookclubText(.headlineMd)
-                        .foregroundStyle(BookclubColor.onSurface)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(entry.author)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if !entry.book.publisher.isEmpty {
-                        Text(entry.book.publisher)
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                            .padding(.top, 2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    // Three marks next to a large cover run out of room quickly — a
-                    // club's name can be as long as the book's. They wrap rather than
-                    // all three truncating to ellipses.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: BookclubSpace.s1) {
-                            badges(entry)
-                        }
-
-                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                            badges(entry)
-                        }
-                    }
-                    .padding(.top, BookclubSpace.s1)
-
-                    // Pinned to the cover's bottom edge: the spacer absorbs whatever
-                    // height the cover has over the text.
-                    Spacer(minLength: 0)
-
-                    NavigationLink(value: AppRoute.bookDetails(entry.id)) {
-                        HStack(spacing: BookclubSpace.micro) {
-                            Text(copy.bookViewMoreDetails)
-                                .bookclubText(.labelBold)
-                            Image(systemName: "chevron.right")
-                                .bookclubIcon(BookclubIcon.sm)
-                        }
-                        .foregroundStyle(BookclubColor.primary)
-                        .frame(minHeight: BookclubSpace.tapTarget, alignment: .bottomLeading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(BookclubPressStyle())
-                    .accessibilityIdentifier("book.details.open")
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
+            PersonalBookSummary(
+                title: entry.title,
+                author: entry.author,
+                publisher: entry.book.publisher,
+                detailsLabel: copy.bookViewMoreDetails,
+                detailsRoute: AppRoute.bookDetails(entry.id),
+                cover: { coverArt(entry) },
+                badges: { badges(entry) }
+            )
         }
     }
 
-    enum BookMenuAction: Hashable {
-        case transition(ReadingTransition)
-        case readAgain
-        case didNotFinish
-        case startAgain
+    private func actionsMenu(_ entry: LibraryBook) -> some View {
+        PersonalBookMenu(
+            items: actions(for: entry).map {
+                PersonalBookMenuItem(action: $0, label: label(for: $0), symbol: symbol(for: $0))
+            },
+            isWorking: isWorking,
+            moreLabel: copy.bookMoreActions,
+            removeLabel: copy.bookRemove,
+            onAction: { performMenuAction($0) },
+            onRemove: { isConfirmingRemove = true }
+        )
+        .modifier(
+            PersonalBookCorrectCompletionDialog(
+                isPresented: $isConfirmingDidNotFinish,
+                title: copy.bookDidNotFinish,
+                confirmLabel: copy.bookDidNotFinishConfirm,
+                cancelLabel: copy.bookCancel,
+                message: copy.bookDidNotFinishBody,
+                onConfirm: {
+                    run(
+                        confirming: true,
+                        successMessage: copy.bookCompletionCorrected,
+                        failureMessage: copy.bookCompletionCorrectionFailed
+                    ) {
+                        try await store.correctMistakenCompletion(id: bookID)
+                    }
+                }
+            )
+        )
+        .modifier(
+            PersonalBookRemoveDialog(
+                isPresented: $isConfirmingRemove,
+                title: copy.bookRemoveTitle,
+                confirmLabel: copy.bookRemoveConfirm,
+                cancelLabel: copy.bookCancel,
+                message: copy.bookRemoveBody,
+                onConfirm: {
+                    run {
+                        try await store.remove(id: bookID)
+                        dismiss()
+                    }
+                }
+            )
+        )
     }
 }

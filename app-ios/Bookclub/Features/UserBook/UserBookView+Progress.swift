@@ -1,52 +1,17 @@
 import SwiftUI
 
 extension UserBookView {
-    /// The dial and the sentence beside it. Mint, full width, and the only thing on the
-    /// screen that is a call to action — so the whole panel takes the tap, not the circle.
-    ///
-    /// The dial carries the progress on its own. A bar under it drew the same fraction a
-    /// second time, which read as two different measurements of one book.
-    @ViewBuilder
     func progressPanel(_ entry: LibraryBook) -> some View {
-        Button {
-            isEditingPage = true
-        } label: {
-            BookclubCard(padding: BookclubSpace.cardPadding, fill: BookclubColor.tertiaryTint10) {
-                HStack(spacing: BookclubSpace.gutter) {
-                    BookclubReadingDial(
-                        page: entry.hasStarted ? entry.currentPage : nil,
-                        pageCount: entry.pageCount,
-                        label: copy.bookUpdatePrompt,
-                        showsPercent: true
-                    )
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
-                            .bookclubText(.headlineSm)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        if entry.hasStarted {
-                            Text(copy.homePageOf(entry.currentPage, entry.pageCount))
-                                .bookclubText(.bodyMd)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .monospacedDigit()
-                                .contentTransition(.numericText(value: Double(entry.currentPage)))
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Image(systemName: "chevron.right")
-                        .bookclubIcon(BookclubIcon.sm)
-                        .foregroundStyle(BookclubColor.tertiary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityIdentifier("reading.progress.open")
-        .disabled(isWorking)
+        PersonalBookProgressCard(
+            hasStarted: entry.hasStarted,
+            currentPage: entry.currentPage,
+            pageCount: entry.pageCount,
+            updatePrompt: copy.bookUpdatePrompt,
+            startPrompt: copy.bookStartPrompt,
+            pageOfText: copy.homePageOf(entry.currentPage, entry.pageCount),
+            isWorking: isWorking,
+            onOpen: { isEditingPage = true }
+        )
     }
 
     /// A completed record has two intentionally separate exits: a new pass that belongs
@@ -97,22 +62,35 @@ extension UserBookView {
         }
     }
 
-    // MARK: Rating
-
-    @ViewBuilder
-    func ratingSection(_ entry: LibraryBook) -> some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubSectionHeader(title: copy.bookRatingTitle)
-
-            BookclubRatingStars(
-                rating: entry.rating,
-                onChange: isWorking ? nil : { value in
-                    run(confirming: true) { try await store.setRating(value, for: bookID) }
-                },
-                accessibilityLabel: copy.bookRatingTitle
-            )
+    /// One pick from the actions menu. "Did not finish" only asks for confirmation; the
+    /// rest run now, and finishing is the one that celebrates.
+    func performMenuAction(_ action: BookMenuAction) {
+        if action == .didNotFinish {
+            isConfirmingDidNotFinish = true
+            return
+        }
+        run(confirming: action != .transition(.complete)) {
+            switch action {
+            case .transition(let move):
+                let updated = try await store.transition(id: bookID, to: move)
+                if move == .complete, updated?.isFinished == true {
+                    isShowingFinishCelebration = true
+                }
+            case .readAgain, .startAgain:
+                try await store.startReading(id: bookID)
+            case .didNotFinish:
+                break
+            }
         }
     }
 
-    // MARK: Notes
+    func ratingSection(_ entry: LibraryBook) -> some View {
+        PersonalBookRatingSection(
+            title: copy.bookRatingTitle,
+            rating: entry.rating,
+            onChange: isWorking ? nil : { value in
+                run(confirming: true) { try await store.setRating(value, for: bookID) }
+            }
+        )
+    }
 }
