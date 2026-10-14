@@ -1003,8 +1003,8 @@
       "given": ["the authenticated reader has loaded a nonempty badge catalogue", "Home or Account is visible"],
       "action": "open the Home preview, View all, or the Account Badges row",
       "expect": ["Home shows one featured earned badge: the first earned item in catalogue order", "when no badge is earned or the catalogue is empty, Home shows a full-color decorative asset cycle and invitation without implying an award", "the featured preview, View all, and Account all open the same unselected pushed destination", "keep the originating tab selected and preserve its back/scroll context", "Back returns to the source tab and every tab press clears the pushed route, including the active tab", "Badges is never a sixth tab"],
-      "iosEvidence": ["app-ios/Bookclub/AppShellView.swift", "app-ios/Bookclub/HomeView.swift", "app-ios/Bookclub/AccountTabView.swift", "app-ios/Bookclub/BadgesView.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/AppRoute.kt", "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt"]
+      "iosEvidence": ["app-ios/Bookclub/AppShellView.swift", "app-ios/Bookclub/HomeView.swift", "app-ios/Bookclub/AccountTabView.swift", "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/AppRoute.kt", "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt"]
     },
     {
       "id": "badges.catalogue-order-selection-and-adaptive-layout",
@@ -1012,8 +1012,8 @@
       "given": ["GET /v1/badges returns the complete catalogue in server order", "the reader evaluates 320, 360, 393, and 430 point/dp widths or large text"],
       "action": "render the compact grid and tap a first-row, last-row, or middle-row badge",
       "expect": ["show all returned items grouped by authoritative family order without inventing missing items", "show the earned/total counter as a zero-padded numeric value such as 00/38", "use four columns at standard width, three when content width is below 360 - 2 × 20pt/dp, and three at accessibility text", "keep coin-only 72pt/dp artwork independent from 44pt/48dp hit targets and wrap full names in assistive-technology labels", "open one native content-sized detail surface with a 200pt/dp interactive coin", "grow the detail to fit its copy up to the available height and scroll internally for accessibility text or long server copy", "show copy directly on the surface with a fixed close action; Spin is available through the coin gesture and accessibility action without a visible button or hint", "a second tap or Close dismisses the detail and tapping another tile moves the selection without resetting the scroll anchor", "include selected semantics and return assistive-technology focus to the originating tile"],
-      "iosEvidence": ["app-ios/Bookclub/BadgesView.swift", "app-ios/Bookclub/BookclubTheme.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
+      "iosEvidence": ["app-ios/Bookclub/Features/Badges/Views/BadgesView.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift", "app-ios/Bookclub/BookclubTheme.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
     },
     {
       "id": "badges.server-states-and-session-fencing",
@@ -1021,7 +1021,7 @@
       "given": ["the response may be loading, empty, populated, refreshing, failed, stale, duplicated, unknown, or session-lost"],
       "action": "load, refresh, replace, or clear the badge snapshot",
       "expect": ["distinguish initial loading, honest empty, populated, refreshing, recoverable failure, and session loss", "never show loading, failure, or unknown network state as zero earned", "preserve the last valid items and selection during a failed refresh", "deduplicate duplicate IDs by first occurrence while retaining unknown definitions and safe missing-art placeholders", "ignore stale responses from an older authenticated session", "clear items, family progress, and selection on logout", "keep duration family progress null and never derive awards from LibraryStore"],
-      "iosEvidence": ["app-ios/Bookclub/Badges.swift", "app-ios/BookclubTests/BookclubTests.swift"],
+      "iosEvidence": ["app-ios/Bookclub/Features/Badges/Models/BadgeModels.swift", "app-ios/Bookclub/Features/Badges/Services/BadgeService.swift", "app-ios/Bookclub/Features/Badges/State/BadgesStore.swift", "app-ios/BookclubTests/BadgesTests/BadgesTests+Badges1.swift"],
       "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt"]
     },
     {
@@ -1030,8 +1030,8 @@
       "given": ["a known or unknown badge is shown in English or Portuguese", "normal motion, Reduce Motion, Android animator scale zero, and offscreen/background transitions are possible"],
       "action": "inspect or expand a tile",
       "expect": ["localize all 38 stable known IDs while keeping unknown API title/description as a safe fallback", "use factual reading milestone titles, library titles that say books are in the library, and achievement-style duration titles", "describe library and reading milestones with the exact edition-counting semantics and give duration badges direct reading-action criteria in simple ranges", "announce title, state, localized description, duration criterion when applicable, progress or earned date once", "keep in-progress art recognizable but restrained at the shared in-progress saturation and opacity, without an earned highlight sheen", "keep locked art grayscale/lowered-chroma and announce the unearned state in the single accessibility label without a visible lock glyph or repeated state text", "omit the generic threshold criterion for library and reading milestones when the localized description already states the goal", "run one bounded vertical-axis 360-degree turn only on the selected medallion", "settle front-facing and readable immediately under reduced motion, disabled system animation, backgrounding, cancellation, or dismissal", "stop decorative work when the detail leaves the screen or app", "keep the zero-earned Home preview full-color and decorative, cycling a different bundled asset only at the edge-on turn boundary"],
-      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/BadgesView.swift", "app-ios/Bookclub/BookclubTheme.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
+      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift", "app-ios/Bookclub/BookclubTheme.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
     },
     {
       "id": "badges.server-confirmed-award-celebration",
@@ -1039,8 +1039,8 @@
       "given": ["the signed-in reader can receive an authenticated GET /v1/badges", "the response contains an item with earnedAt set and seenAt null, whether earned before or during this launch"],
       "action": "refresh the shared badge projection while any route, native sheet, or finish celebration is visible",
       "expect": ["queue each earnedAt-set and seenAt-null ID once in server response order", "keep the award pending until its native modal can be presented", "show the pending batch as a horizontal swipeable carousel with previous/next arrows and a localized page count", "show each page's 200pt/dp interactive medallion with rise, grow, one vertical spin, zoom settle, and palette sparkles", "when a page is visible, POST /v1/badges/{badgeId}/seen and use the server seenAt to suppress that award across later launches", "keep the full-screen scrim stationary while it fades independently from the card exit", "background tap or Done acknowledges the displayed batch after the exit; View all acknowledges the displayed batch and then opens the unselected Badges collection", "touch and accessibility interaction can spin the current medallion", "Reduce Motion, disabled animators, backgrounding, and cancellation leave the final earned state without effects", "clear the queue on session loss"],
-      "iosEvidence": ["app-ios/Bookclub/Badges.swift", "app-ios/Bookclub/AppShellView.swift", "app-ios/Bookclub/BadgesView.swift", "app-ios/BookclubTests/BookclubTests.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt"]
+      "iosEvidence": ["app-ios/Bookclub/Features/Badges/Models/BadgeModels.swift", "app-ios/Bookclub/Features/Badges/Services/BadgeService.swift", "app-ios/Bookclub/Features/Badges/State/BadgesStore.swift", "app-ios/Bookclub/AppShellView.swift", "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift", "app-ios/BookclubTests/BadgesTests/BadgesTests+Badges1.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt"]
     },
     {
       "id": "club.image-original-bytes-and-authenticated-fallback",
@@ -1048,7 +1048,7 @@
       "given": ["a reader selects a supported rectangular image at or below 3 MB", "a Club projection returns a managed image reference"],
       "action": "create or update the Club, then load its image in the Club list or detail",
       "expect": ["preserve the selected bytes, MIME format, and dimensions in the submitted data URL", "reject a selection above 3 MB before sending the mutation", "request the managed reference through authenticated getClubImage with the revision", "keep create/list/detail successful and readable when the optional image request fails", "never pass a managed Club image path to an unauthenticated image loader"],
-      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/ClubsView.swift", "app-ios/Bookclub/ClubContractTransport.swift", "BookclubTests.testClubImageReferencePreservesOriginalPNGBytesAndDimensions", "BookclubTests.testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes", "BookclubTests.testClubServiceCreateAndListSucceedWhenAuthenticatedImageHydrationFails"]
+      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/ClubsView.swift", "app-ios/Bookclub/Features/Clubs/Contract/ClubContractService+Invitations.swift", "BookclubTests.testClubImageReferencePreservesOriginalPNGBytesAndDimensions", "BookclubTests.testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes", "BookclubTests.testClubServiceCreateAndListSucceedWhenAuthenticatedImageHydrationFails"]
     },
     {
       "id": "accessibility.reduce-motion-final-state",

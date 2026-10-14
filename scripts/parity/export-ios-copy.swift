@@ -33,15 +33,18 @@ private enum ExportError: Error, CustomStringConvertible {
     case usage
     case malformed(String, Int)
     case noCopy
+    case copySources(String)
 
     var description: String {
         switch self {
         case .usage:
-            return "usage: export-ios-copy.swift <BookclubCopy.swift> [output.json]"
+            return "usage: export-ios-copy.swift <BookclubCopy.swift | Core/Copy directory> [output.json]"
         case let .malformed(message, line):
             return "line \(line): \(message)"
         case .noCopy:
             return "no BookclubCopy.localized calls were found"
+        case let .copySources(message):
+            return message
         }
     }
 }
@@ -153,8 +156,64 @@ private func decodedString(
     throw ExportError.malformed("unterminated Swift string literal", lineAtOffset[start])
 }
 
+// The directory form reads the split `BookclubCopy` sources. The entry order and `sourceLine`
+// values stay those of the original single-file layout: the stream is the head of
+// `BookclubCopy.swift` (up to the `localized` helper) followed by the body of each
+// `extension BookclubCopy { ... }` file in this order. Files not
+// listed here are appended alphabetically, so a new copy file extends the catalog at the end.
+// A file that opens with a `// MARK:` line starts a new section and is preceded by a blank line;
+// a file that opens mid-section continues directly on the next line.
+private let copyFileOrder = [
+    "Auth", "Home", "Badges", "Clubs", "ClubSafety", "SharedReading", "ClubBooks",
+    "ClubOwnership", "ClubManagement", "ClubInvitations", "ClubWithdrawal", "ClubVault",
+    "Library", "Book", "Search", "Community", "Account", "Feedback", "APIErrors", "Reactions",
+]
+
+private func loadCopySource(at path: String) throws -> String {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
+        return try String(contentsOfFile: path, encoding: .utf8)
+    }
+
+    let root = URL(fileURLWithPath: path)
+    let main = try String(contentsOf: root.appendingPathComponent("BookclubCopy.swift"), encoding: .utf8)
+    guard let helper = main.range(of: "func localized(") else {
+        throw ExportError.copySources("BookclubCopy.swift does not declare the localized helper")
+    }
+    let helperLine = main[..<helper.lowerBound].lastIndex(of: "\n").map { main.index(after: $0) } ?? main.startIndex
+
+    let prefix = "BookclubCopy+"
+    let suffix = ".swift"
+    let present = try FileManager.default.contentsOfDirectory(atPath: path)
+        .filter { $0.hasPrefix(prefix) && $0.hasSuffix(suffix) }
+        .map { String($0.dropFirst(prefix.count).dropLast(suffix.count)) }
+    for name in copyFileOrder where !present.contains(name) {
+        throw ExportError.copySources("missing \(prefix)\(name)\(suffix) listed in copyFileOrder")
+    }
+    let ordered = copyFileOrder + present.filter { !copyFileOrder.contains($0) }.sorted()
+
+    var bodies: [String] = []
+    for name in ordered {
+        let text = try String(contentsOf: root.appendingPathComponent("\(prefix)\(name)\(suffix)"), encoding: .utf8)
+        guard let opening = text.range(of: "extension BookclubCopy {\n"),
+              let closing = text.range(of: "\n}", options: .backwards),
+              opening.upperBound <= closing.lowerBound else {
+            throw ExportError.copySources("\(prefix)\(name)\(suffix) must wrap its copy in extension BookclubCopy { }")
+        }
+        bodies.append(String(text[opening.upperBound..<closing.lowerBound]))
+    }
+    var stream = String(main[..<helperLine])
+    for (index, body) in bodies.enumerated() {
+        if index > 0 {
+            stream += body.hasPrefix("    // MARK:") ? "\n\n" : "\n"
+        }
+        stream += body
+    }
+    return stream + "\n\n    private func localized("
+}
+
 private func export(sourcePath: String) throws -> Catalog {
-    let source = try String(contentsOfFile: sourcePath, encoding: .utf8)
+    let source = try loadCopySource(at: sourcePath)
     guard let copyStart = source.range(of: "struct BookclubCopy {")?.lowerBound,
           let localizedHelper = source.range(of: "private func localized(", range: copyStart..<source.endIndex)?.lowerBound else {
         throw ExportError.noCopy

@@ -246,6 +246,29 @@ def read_android_ui_group(*patterns: str) -> str:
     )
 
 
+def read_android_feature(*features: str) -> str:
+    """Concatenate every Kotlin file of the given Android feature packages (feature/<name>/**)."""
+    base = ROOT / "app-android/app/src/main/java/com/bookclub/app/feature"
+    return "\n".join(
+        path.read_text(encoding="utf-8")
+        for feature in features
+        for path in sorted((base / feature).rglob("*.kt"))
+    )
+
+
+def read_ios_feature(*folders: str) -> str:
+    """Concatenate every Swift file under the given app-ios/Bookclub folders (Features/<Feature>/**)."""
+    base = ROOT / "app-ios/Bookclub"
+    return "\n".join(
+        path.read_text(encoding="utf-8")
+        for folder in folders
+        for path in sorted(
+            (base / folder).rglob("*.swift"),
+            key=lambda item: (str(item.parent), "+" in item.name, item.name),
+        )
+    )
+
+
 def check_design_tokens() -> None:
     """Validate the approved visual SSOT and its runtime palette mirrors.
 
@@ -656,9 +679,7 @@ def check_design_tokens() -> None:
             fail(f"iOS LibraryBookCard implementation is missing {required}")
     if "reservesSpace: true" in ios_library:
         fail("iOS LibraryBookCard must not delegate metadata geometry to reservesSpace")
-    android_library = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt"
-    ).read_text(encoding="utf-8")
+    android_library = read_android_feature("home", "library", "search", "userbook")
     for required in (
         "BookclubLibraryCardMetric.gridColumnCount",
         "BookclubCoverMetric.widthToHeightRatio",
@@ -738,12 +759,10 @@ def check_design_tokens() -> None:
     if "accessibilityReduceTransparency" in swift_backdrop or "!reduceTransparency" in swift_backdrop:
         fail("iOS Reduce Transparency must not remove static PageBackdrop artwork")
 
-    android_home = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt"
-    ).read_text(encoding="utf-8")
+    android_home = read_android_feature("home")
     if "backdrop = PageBackdrop.Home" not in android_home:
         fail("Android Home must render the dedicated Home PageBackdrop")
-    android_club_detail = read_android_ui_group("Club*.kt")
+    android_club_detail = read_android_ui_group("Club*.kt") + read_android_feature("clubs")
     if android_club_detail.count("backdrop = PageBackdrop.ClubDetail") < 2:
         fail("Android Club detail loading and content states must render ClubDetail PageBackdrop")
     android_account = (
@@ -981,8 +1000,8 @@ def check_reactions() -> None:
         if marker not in kotlin_mapping:
             fail(f"Android Reactions PageBackdrop mapping is missing {marker}")
 
-    ios_reactions = (ROOT / "app-ios/Bookclub/ReactionsFeature.swift").read_text(encoding="utf-8")
-    ios_header = ios_reactions.split("private var heroStage", 1)[1].split(
+    ios_reactions = read_ios_feature("Features/Reactions")
+    ios_header = ios_reactions.split("var heroStage", 1)[1].split(
         "private var scopeSelector", 1
     )[0]
     for marker in ("BookclubPage(flow: .form, backdrop: .reactions", "frame(minHeight: BookclubReactionsPageMetric.rowActionBox)"):
@@ -992,8 +1011,8 @@ def check_reactions() -> None:
         fail("iOS Reactions header must not reserve a fixed 320/260pt hero")
     if "heroStage\n            utilityControls\n            reactionAddControl" not in ios_reactions:
         fail("iOS Reactions page must keep Add reaction below the utility control group")
-    utility_block = ios_reactions.split("private var utilityControls", 1)[1].split(
-        "@ViewBuilder\n    private var reactionAddControl", 1
+    utility_block = ios_reactions.split("var utilityControls", 1)[1].split(
+        "@ViewBuilder\n    var reactionAddControl", 1
     )[0]
     if "reactionAddControl" in utility_block:
         fail("iOS Reactions utility group must not contain the Add reaction action")
@@ -1014,12 +1033,10 @@ def check_reactions() -> None:
 
     # Both platforms must use one artwork card and the same localized See all action from the
     # personal-book and ClubBook surfaces; a second, platform-only card would drift silently.
-    ios_personal = (ROOT / "app-ios/Bookclub/UserBookView.swift").read_text(encoding="utf-8")
-    ios_club = (ROOT / "app-ios/Bookclub/ClubVaultView.swift").read_text(encoding="utf-8")
-    android_personal = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt"
-    ).read_text(encoding="utf-8")
-    android_club = read_android_ui_group("Club*.kt")
+    ios_personal = read_ios_feature("Features/UserBook")
+    ios_club = read_ios_feature("Features/Clubs/Vault")
+    android_personal = read_android_feature("userbook")
+    android_club = read_android_ui_group("Club*.kt") + read_android_feature("clubs")
     for source, label_name in (
         (ios_personal, "iOS personal book"),
         (ios_club, "iOS ClubBook"),
@@ -1031,7 +1048,7 @@ def check_reactions() -> None:
     if ios_club.count("struct ClubReactionsCard: View") != 1 or android_club.count("ClubReactionsCard(") < 1:
         fail("shared ClubReactionsCard implementation is missing")
 
-    ios_copy = (ROOT / "app-ios/Bookclub/BookclubCopy.swift").read_text(encoding="utf-8")
+    ios_copy = read_ios_feature("Core/Copy")
     catalog_keys = {entry["key"] for entry in load_json("fixtures/product/copy-catalog.json")["entries"]}
     for key in (
         "reactionsTitle",
@@ -1064,8 +1081,8 @@ def check_reactions() -> None:
         "case audience, pages, compose, review",
         "enum PageReactionComposerAudience: Hashable, Sendable",
         "case onlyYou, everyone, personalized",
-        "private typealias AudienceChoice = PageReactionComposerAudience",
-        "private typealias Step = PageReactionComposerStep",
+        "typealias AudienceChoice = PageReactionComposerAudience",
+        "typealias Step = PageReactionComposerStep",
         "bookPageEnd",
         "PageReactionContent",
         "reactionsReviewPublish",
@@ -1090,7 +1107,7 @@ def check_reactions() -> None:
         "case .pages: pagesStep",
         "case .compose: composeStep",
         "case .review: reviewStep",
-        "private var pageIsValid",
+        "var pageIsValid",
         "onPublish(page, content, selectedVisibility, selectedClubIDs)",
         "PhotosPicker(selection: $photoItem, matching: .images)",
         ".fileImporter(isPresented: $isImportingGIF",
@@ -1613,14 +1630,15 @@ def check_badges() -> None:
             fail(f"iOS badge resource metadata drifted for {badge_id}")
 
     evidence = {
-        "app-ios/Bookclub/Badges.swift": ("BadgeService", "BadgesStore", "getBadges"),
-        "app-ios/Bookclub/BadgesView.swift": ("struct BadgesView", "narrowWidthThreshold", "AccessibilityFocusState", "badgeTurn"),
+        "app-ios/Bookclub/Features/Badges/Services/BadgeService.swift|app-ios/Bookclub/Features/Badges/State/BadgesStore.swift": ("BadgeService", "BadgesStore", "getBadges"),
+        "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift|app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift|app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift|app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift": ("struct BadgesView", "narrowWidthThreshold", "AccessibilityFocusState", "badgeTurn"),
         "app-ios/Bookclub/AppShellView.swift": ("case .badges:", "BadgesView(store: badges)"),
-        "app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt": ("fun BadgesScreen", "BadgesLoadState", "contentDescription", "badgeTurnMillis"),
-        "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt": ("loadBadges", "distinctBy { it.id }", "sessionGeneration"),
+        "app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgeMedallion.kt": ("fun BadgesScreen", "BadgesLoadState", "contentDescription", "badgeTurnMillis"),
+        "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesController.kt": ("loadBadges", "distinctBy { it.id }", "sessionGeneration"),
     }
     for relative, markers in evidence.items():
-        source = (ROOT / relative).read_text(encoding="utf-8")
+        # "a|b" joins files that together hold one implementation (facade plus extracted controller).
+        source = "\n".join((ROOT / part).read_text(encoding="utf-8") for part in relative.split("|"))
         for marker in markers:
             if marker not in source:
                 fail(f"Badges implementation evidence is missing {marker} in {relative}")
@@ -1635,7 +1653,7 @@ def check_behavior_and_screens() -> None:
     ios_source = "\n".join(
         path.read_text(encoding="utf-8", errors="ignore")
         for directory in (ROOT / "app-ios/Bookclub", ROOT / "app-ios/BookclubTests")
-        for path in directory.glob("*.swift")
+        for path in directory.rglob("*.swift")
     )
     android_source = "\n".join(
         path.read_text(encoding="utf-8", errors="ignore")
