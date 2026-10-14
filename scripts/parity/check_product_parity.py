@@ -758,7 +758,7 @@ def check_design_tokens() -> None:
     )
     if "backdrop: .clubDetail" not in ios_club_detail:
         fail("iOS Club detail must render the dedicated clubDetail PageBackdrop")
-    ios_account = (ROOT / "app-ios/Bookclub/AccountTabView.swift").read_text(encoding="utf-8")
+    ios_account = (ROOT / "app-ios/Bookclub/Features/Account/AccountTabView.swift").read_text(encoding="utf-8")
     if "BookclubPage(flow: .page, backdrop: .literary)" not in ios_account:
         fail("iOS Account must retain the literary PageBackdrop")
     swift_backdrop = swift.split("struct BookclubPageBackdrop: View", 1)[1].split(

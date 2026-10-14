@@ -1,0 +1,114 @@
+import SwiftUI
+
+/// The account tab: who you are, how you get in, how the app looks, and the two ways
+/// out.
+///
+/// Grouped rows rather than a stack of cards — a settings screen is a list of facts and
+/// switches, and drawing each one as its own panel makes finding anything harder.
+/// Deleting keeps its own group at the bottom, its own colour, and a confirmation that
+/// says what disappears before it asks for the password.
+struct AccountTabView: View {
+    let user: AuthUser?
+    var sessionIsMemoryOnly = false
+    var onSignOut: () async -> Void = {}
+    @Bindable var model: AccountTabViewModel
+    var pushSettingsModel: PushSettingsModel?
+    let badges: BadgesStore?
+    let onOpenBadges: () -> Void
+    var legalAccess = LegalAccessConfiguration()
+
+    init(
+        user: AuthUser?,
+        sessionIsMemoryOnly: Bool = false,
+        onSignOut: @escaping () async -> Void = {},
+        model: AccountTabViewModel,
+        pushSettingsModel: PushSettingsModel? = nil,
+        badges: BadgesStore? = nil,
+        onOpenBadges: @escaping () -> Void = {},
+        legalAccess: LegalAccessConfiguration = LegalAccessConfiguration()
+    ) {
+        self.user = user
+        self.sessionIsMemoryOnly = sessionIsMemoryOnly
+        self.onSignOut = onSignOut
+        _model = Bindable(wrappedValue: model)
+        self.pushSettingsModel = pushSettingsModel
+        self.badges = badges
+        self.onOpenBadges = onOpenBadges
+        self.legalAccess = legalAccess
+    }
+
+    @Environment(AppSettings.self) private var settings
+
+    private var copy: BookclubCopy {
+        BookclubCopy(language: settings.language)
+    }
+
+    var body: some View {
+        BookclubPage(flow: .page, backdrop: .literary) {
+            // No "Account" title above this: the tab bar already says where you are,
+            // and the answer to "whose account is this" deserves the display slot.
+            IdentityHeader(user: user, copy: copy)
+
+            // A session that will not survive the next launch is a fault, not a
+            // confirmation — it takes the alert hue rather than the mint one.
+            if sessionIsMemoryOnly {
+                BookclubNotice(text: copy.sessionNotPersisted, isError: true)
+            }
+
+            if let errorMessage = model.errorMessage {
+                BookclubNotice(text: errorMessage, isError: true)
+            }
+
+            ProfileGroup(user: user, copy: copy, model: model, badges: badges, onOpenBadges: onOpenBadges)
+
+            SecurityGroup(
+                copy: copy,
+                model: model,
+                isEmailVerified: user?.emailVerified == true
+            )
+
+            if let pushSettingsModel {
+                NotificationsGroup(copy: copy, model: pushSettingsModel)
+            }
+
+            PreferencesGroup(copy: copy)
+
+            LegalGroup(copy: copy, legalAccess: legalAccess)
+
+            BookclubSettingsGroup(title: copy.accountSectionDanger) {
+                BookclubSettingsRow(
+                    title: copy.signOutAction,
+                    role: .action,
+                    action: {
+                        guard !model.isSigningOut else { return }
+                        Task { await onSignOut() }
+                    },
+                    hasTrailingContent: model.isSigningOut
+                ) {
+                    if model.isSigningOut {
+                        ProgressView().tint(BookclubColor.primary)
+                    }
+                }
+                .accessibilityIdentifier("account.sign-out")
+                .disabled(model.isSigningOut)
+
+                BookclubRowDivider()
+
+                BookclubSettingsRow(
+                    title: copy.deleteAccountAction,
+                    note: copy.deleteAccountBody,
+                    role: .destructive,
+                    action: { model.startDelete() }
+                )
+                .accessibilityIdentifier("account.delete.open")
+            }
+        }
+        .sheet(isPresented: $model.isConfirmingDelete, onDismiss: { model.cancelDelete() }) {
+            DeleteAccountSheet(model: model)
+        }
+        .sheet(isPresented: $model.isChangingPassword, onDismiss: { model.cancelPasswordChange() }) {
+            ChangePasswordSheet(email: user?.email ?? "", model: model)
+        }
+        .task { if let badges { await badges.loadIfNeeded() } }
+    }
+}
