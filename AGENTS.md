@@ -27,3 +27,19 @@ For future user-visible behavior changes, run the affected Maestro regression
 flows and both platform smoke jobs when the behavior is shared. Every repaired
 user journey adds or updates a Maestro regression flow. Documentation-only and
 unrelated repository edits do not require a full smoke run.
+
+## Code structure
+
+Both apps are organized by feature, with small components, so iOS and Android slices can be compared
+file by file. Before adding or moving code, read `docs/architecture/README.md`. Moves and splits
+follow `docs/architecture/refactor-playbook.md` and must not change behavior, copy, or layout.
+
+- New files go in the feature folder that owns them. A new file may not exceed 600 lines (aim for
+  under 400). Files listed in `scripts/architecture/file-size-baseline.txt` may not grow; leave them
+  smaller when you touch them and run `python3 scripts/architecture/check_file_size.py --update`.
+- Never raise a baseline number, and never add a catch-all `Utils`, `Helpers`, `Misc`, or `Common`.
+- When the same UI or logic appears a second time, promote it to a shared component or Core type.
+- Use the same type names and folder slots on both platforms (feature map in the architecture doc).
+- Tests mirror source: one test file per source file or feature slice.
+- Run `python3 scripts/architecture/check_file_size.py` before finishing any change that adds or
+  grows Swift or Kotlin files.
