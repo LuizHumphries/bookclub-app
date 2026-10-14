@@ -148,13 +148,13 @@ class SessionViewModel(
     private val reactions = ReactionsController(store, productRepository, helpers)
     private val pageReactions = PageReactionsControllers(store, productRepository, copy, mutationIntents, helpers, feedHelpers)
     private val accountHost = object : AccountHost {
-        override fun applyAuthResult(result: AuthResult, signedOutRoute: AppRoute, signedOutForm: AuthFormState) =
-            this@SessionViewModel.applyAuthResult(result, signedOutRoute, signedOutForm)
+        override fun applyAuthResult(result: AuthResult, signedOutRoute: AppRoute, signedOutForm: AuthFormState): Unit =
+            authSession.applyAuthResult(result, signedOutRoute, signedOutForm)
 
-        override fun installAuthenticatedUser(user: AuthUser) =
-            this@SessionViewModel.installAuthenticatedUser(user)
+        override fun installAuthenticatedUser(user: AuthUser): Unit =
+            authSession.installAuthenticatedUser(user)
     }
-    private val account = AccountControllers(store, repository, copy, profileImages, accountHost)
+    private val account: AccountControllers = AccountControllers(store, repository, copy, profileImages, accountHost)
     private val libraryHost = object : LibraryHost {
         override fun onAuthenticatedMutationSucceeded(operation: OperationId): Unit =
             this@SessionViewModel.onAuthenticatedMutationSucceeded(operation)
@@ -408,6 +408,19 @@ class SessionViewModel(
     }
     private val navigation = NavigationController(store, productRepository, copy, mutationIntents, navigationHost)
     private val safetyReport = SafetyReportController(store, productRepository, copy, navigationHost)
+    private val appLinkHost = object : AppLinkHost {
+        override fun confirmEmail(token: String) = this@SessionViewModel.confirmEmail(token)
+
+        override fun openPasswordReset(token: String) = this@SessionViewModel.openPasswordReset(token)
+
+        override fun backToLanding() = this@SessionViewModel.backToLanding()
+
+        override fun openDetail(route: AppRoute) = this@SessionViewModel.openDetail(route)
+
+        override fun discardSettingsReturn() = this@SessionViewModel.discardSettingsReturn()
+    }
+    private val appLinkState = AppLinkState()
+    private val appLinks = AppLinkCoordinator(store, mutationIntents, appLinkState, appLinkHost)
     private val productSyncHost = object : ProductSyncHost {
         override fun isMissingClubSnapshot(error: Throwable): Boolean =
             this@SessionViewModel.isMissingClubSnapshot(error)
@@ -445,6 +458,67 @@ class SessionViewModel(
             get() = this@SessionViewModel.streakMonthCache
     }
     private val productSync = ProductSyncController(store, productRepository, copy, mutationIntents, productSyncHost)
+    private val signOutReset = SessionSignOutReset(
+        account,
+        badges,
+        productSync,
+        search,
+        streak,
+        reactions,
+        clubs,
+        clubBooks,
+        invitations,
+        sharedReading,
+        userBookControllers,
+    )
+    private val authSessionHost = object : AuthSessionHost {
+        override val productHasLoaded: Boolean
+            get() = this@SessionViewModel.productHasLoaded
+
+        override fun loadProduct(force: Boolean) = this@SessionViewModel.loadProduct(force)
+
+        override fun loadBadges(force: Boolean) = this@SessionViewModel.loadBadges(force)
+
+        override fun loadStreak(month: java.time.LocalDate?) = this@SessionViewModel.loadStreak(month)
+
+        override fun loadEngagementSettings(force: Boolean) = this@SessionViewModel.loadEngagementSettings(force)
+
+        override fun synchronizePush(permissionGranted: Boolean) =
+            this@SessionViewModel.synchronizePush(permissionGranted)
+
+        override fun pushSessionBinding(accountID: String, generation: Long) =
+            this@SessionViewModel.pushSessionBinding(accountID, generation)
+
+        override fun isCurrentPushSession(accountID: String, generation: Long) =
+            this@SessionViewModel.isCurrentPushSession(accountID, generation)
+
+        override fun setSubmitting(value: Boolean) = this@SessionViewModel.setSubmitting(value)
+
+        override fun clearPendingCompletionCorrections() = this@SessionViewModel.pendingCompletionCorrections.clear()
+
+        override fun invalidateSessionScopedCaches() {
+            streakMonthCache.invalidate()
+            pastReadReviewLoadGenerations.clear()
+            communityNotesGenerations.clear()
+        }
+
+        override fun resetFeatureStateForSignOut() = signOutReset.reset()
+
+        override fun openInvitation(token: String) = this@SessionViewModel.openInvitation(token)
+
+        override fun openPush(destination: PushDestination) = this@SessionViewModel.openPush(destination)
+    }
+    private val authSession = AuthSessionLifecycle(
+        store,
+        repository,
+        copy,
+        profileImages,
+        mutationIntents,
+        pushTokenSynchronizer,
+        account.authMessages,
+        appLinkState,
+        authSessionHost,
+    )
     private val userBookReactionLoadGenerations get() = reactions.userBookReactionLoadGenerations
     private val clubBookReactionLoadGenerations get() = reactions.clubBookReactionLoadGenerations
     private val userBookReactionJobs get() = reactions.userBookReactionJobs
@@ -457,9 +531,9 @@ class SessionViewModel(
     private val streakLoadJob get() = streak.streakLoadJob
     private val streakMonthCache get() = streak.streakMonthCache
 
-    private var pendingPush: PushDestination? = null
-    private var pendingInvitationToken: String? = null
-    private var queuedInvitationToken: String? = null
+    private var pendingPush: PushDestination? by appLinkState::pendingPush
+    private var pendingInvitationToken: String? by appLinkState::pendingInvitationToken
+    private var queuedInvitationToken: String? by appLinkState::queuedInvitationToken
     private var productLoadJob: Job? by productSync::productLoadJob
     private var productHasLoaded: Boolean by productSync::productHasLoaded
     private var productLoadGeneration: Long by productSync::productLoadGeneration
@@ -483,13 +557,13 @@ class SessionViewModel(
     private var resendCooldownJob: Job? by account::resendCooldownJob
     private var authScreenGeneration: Int by account::authScreenGeneration
     private var passwordResetRequestInFlight: Boolean by account::passwordResetRequestInFlight
-    private val invitationAuthenticationHandoffs = mutableSetOf<String>()
+    private val invitationAuthenticationHandoffs: MutableSet<String> get() = appLinkState.invitationAuthenticationHandoffs
 
     init {
         mutationIntents.onExpired = { intent ->
             requestMutationReconciliation(intent)
         }
-        viewModelScope.launch { applyAuthResult(repository.restoreSession()) }
+        authSession.restoreSession()
     }
 
     private fun requestMutationReconciliation(
@@ -1007,32 +1081,6 @@ class SessionViewModel(
 
     fun resetPassword() = account.auth.resetPassword()
 
-    fun signOut() {
-        if (mutableState.value.form.isSubmitting) return
-        pendingInvitationToken = null
-        queuedInvitationToken = null
-        pendingPush = null
-        invitationAuthenticationHandoffs.clear()
-        pendingCompletionCorrections.clear()
-        mutationIntents.clear()
-        setSubmitting(true)
-        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
-        val capturedSessionGeneration = sessionGeneration
-        viewModelScope.launch {
-            accountID?.let {
-                pushTokenSynchronizer?.disable(it, pushSessionBinding(it, capturedSessionGeneration))
-            }
-            if (accountID != null && !isCurrentPushSession(accountID, capturedSessionGeneration)) {
-                return@launch
-            }
-            val result = repository.signOut()
-            if (accountID != null && !isCurrentPushSession(accountID, capturedSessionGeneration)) {
-                return@launch
-            }
-            applyAuthResult(result)
-        }
-    }
-
     /** Refreshes notification permission and the daily FID registration on foreground. */
     fun onAppResume(notificationPermissionGranted: Boolean) {
         mutableState.update { current ->
@@ -1067,297 +1115,27 @@ class SessionViewModel(
 
     private fun updateEngagementSettings(settings: com.bookclub.app.core.product.changelog.EngagementSettings) = push.updateEngagementSettings(settings)
 
-    /** Acknowledges the release only after the final modal action is tapped. */
-    fun acknowledgeChangelog() {
-        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
-        val current = mutableState.value.product.account.engagementSettings
-        if (current == null) return
-        if (current.lastPresentedChangelogSequence >= ChangelogPresentation.CurrentSequence) {
-            changelogPresentationState = changelogPresentationState.acknowledged()
-            updateAccountState { it.copy(isChangelogDialogPresented = false) }
-            return
-        }
-        if (mutableState.value.product.account.isChangelogAcknowledging) return
-        val capturedSessionGeneration = sessionGeneration
-        updateAccountState {
-            it.copy(
-                changelogAcknowledgementError = null,
-                isChangelogAcknowledging = true,
-            )
-        }
-        viewModelScope.launch {
-            val result = sessionRunCatching {
-                productRepository.updateEngagementSettings(
-                    lastPresentedChangelogSequence = ChangelogPresentation.CurrentSequence,
-                )
-            }
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            result.onSuccess { saved ->
-                changelogPresentationState = changelogPresentationState.acknowledged()
-                updateAccountState {
-                    it.copy(
-                        engagementSettings = saved,
-                        isChangelogDialogPresented = false,
-                        isChangelogAcknowledging = false,
-                    )
-                }
-            }.onFailure {
-                changelogPresentationState = changelogPresentationState.retry()
-                updateAccountState {
-                    it.copy(
-                        isChangelogDialogPresented = true,
-                        changelogAcknowledgementError = copy.text("changelogUpdateFailed", itLanguage()),
-                        isChangelogAcknowledging = false,
-                    )
-                }
-            }
-        }
-    }
+    fun acknowledgeChangelog() = push.acknowledgeChangelog()
 
     private fun itLanguage(): ProductLanguage = store.itLanguage()
 
-    /**
-     * Called by the shared API client when a protected request receives 401. Keep an
-     * invitation that was opened before expiry so the next successful sign-in can
-     * resume the same join intent, while discarding every other authenticated surface.
-     */
-    fun invalidateSession(requestToken: String) {
-        // ApiClient already verified the token before invoking this callback. The
-        // argument remains part of the seam so callers cannot accidentally treat an
-        // unrelated transport failure as an authentication boundary.
-        if (requestToken.isBlank()) return
-        val current = mutableState.value
-        val invitation = pendingInvitationToken
-            ?: queuedInvitationToken
-            // A reader may have typed a token into Enter Club without opening a
-            // deep link. Preserve that draft too if a different protected request
-            // discovers that the bearer expired while the sheet is visible.
-            ?: current.product.clubs.invitationToken.takeIf(String::isNotBlank)
-        if (invitation != null) pendingInvitationToken = invitation
-        if (!repository.invalidateSession(requestToken)) return
-        applyAuthResult(AuthResult.SignedOut)
-        mutableState.update { state ->
-            state.copy(
-                form = state.form.copy(
-                    message = copy.text("sessionExpired", state.language),
-                    messageIsError = false,
-                )
-            )
-        }
-    }
+    fun signOut() = authSession.signOut()
 
-    fun handleIntent(intent: Intent?) {
-        val rawLink = intent?.dataString
-        if (rawLink != null) {
-            when (val link = AppLinkParser(com.bookclub.app.BuildConfig.APP_LINK_BASE_URL).parse(rawLink)) {
-                is DeepLinkDestination.VerifyEmail -> confirmEmail(link.token)
-                is DeepLinkDestination.PasswordReset -> openPasswordReset(link.token)
-                is DeepLinkDestination.ClubInvitation -> {
-                    val current = mutableState.value
-                    if (current.session is SessionState.Authenticated) {
-                        openInvitation(link.token)
-                    } else {
-                        pendingInvitationToken = link.token
-                        backToLanding()
-                    }
-                }
-                null -> Unit
-            }
-        }
+    fun invalidateSession(requestToken: String) = authSession.invalidateSession(requestToken)
 
-        PushPayload.fromIntent(intent)?.destination?.let { destination ->
-            val current = mutableState.value
-            if (current.session is SessionState.Authenticated) openPush(destination)
-            else pendingPush = destination
-        }
-    }
+    fun handleIntent(intent: Intent?) = appLinks.handleIntent(intent)
+
+    private fun openInvitation(token: String): Unit = appLinks.openInvitation(token)
+
+    private fun presentQueuedInvitationIfPossible(): Unit = appLinks.presentQueuedInvitationIfPossible()
+
+    private fun openPush(destination: PushDestination): Unit = appLinks.openPush(destination)
 
     private fun confirmEmail(token: String) = account.verification.confirmEmail(token)
 
     private fun openPasswordReset(token: String) = account.auth.openPasswordReset(token)
 
-    private fun applyAuthResult(
-        result: AuthResult,
-        signedOutRoute: AppRoute = AppRoute.AccountLanding,
-        signedOutForm: AuthFormState = AuthFormState(),
-    ) {
-        if (result is AuthResult.Authenticated || result is AuthResult.SignedOut) {
-            sessionGeneration += 1L
-            streakMonthCache.invalidate()
-            changelogPresentationState = ChangelogPresentationState()
-            pastReadReviewLoadGenerations.clear()
-            communityNotesGenerations.clear()
-        }
-        if (result is AuthResult.Authenticated) {
-            mutationIntents.setAccount(result.user.id)
-        }
-        mutableState.update { current ->
-            when (result) {
-                is AuthResult.Authenticated -> current.copy(
-                    session = SessionState.Authenticated(result.user),
-                    authRoute = AppRoute.AccountLanding,
-                    form = AuthFormState(),
-                    reactions = ReactionsUiState(),
-                    product = current.product.copy(
-                        account = current.product.account.copy(
-                            sessionIsMemoryOnly = repository.sessionIsMemoryOnly,
-                            localImagePath = profileImages.currentPath(),
-                            engagementSettings = null,
-                            isLoadingEngagementSettings = false,
-                            isUpdatingEngagementSettings = false,
-                            isChangelogDialogPresented = false,
-                            changelogAcknowledgementError = null,
-                            isChangelogAcknowledging = false,
-                            notificationsEnabled = false,
-                            notificationError = null,
-                        ),
-                        library = current.product.library.copy(isInitialLoad = !productHasLoaded),
-                        communityNotes = emptyMap(),
-                        clubs = current.product.clubs.copy(
-                            settingsDraft = null,
-                            settingsImageReferences = emptyMap(),
-                            imageErrors = emptyMap(),
-                        ),
-                    ),
-                )
-                AuthResult.SignupAccepted -> signupAcceptedState(current)
-                AuthResult.SignedOut -> current.copy(
-                    session = SessionState.SignedOut,
-                    authRoute = signedOutRoute,
-                    form = signedOutForm,
-                    selectedTab = AppTab.Home,
-                    detailRoute = null,
-                    detailBackStack = emptyList(),
-                    reactions = ReactionsUiState(),
-                    product = ProductUiState(
-                        badges = BadgesUiState(state = BadgesLoadState.SessionLost),
-                    ),
-                )
-                is AuthResult.Failure -> current.copy(
-                    session = SessionState.SignedOut,
-                    form = current.form.copy(
-                        isSubmitting = false,
-                        invalidField = null,
-                        message = authMessage(result.reason, current.language),
-                        messageIsError = true,
-                    ),
-                )
-            }
-        }
-        if (result is AuthResult.Authenticated) {
-            loadProduct()
-            loadBadges()
-            loadStreak()
-            loadEngagementSettings()
-            synchronizePush(mutableState.value.product.account.notificationsPermissionGranted)
-            pendingInvitationToken?.let(::openInvitation)
-            pendingInvitationToken = null
-            pendingPush?.let(::openPush)
-            pendingPush = null
-        } else if (result is AuthResult.SignedOut) {
-            resendCooldownJob?.cancel()
-            resendCooldownJob = null
-            badges.resetForSignOut()
-            productHasLoaded = false
-            productLoadGeneration += 1L
-            searchGeneration += 1L
-            authorSearchGeneration += 1L
-            clubBookSearchGeneration += 1L
-            clubRemovalGenerations.clear()
-            clubLoadGenerations.clear()
-            invitationLoadGenerations.clear()
-            sharedReadingLoadGenerations.clear()
-            sharedClubBookLoadGenerations.clear()
-            userBookReactionLoadGenerations.clear()
-            clubBookReactionLoadGenerations.clear()
-            queuedInvitationToken = null
-            invitationAuthenticationHandoffs.clear()
-            pendingCompletionCorrections.clear()
-            mutationIntents.clear()
-            productLoadJob?.cancel()
-            streakLoadJob?.cancel()
-            searchJob?.cancel()
-            authorSearchJob?.cancel()
-            clubBookSearchJob?.cancel()
-            sharedReadingJobs.values.toList().forEach(Job::cancel)
-            sharedReadingJobs.clear()
-            sharedClubBookJobs.values.toList().forEach(Job::cancel)
-            sharedClubBookJobs.clear()
-            userBookReactionJobs.values.toList().forEach(Job::cancel)
-            userBookReactionJobs.clear()
-            clubBookReactionJobs.values.toList().forEach(Job::cancel)
-            clubBookReactionJobs.clear()
-            clubBookSearchGate.cancel()
-        }
-    }
-
-    private fun openInvitation(token: String) {
-        val beforePresentation = mutableState.value
-        val currentSheet = beforePresentation.product.sheet
-        if (currentSheet != null && currentSheet != ProductSheet.EnterClub) {
-            queuedInvitationToken = token
-            return
-        }
-        val previousToken = beforePresentation.product.clubs.invitationToken
-        if (previousToken == token && currentSheet == ProductSheet.EnterClub) return
-        if (previousToken.isNotBlank() && previousToken != token) {
-            mutationIntents.abandon(invitationAcceptIntent(previousToken))
-            invitationAuthenticationHandoffs.remove(previousToken)
-        }
-        mutableState.update { current ->
-            current.copy(
-                selectedTab = AppTab.Clubs,
-                detailRoute = null,
-                detailBackStack = emptyList(),
-                product = current.product.copy(
-                    clubs = current.product.clubs.copy(
-                        invitationToken = token,
-                        invitationIsInbound = true,
-                        invitationIntentId = current.product.clubs.invitationIntentId + 1L,
-                        invitationError = null,
-                    ),
-                    sheet = ProductSheet.EnterClub,
-                    sheetBackStack = emptyList(),
-                ),
-            )
-        }
-    }
-
-    private fun presentQueuedInvitationIfPossible() {
-        if (mutableState.value.product.sheet != null) return
-        val token = queuedInvitationToken ?: return
-        queuedInvitationToken = null
-        openInvitation(token)
-    }
-
-    private fun openPush(destination: PushDestination) {
-        when (destination) {
-            PushDestination.Home -> {
-                discardSettingsReturn()
-                mutableState.update { current ->
-                current.copy(
-                    selectedTab = AppTab.Home,
-                    detailRoute = null,
-                    detailBackStack = emptyList(),
-                )
-                }
-            }
-            is PushDestination.Club -> openDetail(AppRoute.Club(destination.clubId))
-            is PushDestination.ClubBook -> openDetail(
-                AppRoute.ClubBook(destination.clubId, destination.clubBookId)
-            )
-            is PushDestination.UserBook -> {
-                mutableState.update { it.copy(selectedTab = AppTab.Library) }
-                openDetail(AppRoute.PersonalBook(destination.userBookId))
-            }
-        }
-    }
-
     private fun updateAccountState(transform: (AccountUiState) -> AccountUiState) = store.updateAccountState(transform)
-
-    private fun installAuthenticatedUser(user: AuthUser) {
-        mutableState.update { current -> current.copy(session = SessionState.Authenticated(user)) }
-    }
 
     private fun joinLibrary(
         userBooks: List<UserBook>,

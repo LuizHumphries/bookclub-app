@@ -5,6 +5,7 @@ import com.bookclub.app.app.SessionStore
 import com.bookclub.app.app.sessionRunCatching
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.product.changelog.ChangelogPresentation
 import com.bookclub.app.core.product.changelog.ChangelogPresentationState
 import com.bookclub.app.core.product.changelog.EngagementSettings
 import com.bookclub.app.core.push.PushSessionBinding
@@ -281,6 +282,53 @@ internal class PushController(
                         )
                     }
                 }
+        }
+    }
+
+    /** Acknowledges the release only after the final modal action is tapped. */
+    fun acknowledgeChangelog() {
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        val current = mutableState.value.product.account.engagementSettings
+        if (current == null) return
+        if (current.lastPresentedChangelogSequence >= ChangelogPresentation.CurrentSequence) {
+            changelogPresentationState = changelogPresentationState.acknowledged()
+            updateAccountState { it.copy(isChangelogDialogPresented = false) }
+            return
+        }
+        if (mutableState.value.product.account.isChangelogAcknowledging) return
+        val capturedSessionGeneration = sessionGeneration
+        updateAccountState {
+            it.copy(
+                changelogAcknowledgementError = null,
+                isChangelogAcknowledging = true,
+            )
+        }
+        viewModelScope.launch {
+            val result = sessionRunCatching {
+                productRepository.updateEngagementSettings(
+                    lastPresentedChangelogSequence = ChangelogPresentation.CurrentSequence,
+                )
+            }
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+            result.onSuccess { saved ->
+                changelogPresentationState = changelogPresentationState.acknowledged()
+                updateAccountState {
+                    it.copy(
+                        engagementSettings = saved,
+                        isChangelogDialogPresented = false,
+                        isChangelogAcknowledging = false,
+                    )
+                }
+            }.onFailure {
+                changelogPresentationState = changelogPresentationState.retry()
+                updateAccountState {
+                    it.copy(
+                        isChangelogDialogPresented = true,
+                        changelogAcknowledgementError = copy.text("changelogUpdateFailed", itLanguage()),
+                        isChangelogAcknowledging = false,
+                    )
+                }
+            }
         }
     }
 }
