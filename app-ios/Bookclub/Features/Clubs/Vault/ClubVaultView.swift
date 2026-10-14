@@ -171,4 +171,31 @@ struct ClubVaultView: View {
     var managementIsWorking: Bool {
         managementCoordinator?.isWorking == true || isShelfMutationInFlight
     }
+
+    var viewerMembershipID: String? {
+        clubSnapshot?.club.viewerMembership?.id
+    }
+
+    /// One review per member: once the reader has one, the review tab edits it.
+    private var viewerHasReview: Bool { localBook?.reviewAnnotation != nil }
+
+    var addActionLabel: String {
+        switch vaultTab {
+        case .note: copy.clubVaultAddNote
+        case .review: viewerHasReview ? copy.bookEditReviewShort : copy.clubVaultAddReview
+        }
+    }
+
+    /// Members who have something to show on the selected tab. Rating-only members stay
+    /// on Notes (as "still reading" / stars) so the roster does not vanish; the Reviews
+    /// tab lists only those who wrote one.
+    var tabEntries: [APIClubBookShared] {
+        entries.filter { entry in
+            let hasReview = entry.annotations.contains { $0.isReview && !$0.notesRestricted && $0.text != nil }
+            switch vaultTab {
+            case .review: return hasReview
+            case .note: return !hasReview || entry.annotations.contains { !$0.isReview } || entry.annotations.isEmpty
+            }
+        }
+    }
 }
