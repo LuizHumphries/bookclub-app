@@ -26,7 +26,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun LandingScreen(
+internal fun AccountLandingScreen(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,

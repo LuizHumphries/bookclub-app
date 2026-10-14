@@ -40,8 +40,7 @@ Closure props end in `()`.
 | `NotificationCategoryRow` (new) | `Components/NotificationCategoryRow.swift` | `title`, `isOn`, `copy`, `notificationsEnabled`, `acceptsChange`, `interactionReady`, `opacity`, `onChange()` |
 | `PreferencesGroup`, `ChoiceRow` | `Components/` | `copy` / `title`, `note`, `options` slot |
 | `LegalGroup`, `LegalAccessLinks` | `Components/` | `copy`, `legalAccess` (+ `introductoryText`) |
-| `AccountLandingView`, `SignInView`, `CreateAccountView`, `PasswordResetView`, `EmailVerificationView`, `EmailNotVerifiedView` | `Features/Auth/<Type>.swift` | unchanged |
-| `AccountInlineLink`, `AccountFooterLink` | `Features/Auth/Components/` | unchanged |
+| Auth views and leaves | `Features/Auth/` | see `auth.md` |
 
 `NotificationCategoryRow` replaces three copies of the same switch row. The master-switch guard is
 kept in the leaf through `acceptsChange`, and each caller supplies only the model mutation.
@@ -49,10 +48,6 @@ kept in the leaf through `acceptsChange`, and each caller supplies only the mode
 ## iOS and Android differences noticed (not fixed)
 
 - Android splits sign-in, sign-up, reset and verification into separate screens
-  (`feature/auth/*Screen.kt`); iOS keeps one `AccountViewModel` behind all six auth views.
-- Android hosts the auth-link result screens in `VerificationResultScreen`; iOS still has
-  `VerificationRecoveryView` in `App/Components/VerificationRecoveryView.swift`.
-- The email capsule chip is repeated in `EmailVerificationView` and `EmailNotVerifiedView`. It was
-  left inline because the accessibility dump must stay identical.
+  (`feature/auth/*Screen.kt`); iOS keeps one `AccountViewModel` behind all the auth views (pairing in `auth.md`).
 - Android groups the legal links in `AccountLegalGroup`; iOS uses both `LegalGroup` and
   `LegalAccessLinks` (the latter is also used on the landing screen).

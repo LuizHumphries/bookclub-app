@@ -20,7 +20,7 @@ import com.bookclub.app.feature.account.LegalAccessLinks
 import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubField
-import com.bookclub.app.ui.components.BookclubFooterLink
+import com.bookclub.app.feature.auth.components.AccountFooterLink
 import com.bookclub.app.ui.theme.BookclubSpace
 
 @Composable
@@ -114,10 +114,10 @@ internal fun CreateAccountScreen(
             language = state.language,
             introductoryText = copy.text("createTerms", state.language),
         )
-        BookclubFooterLink(
+        AccountFooterLink(
             prompt = copy.text("alreadyHaveAccount", state.language),
             action = copy.text("signInInstead", state.language),
-            onClick = { actions.navigate(AppRoute.SignIn) },
+            onTap = { actions.navigate(AppRoute.SignIn) },
         )
     }
 }

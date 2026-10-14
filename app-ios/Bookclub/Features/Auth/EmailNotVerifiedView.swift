@@ -26,13 +26,7 @@ struct EmailNotVerifiedView: View {
             )
 
             if !model.email.isEmpty {
-                Text(model.email)
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
-                    .padding(.horizontal, BookclubSpace.cardPadding)
-                    .padding(.vertical, BookclubSpace.stackSm)
-                    .background(BookclubColor.primaryFixed)
-                    .clipShape(Capsule())
+                AuthEmailChip(email: model.email)
                     .accessibilityLabel(copy.emailLabel)
                     .accessibilityValue(model.email)
             }

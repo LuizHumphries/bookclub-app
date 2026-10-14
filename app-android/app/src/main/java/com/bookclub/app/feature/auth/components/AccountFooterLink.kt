@@ -1,4 +1,4 @@
-package com.bookclub.app.ui.components
+package com.bookclub.app.feature.auth.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -9,14 +9,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.bookclub.app.ui.components.BookclubInlineLink
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-fun BookclubFooterLink(
+internal fun AccountFooterLink(
     prompt: String,
     action: String,
-    onClick: () -> Unit,
+    onTap: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -29,6 +30,6 @@ fun BookclubFooterLink(
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         Spacer(Modifier.width(BookclubSpace.s1))
-        BookclubInlineLink(action, onClick = onClick)
+        BookclubInlineLink(action, onClick = onTap)
     }
 }

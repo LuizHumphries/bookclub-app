@@ -18,7 +18,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubField
-import com.bookclub.app.ui.components.BookclubFooterLink
+import com.bookclub.app.feature.auth.components.AccountFooterLink
 import com.bookclub.app.ui.components.BookclubInlineLink
 import com.bookclub.app.ui.theme.BookclubSpace
 
@@ -85,10 +85,10 @@ internal fun SignInScreen(
             enabled = !state.form.isSubmitting,
             isLoading = state.form.isSubmitting,
         )
-        BookclubFooterLink(
+        AccountFooterLink(
             prompt = copy.text("newToBookclub", state.language),
             action = copy.text("createAccountLink", state.language),
-            onClick = { actions.navigate(AppRoute.CreateAccount) },
+            onTap = { actions.navigate(AppRoute.CreateAccount) },
         )
     }
 }

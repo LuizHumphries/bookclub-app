@@ -8,7 +8,7 @@
       "given": ["a reader submits valid signup fields"],
       "action": "receive empty 202 from signUp",
       "expect": ["remain signed out without storing a session", "clear password fields and retain the normalized destination email", "show neutral check-your-email instructions titled Confira seu e-mail with Enviamos instruções para {email}. Abra a mensagem para concluir seu cadastro. while the mailbox carries verification steps for a new account or password-reset steps for a duplicate unverified account, then return to sign in", "preserve any pending club invitation until authenticated"],
-      "iosEvidence": ["AccountViewModel.createAccount", "EmailVerificationView", "BookclubTests.testSignupAcceptedRetainsNormalizedEmailClearsPasswordsAndShowsNeutralCopy"],
+      "iosEvidence": ["AccountViewModel.createAccount", "VerificationInstructionsView", "BookclubTests.testSignupAcceptedRetainsNormalizedEmailClearsPasswordsAndShowsNeutralCopy"],
       "androidEvidence": ["SessionViewModel.createAccount", "VerificationInstructionsScreen", "AuthRepositoryTest.treatsAcceptedSignupAsSignedOutUntilPasswordSetupAndSignin"]
     },
     {
@@ -34,7 +34,7 @@
       "action": "tap Contact support",
       "expect": ["open a mail draft to the configured recipient without automatic sending", "reject injected recipients, query strings and message headers", "show localized feedback if support is unconfigured or no mail handler accepts the action"],
       "iosEvidence": ["AccountLandingView", "AccountTabView", "BookclubTests.testLegalSupportRejectsInjectedRecipientsAndMessageHeaders"],
-      "androidEvidence": ["LandingScreen", "AccountLegalGroup"]
+      "androidEvidence": ["AccountLandingScreen", "AccountLegalGroup"]
     },
     {
       "id": "club.safety-report.entry-and-payload",
@@ -52,7 +52,7 @@
       "action": "submit, retry an unchanged failure, edit a failed draft, or inspect the receipt",
       "expect": ["prevent duplicate submission while the request is in flight", "retry an unchanged draft with the same mutation ID and payload", "rotate the mutation ID after editing a failed draft", "keep validation, unavailable-target, conflict, rate-limit, and transport failures recoverable with localized status copy", "require the nullable closedAt receipt field even when its value is null", "show a successful reference with copy, support, and Done actions without report history or status polling"],
       "iosEvidence": ["SafetyReportSheet", "BookclubTests.testSafetyReportDraftRetriesSamePayloadAndRotatesOnlyAfterEditing", "BookclubTests.testSafetyReportErrorsKeepDistinctLocalizedStatusMessages", "BookclubTests.testSafetyReportReceiptRequiresClosedAtWhileAcceptingExplicitNull"],
-      "androidEvidence": ["SafetyReportDraftTest.editsAreIgnoredAfterSubmissionAndReceipt", "SafetyReportDraftTest.cancelledSubmissionBecomesRetryableFailure", "SafetyReportErrorTest.mapsDocumentedStatusesWithoutSurfacingServerText", "SafetyReportErrorTest.transportAndMalformedBodyFailuresUseGenericCopyInPortuguese", "ProductRepositoryTest.safetyReportReceiptRejectsOmittedNullableClosedAt", "ProductRepositoryTest.safetyReportReceiptAcceptsExplicitNullClosedAt"]
+      "androidEvidence": ["SafetyReportDraftTest.editsAreIgnoredAfterSubmissionAndReceipt", "SafetyReportDraftTest.cancelledSubmissionBecomesRetryableFailure", "SafetyReportErrorTest.mapsDocumentedStatusesWithoutSurfacingServerText", "SafetyReportErrorTest.transportAndMalformedBodyFailuresUseGenericCopyInPortuguese", "SafetyRepositoryTest.safetyReportReceiptRejectsOmittedNullableClosedAt", "SafetyRepositoryTest.safetyReportReceiptAcceptsExplicitNullClosedAt"]
     },
     {
       "id": "club.restricted-projections-and-settings",
@@ -119,7 +119,7 @@
       "given": ["an email-shaped value is submitted"],
       "action": "request a password reset",
       "expect": ["send requestPasswordReset", "show the same success message whether or not an account exists", "do not expose server account existence"],
-      "iosEvidence": ["PasswordResetView"]
+      "iosEvidence": ["PasswordResetRequestView"]
     },
     {
       "id": "auth.link.replacement",
@@ -127,7 +127,7 @@
       "given": ["an auth-link screen is processing token A", "a valid token B arrives"],
       "action": "replace the pending auth link",
       "expect": ["token B starts a fresh screen lifetime", "a late result for token A cannot change token B's screen", "successful signed-out verification routes to login with a known email prefilled and a localized success confirmation", "authenticated verification keeps the existing signed-in refresh behavior", "tokens are never persisted or logged"],
-      "iosEvidence": ["ContentView.AuthLinkView", "ContentView.finishAuthLink", "BookclubTests.testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced"],
+      "iosEvidence": ["VerificationResultView", "ResetPasswordView", "ContentView.finishAuthLink", "BookclubTests.testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced"],
       "androidEvidence": ["SessionViewModel.confirmEmail", "SessionViewModel.navigate", "VerificationResultScreen"]
     },
     {
@@ -136,7 +136,7 @@
       "given": ["a verification or password-reset link is opened while signed out", "the request returns success, TOKEN_EXPIRED, INVALID_TOKEN, or a transport failure"],
       "action": "consume the link and choose the available next action",
       "expect": ["preserve cold valid verification success and warm authenticated refresh behavior", "show distinct terminal expired/used and malformed states with context-correct verification or reset headers", "never infer or display an email from the token", "offer Retry only for transport failures", "offer signed-out verification recovery with an editable email and resend without requiring Account", "keep reset success title distinct from verification success in English and Portuguese", "keep reset confirmation transport token-only with the documented 204 success"],
-      "iosEvidence": ["AccountViewModel.emailConfirmationResultState", "AccountViewModel.resetPasswordResultState", "ContentView.VerificationRecoveryView", "BookclubTests.testEmailVerificationTerminalAndConnectivityStatesGateRetry", "BookclubTests.testValidVerificationLinkSucceedsForColdAndWarmSessions", "BookclubTests.testAuthLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "BookclubTests.testAppDeepLinkRejectsMissingToken"],
+      "iosEvidence": ["AccountViewModel.emailConfirmationResultState", "AccountViewModel.resetPasswordResultState", "VerificationRecoveryView", "BookclubTests.testEmailVerificationTerminalAndConnectivityStatesGateRetry", "BookclubTests.testValidVerificationLinkSucceedsForColdAndWarmSessions", "BookclubTests.testAuthLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "BookclubTests.testAppDeepLinkRejectsMissingToken"],
       "androidEvidence": ["AuthLinkResultState", "SessionViewModel.authLinkResultState", "VerificationRecoveryScreen", "VerificationResultScreen", "SessionViewModelAuthStateTest.authLinkFailuresKeepTerminalStatesSeparateFromTransportRetry", "SessionViewModelAuthStateTest.validVerificationLinkSuccessKeepsColdAndWarmRoutesAndIgnoresDuplicateWarmDelivery", "AuthRepositoryTest.validVerificationLinkSucceedsForColdAndWarmSessionsWithoutBearer", "SessionViewModelAuthStateTest.authLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "SessionViewModelAuthStateTest.authLinkCopyKeepsResetSuccessTitleDistinctFromVerificationTitle", "AppLinkParserTest.rejectsMalformedAuthLinksBeforeNavigation"]
     },
     {
@@ -1082,7 +1082,7 @@
       "action": "choose a Day, Month, or Year precision and a date",
       "expect": ["start on today with the picker always visible, never convert an unset value to another day, and offer an explicit, labelled reading-date-unknown choice that sends no date or precision an info control beside a Reading date header explaining what each choice saves with an example, with Reading date unknown or Club reading date unknown, Day, Month and Year in bold, and disable and dim the precision and date controls while unknown is selected", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
       "iosEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTests.testEachPrecisionNormalisesToTheFirstDayOfItsPeriod", "BookclubContractTests.testCreatePastReadClubBookSendsTheFirstDayOfAMonthOrYearWithItsPrecision"],
-      "androidEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTest", "ProductRepositoryTest.pastReadCreateSendsYearAsFirstOfJanuary", "ProductRepositoryTest.recordProgressSendsReadAtWithPrecisionOnlyWhenSet"]
+      "androidEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTest", "ClubBooksRepositoryTest.pastReadCreateSendsYearAsFirstOfJanuary", "UserBookRepositoryTest.recordProgressSendsReadAtWithPrecisionOnlyWhenSet"]
     },
     {
       "id": "reading.progress-history-order",

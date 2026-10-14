@@ -7,7 +7,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.feature.auth.CreateAccountScreen
 import com.bookclub.app.feature.auth.EmailNotVerifiedScreen
-import com.bookclub.app.feature.auth.LandingScreen
+import com.bookclub.app.feature.auth.AccountLandingScreen
 import com.bookclub.app.feature.auth.PasswordResetRequestScreen
 import com.bookclub.app.feature.auth.ResetPasswordScreen
 import com.bookclub.app.feature.auth.SignInScreen
@@ -23,7 +23,7 @@ internal fun SignedOutFlow(
     legalAccess: LegalAccessConfiguration,
 ) {
     when (state.authRoute) {
-        AppRoute.AccountLanding -> LandingScreen(state, copy, actions, legalAccess)
+        AppRoute.AccountLanding -> AccountLandingScreen(state, copy, actions, legalAccess)
         AppRoute.SignIn -> SignInScreen(state, copy, actions)
         AppRoute.CreateAccount -> CreateAccountScreen(state, copy, actions, legalAccess)
         AppRoute.PasswordResetRequest -> PasswordResetRequestScreen(state, copy, actions)
@@ -32,6 +32,6 @@ internal fun SignedOutFlow(
         AppRoute.EmailNotVerified -> EmailNotVerifiedScreen(state, copy, actions)
         is AppRoute.VerifyEmail -> VerificationResultScreen(state, copy, actions)
         is AppRoute.ResetPassword -> ResetPasswordScreen(state, copy, actions)
-        else -> LandingScreen(state, copy, actions, legalAccess)
+        else -> AccountLandingScreen(state, copy, actions, legalAccess)
     }
 }

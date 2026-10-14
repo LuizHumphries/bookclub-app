@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct EmailVerificationView: View {
+struct VerificationInstructionsView: View {
     @Bindable var model: AccountViewModel
     let onReturnToSignIn: () -> Void
 
@@ -23,13 +23,7 @@ struct EmailVerificationView: View {
             )
 
             if !model.email.isEmpty {
-                Text(model.email)
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
-                    .padding(.horizontal, BookclubSpace.cardPadding)
-                    .padding(.vertical, BookclubSpace.stackSm)
-                    .background(BookclubColor.primaryFixed)
-                    .clipShape(Capsule())
+                AuthEmailChip(email: model.email)
             }
 
             if model.isResendingEmail {

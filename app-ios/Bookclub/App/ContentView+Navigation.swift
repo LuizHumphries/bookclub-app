@@ -18,9 +18,9 @@ extension ContentView {
                 onNavigate: navigate
             )
         case .forgotPassword:
-            PasswordResetView(model: accountModel)
+            PasswordResetRequestView(model: accountModel)
         case .verifyEmail:
-            EmailVerificationView(
+            VerificationInstructionsView(
                 model: accountModel,
                 onReturnToSignIn: showSignIn
             )

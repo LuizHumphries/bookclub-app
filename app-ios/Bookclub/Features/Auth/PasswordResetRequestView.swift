@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct PasswordResetView: View {
+struct PasswordResetRequestView: View {
     @Bindable var model: AccountViewModel
 
     @Environment(AppSettings.self) private var settings

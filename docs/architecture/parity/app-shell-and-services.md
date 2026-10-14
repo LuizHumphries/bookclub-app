@@ -12,8 +12,8 @@ No behavior, copy, layout, animation or accessibility change; no type renames. V
 | `AuthSessionLifecycle.swift` | Session lifecycle helper |
 | `AppShellView.swift` (+`Body`, `+Tabs`, `+Navigation`) | Shell state/init; body overlays; tab content; destination, open, push destination, badge award, club reopen |
 | `Navigation/` | `AppTab`, `AppRoute`, `AppShellNavigationState` |
-| `Links/` | `AuthDeepLink` helpers, `AppDeepLink`, `InvitationTokenPolicy`, invitation state types, `AppLinkCoordinator` (+`Presentation`, +`Acceptance`), `AuthLinkView` |
-| `Components/` | `SessionRestoreRecoveryView`, `VerificationRecoveryView` (was private in `ContentView`), `BookclubLaunchView`, `BookclubTabBarInset` (View extension, was private), `BadgeAwardPresentationProbe` |
+| `Links/` | `AuthDeepLink` helpers, `AppDeepLink`, `InvitationTokenPolicy`, invitation state types, `AppLinkCoordinator` (+`Presentation`, +`Acceptance`) |
+| `Components/` | `SessionRestoreRecoveryView`, `BookclubLaunchView`, `BookclubTabBarInset` (View extension, was private), `BadgeAwardPresentationProbe` |
 
 ## Network core (`Core/Network/`)
 

@@ -9,12 +9,22 @@ extension ContentView {
                 BookclubLaunchView()
             } else if let pendingAuthLink {
                 NavigationStack {
-                    AuthLinkView(
-                        link: pendingAuthLink,
-                        model: accountModel,
-                        onDone: finishAuthLink,
-                        onRecover: recoverAuthLink
-                    )
+                    switch pendingAuthLink {
+                    case let .verifyEmail(token):
+                        VerificationResultView(
+                            token: token,
+                            model: accountModel,
+                            onDone: finishAuthLink,
+                            onRecover: recoverAuthLink
+                        )
+                    case let .passwordReset(token):
+                        ResetPasswordView(
+                            token: token,
+                            model: accountModel,
+                            onDone: finishAuthLink,
+                            onRecover: recoverAuthLink
+                        )
+                    }
                 }
             } else if authService.restoreState == .recoverableFailure {
                 SessionRestoreRecoveryView {
