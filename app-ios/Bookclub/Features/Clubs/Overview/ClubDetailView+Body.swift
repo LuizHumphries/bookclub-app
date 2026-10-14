@@ -1,9 +1,7 @@
-import Foundation
-import Observation
-import PhotosUI
 import SwiftUI
-import UIKit
 
+/// Composition only: every visual unit is a component in `Components/`, every sheet
+/// group a modifier there, and every state change a method in `+Observers` / `+Actions`.
 extension ClubDetailView {
     var body: some View {
         BookclubPage(
@@ -20,21 +18,12 @@ extension ClubDetailView {
                     detailContent(club)
                         .transition(.opacity)
                 } else if let errorMessage {
-                    BookclubEmptyState(
-                        title: copy.clubLoadFailedTitle,
+                    ClubDetailErrorState(
+                        copy: copy,
                         message: errorMessage,
-                        glyph: "person.2",
-                        accent: .lagoon
-                    ) {
-                        Button(copy.clubRetry) { Task { await lifecycle.refresh() } }
-                            .buttonStyle(
-                                BookclubButtonStyle(
-                                    variant: .solid,
-                                    size: .md,
-                                    isLoading: lifecycle.phase == .refreshing
-                                )
-                            )
-                    }
+                        isRetrying: lifecycle.phase == .refreshing,
+                        onRetry: { Task { await lifecycle.refresh() } }
+                    )
                     .transition(.opacity)
                 }
             }
@@ -47,7 +36,7 @@ extension ClubDetailView {
         // carries the way out.
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { clubToolbar }
+        .toolbar { topBar }
         // The Clubs list has already paid for this complete snapshot. A direct deep link
         // has no cache, so it still performs the authoritative detail refresh.
         .task(id: clubID) {
@@ -66,208 +55,309 @@ extension ClubDetailView {
         }
         .refreshable { await refreshClubDetail() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack(alignment: .bottom, spacing: BookclubSpace.stackSm) {
-                Spacer(minLength: 0)
-
-                VStack(alignment: .trailing, spacing: BookclubSpace.stackSm) {
-                    if canIssueInvitation {
-                        BookclubFloatingAction(
-                            systemImage: "person.badge.plus",
-                            label: copy.clubInviteAction,
-                            size: .compact,
-                            tone: .tonal
-                        ) {
-                            isShowingInvite = true
-                        }
-                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canInvite))
-                        .accessibilityIdentifier("club.invite.open")
-                        .accessibilityValue(
-                            surfaceCapabilities.isRefreshing
-                                ? copy.clubLifecycleRefreshing
-                                : ""
-                        )
-                    }
-
-                    if surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead {
-                        BookclubFloatingAction(
-                            systemImage: "plus",
-                            label: copy.clubAddBookAction
-                        ) {
-                            isShowingBookPicker = true
-                        }
-                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead))
-                        .accessibilityValue(
-                            surfaceCapabilities.isRefreshing
-                                ? copy.clubLifecycleRefreshing
-                                : ""
-                        )
-                    }
-                }
-                .zIndex(1)
-            }
-            .padding(.trailing, BookclubSpace.containerMargin)
-            .padding(.top, BookclubSpace.gutter)
-            .padding(.bottom, BookclubSpace.stackSm)
+            ClubDetailFloatingActions(
+                copy: copy,
+                capabilities: surfaceCapabilities,
+                onInvite: { isShowingInvite = true },
+                onAddBook: { isShowingBookPicker = true }
+            )
         }
-        .onAppear {
-            guard hasAppeared else {
-                hasAppeared = true
-                return
-            }
-            if let cached = service.snapshot(for: clubID) {
-                projection.memberships = cached.memberships
-                projection.membershipPolicy = cached.membershipPolicy
-            }
-            Task {
-                await refreshClubDetail()
-                await loadPastReadReviews()
-            }
-        }
+        .onAppear { handleAppear() }
         .onChange(of: isShowingPastReadReview) { wasPresented, isPresented in
             guard wasPresented, !isPresented else { return }
             Task { await loadPastReadReviews() }
         }
-        .onChange(of: projection.lifecycleEventRevision) { _, _ in
-            guard let event = projection.lastLifecycleEvent else { return }
-            switch event {
-            case .returnedClubInstalled(.close):
-                closeSheetPresentationPolicy.markAcceptedMutationDismissal()
-                isShowingClose = false
-            case .returnedClubInstalled(.reopen):
-                break
-            case .mutationSucceeded(.close):
-                isShowingClose = false
-                toasts.show(copy.clubCloseSuccess)
-            case .mutationSucceeded(.reopen):
-                toasts.show(copy.clubReopenSuccess)
-            case .accessChanged:
-                toasts.show(copy.clubLifecycleAccessChanged)
-            case .notFound:
-                dismiss()
-            case .refreshFailed:
-                break
-            }
-        }
-        .onChange(of: lifecycle.phase) { _, phase in
-            if phase == .notFound {
-                dismiss()
-            } else if phase == .accessChanged {
-                isShowingClose = false
-            }
-        }
-        .onChange(of: store.clubDataRevision) { _, _ in
-            let revision = store.clubDataRefreshRevision(for: clubID)
-            guard revision != lastClubDataRefreshRevision else { return }
-            lastClubDataRefreshRevision = revision
-            let refreshFailed = store.clubDataRefreshFailed(for: clubID)
-
-            // LibraryStore has already applied the personal response and stored any
-            // successful post-mutation snapshot. Reconcile this local projection from
-            // that cache without starting a second detail fan-out. A detail GET failure
-            // leaves the previous valid snapshot in place, which is still safe to draw.
-            if let snapshot = service.snapshot(for: clubID) {
-                projection.apply(snapshot)
-            }
-            projection.loadError = refreshFailed ? copy.clubLifecycleRefreshFailed : nil
-
-            // Shared Reading rounds have their own projection and are not part of
-            // ClubSnapshot, so the same targeted signal must refresh them as well.
-            if isSharedReadingMode {
-                Task { await loadSharedReadingOverview() }
-            }
-        }
-        .onChange(of: sharedReadingRounds) { _, updatedRounds in
-            guard !isSubmittingSharedReading,
-                  let selectedRound = participantSelectionRound,
-                  let currentRound = updatedRounds.first(where: { $0.id == selectedRound.id }) else {
-                return
-            }
-            if !sharedReadingRoundNeedsParticipantSelection(
-                currentRound,
-                viewerMembershipID: club?.viewerMembership?.id
-            ) {
-                participantSelectionRound = nil
-            }
-        }
-        .onChange(of: isShowingClose) { _, isPresented in
-            guard !isPresented else { return }
-
-            if closeSheetPresentationPolicy.consumeDismissal() == .acceptedMutation {
-                return
-            }
-
-            guard lifecycle.operation == .close,
-                  lifecycle.phase == .confirmingClose
-                    || lifecycle.phase == .retryableFailure
-                    || lifecycle.phase == .deterministicFailure else {
-                return
-            }
-            lifecycle.cancel()
-        }
-        .onChange(of: leaveCoordinator?.phase) { _, phase in
-            switch phase {
-            case .succeeded:
-                isShowingLeave = false
-                leaveCoordinator = nil
-            case .ownershipTransferRequired:
-                // The leave coordinator refreshed and installed the authoritative
-                // projection first. Only now may the existing Plan04 transfer flow
-                // be entered; no preview or commit is started here.
-                isShowingLeave = false
-                leaveCoordinator = nil
-                beginOwnershipTransfer()
-            default:
-                break
-            }
-        }
+        .onChange(of: projection.lifecycleEventRevision) { _, _ in handleLifecycleEvent() }
+        .onChange(of: lifecycle.phase) { _, phase in handleLifecyclePhase(phase) }
+        .onChange(of: store.clubDataRevision) { _, _ in handleClubDataRevisionChange() }
+        .onChange(of: sharedReadingRounds) { _, rounds in handleSharedReadingRoundsChange(rounds) }
+        .onChange(of: isShowingClose) { _, isPresented in handleCloseSheetPresentation(isPresented) }
+        .onChange(of: leaveCoordinator?.phase) { _, phase in handleLeavePhase(phase) }
         .onChange(of: isShowingLeave) { _, isPresented in
             guard !isPresented else { return }
-            if didExplicitlyCancelLeave {
-                didExplicitlyCancelLeave = false
-                return
-            }
-            guard let coordinator = leaveCoordinator else { return }
-            guard coordinator.canDismiss else {
-                isShowingLeave = true
-                return
-            }
-            coordinator.cancel()
-            leaveCoordinator = nil
+            handleLeaveSheetDismissed()
         }
-        .sheet(isPresented: $isShowingLeave, onDismiss: {
-            if didExplicitlyCancelLeave {
-                didExplicitlyCancelLeave = false
-                return
+        .modifier(
+            ClubLeaveSheetModifier(
+                club: club,
+                copy: copy,
+                coordinator: leaveCoordinator,
+                isPresented: $isShowingLeave,
+                onDismiss: { handleLeaveSheetDismissed() },
+                onCancel: {
+                    didExplicitlyCancelLeave = true
+                    leaveCoordinator?.cancel()
+                    isShowingLeave = false
+                    leaveCoordinator = nil
+                }
+            )
+        )
+    }
+
+    var topBar: ClubDetailTopBar {
+        ClubDetailTopBar(
+            clubID: clubID,
+            hasClub: club != nil,
+            copy: copy,
+            capabilities: surfaceCapabilities,
+            hasInlineBookCollection: hasInlineClubBookCollection,
+            isSharedReadingMode: isSharedReadingMode,
+            isRefreshing: lifecycle.phase == .refreshing,
+            isLifecycleWorking: lifecycle.isWorking,
+            canStartLeave: canStartLeave,
+            isOwnershipTransferRefreshing: ownershipTransferCoordinator?.isRefreshing == true,
+            isLeaveBlockingClubMutations: leaveCoordinator?.isBlockingClubMutations == true,
+            onViewAllBooks: { isShowingAllClubBooks = true },
+            onInvite: { isShowingInvite = true },
+            onReportClub: {
+                safetyReportTarget = .clubDetails(clubID: clubID)
+                isShowingSafetyReport = true
+            },
+            onAddBook: { isShowingBookPicker = true },
+            onTransferOwnership: { beginOwnershipTransfer() },
+            onLeave: { beginLeaveConfirmation() },
+            onOpenSettings: { isShowingSettings = true },
+            onReopen: { Task { await lifecycle.reopen() } },
+            onClose: {
+                lifecycle.requestCloseConfirmation()
+                isShowingClose = lifecycle.phase == .confirmingClose
+            },
+            onDelete: { isShowingDelete = true }
+        )
+    }
+
+    func detailContent(_ club: APIClub) -> some View {
+        let activeMembers = memberships.lazy.filter { $0.state == "active" }.count
+
+        return VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+            ClubDetailHeader(
+                club: club,
+                copy: copy,
+                memberCount: activeMembers,
+                bookCount: books.count,
+                pageCount: ClubStatistics.pages(in: readings),
+                dayCount: ClubStatistics.days(since: club.createdAt),
+                hasPendingPastReadReviews: !pendingPastReadReviews.isEmpty,
+                pastReadReviewError: pastReadReviewErrorMessage,
+                isLoadingPastReadReviews: isLoadingPastReadReviews,
+                onReviewPastReads: { isShowingPastReadReview = true },
+                onRetryPastReadReviews: { Task { await loadPastReadReviews() } },
+                onOpenMembers: onOpenMembers,
+                onOpenBooks: { isShowingAllClubBooks = true },
+                status: {
+                    ClubLifecycleStatus(
+                        copy: copy,
+                        loadError: club == nil ? nil : projection.loadError,
+                        phase: lifecycle.phase,
+                        failure: lifecycle.failure,
+                        isWorking: lifecycle.isWorking,
+                        onRefreshDetail: { Task { await refreshClubDetail() } },
+                        onRetry: { Task { await lifecycle.retry() } }
+                    )
+                }
+            )
+
+            ClubDetailSection(title: copy.clubBooksTitle) {
+                clubBooks(club)
             }
-            guard let coordinator = leaveCoordinator else { return }
-            guard coordinator.canDismiss else {
-                isShowingLeave = true
-                return
+
+            ClubDetailSection(title: copy.clubCompetitionTitle) {
+                ClubCompetition(
+                    books: books,
+                    readings: readings,
+                    memberships: memberships,
+                    copy: copy
+                )
             }
-            coordinator.cancel()
-            leaveCoordinator = nil
-        }) {
-            if let coordinator = leaveCoordinator, let currentClub = club {
-                ClubLeaveSheet(
-                    clubName: currentClub.name,
-                    copy: copy,
-                    phase: coordinator.phase,
-                    failure: coordinator.failure,
-                    requiresExplicitResolution: coordinator.requiresExplicitResolution,
-                    onConfirm: {
-                        await coordinator.confirm()
-                    },
-                    onRetry: {
-                        await coordinator.retry()
-                    },
-                    onCancel: {
-                        didExplicitlyCancelLeave = true
-                        coordinator.cancel()
-                        isShowingLeave = false
-                        leaveCoordinator = nil
-                    }
+
+            ClubMembersSection(
+                memberships: memberships,
+                copy: copy,
+                isManageable: surfaceCapabilities.allowsMutation(
+                    surfaceCapabilities.canManageMembers
+                ),
+                canReport: { canReportMembership($0) },
+                onSelect: { selectedMembership = $0 }
+            )
+
+            if canViewReadingHistory {
+                ClubReadingsSection(
+                    readings: readings,
+                    books: books,
+                    memberships: memberships,
+                    copy: copy
                 )
             }
         }
+        .modifier(bookSheets)
+        .modifier(sharedReadingSheets(club))
+        .modifier(memberSheets)
+        .modifier(managementSheets(club))
+    }
+
+    @ViewBuilder
+    private func clubBooks(_ club: APIClub) -> some View {
+        if club.readingMode == ClubReadingMode.sharedReading.rawValue {
+            SharedReadingClubBooks(
+                club: club,
+                books: books,
+                readings: readings,
+                rounds: sharedReadingRounds,
+                currentRound: currentSharedReadingRound,
+                openPoll: openSharedReadingPoll,
+                store: store,
+                copy: copy,
+                canManage: canManageSharedReading,
+                canVote: canVoteInSharedReadingPoll,
+                hasLoaded: hasLoadedSharedReading,
+                isLoading: isLoadingSharedReading,
+                isSubmitting: isSubmittingSharedReading,
+                errorMessage: sharedReadingErrorMessage,
+                canAddBook: surfaceCapabilities.allowsMutation(
+                    surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead
+                ),
+                onAddBook: { isShowingBookPicker = true },
+                onOpenBook: onOpenClubBook,
+                onOpenPendingParticipantSelection: { round in
+                    presentPendingParticipantSelection(round)
+                },
+                onChooseManual: { showSharedReadingSetup(.manual) },
+                onChooseRandom: { showSharedReadingSetup(.random) },
+                onStartPoll: { isShowingSharedReadingPollSetup = true },
+                onVote: { poll, bookID in
+                    Task { await castSharedReadingPollVote(poll: poll, bookID: bookID) }
+                },
+                onCancelPoll: { poll in
+                    Task { await cancelSharedReadingPoll(poll) }
+                },
+                onRetry: { Task { await loadSharedReadingOverview() } },
+                isShowingBookDrawer: $isShowingAllClubBooks
+            )
+        } else {
+            ClubBooks(
+                club: club,
+                books: books,
+                readings: readings,
+                store: store,
+                copy: copy,
+                canStartReading: resumingReadingID == nil
+                    && surfaceCapabilities.allowsMutation(
+                        surfaceCapabilities.canStartClubReading
+                    ),
+                canAddBook: surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead,
+                onOpenBook: onOpenClubBook,
+                onAddBook: { isShowingBookPicker = true },
+                onStartReading: { readingSetupBook = $0 },
+                onResumeReading: { reading in
+                    Task { await resumeClubReading(reading) }
+                },
+                isShowingBookDrawer: $isShowingAllClubBooks
+            )
+        }
+    }
+
+    private var bookSheets: ClubBookSheets {
+        ClubBookSheets(
+            clubID: clubID,
+            service: service,
+            bookSearchService: bookSearchService,
+            store: store,
+            copy: copy,
+            books: books,
+            clubBookPolicy: projection.clubBookPolicy,
+            capabilities: surfaceCapabilities,
+            allowsReadingImport: club?.allowsReadingImport == true,
+            pendingPastReadReviews: pendingPastReadReviews,
+            isLoadingPastReadReviews: isLoadingPastReadReviews,
+            pastReadReviewError: pastReadReviewErrorMessage,
+            resolvingPastReadReviewID: resolvingPastReadReviewID,
+            isShowingBookPicker: $isShowingBookPicker,
+            isShowingPastReadReview: $isShowingPastReadReview,
+            readingSetupBook: $readingSetupBook,
+            onCapacityReached: { await lifecycle.refresh() },
+            onBookAdded: { adoptCreatedBook($0) },
+            onRetryPastReadReviews: { Task { await loadPastReadReviews() } },
+            onResolvePastReadReview: { review, outcome in
+                await resolvePastReadReview(review, outcome: outcome)
+            },
+            onReadingStarted: { adoptStartedReading($0) }
+        )
+    }
+
+    private func sharedReadingSheets(_ club: APIClub) -> ClubSharedReadingSheets {
+        ClubSharedReadingSheets(
+            club: club,
+            books: books,
+            eligibleBooks: eligibleSharedReadingBooks,
+            store: store,
+            isSubmitting: isSubmittingSharedReading,
+            errorMessage: sharedReadingErrorMessage,
+            setupEntryMode: $sharedReadingSetupEntryMode,
+            participantSelectionRound: $participantSelectionRound,
+            isShowingPollSetup: $isShowingSharedReadingPollSetup,
+            onCreateRound: { bookID, startsAt, duration in
+                await createSharedReadingRound(
+                    bookID: bookID,
+                    startsAt: startsAt,
+                    duration: duration
+                )
+            },
+            onSelectParticipation: { reading, round, selection, recordID in
+                await selectPendingClubReading(
+                    reading,
+                    in: round,
+                    selection: selection,
+                    recordID: recordID
+                )
+            },
+            onCreatePoll: { bookIDs in
+                await createSharedReadingPoll(bookIDs: bookIDs)
+            }
+        )
+    }
+
+    private var memberSheets: ClubMemberSheets {
+        ClubMemberSheets(
+            clubID: clubID,
+            service: service,
+            copy: copy,
+            isClubWritable: surfaceCapabilities.allowsMutation(
+                surfaceCapabilities.canManageMembers
+            ),
+            selectedMembership: $selectedMembership,
+            isShowingSafetyReport: $isShowingSafetyReport,
+            safetyReportTarget: $safetyReportTarget,
+            pendingSafetyReportTarget: $pendingSafetyReportTarget,
+            canReport: { canReportMembership($0) },
+            onReport: { membership in
+                queueSafetyReport(.memberProfile(
+                    clubID: clubID,
+                    membershipID: membership.id
+                ))
+            },
+            onMemberChanged: { membership, updated in
+                applyMemberChange(from: membership, to: updated)
+            }
+        )
+    }
+
+    private func managementSheets(_ club: APIClub) -> ClubManagementSheets {
+        ClubManagementSheets(
+            club: club,
+            service: service,
+            copy: copy,
+            capabilities: surfaceCapabilities,
+            lifecycle: lifecycle,
+            ownershipTransferCoordinator: ownershipTransferCoordinator,
+            isShowingInvite: $isShowingInvite,
+            isShowingSettings: $isShowingSettings,
+            isShowingClose: $isShowingClose,
+            isShowingDelete: $isShowingDelete,
+            isShowingOwnershipTransfer: $isShowingOwnershipTransfer,
+            onSettingsSaved: { applySavedSettings($0) },
+            onInvitationsClubUpdated: { applyInvitationsClubUpdate($0) },
+            onClubDeleted: { handleDeletedClub() },
+            onOwnershipTransferDismissed: { ownershipTransferCoordinator = nil }
+        )
     }
 }

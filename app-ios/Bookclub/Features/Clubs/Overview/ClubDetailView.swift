@@ -205,30 +205,6 @@ struct ClubDetailView: View {
         }
     }
 
-    @ViewBuilder
-    var clubSettingsSheet: some View {
-        if let club {
-            ClubSettingsView(
-            club: club,
-            service: service,
-            onSaved: { updated in
-                projection.applyReturnedClub(updated)
-                store.applyUpdatedClub(updated)
-                lifecycle.adopt(updated)
-                toasts.show(copy.clubSettingsSaved)
-            },
-            onInvitationsClubUpdated: { updated in
-                projection.applyReturnedClub(updated)
-                store.updateClubProjection(updated)
-                lifecycle.adopt(updated)
-            },
-            onDeleted: {
-                handleDeletedClub()
-            }
-            )
-        }
-    }
-
     var surfaceCapabilities: ClubDetailSurfaceCapabilities {
         ClubDetailSurfaceCapabilities.resolve(
             club: club,
