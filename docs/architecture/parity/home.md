@@ -21,11 +21,40 @@ identical paging strips. Closure props end in `()`.
 | `HomeClubReopenSheet` | `Components/HomeClubReopenSheet.swift` | `club`, `copy`, `onReopen()` |
 | `HomeLoadingState` | `Components/HomeLoadingState.swift` | `label` |
 | `BadgesHomePreview` | `Components/BadgesHomePreview.swift` | `store`, `copy`, `onOpen()` |
-| `BadgeDecorativePreview` | `Components/BadgeDecorativePreview.swift` | see file |
+| `BadgeDecorativePreview` | `../Badges/Components/BadgeDecorativePreview.swift` | see file (moved to Badges; paired in `badges.md`) |
 
 ## iOS vs Android Home differences (recorded, not fixed)
 
-- Android names the Home badge surface `HomeBadgeFeatureCard` / `HomeBadgesPreview`; iOS keeps it as
-  `BadgesHomePreview` (reads the whole `BadgesStore`, not values).
+- Android keeps the Home badge feature row in `HomeBadgeFeatureCard.kt` (card, coin, copy, arrow and
+  loading leaves); iOS draws the same row as private views inside `BadgesHomePreview`.
 - `ReadingStats`, `ReadingCard`, and `BadgesHomePreview` take whole stores on iOS rather than
   value-only props; narrowing them would change observation behavior and was left alone.
+- Android lists its component layout in `home-android.md`.
+
+## Component pairing (iOS <-> Android)
+
+Machine-readable pairing checked by `scripts/architecture/check_component_parity.py`. Names are
+file stems.
+
+```parity
+ios: Features/Home
+android: feature/home
+HomeView <-> HomeScreen
+HomeGreeting <-> HomeGreeting
+HomeCarouselHeader <-> HomeCarouselHeader
+HomeCarouselPager <-> HomeCarouselPager
+HomeReadingCarousel <-> HomeReadingCarousel
+HomeClubCarousel <-> HomeClubCarousel
+ReadingStats <-> ReadingStats
+HomeStatCounts <-> HomeStatCounts
+ReadingCard <-> ReadingCard
+ClubPaceCard <-> ClubPaceCard
+HomeClubCardContent <-> HomeClubCardContent
+HomeLoadingState <-> HomeLoadingState
+BadgesHomePreview <-> BadgesHomePreview
+ios-only: HomeRoute - Android routes through the shared AppRoute in the app shell
+ios-only: HomeClubReopenSheet - Android reopens a Club through ProductSheet.ClubLifecycle in the shell sheet host
+android-only: HomeBadgeFeatureCard - Android keeps the badge feature row (coin, copy, arrow, loading) in one file; iOS draws it inline in BadgesHomePreview
+android-only: HomeClubProjection - Android projects Club summaries and snapshots for the cards; iOS derives them in the Clubs store
+android-only: HomeFormatting - Android page and Club summary copy helpers; iOS formats through BookclubCopy
+```

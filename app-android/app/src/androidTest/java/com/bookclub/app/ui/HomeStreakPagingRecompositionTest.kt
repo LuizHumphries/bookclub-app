@@ -83,8 +83,8 @@ class HomeStreakPagingRecompositionTest {
         val result = measure(freshActionsPerState = false)
         println("RECOMPOSITION stable-actions: $result")
         val outsideStreak = listOf(
-            "BookclubPage", "BookclubPageBackdrop", "HomeStats", "HomeReadingCarousel",
-            "HomeClubCarousel", "HomeBadgesPreview",
+            "BookclubPage", "BookclubPageBackdrop", "ReadingStats", "HomeReadingCarousel",
+            "HomeClubCarousel", "BadgesHomePreview",
         )
         outsideStreak.forEach { assertEquals("$it must not recompose on month paging", 0, result[it] ?: 0) }
         assertTrue("the calendar itself updates", (result["StreakCalendarCard"] ?: 0) >= 3)

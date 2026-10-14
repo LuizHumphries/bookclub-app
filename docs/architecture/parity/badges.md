@@ -50,3 +50,34 @@ pre-split `Badges.swift` / `BadgesView.swift`; only files moved. Props are liste
   copy through `BookclubCopy` passed into each component.
 - iOS tile and medallion types keep the `BookclubAchievement*` names while Android uses
   `Badge*` naming.
+
+## Component pairing (iOS <-> Android)
+
+Machine-readable pairing checked by `scripts/architecture/check_component_parity.py`. Names are
+file stems; `badges-android.md` lists the Android composables inside each file. The Home surface
+(`BadgesHomePreview` and friends) is paired in `home.md`.
+
+```parity
+ios: Features/Badges
+android: feature/badges
+BadgesView <-> BadgesScreen
+BadgeAwardModal <-> BadgeAwardDialog
+BadgeDetailSheet <-> BadgeDetailSheet
+BadgeCollection <-> BadgeCollection
+BadgeCollectionCounter <-> BadgeCollectionCounter
+BadgeTile <-> BadgeTile
+BadgeMedallion <-> BadgeMedallion
+BadgeAwardPage <-> BadgeAwardPage
+BadgeEntrance <-> BadgeEntrance
+BadgeAwardSparkles <-> BadgeAwardSparkles
+BadgeAssetCatalog <-> BadgeAssetCatalog
+BadgesLoadingState <-> BadgesLoadingState
+BadgesFailureState <-> BadgesFailureState
+BadgesStore <-> BadgesController
+BadgeDisplayState+Presentation <-> BadgePresentation
+BadgeDecorativePreview <-> BadgeDecorativePreview
+ios-only: BadgesEmptyState - Android renders the empty collection inside BadgeCollection
+ios-only: BadgesSessionLostState - Android routes session loss through the shell, not a feature state
+android-only: BadgeAwardCarouselCard - Android hosts the paged award carousel in a card; iOS pages inside BadgeAwardModal
+android-only: BadgeMedallionArt - Android draws the medallion art and shine in a leaf; iOS draws them inline in BadgeMedallion
+```

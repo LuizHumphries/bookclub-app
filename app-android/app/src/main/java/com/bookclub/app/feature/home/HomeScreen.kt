@@ -8,15 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.streak.StreakCalendarSection
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.RecompositionProbe
 import com.bookclub.app.ui.components.BookclubIdentityName
 import com.bookclub.app.ui.components.BookclubPage
@@ -70,7 +69,7 @@ fun HomeScreen(
         if (library.isInitialLoad && library.entries.isEmpty() && library.clubs.isEmpty()) {
             HomeLoadingState(copy.text("homeLoading", language))
         } else {
-            HomeStats(library.entries, copy, language, actions)
+            ReadingStats(library.entries, copy, language, actions)
 
             StreakCalendarSection(state.product.streak, copy, language, actions, library.entries)
 
@@ -93,37 +92,9 @@ fun HomeScreen(
                 )
             }
 
-            HomeBadgesPreview(language, state.product.badges, copy, actions)
+            BadgesHomePreview(language, state.product.badges, copy, actions)
         }
     }
-}
-
-internal fun homeGreetingVariant(hour: Int): Int = when (hour) {
-    in 5..11 -> 1
-    in 12..17 -> 2
-    else -> 3
-}
-
-internal fun homeGreetingText(
-    copy: ProductCopy,
-    language: ProductLanguage,
-    readings: List<LibraryEntry>,
-    hour: Int,
-): String {
-    val activeReading = readings.firstOrNull {
-        it.status == ReadingStatus.Reading || it.status == ReadingStatus.Paused
-    }
-    return activeReading?.let {
-        copy.text(
-            "homeGreetingResume",
-            language,
-            parameters = mapOf("title" to it.book.title),
-        )
-    } ?: copy.text(
-        "homeGreeting",
-        language,
-        variant = homeGreetingVariant(hour),
-    )
 }
 
 /** Home keeps one live status group together, then falls back to one next book. */
@@ -136,17 +107,3 @@ internal fun homeReadingEntries(entries: List<LibraryEntry>): List<LibraryEntry>
 
     return entries.firstOrNull(LibraryEntry::isWantToRead)?.let(::listOf).orEmpty()
 }
-
-internal fun reconcileHomeSelection(ids: List<String>, selectedID: String?): String? =
-    selectedID?.takeIf(ids::contains) ?: ids.firstOrNull()
-
-internal fun homeSectionCounterAccessibility(
-    copy: ProductCopy,
-    language: ProductLanguage,
-    index: Int,
-    total: Int,
-): String = copy.text(
-    "homeCarouselPageAccessibility",
-    language,
-    parameters = mapOf("page" to (index + 1).toString(), "total" to total.toString()),
-)

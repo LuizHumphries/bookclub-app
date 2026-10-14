@@ -31,7 +31,7 @@ from the pre-split `ui/BadgesScreen.kt`; only files moved, plus the small extrac
 | `BadgeDecorativePreview` | `BadgeDecorativePreview.kt` | `size` |
 | `BadgesLoadingState` | `BadgesLoadingState.kt` | `label` |
 | `BadgesFailureState` | `BadgesFailureState.kt` | `copy`, `language`, `actions` |
-| `HomeBadgesPreview` | `feature/home/HomeBadgesPreview.kt` | `language`, `badges`, `copy`, `actions` |
+| `BadgesHomePreview` | `feature/home/BadgesHomePreview.kt` | `language`, `badges`, `copy`, `actions` |
 | `HomeBadgeFeatureCard` | `feature/home/HomeBadgeFeatureCard.kt` | `language`, `badges`, `copy`, `actions`, `featured` |
 | `HomeBadgeCoin` | `feature/home/HomeBadgeFeatureCard.kt` | `featured`, `badges`, `continuouslyRotates` |
 | `HomeBadgeCopy` | `feature/home/HomeBadgeFeatureCard.kt` | `featured`, `copy`, `language` |

@@ -8,11 +8,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BadgesLoadState
 import com.bookclub.app.app.BadgesUiState
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.RecompositionProbe
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -22,8 +23,8 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 /** Home's compact preview is intentionally derived from the same collection state. */
 @Composable
-fun HomeBadgesPreview(language: ProductLanguage, badges: BadgesUiState, copy: ProductCopy, actions: BookclubActions) {
-    RecompositionProbe("HomeBadgesPreview")
+fun BadgesHomePreview(language: ProductLanguage, badges: BadgesUiState, copy: ProductCopy, actions: BookclubActions) {
+    RecompositionProbe("BadgesHomePreview")
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
