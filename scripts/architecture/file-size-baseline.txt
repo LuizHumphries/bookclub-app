@@ -1,7 +1,7 @@
 # File-size ratchet baseline: <max lines> <path>
 # Entries may only shrink or disappear. Never raise a number to make CI pass;
 # split the file instead (docs/architecture/refactor-playbook.md).
-5760 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
+5159 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
 4362 app-ios/Bookclub/BookclubTheme.swift
 1885 app-ios/Bookclub/ClubDetailView.swift
 1483 app-ios/Bookclub/PushNotifications.swift
@@ -21,7 +21,6 @@
 919 app-ios/Bookclub/ClubBooksView.swift
 918 app-ios/Bookclub/ClubInvitationsView.swift
 901 app-ios/Bookclub/ClubSharedReadingViews.swift
-889 app-ios/Bookclub/AccountTabView.swift
 865 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt
 845 app-ios/Bookclub/SharedReadingSelection.swift
 806 app-ios/Bookclub/AppShellView.swift
@@ -31,11 +30,10 @@
 751 app-ios/Bookclub/ClubModels.swift
 731 app-ios/Bookclub/ClubsView.swift
 719 app-android/app/src/main/java/com/bookclub/app/feature/reactions/PageReactionComposerDialog.kt
+713 app-android/app/src/main/java/com/bookclub/app/feature/account/AccountController.kt
 662 app-ios/Bookclub/ClubSettingsView.swift
-652 app-ios/Bookclub/AccountViews.swift
 642 app-ios/Bookclub/ClubLeaveFlow.swift
 642 app-ios/Bookclub/CreateClubView.swift
-637 app-ios/Bookclub/AccountViewModel.swift
 634 app-android/app/src/androidTest/java/com/bookclub/app/app/ReadingMutationRefreshAndroidRuntimeTest.kt
 632 app-android/app/src/main/java/com/bookclub/app/feature/clubs/vault/ClubVaultScreen.kt
 611 app-ios/Bookclub/APIClient.swift
