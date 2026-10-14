@@ -59,7 +59,7 @@ import com.bookclub.app.feature.userbook.UserBookControllers
 import com.bookclub.app.feature.badges.BadgesController
 import com.bookclub.app.feature.communitynotes.CommunityNotesController
 import com.bookclub.app.feature.push.PushController
-import com.bookclub.app.feature.reactions.PageReactionsController
+import com.bookclub.app.feature.reactions.PageReactionsControllers
 import com.bookclub.app.feature.reactions.ReactionsController
 import com.bookclub.app.feature.search.SearchController
 import com.bookclub.app.feature.streak.StreakController
@@ -146,14 +146,7 @@ class SessionViewModel(
         showSheet = ::showSheet,
     )
     private val reactions = ReactionsController(store, productRepository, helpers)
-    private val pageReactions = PageReactionsController(
-        store,
-        productRepository,
-        copy,
-        mutationIntents,
-        helpers,
-        feedHelpers,
-    )
+    private val pageReactions = PageReactionsControllers(store, productRepository, copy, mutationIntents, helpers, feedHelpers)
     private val accountHost = object : AccountHost {
         override fun applyAuthResult(result: AuthResult, signedOutRoute: AppRoute, signedOutForm: AuthFormState) =
             this@SessionViewModel.applyAuthResult(result, signedOutRoute, signedOutForm)
@@ -910,13 +903,13 @@ class SessionViewModel(
 
     suspend fun loadPageReactionMedia(request: PageReactionMediaRequest): ByteArray? = reactions.loadPageReactionMedia(request)
 
-    fun savePageReaction(request: PageReactionCreateRequest) = pageReactions.savePageReaction(request)
+    fun savePageReaction(request: PageReactionCreateRequest) = pageReactions.reactions.savePageReaction(request)
 
-    fun deletePageReaction(request: PageReactionMutationRequest) = pageReactions.deletePageReaction(request)
+    fun deletePageReaction(request: PageReactionMutationRequest) = pageReactions.reactions.deletePageReaction(request)
 
-    fun hidePageReactionFromClub(request: PageReactionHideRequest) = pageReactions.hidePageReactionFromClub(request)
+    fun hidePageReactionFromClub(request: PageReactionHideRequest) = pageReactions.audience.hidePageReactionFromClub(request)
 
-    fun updatePageReactionAudience(request: PageReactionAudienceUpdateRequest) = pageReactions.updatePageReactionAudience(request)
+    fun updatePageReactionAudience(request: PageReactionAudienceUpdateRequest) = pageReactions.audience.updatePageReactionAudience(request)
 
     fun loadSharedClubBook(
         clubId: String,

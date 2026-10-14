@@ -8,7 +8,7 @@ Android counterpart of the iOS `Features/Reactions/{Components,Composer}` layout
 | States and dialogs | `ReactionsEmptyState.kt`, `ReactionsExactPageEmptyState.kt`, `ReactionsLoadingState.kt`, `ReactionsClubPickerDialog.kt`, `ReactionsJumpDialog.kt`, `ReactionsDeleteDialog.kt`, `PageReactionDeleteDialog.kt`, `ReactionAudienceDialog.kt`, `PageReactionAudienceDialog.kt`; shared `ui/components/BookclubRetryNotice.kt` |
 | Pickers and rows | `ReactionsPrivacyControl`, `ReactionsSortControl`, `ReactionsJumpControl`, `ReactionRow.kt`, `PageReactionRowView.kt`, `PageReactionMediaView.kt`, `MergedReactionSectionHeader.kt` |
 | Composer | `PageReactionComposerDialog.kt` (state, launchers, effects, composition); `PageReactionComposerFrame.kt`, `PageReactionComposerHeader.kt` (+ `BackButton`, `StepCounter`, `CloseButton`), `PageReactionComposerBody.kt`, `PageReactionComposerFooter.kt`; steps `PageReactionComposer{Audience,Pages,Compose,Review}Step.kt`; leaves `PageReactionComposerMediaPill.kt`, `PageReactionComposerAudienceChoice.kt`; `PageReactionComposerPresentation.kt` |
-| Non-UI | `ReactionPresentation.kt`, `PageReactionMediaImport.kt`, `PageReactionMediaDecoding.kt`, `PageReactionAnimatedDrawable.kt`, `PageReactionRowPresentation.kt`, `PageReactionsController.kt` |
+| Non-UI | `ReactionPresentation.kt`, `PageReactionMediaImport.kt`, `PageReactionMediaDecoding.kt`, `PageReactionAnimatedDrawable.kt`, `PageReactionRowPresentation.kt`, `PageReactionsController.kt`, `PageReactionAudienceController.kt`, `PageReactionMutationWriter.kt`, `PageReactionsControllers.kt` (composition root; save/delete, audience/hide, shared mutation writer) |
 
 ## Known size exceptions
 None.
