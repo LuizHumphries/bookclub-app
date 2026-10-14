@@ -1,9 +1,6 @@
 import PhotosUI
 import SwiftUI
 
-/// Which composer text field currently owns focus.
-enum PageReactionComposerField { case text, altText }
-
 /// Step 3: text/emoji or image/GIF with alt text. Media state lives in the host; the step
 /// reports tool taps and removal through closures.
 struct PageReactionComposerComposeStep: View {

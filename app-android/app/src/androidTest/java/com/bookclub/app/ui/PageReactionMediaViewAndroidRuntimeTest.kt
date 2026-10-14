@@ -16,9 +16,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bookclub.app.MainActivity
 import com.bookclub.app.core.product.library.matches
-import com.bookclub.app.feature.reactions.PageReactionMediaSource
-import com.bookclub.app.feature.reactions.PageReactionMediaTarget
-import com.bookclub.app.feature.reactions.PageReactionMediaView
+import com.bookclub.app.feature.reactions.components.PageReactionMediaView
+import com.bookclub.app.feature.reactions.models.PageReactionMediaSource
+import com.bookclub.app.feature.reactions.models.PageReactionMediaTarget
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean

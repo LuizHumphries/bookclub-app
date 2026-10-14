@@ -13,7 +13,7 @@ struct PageReactionComposerPagesStep: View {
             Text(copy.reactionsPageBounds(pageCount))
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-            ReactionPageNumberField(
+            PageReactionNumberField(
                 label: copy.reactionsPagePlaceholder,
                 accent: .amber,
                 prominent: true,

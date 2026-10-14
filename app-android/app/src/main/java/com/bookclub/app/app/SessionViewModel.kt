@@ -53,8 +53,8 @@ import com.bookclub.app.feature.library.LibraryHost
 import com.bookclub.app.feature.push.models.PushDestination
 import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
 import com.bookclub.app.feature.push.state.PushController
-import com.bookclub.app.feature.reactions.PageReactionsControllers
-import com.bookclub.app.feature.reactions.ReactionsController
+import com.bookclub.app.feature.reactions.state.PageReactionsControllers
+import com.bookclub.app.feature.reactions.state.ReactionsController
 import com.bookclub.app.feature.search.SearchController
 import com.bookclub.app.feature.sharedreading.SharedReadingController
 import com.bookclub.app.feature.sharedreading.SharedReadingHost

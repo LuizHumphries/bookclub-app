@@ -10,7 +10,7 @@ struct ReactionsJumpControl: View {
         Button {
             onTap()
         } label: {
-            ReactionsUtilityLabel(icon: "magnifyingglass", title: label)
+            ReactionsUtilityControl(icon: "magnifyingglass", title: label)
         }
         .buttonStyle(BookclubPressStyle())
         .accessibilityLabel(label)

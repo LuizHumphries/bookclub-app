@@ -12,7 +12,7 @@ struct ReactionsSortControl: View {
         Button {
             isShowingPopover = true
         } label: {
-            ReactionsUtilityLabel(
+            ReactionsUtilityControl(
                 icon: "list.number",
                 title: sort == .bookOrder ? copy.reactionsBookOrder : copy.reactionsLatestFirst
             )

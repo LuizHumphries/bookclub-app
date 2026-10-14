@@ -985,20 +985,22 @@ def check_reactions() -> None:
             fail(f"Android Reactions PageBackdrop mapping is missing {marker}")
 
     ios_reactions = read_ios_feature("Features/Reactions")
-    ios_header = ios_reactions.split("var heroStage", 1)[1].split(
-        "private var scopeSelector", 1
+    ios_controls_item = ios_reactions.split("struct ReactionsControlsItem: View", 1)[1].split(
+        "\nstruct ", 1
     )[0]
+    ios_header = ios_reactions.split("struct ReactionsHeader<ScopeSelector: View>: View", 1)[1].split("\nstruct ", 1)[0]
     for marker in ("BookclubPage(flow: .form, backdrop: .reactions", "frame(minHeight: BookclubReactionsPageMetric.rowActionBox)"):
         if marker not in ios_reactions:
             fail(f"iOS Reactions destination is missing {marker}")
     if re.search(r"(?:height|frame)\([^\n]*(?:320|260)", ios_header):
         fail("iOS Reactions header must not reserve a fixed 320/260pt hero")
-    if "heroStage\n            utilityControls\n            reactionAddControl" not in ios_reactions:
+    header_at = ios_controls_item.find("ReactionsHeader(")
+    bar_at = ios_controls_item.find("ReactionsControlsBar(")
+    add_at = ios_controls_item.find("ReactionsAddAction(")
+    if not (0 <= header_at < bar_at < add_at):
         fail("iOS Reactions page must keep Add reaction below the utility control group")
-    utility_block = ios_reactions.split("var utilityControls", 1)[1].split(
-        "@ViewBuilder\n    var reactionAddControl", 1
-    )[0]
-    if "reactionAddControl" in utility_block:
+    utility_block = ios_reactions.split("struct ReactionsControlsBar: View", 1)[1].split("\nstruct ", 1)[0]
+    if "ReactionsAddAction" in utility_block:
         fail("iOS Reactions utility group must not contain the Add reaction action")
     if "showsDisclosure: scope == .yours" not in ios_reactions:
         fail("iOS Reactions privacy control must hide disclosure in read-only Club scope")
@@ -1058,24 +1060,22 @@ def check_reactions() -> None:
     # Keep the new composer contract explicit: PageReaction creation is a blank content union
     # with an audience-first, single-page, compose, and review flow. Legacy annotation values
     # remain readable for compatibility, but they are not creation presets.
-    ios_composer = ios_reactions.split("struct PageReactionComposerSheet: View", 1)[1]
+    ios_composer = read_ios_feature("Features/Reactions/Composer") + (
+        ROOT / "app-ios/Bookclub/Features/Reactions/State/PageReactionComposerModel.swift"
+    ).read_text(encoding="utf-8")
     for marker in (
         "struct PageReactionComposerSeed: Sendable",
         "enum PageReactionComposerStep: Int, CaseIterable, Hashable, Sendable",
         "case audience, pages, compose, review",
         "enum PageReactionComposerAudience: Hashable, Sendable",
         "case onlyYou, everyone, personalized",
-        "typealias AudienceChoice = PageReactionComposerAudience",
-        "typealias Step = PageReactionComposerStep",
         "bookPageEnd",
         "PageReactionContent",
         "reactionsReviewPublish",
     ):
         if marker not in ios_reactions:
             fail(f"iOS Reactions composer is missing {marker}")
-    ios_seed = ios_reactions.split("struct PageReactionComposerSeed", 1)[1].split(
-        "/// Native, content-driven PageReaction composer", 1
-    )[0]
+    ios_seed = ios_reactions.split("struct PageReactionComposerSeed", 1)[1].split("\n}\n", 1)[0]
     for marker in (
         "var step: PageReactionComposerStep = .audience",
         "var audience: PageReactionComposerAudience = .onlyYou",
@@ -1087,14 +1087,14 @@ def check_reactions() -> None:
         if marker not in ios_seed:
             fail(f"iOS Reactions composer seed must remain empty and audience-first ({marker})")
     for marker in (
-        "case .audience: audienceStep",
-        "case .pages: pagesStep",
-        "case .compose: composeStep",
-        "case .review: reviewStep",
+        "case .audience:",
+        "case .pages:",
+        "case .compose:",
+        "case .review:",
         "var pageIsValid",
-        "onPublish(page, content, selectedVisibility, selectedClubIDs)",
+        "onPublish?(page, content, selectedVisibility, selectedClubIDs)",
         "PhotosPicker(selection: $photoItem, matching: .images)",
-        ".fileImporter(isPresented: $isImportingGIF",
+        ".fileImporter(isPresented: $model.isImportingGIF",
         "base64EncodedString()",
         "PageReactionPersonalizedClubPicker",
         "showsTopScrim: false",
@@ -1106,7 +1106,7 @@ def check_reactions() -> None:
         fail("iOS PageReaction composer must not depend on reading records or emotion presets")
     for marker in (
         "let sourceBook = entry?.book ?? book",
-        "composerPageCount: book?.pageCount",
+        "if let pageCount = model.book?.pageCount",
         "store.updateNoteAudience",
         "store.deleteReaction",
     ):
@@ -1129,7 +1129,7 @@ def check_reactions() -> None:
         if marker not in kotlin_models:
             fail(f"Android Reactions model is missing {marker}")
     android_composer = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/reactions/PageReactionComposerDialog.kt"
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/reactions/composer/PageReactionComposerDialog.kt"
     ).read_text(encoding="utf-8")
     for marker in (
         "internal enum class PageReactionComposerStep { Audience, Pages, Compose, Review }",

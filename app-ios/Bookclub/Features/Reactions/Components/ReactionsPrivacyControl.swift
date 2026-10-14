@@ -14,7 +14,7 @@ struct ReactionsPrivacyControl: View {
         Button {
             isShowingPopover = true
         } label: {
-            ReactionsUtilityLabel(
+            ReactionsUtilityControl(
                 icon: selection.symbol,
                 title: selection.label(copy: copy),
                 showsDisclosure: showsDisclosure

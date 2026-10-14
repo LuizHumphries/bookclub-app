@@ -9,8 +9,8 @@ struct ReactionsScopeSelector: View {
 
     var body: some View {
         HStack(spacing: BookclubSpace.zero) {
-            scopeButton(.yours, label: yoursLabel)
-            scopeButton(.club, label: clubLabel)
+            ReactionScopeTab(label: yoursLabel, isSelected: scope == .yours) { onSelect(.yours) }
+            ReactionScopeTab(label: clubLabel, isSelected: scope == .club) { onSelect(.club) }
         }
         .padding(BookclubSpace.micro)
         .background(BookclubColor.surfaceContainerLowest)
@@ -19,22 +19,5 @@ struct ReactionsScopeSelector: View {
         .fixedSize(horizontal: true, vertical: false)
         .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .contain)
-    }
-
-    private func scopeButton(_ value: ReactionsScope, label: String) -> some View {
-        Button {
-            onSelect(value)
-        } label: {
-            Text(label)
-                .bookclubText(.labelBold)
-                .foregroundStyle(scope == value ? BookclubColor.onPrimary : BookclubColor.onSurface)
-                .padding(.horizontal, BookclubSpace.s2)
-                .frame(minHeight: BookclubSpace.tapTarget)
-                .background(scope == value ? BookclubColor.primary : BookclubColor.surfaceContainerLowest)
-                .clipShape(Capsule())
-        }
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(scope == value ? .isSelected : [])
     }
 }

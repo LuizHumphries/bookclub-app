@@ -1,73 +1,100 @@
-# iOS Reactions componentization
+# Reactions (iOS and Android)
 
-Scope: `ReactionsView` in `app-ios/Bookclub/Features/Reactions/` split into stateless components with no behavior, copy, layout, animation or accessibility change. Android counterpart: `reactions-android.md`.
+iOS `app-ios/Bookclub/Features/Reactions/` and Android `feature/reactions`. One component per file, with the same name on both platforms wherever the platform allows it; behavior, copy, layout, animation and accessibility unchanged by the parity pass.
 
-## Host files
+## Layout
 
-| File | Contents |
-| --- | --- |
-| `ReactionsView.swift` | Route owner: `@State`, init, derived projections (rows, page reactions, feed sections, scope validity, club name) |
-| `ReactionsView+Body.swift` | Thin `body` and the `ReactionsSheets`, `ReactionsReportSheets`, `ReactionsDeleteDialogs` wiring |
-| `ReactionsView+Controls.swift` | Wiring of hero, privacy/sort/jump controls and the add button; feed `content`; scope selection; audience option loading |
-| `ReactionsView+Actions.swift` | Audience edit, delete, hide, report, apply audience, save reaction, select club |
-| `ReactionsView+Loading.swift` | Owner and Club loading (unchanged) |
+| Slot | iOS | Android |
+| --- | --- | --- |
+| Screen | `ReactionsView` | `ReactionsScreen` |
+| State and actions | `State/ReactionsModel` (`@Observable`; the view owns it as `@State`, containers take it as `let`/`@Bindable`) and `State/PageReactionComposerModel` | `state/ReactionsController`, `PageReactionsController`, `PageReactionAudienceController`, `PageReactionMutationWriter` |
+| Components | `Components/` | `components/` |
+| Composer | `Composer/` | `composer/` |
+| Models and display helpers | `Models/` (`ReactionProjection`, `ReactionsFeedLogic`, composer enums, `PageReactionComposerSeed`, `PageReactionComposerMedia`, API types) | `models/` (presentations, media decoding and import, composer step, audience and seed) |
 
-Host members that were `private` (popover state removed from the host) stay internal so extensions compile; the inline sheet closures (apply audience, save reaction, select club) moved from the body into host actions unchanged.
+iOS sheets and Android dialogs are paired by role: `*Sheet` <-> `*Dialog`.
 
-## UI components (`Components/`)
+## Props
 
-| Component | Props |
-| --- | --- |
-| `ReactionsHeroStage` | `title`, `bookTitle`, `clubName`, `backLabel`, `onBack`, `scopeSelector` slot |
-| `ReactionsScopeSelector` | `scope`, `yoursLabel`, `clubLabel`, `onSelect` |
-| `ReactionsUtilityLabel` | `icon`, `title`, `showsDisclosure` |
-| `ReactionsPrivacyControl` | `selection`, `copy`, `isEnabled`, `showsDisclosure`, `onSelect` (owns popover state) |
-| `ReactionsSortControl` | `sort`, `copy`, `onSelect` (owns popover state) |
-| `ReactionsJumpControl` | `label`, `isDisabled`, `onTap` |
-| `ReactionAddButton` | `label`, `isDisabled`, `sparkleTrigger`, `onAdd` |
-| `ReactionsSheets` (modifier) | sheet bindings, `copy`, `totalPages`, `exactPage`, `clubOptions`, audience state, `composerPageCount`, `composerSaveError`, `onJump`, `onShowAll`, `onSelectClub`, `onApplyAudience`, `onRetryAudience`, `onPublish` |
-| `ReactionsReportSheets` (modifier) | report bindings, `noteTarget`, `pageReactionTarget`, `service` |
-| `ReactionsDeleteDialogs` (modifier) | dialog bindings, `copy`, confirm/cancel closures |
-| Existing: `ReactionsFeedView`, `ReactionsRowView`, `PageReactionRowView`, `PageReactionMediaView`, `ReactionSparkleBurst`, `ReactionsPickers`, `ReactionsStateViews` | unchanged |
+Leaves take pre-localized values plus closures on iOS and `copy`, `language` plus lambdas on Android. The containers (`ReactionsControlsItem`, `ReactionsFeedItems`) take the iOS `ReactionsModel`; the Android equivalents are `LazyListScope` extension functions that receive the same values from `ReactionsScreen` and the controller. Identical prop lists are not possible: Android reads state from the controller and calls `BookclubActions`; iOS binds to the model.
 
-## Composer (`Composer/`)
+## Component parity
 
-`PageReactionComposerSheet` keeps its struct declaration, props and seed. It is the state holder for the four-step flow (audience, pages, compose, review); the step content and chrome are stateless components with value and closure props.
-
-| Host file | Contents |
-| --- | --- |
-| `PageReactionComposerSheet.swift` | Props, `@State`, init, validation and `content` derivation |
-| `+Body.swift` | Thin `body` (header, notices, step switch, footer inset, change handlers, importer, picker sheet), advance/publish and audience selection |
-| `+Steps.swift` | Maps host state to `audienceStep`, `pagesStep`, `composeStep` |
-| `+Review.swift` | `reviewStep` and the audience summary |
-| `+Media.swift` | GIF import, photo loading (generation guard) and media removal applied to the draft state |
-
-| Component (`Composer/Components/`) | Props |
-| --- | --- |
-| `PageReactionComposerHeader` | `title`, `progressLabel`, `showsBack`, `isAccessibilitySize`, `backLabel`, `dismissLabel`, `onBack`, `onDismiss` |
-| `PageReactionComposerBackButton` / `PageReactionComposerCloseButton` | `label`, `onBack` / `onDismiss` |
-| `PageReactionComposerStepCounter` | `label` |
-| `PageReactionComposerFooter` | `label`, `identifier`, `isLoading`, `isEnabled`, `onTap` |
-| `PageReactionComposerAudienceStep` | `copy`, `audience`, `hasAudienceOptions`, `audienceOptionsLoading`, `audienceOptionsLoaded`, `audienceOptionsError`, `selectedClubNames`, `onSelect`, `onRetryAudience` |
-| `PageReactionComposerAudienceChoice` | `title`, `detail`, `icon`, `accent`, `identifier`, `isSelected`, `onTap` |
-| `PageReactionComposerPagesStep` | `copy`, `pageCount`, `isInvalid`, `startPage` binding |
-| `PageReactionComposerComposeStep` | `copy`, `mediaData`, `isAnimatedMedia`, `isLoadingMedia`, `text`, `altText`, `photoItem` bindings, `focusedField`, `onAddGIF`, `onRemoveMedia` |
-| `PageReactionComposerToolButtons` | `copy`, `photoItem` binding, `onAddGIF` |
-| `PageReactionComposerMediaPill` | `title`, `icon`, `accent` |
-| `PageReactionComposerMediaPreview` | `data`, `isAnimated`, `accessibilityText`, `removeLabel`, `onRemove` |
-| `PageReactionComposerReviewStep` | `copy`, `audienceSummary`, `pageSummary`, `content`, `mediaData`, `isAnimatedMedia`, `onEdit` |
-| `PageReactionComposerReviewSection` | `title`, `value`, `editLabel`, `onEdit` |
-| `PageReactionComposerReviewContentSection` | `title`, `editLabel`, `onEdit`, `summary` slot |
-| `PageReactionComposerContentSummary` | `copy`, `content`, `mediaData`, `isAnimatedMedia` |
-
-`PageReactionComposerMedia` (non-UI) holds the scalar limit, single-emoji detection, MIME sniffing and photo normalization that were methods on the sheet. `PageReactionComposerField` replaces the nested `Field` enum (a `typealias` remains on the sheet). The unused private `contentAccessibilitySummary` helper was dropped. `focusedField` stays a host `@FocusState` and is passed as a binding.
+```parity
+ios: Features/Reactions
+android: feature/reactions
+ReactionsView <-> ReactionsScreen
+ReactionsJumpSheet <-> ReactionsJumpDialog
+ReactionsClubPickerSheet <-> ReactionsClubPickerDialog
+ReactionAudienceSheet <-> ReactionAudienceDialog
+PageReactionComposerSheet <-> PageReactionComposerDialog
+PageReactionPersonalizedClubPicker <-> PageReactionPersonalizedClubPickerDialog
+PageReactionComposerContentSummary <-> PageReactionDraftSummary
+PageReactionComposerMediaPreview <-> PageReactionPickedMediaPreview
+PageReactionComposerReviewSection <-> PageReactionReviewCard
+MergedReactionSectionHeader <-> MergedReactionSectionHeader
+PageReactionComposerAudienceChoice <-> PageReactionComposerAudienceChoice
+PageReactionComposerAudienceStep <-> PageReactionComposerAudienceStep
+PageReactionComposerBackButton <-> PageReactionComposerBackButton
+PageReactionComposerCloseButton <-> PageReactionComposerCloseButton
+PageReactionComposerComposeStep <-> PageReactionComposerComposeStep
+PageReactionComposerFooter <-> PageReactionComposerFooter
+PageReactionComposerHeader <-> PageReactionComposerHeader
+PageReactionComposerMediaPill <-> PageReactionComposerMediaPill
+PageReactionComposerPagesStep <-> PageReactionComposerPagesStep
+PageReactionComposerReviewStep <-> PageReactionComposerReviewStep
+PageReactionComposerStepCounter <-> PageReactionComposerStepCounter
+PageReactionDeleteDialog <-> PageReactionDeleteDialog
+PageReactionMediaView <-> PageReactionMediaView
+PageReactionNumberField <-> PageReactionNumberField
+PageReactionRowItems <-> PageReactionRowItems
+PageReactionRowView <-> PageReactionRowView
+ReactionGlyph <-> ReactionGlyph
+ReactionRow <-> ReactionRow
+ReactionRowItems <-> ReactionRowItems
+ReactionScopeTab <-> ReactionScopeTab
+ReactionSparkleBurst <-> ReactionSparkleBurst
+ReactionsAddAction <-> ReactionsAddAction
+ReactionsControlsBar <-> ReactionsControlsBar
+ReactionsControlsItem <-> ReactionsControlsItem
+ReactionsDeleteDialog <-> ReactionsDeleteDialog
+ReactionsEmptyState <-> ReactionsEmptyState
+ReactionsErrorItems <-> ReactionsErrorItems
+ReactionsExactPageEmptyState <-> ReactionsExactPageEmptyState
+ReactionsFeedItems <-> ReactionsFeedItems
+ReactionsHeader <-> ReactionsHeader
+ReactionsJumpControl <-> ReactionsJumpControl
+ReactionsLoadingState <-> ReactionsLoadingState
+ReactionsPrivacyControl <-> ReactionsPrivacyControl
+ReactionsScopeSelector <-> ReactionsScopeSelector
+ReactionsShowAllAction <-> ReactionsShowAllAction
+ReactionsSortControl <-> ReactionsSortControl
+ReactionsUtilityControl <-> ReactionsUtilityControl
+ios-only: ReactionsSheets - SwiftUI presenter modifier (.sheet on the host view); Compose shows the Jump, Club picker, audience and composer dialogs through ReactionsDialogs hosted by ReactionsScreen, so there is no host-view modifier to pair
+ios-only: ReactionsReportSheets - SwiftUI presenter modifier for the two safety report sheets; Compose reports through BookclubActions.reportSafetyConcern with no sheet of its own
+ios-only: ReactionsUtilityLayout - SwiftUI custom Layout (side by side, stacked at accessibility sizes); Compose measures the same breakpoint with BoxWithConstraints inside ReactionsControlsBar
+ios-only: PageReactionComposerToolButtons - iOS wraps the system PhotosPicker plus the GIF file importer; Android launches its own pickers from ComposeStep
+ios-only: PageReactionComposerReviewContentSection - iOS wraps the content summary in a slot section; Android PageReactionReviewCard carries the same Edit action directly
+android-only: ReactionsDialogs - Compose host that shows the Jump, Club picker, audience and delete dialogs from controller state; iOS attaches them as modifiers on ReactionsView
+android-only: PageReactionAudienceDialog - iOS reuses one ReactionAudienceSheet for legacy rows and page reactions; Compose keeps a separate dialog for page reactions
+android-only: AudienceChoice - Compose radio row used by ReactionAudienceDialog; iOS renders the choices inside ReactionAudienceSheet
+android-only: PageReactionAudienceChoice - Compose radio row used by PageReactionAudienceDialog; same reason
+android-only: ClubReactionsCard - Compose artwork card with a capsule label shared by the book-screen Reactions links (UserBook and Clubs vault); iOS draws that artwork inside each link component
+android-only: StaticClubReactionLabel - Compose label with graphicsLayer shadow used by ClubReactionsCard; iOS uses SwiftUI shadow modifiers inline
+android-only: ReactionActionButton - Compose circular press target with a painted disc for row actions; iOS uses a styled Button inside ReactionRow
+android-only: PageReactionContentView - Compose switch over text, emoji and media content; iOS keeps it inside PageReactionRowView
+android-only: PageReactionMediaMessage - Compose column with progress, message and retry for media states; iOS draws the same states inside PageReactionMediaView
+android-only: PageReactionMediaDrawableView - Compose AndroidView host for animated drawables; SwiftUI shows GIFs through the native image view
+android-only: PageReactionDraftMediaSummary - Compose media row of the review summary; iOS draws media inside PageReactionComposerContentSummary
+android-only: PageReactionComposerFrame - Compose Dialog and ModalBottomSheet chrome; iOS uses the .bookclubSheet modifier
+android-only: PageReactionComposerBody - Compose step switch split out of the Dialog; iOS keeps the switch in PageReactionComposerSheet
+```
 
 ## Verification
 
-- Throwaway before/after snapshot test of `ReactionsView` (en-US/pt-BR, light/dark, PNG plus accessibility dump; yours, empty, no viewer, club only, both scopes, expanded sections, unloaded annotations; 64 captures): byte-identical and deterministic.
-- Throwaway before/after snapshot test of `PageReactionComposerSheet` (en-US/pt-BR, light/dark, PNG plus accessibility dump; audience states including loading, error, empty and personalized, pages empty/invalid/valid, compose empty/text/media, review text/emoji/media/saving, accessibility text size; 152 captures): byte-identical and deterministic.
-- Full `xcodebuild test` matches the known baseline.
+- Throwaway before/after snapshots of the Reactions page (en-US/pt-BR, light/dark; yours and club scope, with and without reactions, expanded and collapsed sections, loading, empty) and of the page reaction composer steps on both platforms were compared with the pre-change captures.
+- Sheets, dialogs, menus and the report flow are not reachable statically; they were checked by comparing attachment points, bindings, identifiers and labels with the original code.
 
-## iOS/Android differences
+## Known size exceptions
 
-None introduced.
+See `scripts/architecture/file_size_baseline.json`; `ReactionsScreen.kt` stays above the soft limit.

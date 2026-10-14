@@ -7,7 +7,7 @@ import com.bookclub.app.feature.badges.BadgesController
 import com.bookclub.app.feature.clubs.state.ClubBooksControllers
 import com.bookclub.app.feature.clubs.state.ClubsControllers
 import com.bookclub.app.feature.clubs.state.InvitationsController
-import com.bookclub.app.feature.reactions.ReactionsController
+import com.bookclub.app.feature.reactions.state.ReactionsController
 import com.bookclub.app.feature.search.SearchController
 import com.bookclub.app.feature.sharedreading.SharedReadingController
 import com.bookclub.app.feature.streak.StreakController

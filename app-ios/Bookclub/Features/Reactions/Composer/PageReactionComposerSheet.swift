@@ -6,8 +6,8 @@ import SwiftUI
 /// page, content, then review/publish. Historical ranges remain readable in the feed, while new
 /// creation always submits one page and omits `bookPageEnd`.
 struct PageReactionComposerSheet: View {
-  let copy: BookclubCopy
-  let audienceOptions: [ClubBookAudienceOption]
+    let copy: BookclubCopy
+    let audienceOptions: [ClubBookAudienceOption]
     let audienceOptionsLoading: Bool
     let audienceOptionsLoaded: Bool
     let audienceOptionsError: String?
@@ -17,33 +17,11 @@ struct PageReactionComposerSheet: View {
     let pageCount: Int
     let onPublish: (Int, PageReactionContent, PageReactionVisibility, [String]) -> Void
 
-    @Environment(\.dismiss) var dismiss
-    @Environment(\.dynamicTypeSize) var dynamicTypeSize
-    @State var step: PageReactionComposerStep
-    @State var audience: PageReactionComposerAudience
-    @State var selectedClubBookIDs = Set<String>()
-    @State var startPage = ""
-    @State var text = ""
-    @State var mediaData: Data?
-    @State var mediaKind: PageReactionComposerMediaKind?
-    @State var mediaMIME = ""
-    @State var altText = ""
-    @State var photoItem: PhotosPickerItem?
-    @State var isImportingGIF = false
-    @State var isLoadingMedia = false
-    @State var mediaLoadGeneration = 0
-    @State var mediaError: String?
-    @State var didSubmit = false
-    @State var isShowingPersonalizedClubPicker = false
-    @State var personalizedClubPickerDetent: PresentationDetent = .large
-    @State var personalizedClubDraft = Set<String>()
-    @FocusState var focusedField: Field?
-
-    typealias Field = PageReactionComposerField
-    typealias Step = PageReactionComposerStep
-    typealias AudienceChoice = PageReactionComposerAudience
-    typealias MediaKind = PageReactionComposerMediaKind
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var model: PageReactionComposerModel
+    @FocusState private var focusedField: PageReactionComposerField?
 
     init(
         copy: BookclubCopy,
@@ -68,79 +46,126 @@ struct PageReactionComposerSheet: View {
         self.errorMessage = errorMessage
         self.pageCount = pageCount
         self.onPublish = onPublish
-        _step = State(initialValue: seed.step)
-        _audience = State(initialValue: seed.audience == .personalized && audienceOptionsLoaded && audienceOptions.isEmpty ? .onlyYou : seed.audience)
-        _selectedClubBookIDs = State(initialValue: seed.selectedClubBookIDs)
-        _startPage = State(initialValue: seed.startPage)
-        _text = State(initialValue: seed.text)
-        _mediaData = State(initialValue: seed.mediaData)
-        _mediaKind = State(initialValue: seed.mediaKind)
-        _mediaMIME = State(initialValue: seed.mediaMIME)
-        _altText = State(initialValue: seed.altText)
+        _model = State(initialValue: PageReactionComposerModel(
+            seed: seed,
+            audienceOptionsLoaded: audienceOptionsLoaded,
+            audienceOptions: audienceOptions
+        ))
     }
 
-    var parsedStartPage: Int? { Int(startPage.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    var body: some View {
+        let _ = model.bind(
+            copy: copy,
+            audienceOptions: audienceOptions,
+            audienceOptionsLoading: audienceOptionsLoading,
+            audienceOptionsLoaded: audienceOptionsLoaded,
+            audienceOptionsError: audienceOptionsError,
+            isSaving: isSaving,
+            pageCount: pageCount,
+            reduceMotion: reduceMotion,
+            onPublish: onPublish
+        )
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            topPadding: BookclubSpace.stackMd,
+            showsTopScrim: false
+        ) {
+            PageReactionComposerHeader(
+                title: copy.reactionsComposerTitle,
+                progressLabel: model.progressLabel,
+                showsBack: model.step != .audience,
+                isAccessibilitySize: dynamicTypeSize.isAccessibilitySize,
+                backLabel: copy.reactionsBack,
+                dismissLabel: copy.bookCancel,
+                onBack: model.goBack,
+                onDismiss: { dismiss() }
+            )
 
-    var selectedVisibility: PageReactionVisibility {
-        switch audience {
-        case .onlyYou: .private
-        case .everyone: .allClubs
-        case .personalized: .club
-        }
-    }
-    var eligibleClubBookIDs: Set<String> { Set(audienceOptions.map(\.clubBookID)) }
-    var validSelectedClubBookIDs: Set<String> {
-        selectedClubBookIDs.intersection(eligibleClubBookIDs)
-    }
-    var selectedClubNames: String {
-        audienceOptions
-            .filter { validSelectedClubBookIDs.contains($0.clubBookID) }
-            .map(\.clubName)
-            .joined(separator: ", ")
-    }
-    var selectedClubIDs: [String] {
-        audience == .personalized ? validSelectedClubBookIDs.sorted() : []
-    }
-    private var audienceIsValid: Bool {
-        switch audience {
-        case .onlyYou, .everyone:
-            return true
-        case .personalized:
-            return audienceOptionsLoaded &&
-                !audienceOptionsLoading &&
-                audienceOptionsError == nil &&
-                !validSelectedClubBookIDs.isEmpty
-        }
-    }
-    var pageIsValid: Bool {
-        guard let start = parsedStartPage, start > 0, start <= pageCount else { return false }
-        return true
-    }
-    var content: PageReactionContent? {
-        if let mediaData, let mediaKind {
-            let trimmedAlt = altText.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmedAlt.isEmpty, mediaData.count <= 1_000_000 else { return nil }
-            let dataURL = "data:\(mediaMIME.isEmpty ? (mediaKind == .gif ? "image/gif" : "image/jpeg") : mediaMIME);base64,\(mediaData.base64EncodedString())"
-            let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            let sharedCaption: String? = trimmedText.isEmpty ? nil : trimmedText
-            switch mediaKind {
-            case .image: return .image(dataURL: dataURL, altText: trimmedAlt, caption: sharedCaption)
-            case .gif: return .gif(dataURL: dataURL, altText: trimmedAlt, caption: sharedCaption)
+            if let errorMessage { BookclubNotice(text: errorMessage, isError: true) }
+            if let mediaError = model.mediaError { BookclubNotice(text: mediaError, isError: true) }
+
+            switch model.step {
+            case .audience:
+                PageReactionComposerAudienceStep(
+                    copy: copy,
+                    audience: model.audience,
+                    hasAudienceOptions: !audienceOptions.isEmpty,
+                    audienceOptionsLoading: audienceOptionsLoading,
+                    audienceOptionsLoaded: audienceOptionsLoaded,
+                    audienceOptionsError: audienceOptionsError,
+                    selectedClubNames: model.selectedClubNames,
+                    onSelect: model.selectAudience,
+                    onRetryAudience: onRetryAudience
+                )
+            case .pages:
+                PageReactionComposerPagesStep(
+                    copy: copy,
+                    pageCount: pageCount,
+                    isInvalid: !model.startPage.isEmpty && !model.pageIsValid,
+                    startPage: $model.startPage
+                )
+            case .compose:
+                PageReactionComposerComposeStep(
+                    copy: copy,
+                    mediaData: model.mediaData,
+                    isAnimatedMedia: model.isAnimatedMedia,
+                    isLoadingMedia: model.isLoadingMedia,
+                    text: $model.text,
+                    altText: $model.altText,
+                    photoItem: $model.photoItem,
+                    focusedField: $focusedField,
+                    onAddGIF: { model.isImportingGIF = true },
+                    onRemoveMedia: model.removeMedia
+                )
+            case .review:
+                PageReactionComposerReviewStep(
+                    copy: copy,
+                    audienceSummary: model.audienceSummary,
+                    pageSummary: model.parsedStartPage.map(copy.reactionsPage) ?? copy.reactionsPagesStep,
+                    content: model.content,
+                    mediaData: model.mediaData,
+                    isAnimatedMedia: model.isAnimatedMedia,
+                    onEdit: { model.step = $0 }
+                )
             }
         }
-        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedText.isEmpty else { return nil }
-        return PageReactionComposerMedia.isSingleRGIEmoji(trimmedText) ? .emoji(trimmedText) : .text(trimmedText)
-    }
-    var canContinue: Bool {
-        switch step {
-        case .audience:
-            audienceIsValid
-        case .pages: pageIsValid
-        case .compose: content != nil && !isLoadingMedia
-        case .review: audienceIsValid && content != nil && pageIsValid && !isSaving && !didSubmit && !isLoadingMedia
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            PageReactionComposerFooter(
+                label: model.step == .review ? copy.reactionsReviewPublish : copy.reactionsContinue,
+                identifier: model.step == .review ? "reactions.publish" : "reactions.continue",
+                isLoading: isSaving,
+                isEnabled: model.canContinue,
+                onTap: model.advanceOrPublish
+            )
+        }
+        .disabled(isSaving)
+        .interactiveDismissDisabled(isSaving)
+        .onChange(of: isSaving) { _, saving in if !saving { model.didSubmit = false } }
+        .onChange(of: model.text) { _, value in
+            model.text = PageReactionComposerMedia.limitedToUnicodeScalars(value, limit: 280)
+        }
+        .onChange(of: model.altText) { _, value in
+            model.altText = PageReactionComposerMedia.limitedToUnicodeScalars(value, limit: 300)
+        }
+        .onChange(of: audienceOptionsLoaded) { _, loaded in model.audienceOptionsLoadedChanged(loaded) }
+        .onChange(of: audienceOptions) { _, _ in model.audienceOptionsChanged() }
+        .fileImporter(isPresented: $model.isImportingGIF, allowedContentTypes: [.gif], allowsMultipleSelection: false) { result in
+            model.importGIF(result)
+        }
+        .onChange(of: model.photoItem) { _, item in model.loadPhoto(item) }
+        .sheet(isPresented: $model.isShowingPersonalizedClubPicker) {
+            PageReactionPersonalizedClubPicker(
+                copy: copy,
+                options: audienceOptions,
+                initialSelection: model.personalizedClubDraft,
+                isLoading: audienceOptionsLoading,
+                loaded: audienceOptionsLoaded,
+                errorMessage: audienceOptionsError,
+                onRetry: onRetryAudience,
+                onDone: model.applyPersonalizedSelection
+            )
+            .bookclubSheet([.medium, .large], selection: $model.personalizedClubPickerDetent)
         }
     }
-    var isAnimatedMedia: Bool { mediaKind == .gif && !reduceMotion }
-    var progressLabel: String { "\(step.rawValue + 1) / \(Step.allCases.count)" }
 }

@@ -12,7 +12,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.reactions.ReactionsRoute
 import com.bookclub.app.core.product.reactions.ReactionsScope
-import com.bookclub.app.feature.reactions.ClubReactionsCard
+import com.bookclub.app.feature.reactions.components.ClubReactionsCard
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.theme.BookclubSpace
