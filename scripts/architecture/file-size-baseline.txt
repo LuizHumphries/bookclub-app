@@ -5,7 +5,6 @@
 4362 app-ios/Bookclub/BookclubTheme.swift
 1885 app-ios/Bookclub/ClubDetailView.swift
 1524 app-android/app/src/main/java/com/bookclub/app/ui/components/BookclubComponents.kt
-1505 app-android/app/src/main/java/com/bookclub/app/ui/PageReactionComposer.kt
 1503 app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt
 1483 app-ios/Bookclub/PushNotifications.swift
 1428 app-ios/BookclubTests/BookclubContractTests.swift
@@ -20,7 +19,6 @@
 1190 app-android/app/src/main/java/com/bookclub/app/ui/ClubVaultScreen.kt
 1141 app-ios/Bookclub/SharedReadingView.swift
 1129 app-android/app/src/main/java/com/bookclub/app/ui/SharedReadingScreen.kt
-1125 app-android/app/src/main/java/com/bookclub/app/ui/ReactionsScreen.kt
 1097 app-ios/BookclubTests/ParityViewTests.swift
 1090 app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt
 1066 app-ios/Bookclub/ClubBookManagement.swift
@@ -28,12 +26,11 @@
 957 app-ios/BookclubTests/PushNotificationsTests.swift
 955 app-android/app/src/main/java/com/bookclub/app/ui/ClubSharedReadingSections.kt
 954 app-android/app/src/test/java/com/bookclub/app/core/product/ProductRepositoryTest.kt
-937 app-ios/Bookclub/LibraryView.swift
 919 app-ios/Bookclub/ClubBooksView.swift
 918 app-ios/Bookclub/ClubInvitationsView.swift
 901 app-ios/Bookclub/ClubSharedReadingViews.swift
 889 app-ios/Bookclub/AccountTabView.swift
-864 app-android/app/src/main/java/com/bookclub/app/ui/ReactionsControlsAndRows.kt
+882 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt
 845 app-ios/Bookclub/SharedReadingSelection.swift
 818 app-ios/Bookclub/BookSearch.swift
 806 app-ios/Bookclub/AppShellView.swift
@@ -42,6 +39,7 @@
 768 app-ios/Bookclub/ClubLifecycleCoordinator.swift
 751 app-ios/Bookclub/ClubModels.swift
 731 app-ios/Bookclub/ClubsView.swift
+721 app-android/app/src/main/java/com/bookclub/app/feature/reactions/PageReactionComposerDialog.kt
 662 app-ios/Bookclub/ClubSettingsView.swift
 652 app-ios/Bookclub/AccountViews.swift
 642 app-ios/Bookclub/ClubLeaveFlow.swift

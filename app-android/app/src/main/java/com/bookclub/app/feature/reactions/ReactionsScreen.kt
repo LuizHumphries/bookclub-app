@@ -1,185 +1,68 @@
-package com.bookclub.app.ui
+package com.bookclub.app.feature.reactions
 
-import android.animation.ValueAnimator
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.net.Uri
-import android.os.Build
-import android.util.Base64
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.PriorityHigh
-import androidx.compose.material.icons.outlined.QuestionMark
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.VolunteerActivism
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.Image as ImageIcon
-import androidx.compose.material.icons.outlined.Movie as MovieIcon
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.Brush
-import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.AppRoute
+import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.ClubSummary
-import com.bookclub.app.core.product.APIClubBookPageReaction
 import com.bookclub.app.core.product.APIUserBookPageReaction
-import com.bookclub.app.core.product.PageReactionContentInput
+import com.bookclub.app.core.product.ClubBookAudienceOption
+import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
 import com.bookclub.app.core.product.PageReactionCreateRequest
 import com.bookclub.app.core.product.PageReactionHideRequest
-import com.bookclub.app.core.product.PageReactionMediaRequest
 import com.bookclub.app.core.product.PageReactionMutationRequest
-import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
 import com.bookclub.app.core.product.PageReactionRow
 import com.bookclub.app.core.product.PageReactionTarget
-import com.bookclub.app.core.product.PageReactionVisibility
 import com.bookclub.app.core.product.ReactionGroup
-import com.bookclub.app.core.product.ReactionKind
 import com.bookclub.app.core.product.ReactionProjection
 import com.bookclub.app.core.product.ReactionsPrivacyFilter
 import com.bookclub.app.core.product.ReactionsRoute
 import com.bookclub.app.core.product.ReactionsScope
 import com.bookclub.app.core.product.ReactionsSort
-import com.bookclub.app.core.product.MergedReactionsSection
 import com.bookclub.app.core.product.SafetyReportTarget
-import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.hasClubReactionsChoice
+import com.bookclub.app.core.product.mergedReactionSectionRows
 import com.bookclub.app.core.product.mergedReactionSections
 import com.bookclub.app.core.product.mergedReactionSectionsOnPage
-import com.bookclub.app.core.product.mergedReactionSectionRows
 import com.bookclub.app.core.product.pageReactionRowsForPrivacy
 import com.bookclub.app.core.product.toPageReactionRow
-import com.bookclub.app.core.product.takeCodePoints
-import com.bookclub.app.ui.components.BookclubAvatar
-import com.bookclub.app.ui.components.BookclubButton
-import com.bookclub.app.ui.components.BookclubButtonSize
+import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.components.BookclubButtonVariant
-import com.bookclub.app.ui.components.BookclubDropdownMenuItem
 import com.bookclub.app.ui.components.BookclubEmptyState
-import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubLazyPage
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubTextButton
-import com.bookclub.app.ui.components.BookclubSkeletonLine
-import com.bookclub.app.ui.components.bookclubSelectable
-import com.bookclub.app.ui.components.bookclubPress
-import com.bookclub.app.ui.theme.BookclubAccent
-import com.bookclub.app.ui.theme.BookclubIconSize
-import com.bookclub.app.ui.theme.BookclubMotion
+import com.bookclub.app.ui.displayName
 import com.bookclub.app.ui.theme.BookclubPageFlow
-import com.bookclub.app.ui.theme.BookclubRadius
-import com.bookclub.app.ui.theme.BookclubReactionsPageMetric
 import com.bookclub.app.ui.theme.BookclubSpace
-import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
-import java.nio.ByteBuffer
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
 @Composable
 fun ReactionsScreen(
@@ -492,193 +375,67 @@ fun ReactionsScreen(
         itemSpacing = BookclubSpace.zero,
     ) {
         item(key = "reactions-controls") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = BookclubReactionsPageMetric.rowActionBox),
-                ) {
-                    BookclubIconButton(
-                        icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = copy.text("backAction", language),
-                        onClick = actions.closeDetail,
-                        modifier = Modifier.align(Alignment.CenterStart),
-                    )
-                    Text(
-                        copy.text("reactionsTitle", language),
-                        modifier = Modifier.align(Alignment.Center).semantics { heading() },
-                        style = BookclubThemeValues.type.headlineLarge,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                }
-                val bookTitle = entry?.book?.title
-                    ?: activeClubId?.let { id -> state.product.clubs.snapshots[id]?.books?.firstOrNull { it.id == activeClubBookId }?.book?.title }
-                    ?: copy.text("reactionsBookLoading", language)
-                Text(
-                    bookTitle,
-                    modifier = Modifier.fillMaxWidth(),
-                    style = BookclubThemeValues.type.bodyLarge,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-                if (hasClubChoice) {
-                    val clubIdentity = activeClubId?.let { id ->
-                        state.product.clubs.snapshots[id]?.club?.visibleName
-                    } ?: selectedClub?.clubName ?: copy.text("reactionsClub", language)
-                    Text(
-                        clubIdentity,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = BookclubThemeValues.type.labelBold,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                }
-                if (hasBothScopes) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = BookclubSpace.stackSm),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .wrapContentWidth(Alignment.CenterHorizontally)
-                                .border(
-                                    BorderStroke(BookclubRadius.hairline, BookclubThemeValues.colors.outlineVariant),
-                                    RoundedCornerShape(BookclubRadius.pill),
-                                ),
-                            shape = RoundedCornerShape(BookclubRadius.pill),
-                            color = BookclubThemeValues.colors.surfaceContainerLowest,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .padding(BookclubSpace.micro),
-                                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-                            ) {
-                                ReactionScopeTab(
-                                    label = copy.text("reactionsYours", language),
-                                    selected = scope == ReactionsScope.Yours,
-                                    onClick = { chooseScope(ReactionsScope.Yours) },
-                                )
-                                ReactionScopeTab(
-                                    label = copy.text("reactionsClub", language),
-                                    selected = scope == ReactionsScope.Club,
-                                    onClick = { chooseScope(ReactionsScope.Club) },
-                                )
-                            }
-                        }
-                    }
-                }
+            val bookTitle = entry?.book?.title
+                ?: activeClubId?.let { id -> state.product.clubs.snapshots[id]?.books?.firstOrNull { it.id == activeClubBookId }?.book?.title }
+                ?: copy.text("reactionsBookLoading", language)
+            val clubIdentity = if (hasClubChoice) {
+                activeClubId?.let { id ->
+                    state.product.clubs.snapshots[id]?.club?.visibleName
+                } ?: selectedClub?.clubName ?: copy.text("reactionsClub", language)
+            } else {
+                null
             }
-            BoxWithConstraints(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = BookclubSpace.fieldGroup),
-            ) {
-                val fontScale = LocalDensity.current.fontScale
-                val stackControls = maxWidth <
-                    BookclubReactionsPageMetric.minimumTextColumn * 2 + BookclubSpace.s6 ||
-                    fontScale > 1f
-                Column(Modifier.fillMaxWidth()) {
-                    ReactionsPrivacyControl(
-                        copy = copy,
-                        language = language,
-                        filter = if (scope == ReactionsScope.Club) ReactionsPrivacyFilter.Shared else privacyFilter,
-                        enabled = scope == ReactionsScope.Yours && route.hasPersonalScope,
-                        menuOpen = filterMenuOpen,
-                        onMenuChange = { filterMenuOpen = it },
-                        onFilter = {
-                            privacyFilter = it
-                            exactPage = null
-                            filterMenuOpen = false
-                        },
-                    )
-                    Spacer(Modifier.size(BookclubSpace.s1))
-                    if (stackControls) {
-                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                        ReactionsSortControl(
-                            copy = copy,
-                            language = language,
-                            sort = sort,
-                            menuOpen = sortMenuOpen,
-                            onMenuChange = { sortMenuOpen = it },
-                            onSort = {
-                                sort = it
-                                expandedGroups = emptySet()
-                            },
-                        )
-                        ReactionsJumpControl(
-                            label = copy.text("reactionsJumpToPage", language),
-                            enabled = !loading,
-                            onClick = {
-                                jumpValue = exactPage?.toString().orEmpty()
-                                jumpDialogOpen = true
-                            },
-                        )
-                    }
-                    } else {
-                        Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                        ) {
-                            Box(Modifier.weight(1f)) {
-                            ReactionsSortControl(
-                                copy = copy,
-                                language = language,
-                                sort = sort,
-                                menuOpen = sortMenuOpen,
-                                onMenuChange = { sortMenuOpen = it },
-                                onSort = {
-                                    sort = it
-                                    expandedGroups = emptySet()
-                                },
-                            )
-                            }
-                            Box(Modifier.weight(1f)) {
-                            ReactionsJumpControl(
-                                label = copy.text("reactionsJumpToPage", language),
-                                enabled = !loading,
-                                onClick = {
-                                    jumpValue = exactPage?.toString().orEmpty()
-                                    jumpDialogOpen = true
-                                },
-                            )
-                            }
-                        }
-                    }
-                }
-            }
+            ReactionsHeader(
+                copy = copy,
+                language = language,
+                bookTitle = bookTitle,
+                clubIdentity = clubIdentity,
+                hasBothScopes = hasBothScopes,
+                scope = scope,
+                onBack = actions.closeDetail,
+                onChooseScope = { chooseScope(it) },
+            )
+            ReactionsControlsBar(
+                copy = copy,
+                language = language,
+                scope = scope,
+                privacyFilter = privacyFilter,
+                hasPersonalScope = route.hasPersonalScope,
+                filterMenuOpen = filterMenuOpen,
+                onFilterMenuChange = { filterMenuOpen = it },
+                onFilter = {
+                    privacyFilter = it
+                    exactPage = null
+                    filterMenuOpen = false
+                },
+                sort = sort,
+                sortMenuOpen = sortMenuOpen,
+                onSortMenuChange = { sortMenuOpen = it },
+                onSort = {
+                    sort = it
+                    expandedGroups = emptySet()
+                },
+                loading = loading,
+                onJump = {
+                    jumpValue = exactPage?.toString().orEmpty()
+                    jumpDialogOpen = true
+                },
+            )
             if (route.hasPersonalScope || route.hasClubScope) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = BookclubSpace.fieldGroup),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BookclubButton(
-                        label = copy.text("reactionsAdd", language),
-                        onClick = {
-                            route.userBookId?.let { userBookID ->
-                                actions.clearBookOperationError(userBookID)
-                                actions.loadAnnotationAudienceOptions(userBookID, false)
-                            }
-                            pageComposerSubmissionStarted = false
-                            pageComposerOpen = true
-                        },
-                        enabled = reactionBookPageCount > 0 && !isSavingPageReaction,
-                        size = BookclubButtonSize.Medium,
-                        leadingIcon = Icons.Outlined.Add,
-                        modifier = Modifier.testTag("reactions.add"),
-                    )
-                    ReactionSparkleBurst(
-                        trigger = firstReactionSparkleTrigger,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                ReactionsAddAction(
+                    copy = copy,
+                    language = language,
+                    enabled = reactionBookPageCount > 0 && !isSavingPageReaction,
+                    sparkleTrigger = firstReactionSparkleTrigger,
+                    onAdd = {
+                        route.userBookId?.let { userBookID ->
+                            actions.clearBookOperationError(userBookID)
+                            actions.loadAnnotationAudienceOptions(userBookID, false)
+                        }
+                        pageComposerSubmissionStarted = false
+                        pageComposerOpen = true
+                    },
+                )
             }
         }
 

@@ -666,7 +666,7 @@ def check_design_tokens() -> None:
         if required not in android_select_tab:
             fail(f"Android active-tab root transition is missing {required}")
 
-    ios_library = (ROOT / "app-ios/Bookclub/LibraryView.swift").read_text(encoding="utf-8")
+    ios_library = read_ios_feature("Features/Library")
     for required in (
         "libraryGridColumns",
         "BookclubCoverMetric.widthToHeightRatio",
@@ -1021,7 +1021,7 @@ def check_reactions() -> None:
     if "clubOptions.contains(where:" not in ios_reactions:
         fail("iOS selected ClubBook scope must remain fenced to current eligible options")
 
-    android_reactions = read_android_ui_group("ReactionsScreen.kt", "ReactionsControlsAndRows.kt", "PageReaction*.kt")
+    android_reactions = read_android_feature("reactions")
     android_header = android_reactions.split('item(key = "reactions-controls")', 1)[1].split(
         "BoxWithConstraints", 1
     )[0]
@@ -1146,9 +1146,9 @@ def check_reactions() -> None:
     ):
         if marker not in kotlin_models:
             fail(f"Android Reactions model is missing {marker}")
-    android_composer = android_reactions.split("internal fun PageReactionComposerDialog", 1)[1].split(
-        "private fun beginPageReactionMediaImport", 1
-    )[0]
+    android_composer = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/reactions/PageReactionComposerDialog.kt"
+    ).read_text(encoding="utf-8")
     for marker in (
         "internal enum class PageReactionComposerStep { Audience, Pages, Compose, Review }",
         "internal enum class PageReactionComposerAudience { OnlyYou, Everyone, Personalized }",
