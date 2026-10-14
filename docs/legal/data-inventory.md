@@ -55,7 +55,7 @@ remain unresolved. The mobile September 5 work adds Android legal-link parity.
 
 Added 2026-10-06 from the merged API (`bookclub-api` `docs/architecture/privacy-data-inventory.md`
 and `src/modules/legal/privacy.content.ts`, `dev` at `69902a7`), iOS
-(`app-ios/Bookclub/CommunityNotes.swift`, `BookSearch.swift`, `AppSettings.swift`) and Android
+(`app-ios/Bookclub/Features/CommunityNotes/`, `Features/Search/`, `AppSettings.swift`) and Android
 (`ui/CommunityNotesSection.kt`, `core/product/ProductModels.kt`). Source reading only; no
 deployed-environment test.
 
