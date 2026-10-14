@@ -3,7 +3,7 @@
 # split the file instead (docs/architecture/refactor-playbook.md).
 4362 app-ios/Bookclub/BookclubTheme.swift
 1885 app-ios/Bookclub/ClubDetailView.swift
-1748 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
+1548 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
 1447 app-android/app/src/main/java/com/bookclub/app/feature/library/LibraryController.kt
 1428 app-ios/BookclubTests/BookclubContractTests.swift
 1427 app-ios/Bookclub/ClubService.swift

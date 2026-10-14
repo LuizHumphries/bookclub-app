@@ -162,19 +162,19 @@ class SessionViewModel(
     }
     private val account = AccountController(store, repository, copy, profileImages, accountHost)
     private val libraryHost = object : LibraryHost {
-        override fun onAuthenticatedMutationSucceeded(operation: OperationId) =
+        override fun onAuthenticatedMutationSucceeded(operation: OperationId): Unit =
             this@SessionViewModel.onAuthenticatedMutationSucceeded(operation)
 
-        override fun loadStreak(month: java.time.LocalDate?) =
+        override fun loadStreak(month: java.time.LocalDate?): Unit =
             this@SessionViewModel.loadStreak(month)
 
         override fun closeAllSheets() =
             this@SessionViewModel.closeAllSheets()
 
-        override fun loadSharedClubBook(clubId: String, clubBookId: String, force: Boolean) =
+        override fun loadSharedClubBook(clubId: String, clubBookId: String, force: Boolean): Unit =
             this@SessionViewModel.loadSharedClubBook(clubId, clubBookId, force)
 
-        override fun refreshClubProjectionsAfterLibraryMutation(userBookId: String) =
+        override fun refreshClubProjectionsAfterLibraryMutation(userBookId: String): Unit =
             this@SessionViewModel.refreshClubProjectionsAfterLibraryMutation(userBookId)
     }
     private val library = LibraryController(store, productRepository, copy, mutationIntents, helpers, libraryHost)
@@ -279,7 +279,7 @@ class SessionViewModel(
         override fun loadSharedReadingRounds(clubId: String, force: Boolean): Unit =
             this@SessionViewModel.loadSharedReadingRounds(clubId, force)
 
-        override fun refreshClubProjectionsAfterLibraryMutation(userBookId: String) =
+        override fun refreshClubProjectionsAfterLibraryMutation(userBookId: String): Unit =
             this@SessionViewModel.refreshClubProjectionsAfterLibraryMutation(userBookId)
 
         override fun insertUserBook(userBook: UserBook): Unit =
@@ -412,6 +412,43 @@ class SessionViewModel(
             get() = this@SessionViewModel.invitationAuthenticationHandoffs
     }
     private val navigation = NavigationController(store, productRepository, copy, mutationIntents, navigationHost)
+    private val productSyncHost = object : ProductSyncHost {
+        override fun isMissingClubSnapshot(error: Throwable): Boolean =
+            this@SessionViewModel.isMissingClubSnapshot(error)
+
+        override fun loadBadges(force: Boolean): Unit =
+            this@SessionViewModel.loadBadges(force)
+
+        override fun loadPastReadReviews(clubId: String, force: Boolean): Unit =
+            this@SessionViewModel.loadPastReadReviews(clubId, force)
+
+        override fun joinLibrary(userBooks: List<UserBook>, records: List<ReadingRecord>): List<LibraryEntry> =
+            this@SessionViewModel.joinLibrary(userBooks, records)
+
+        override fun pendingCompletionCorrectionBookIds(): Set<String> =
+            this@SessionViewModel.pendingCompletionCorrectionBookIds()
+
+        override fun preserveHydratedNotes(fresh: List<LibraryEntry>, previous: List<LibraryEntry>): List<LibraryEntry> =
+            this@SessionViewModel.preserveHydratedNotes(fresh, previous)
+
+        override val clubRemovalGenerations: MutableMap<String, Long> get() = this@SessionViewModel.clubRemovalGenerations
+
+        override fun hydrateUserBook(userBookId: String, allowWhenNotVisible: Boolean): Unit =
+            this@SessionViewModel.hydrateUserBook(userBookId, allowWhenNotVisible)
+
+        override fun loadStreak(month: java.time.LocalDate?): Unit =
+            this@SessionViewModel.loadStreak(month)
+
+        override fun markAbsentCorrectionDeletions(): Unit =
+            this@SessionViewModel.markAbsentCorrectionDeletions()
+
+        override fun removeClubLocally(clubId: String): Unit =
+            this@SessionViewModel.removeClubLocally(clubId)
+
+        override val streakMonthCache: StreakMonthCache
+            get() = this@SessionViewModel.streakMonthCache
+    }
+    private val productSync = ProductSyncController(store, productRepository, copy, mutationIntents, productSyncHost)
     private val userBookReactionLoadGenerations get() = reactions.userBookReactionLoadGenerations
     private val clubBookReactionLoadGenerations get() = reactions.clubBookReactionLoadGenerations
     private val userBookReactionJobs get() = reactions.userBookReactionJobs
@@ -427,9 +464,9 @@ class SessionViewModel(
     private var pendingPush: PushDestination? = null
     private var pendingInvitationToken: String? = null
     private var queuedInvitationToken: String? = null
-    private var productLoadJob: Job? = null
-    private var productHasLoaded = false
-    private var productLoadGeneration = 0L
+    private var productLoadJob: Job? by productSync::productLoadJob
+    private var productHasLoaded: Boolean by productSync::productHasLoaded
+    private var productLoadGeneration: Long by productSync::productLoadGeneration
     private var sessionGeneration: Long by store::sessionGeneration
     private var changelogPresentationState: ChangelogPresentationState by store::changelogPresentationState
     private val clubRemovalGenerations: MutableMap<String, Long> get() = clubs.clubRemovalGenerations
@@ -459,19 +496,9 @@ class SessionViewModel(
         viewModelScope.launch { applyAuthResult(repository.restoreSession()) }
     }
 
-    private fun requestMutationReconciliation(intent: MutationIntent) {
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(
-                    mutationReconciliation = MutationReconciliationState(
-                        operation = intent.operation,
-                        target = intent.target,
-                        payload = intent.payload,
-                    )
-                )
-            )
-        }
-    }
+    private fun requestMutationReconciliation(
+        intent: MutationIntent,
+    ) = productSync.requestMutationReconciliation(intent)
 
     private fun mutationIdOrNull(intent: MutationIntent): String? = try {
         mutationIntents.idFor(intent)
@@ -486,129 +513,7 @@ class SessionViewModel(
         }
     }
 
-    /** Refreshes every authenticated product domain before retiring expired attempts. */
-    fun reconcileExpiredMutation() {
-        val requested = mutableState.value.product.mutationReconciliation ?: return
-        val capturedSessionGeneration = sessionGeneration
-        val capturedAccountId = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
-        mutableState.update { current ->
-            current.copy(product = current.product.copy(mutationReconciliation = null))
-        }
-        viewModelScope.launch {
-            loadProduct(force = true)
-            val requestedProductLoadGeneration = productLoadGeneration
-            productLoadJob?.join()
-            val current = mutableState.value
-            fun sessionStillMatches(): Boolean {
-                val session = mutableState.value.session as? SessionState.Authenticated
-                return session != null &&
-                    sessionGeneration == capturedSessionGeneration &&
-                    session.user.id == capturedAccountId
-            }
-            val sessionStillMatches = sessionStillMatches()
-            val refreshStillCurrent = productLoadGeneration == requestedProductLoadGeneration &&
-                !current.product.library.isLoading &&
-                !current.product.clubs.isLoadingList
-            val refreshSucceeded = sessionStillMatches && refreshStillCurrent &&
-                !current.product.library.libraryLoadFailed &&
-                !current.product.library.clubsLoadFailed
-            // A sign-out or account switch during the refresh owns the new session's UI.
-            // The old request must finish silently instead of reopening its alert there.
-            if (!sessionStillMatches) return@launch
-            val affectedDomainSucceeded = refreshSucceeded &&
-                refreshExpiredMutationDomain(requested, ::sessionStillMatches)
-            if (!sessionStillMatches()) return@launch
-            if (affectedDomainSucceeded) {
-                if (requested.operation == "reading.correction.delete" ||
-                    requested.operation == "reading.correction.create"
-                ) {
-                    markAbsentCorrectionDeletions()
-                }
-                mutationIntents.retireExpired(
-                    MutationIntent.safe(
-                        operation = requested.operation,
-                        target = requested.target,
-                        payload = requested.payload,
-                    )
-                )
-            } else if (sessionStillMatches()) {
-                requestMutationReconciliation(
-                    MutationIntent.safe(requested.operation, requested.target, requested.payload)
-                )
-            }
-        }
-    }
-
-    private suspend fun refreshExpiredMutationDomain(
-        intent: MutationReconciliationState,
-        sessionStillMatches: () -> Boolean,
-    ): Boolean {
-        val operation = intent.operation
-        val clubOperation = operation.startsWith("club.") || operation.startsWith("shared-reading.") ||
-            operation.startsWith("invitation.")
-        if (!clubOperation) return true
-        val clubId = intent.target.substringBefore('/').takeIf(String::isNotBlank) ?: return false
-        return runCatching {
-            val snapshot = try {
-                productRepository.getClubSnapshot(clubId)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                if ((operation == "club.leave" || operation == "club.delete") &&
-                    isMissingClubSnapshot(error)
-                ) {
-                    if (!sessionStillMatches()) return@runCatching false
-                    removeClubLocally(clubId)
-                    return@runCatching true
-                }
-                throw error
-            }
-            if (!sessionStillMatches()) return@runCatching false
-            mutableState.update { current ->
-                current.copy(
-                    product = current.product.copy(
-                        library = current.product.library.copy(
-                            clubs = current.product.library.clubs
-                                .filterNot { it.id == clubId } + snapshot.club
-                        ),
-                        clubs = current.product.clubs.copy(
-                            snapshots = current.product.clubs.snapshots + (clubId to snapshot),
-                        ),
-                    )
-                )
-            }
-            if (!sessionStillMatches()) return@runCatching false
-            if (operation.startsWith("shared-reading.")) {
-                val rounds = productRepository.listSharedReadingRounds(clubId)
-                val polls = productRepository.listSharedReadingPolls(clubId)
-                if (!sessionStillMatches()) return@runCatching false
-                mutableState.update { current ->
-                    current.copy(
-                        product = current.product.copy(
-                            clubs = current.product.clubs.copy(
-                                sharedReadingRounds = current.product.clubs.sharedReadingRounds + (clubId to rounds),
-                                sharedReadingPolls = current.product.clubs.sharedReadingPolls + (clubId to polls),
-                            )
-                        )
-                    )
-                }
-            }
-            if (operation.startsWith("invitation.")) {
-                val invitations = productRepository.listInvitations(clubId)
-                if (!sessionStillMatches()) return@runCatching false
-                mutableState.update { current ->
-                    current.copy(
-                        product = current.product.copy(
-                            clubs = current.product.clubs.copy(
-                                invitationRows = current.product.clubs.invitationRows + (clubId to invitations)
-                            )
-                        )
-                    )
-                }
-            }
-            true
-        }.getOrDefault(false)
-    }
+    fun reconcileExpiredMutation() = productSync.reconcileExpiredMutation()
 
     private fun isMissingClubSnapshot(error: Throwable): Boolean {
         val failure = (error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus
@@ -689,16 +594,11 @@ class SessionViewModel(
 
     fun badgeAwardDidAppear(id: String) = badges.badgeAwardDidAppear(id)
 
-    fun onAuthenticatedMutationSucceeded(operation: OperationId) {
-        if (mutableState.value.session !is SessionState.Authenticated) return
-        if (operation.affectsBadges) loadBadges(force = true)
-        if (operation.affectsStreak) {
-            streakMonthCache.invalidate()
-            loadStreak()
-        }
-    }
+    fun onAuthenticatedMutationSucceeded(
+        operation: OperationId,
+    ): Unit = productSync.onAuthenticatedMutationSucceeded(operation)
 
-    fun loadStreak(month: java.time.LocalDate? = null) = streak.loadStreak(month)
+    fun loadStreak(month: java.time.LocalDate? = null): Unit = streak.loadStreak(month)
 
     fun retryStreak() = streak.retryStreak()
 
@@ -763,107 +663,7 @@ class SessionViewModel(
         }
     }
 
-    fun loadProduct(force: Boolean = false) {
-        if (!force && productHasLoaded) return
-        if (productLoadJob?.isActive == true) {
-            if (!force) return
-            productLoadJob?.cancel()
-        }
-        val generation = ++productLoadGeneration
-        val capturedSessionGeneration = sessionGeneration
-        productLoadJob = viewModelScope.launch {
-            val initial = !productHasLoaded
-            mutableState.update { current ->
-                current.copy(
-                    product = current.product.copy(
-                        library = current.product.library.copy(
-                            isInitialLoad = initial,
-                            isLoading = true,
-                        ),
-                        clubs = current.product.clubs.copy(isLoadingList = true),
-                    )
-                )
-            }
-
-            supervisorScope {
-                val books = async { sessionRunCatching { productRepository.listUserBooks() } }
-                val records = async { sessionRunCatching { productRepository.listReadingRecords() } }
-                val clubs = async { sessionRunCatching { productRepository.listClubSummaries() } }
-                val bookResult = books.await()
-                val recordResult = records.await()
-                val clubResult = clubs.await()
-
-                if (generation == productLoadGeneration && capturedSessionGeneration == sessionGeneration) {
-                    mutableState.update { current ->
-                        val old = current.product.library
-                        val librarySucceeded = bookResult.isSuccess && recordResult.isSuccess
-                        val entries = if (librarySucceeded) {
-                            preserveHydratedNotes(
-                                joinLibrary(bookResult.getOrThrow(), recordResult.getOrThrow()),
-                                old.entries,
-                            )
-                        } else {
-                            old.entries
-                        }
-                        val nextFilter = if (initial && librarySucceeded) {
-                            resolveInitialLibraryFilter(old.filter, entries)
-                        } else {
-                            old.filter
-                        }
-                        val clubProjection = clubResult.getOrNull()
-                        val fetchedIds = clubProjection?.mapTo(mutableSetOf()) { it.club.id }.orEmpty()
-                        val retiredDepartures = current.product.clubs.departedClubIds.filterTo(mutableSetOf()) { id ->
-                            id !in fetchedIds && generation > (clubRemovalGenerations[id] ?: Long.MAX_VALUE)
-                        }
-                        retiredDepartures.forEach(clubRemovalGenerations::remove)
-                        val departed = current.product.clubs.departedClubIds - retiredDepartures
-                        val visibleSummaries = clubProjection?.filterNot { it.club.id in departed }
-                        val visibleClubs = visibleSummaries?.map(ClubSummary::club)
-                        val restrictedClubIds = visibleSummaries
-                            ?.filter { it.club.isRestricted }
-                            ?.mapTo(mutableSetOf(), { it.club.id })
-                            .orEmpty()
-                        current.copy(
-                            product = current.product.copy(
-                                library = old.copy(
-                                    entries = entries,
-                                    clubs = visibleClubs ?: old.clubs,
-                                    isInitialLoad = false,
-                                    isLoading = false,
-                                    libraryLoadFailed = !librarySucceeded,
-                                    clubsLoadFailed = clubResult.isFailure,
-                                    filter = nextFilter,
-                                    pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
-                                ),
-                                clubs = current.product.clubs.copy(
-                                    summaries = visibleSummaries?.associateBy { it.club.id }
-                                        ?: current.product.clubs.summaries,
-                                    settingsImageReferences = current.product.clubs.settingsImageReferences
-                                        .filterKeys { it !in restrictedClubIds },
-                                    isLoadingList = false,
-                                    listError = if (clubResult.isFailure) {
-                                        copy.text("clubsLoadFailed", current.language)
-                                    } else null,
-                                    departedClubIds = departed,
-                                ),
-                            )
-                        )
-                    }
-                    productHasLoaded = productHasLoaded ||
-                        (bookResult.isSuccess && recordResult.isSuccess && clubResult.isSuccess)
-                    clubResult.getOrNull()
-                        ?.map(ClubSummary::club)
-                        ?.filterNot { it.id in mutableState.value.product.clubs.departedClubIds }
-                        ?.forEach { loadPastReadReviews(it.id) }
-                    val visibleBook = (mutableState.value.detailRoute as? AppRoute.PersonalBook)?.userBookId
-                        ?.let { id -> mutableState.value.product.library.entries.firstOrNull { it.id == id } }
-                    if (visibleBook != null && !visibleBook.notesLoadFailed) {
-                        hydrateUserBook(visibleBook.id)
-                    }
-                }
-            }
-        }
-    }
+    fun loadProduct(force: Boolean = false): Unit = productSync.loadProduct(force)
 
     fun selectLibraryFilter(filter: LibraryFilter) = library.selectLibraryFilter(filter)
 
@@ -1122,7 +922,7 @@ class SessionViewModel(
         clubId: String,
         clubBookId: String,
         force: Boolean = false,
-    ) = clubs.loadSharedClubBook(clubId, clubBookId, force)
+    ): Unit = clubs.loadSharedClubBook(clubId, clubBookId, force)
 
     fun createClubReading(
         clubId: String,
