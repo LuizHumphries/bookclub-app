@@ -40,8 +40,6 @@ struct ReactionsView: View {
     @State var exactPage: Int?
     @State var isShowingJump = false
     @State var isShowingClubPicker = false
-    @State var isShowingFilterPopover = false
-    @State var isShowingSortPopover = false
     @State var isShowingAudiencePicker = false
     @State var isShowingReactionComposer = false
     @State var reactionComposerDetent: PresentationDetent = .large

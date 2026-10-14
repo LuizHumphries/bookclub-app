@@ -255,4 +255,141 @@ extension ReactionsView {
         reportAnnotation = annotation
         isShowingReport = true
     }
+
+    func selectClub(_ option: ClubBookAudienceOption) {
+        selectedClub = option
+        clubSnapshot = nil
+        clubAnnotations = []
+        clubPageReactions = []
+        isShowingClubPicker = false
+        scope = .club
+        expandedGroups.removeAll()
+        Task { await loadClub(option: option) }
+    }
+
+    func applyAudience(_ selection: UserBookAnnotationAudience) {
+        if let reaction = audiencePageReaction, let userBookID = route.userBookID {
+            let visibility: PageReactionVisibility
+            switch selection.visibility {
+            case .allClubs: visibility = .allClubs
+            case .private: visibility = .private
+            case .club: visibility = .club
+            case .unknown: return
+            }
+            isWorking = true
+            Task { @MainActor in
+                do {
+                    let updated = try await store.updatePageReaction(
+                        reaction,
+                        visibility: visibility,
+                        clubBookIDs: selection.clubBookIDs,
+                        for: userBookID
+                    )
+                    ownerLoadGeneration += 1
+                    pageReactions = pageReactions.map {
+                        $0.reactionId == reaction.reactionId ? updated : $0
+                    }
+                    invalidateClubPageReactionFeed(after: updated)
+                    isWorking = false
+                    isShowingAudiencePicker = false
+                    audiencePageReaction = nil
+                    toasts.show(copy.reactionsPrivacySaved)
+                } catch {
+                    isWorking = false
+                    loadError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.reactionsPrivacySaveFailed)
+                    toasts.show(copy.reactionsPrivacySaveFailed)
+                }
+            }
+            return
+        }
+        guard let annotationID = audienceAnnotationID, let userBookID = route.userBookID else { return }
+        isWorking = true
+        Task { @MainActor in
+            do {
+                try await store.updateNoteAudience(selection, annotationID: annotationID, for: userBookID)
+                isWorking = false
+                isShowingAudiencePicker = false
+                audienceAnnotationID = nil
+                toasts.show(copy.reactionsPrivacySaved)
+            } catch {
+                isWorking = false
+                loadError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.reactionsPrivacySaveFailed)
+                toasts.show(copy.reactionsPrivacySaveFailed)
+            }
+        }
+    }
+
+    func saveReaction(
+        page: Int,
+        content: PageReactionContent,
+        visibility: PageReactionVisibility,
+        clubBookIDs: [String]
+    ) {
+        let celebrateFirstReaction = shouldCelebrateFirstOwnerReaction
+        pageReactionSaveError = nil
+        isWorking = true
+        Task { @MainActor in
+            do {
+                let reaction: APIPageReaction
+                if let userBookID = route.userBookID {
+                    reaction = try await store.addPageReaction(
+                        content: content,
+                        page: page,
+                        visibility: visibility,
+                        clubBookIDs: clubBookIDs,
+                        for: userBookID
+                    )
+                    // An in-flight owner feed must not overwrite the
+                    // accepted mutation when it resumes after this point.
+                    ownerLoadGeneration += 1
+                    pageReactions.append(reaction)
+                    invalidateClubPageReactionFeed(after: reaction)
+                } else if let clubID = activeClubID, let clubBookID = activeClubBookID {
+                    reaction = try await store.addClubPageReaction(
+                        content: content,
+                        page: page,
+                        visibility: visibility,
+                        clubBookIDs: clubBookIDs,
+                        clubID: clubID,
+                        clubBookID: clubBookID
+                    )
+                    // A Club create can be private or personalized. The Club
+                    // response is not a visibility projection for this viewer,
+                    // so refresh the authoritative shared feed instead of
+                    // appending the mutation response into it.
+                    _ = reaction
+                    // The server ensures the owner UserBook for a Club-only
+                    // create. Refresh the shared library projection so the
+                    // private result is discoverable from Yours later; a
+                    // refresh failure must not turn an accepted create into
+                    // a failed publish.
+                    _ = await store.reload()
+                    await loadClub()
+                } else {
+                    throw BookNoteDeletionError.unavailable
+                }
+                isWorking = false
+                isShowingReactionComposer = false
+                if route.userBookID != nil { scope = .yours }
+                privacyFilter = .all
+                exactPage = nil
+                expandedGroups.removeAll()
+                if celebrateFirstReaction && !firstReactionCelebrated {
+                    firstReactionCelebrated = true
+                    firstReactionSparkleTrigger += 1
+                    toasts.show(copy.reactionsFirstSaved)
+                } else {
+                    toasts.show(copy.reactionsSaved)
+                }
+            } catch {
+                isWorking = false
+                pageReactionSaveError = localizedAPIErrorMessage(
+                    for: error,
+                    copy: copy,
+                    fallback: copy.reactionsSaveFailed
+                )
+                toasts.show(copy.reactionsSaveFailed, isError: true)
+            }
+        }
+    }
 }

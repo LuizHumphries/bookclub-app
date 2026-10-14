@@ -4,96 +4,53 @@ import SwiftUI
 extension ReactionsView {
     @ViewBuilder
     var heroStage: some View {
-        VStack(spacing: BookclubSpace.zero) {
-            ZStack {
-                HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.left")
-                            .bookclubIcon(BookclubIcon.md)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                    }
-                    .buttonStyle(BookclubPressStyle(scale: 0.9))
-                    .accessibilityLabel(copy.backAction)
-
-                    Spacer(minLength: BookclubSpace.zero)
-
-                }
-
-                Text(copy.reactionsTitle)
-                    .bookclubText(.headlineLg)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .allowsTightening(false)
-            }
-            .frame(minHeight: BookclubReactionsPageMetric.rowActionBox)
-
-            VStack(spacing: BookclubSpace.tightGap) {
-                Text(book?.title ?? copy.reactionsBookLoading)
-                    .bookclubText(.bodyLg)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if hasClubScope {
-                    Text(clubName ?? copy.reactionsClub)
-                        .bookclubText(.labelBold)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.top, BookclubSpace.s1)
-
+        ReactionsHeroStage(
+            title: copy.reactionsTitle,
+            bookTitle: book?.title ?? copy.reactionsBookLoading,
+            clubName: hasClubScope ? (clubName ?? copy.reactionsClub) : nil,
+            backLabel: copy.backAction,
+            onBack: { dismiss() }
+        ) {
             if hasBothScopes {
-                scopeSelector
-                    .padding(.top, BookclubSpace.stackSm)
+                ReactionsScopeSelector(
+                    scope: scope,
+                    yoursLabel: copy.reactionsYours,
+                    clubLabel: copy.reactionsClub,
+                    onSelect: selectScope
+                )
+                .padding(.top, BookclubSpace.stackSm)
             }
         }
-    }
-
-    private var scopeSelector: some View {
-        HStack(spacing: BookclubSpace.zero) {
-            scopeButton(.yours, label: copy.reactionsYours)
-            scopeButton(.club, label: copy.reactionsClub)
-        }
-        .padding(BookclubSpace.micro)
-        .background(BookclubColor.surfaceContainerLowest)
-        .overlay { Capsule().stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline) }
-        .clipShape(Capsule())
-        .fixedSize(horizontal: true, vertical: false)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .accessibilityElement(children: .contain)
-    }
-
-    private func scopeButton(_ value: ReactionsScope, label: String) -> some View {
-        Button {
-            selectScope(value)
-        } label: {
-            Text(label)
-                .bookclubText(.labelBold)
-                .foregroundStyle(scope == value ? BookclubColor.onPrimary : BookclubColor.onSurface)
-                .padding(.horizontal, BookclubSpace.s2)
-                .frame(minHeight: BookclubSpace.tapTarget)
-                .background(scope == value ? BookclubColor.primary : BookclubColor.surfaceContainerLowest)
-                .clipShape(Capsule())
-        }
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(scope == value ? .isSelected : [])
     }
 
     @ViewBuilder
     var utilityControls: some View {
         VStack(spacing: BookclubSpace.s1) {
-            privacyControl
+            ReactionsPrivacyControl(
+                // Club projections are inherently shared. Keep the filter slot in the stable
+                // header geometry, but do not show a stale Yours selection while Club is active.
+                selection: scope == .club ? .shared : privacyFilter,
+                copy: copy,
+                isEnabled: hasPersonalScope && scope == .yours,
+                showsDisclosure: scope == .yours,
+                onSelect: { filter in
+                    privacyFilter = filter
+                    exactPage = nil
+                }
+            )
             ReactionsUtilityLayout(
                 forceStack: dynamicTypeSize.isAccessibilitySize,
                 layoutDirection: layoutDirection
             ) {
-                sortControl
-                jumpControl
+                ReactionsSortControl(sort: sort, copy: copy) { value in
+                    sort = value
+                    expandedGroups.removeAll()
+                }
+                ReactionsJumpControl(
+                    label: copy.reactionsJumpToPage,
+                    isDisabled: isLoading,
+                    onTap: { isShowingJump = true }
+                )
             }
         }
     }
@@ -101,22 +58,18 @@ extension ReactionsView {
     @ViewBuilder
     var reactionAddControl: some View {
         if route.userBookID != nil || route.hasClubScope {
-            Button {
-                guard book != nil else { return }
-                pageReactionSaveError = nil
-                reactionComposerDetent = .large
-                isShowingReactionComposer = true
-                loadAudienceOptions()
-            } label: {
-                Label(copy.reactionsAdd, systemImage: "plus")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
-            .disabled(isWorking || book == nil)
-            .accessibilityIdentifier("reactions.add")
-            .overlay {
-                ReactionSparkleBurst(trigger: firstReactionSparkleTrigger)
-            }
+            ReactionAddButton(
+                label: copy.reactionsAdd,
+                isDisabled: isWorking || book == nil,
+                sparkleTrigger: firstReactionSparkleTrigger,
+                onAdd: {
+                    guard book != nil else { return }
+                    pageReactionSaveError = nil
+                    reactionComposerDetent = .large
+                    isShowingReactionComposer = true
+                    loadAudienceOptions()
+                }
+            )
         }
     }
 
@@ -140,125 +93,6 @@ extension ReactionsView {
                 )
             }
         }
-    }
-
-    private var displayedPrivacyFilter: ReactionsPrivacyFilter {
-        // Club projections are inherently shared. Keep the filter slot in the stable
-        // header geometry, but do not show a stale Yours selection while Club is active.
-        scope == .club ? .shared : privacyFilter
-    }
-
-    private var privacyControl: some View {
-        Button {
-            isShowingFilterPopover = true
-        } label: {
-            reactionsUtilityLabel(
-                icon: privacySymbol(displayedPrivacyFilter),
-                title: privacyLabel(displayedPrivacyFilter),
-                showsDisclosure: scope == .yours
-            )
-        }
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityLabel(copy.reactionsFilter)
-        .accessibilityValue(privacyLabel(displayedPrivacyFilter))
-        .disabled(!hasPersonalScope || scope != .yours)
-        .popover(isPresented: $isShowingFilterPopover, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                ForEach(ReactionsPrivacyFilter.allCases, id: \.self) { filter in
-                    Button {
-                        privacyFilter = filter
-                        exactPage = nil
-                        isShowingFilterPopover = false
-                    } label: {
-                        Label(privacyLabel(filter), systemImage: privacySymbol(filter))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.plain)
-                    .frame(minHeight: BookclubSpace.tapTarget)
-                }
-            }
-            .padding(BookclubSpace.cardPadding)
-            .presentationCompactAdaptation(.popover)
-        }
-    }
-
-    private var sortControl: some View {
-        Button {
-            isShowingSortPopover = true
-        } label: {
-            reactionsUtilityLabel(
-                icon: "list.number",
-                title: sort == .bookOrder ? copy.reactionsBookOrder : copy.reactionsLatestFirst
-            )
-        }
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityLabel(copy.reactionsSort)
-        .accessibilityValue(sort == .bookOrder ? copy.reactionsBookOrder : copy.reactionsLatestFirst)
-        .popover(isPresented: $isShowingSortPopover, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                Button {
-                    sort = .bookOrder
-                    expandedGroups.removeAll()
-                    isShowingSortPopover = false
-                } label: {
-                    Label(copy.reactionsBookOrder, systemImage: "list.number")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(minHeight: BookclubSpace.tapTarget)
-                Button {
-                    sort = .latestFirst
-                    expandedGroups.removeAll()
-                    isShowingSortPopover = false
-                } label: {
-                    Label(copy.reactionsLatestFirst, systemImage: "clock")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(minHeight: BookclubSpace.tapTarget)
-            }
-            .buttonStyle(.plain)
-            .padding(BookclubSpace.cardPadding)
-            .presentationCompactAdaptation(.popover)
-        }
-    }
-
-    private var jumpControl: some View {
-        Button {
-            isShowingJump = true
-        } label: {
-            reactionsUtilityLabel(icon: "magnifyingglass", title: copy.reactionsJumpToPage)
-        }
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityLabel(copy.reactionsJumpToPage)
-        .disabled(isLoading)
-    }
-
-    private func reactionsUtilityLabel(
-        icon: String,
-        title: String,
-        showsDisclosure: Bool = true
-    ) -> some View {
-        HStack(spacing: BookclubSpace.zero) {
-            Image(systemName: icon)
-                .bookclubIcon(BookclubIcon.md)
-                .padding(.trailing, BookclubSpace.stackSm)
-            Text(title)
-                .bookclubText(.labelSm)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: BookclubSpace.zero)
-            if showsDisclosure {
-                Image(systemName: "chevron.down").bookclubIcon(BookclubIcon.sm)
-            }
-        }
-        .foregroundStyle(BookclubColor.onSurface)
-        .padding(.horizontal, BookclubSpace.s2)
-        .frame(minHeight: BookclubSpace.tapTarget)
-        .background(BookclubColor.surfaceContainerLowest)
-        .overlay {
-            Capsule()
-                .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
-        }
-        .clipShape(Capsule())
     }
 
     @ViewBuilder
@@ -327,22 +161,6 @@ extension ReactionsView {
                 glyph: "face.smiling",
                 accent: .amber
             ) { EmptyView() }
-        }
-    }
-
-    private func privacyLabel(_ filter: ReactionsPrivacyFilter) -> String {
-        switch filter {
-        case .all: copy.reactionsFilterAll
-        case .shared: copy.reactionsFilterShared
-        case .private: copy.reactionsFilterPrivate
-        }
-    }
-
-    private func privacySymbol(_ filter: ReactionsPrivacyFilter) -> String {
-        switch filter {
-        case .all: "line.3.horizontal.decrease.circle"
-        case .shared: "globe"
-        case .private: "lock.fill"
         }
     }
 
