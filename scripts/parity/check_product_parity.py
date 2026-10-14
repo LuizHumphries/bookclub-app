@@ -719,7 +719,7 @@ def check_design_tokens() -> None:
         fail("Android Page must claim the full viewport before applying its content inset")
 
     ios_shared_reading = (
-        ROOT / "app-ios/Bookclub/SharedReadingView.swift"
+        ROOT / "app-ios/Bookclub/Features/Clubs/SharedReading/SharedReadingView.swift"
     ).read_text(encoding="utf-8")
     if "backdrop: .literary" not in ios_shared_reading:
         fail("iOS Shared Reading detail must render the literary PageBackdrop")
@@ -746,7 +746,6 @@ def check_design_tokens() -> None:
             "ClubDetailView.swift",
             "ClubDetailComponents.swift",
             "ClubBookPresentation.swift",
-            "ClubSharedReadingViews.swift",
             "ClubBooksView.swift",
             "ClubCompetition.swift",
             "ClubSettingsView.swift",
