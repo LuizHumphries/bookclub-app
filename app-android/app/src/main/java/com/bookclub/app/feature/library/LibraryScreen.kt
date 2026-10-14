@@ -1,20 +1,13 @@
 package com.bookclub.app.feature.library
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +28,6 @@ import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.core.product.library.LibraryQuery
 import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.ui.components.BookclubCard
-import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubEmptyStateTone
 import com.bookclub.app.ui.components.BookclubPage
@@ -110,22 +101,12 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
             )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-                    Box(Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-                        ) {
-                            LibraryFilter.entries.forEach { filter ->
-                                BookclubChip(
-                                    label = libraryFilterLabel(copy, language, filter),
-                                    selected = library.filter == filter,
-                                    onClick = { actions.selectLibraryFilter(filter) },
-                                    unselectedAccent = libraryFilterAccent(filter),
-                                )
-                            }
-                            Spacer(Modifier.width(BookclubSpace.s2))
-                        }
-                    }
+                    LibraryFilterChips(
+                        selected = library.filter,
+                        label = { libraryFilterLabel(copy, language, it) },
+                        accent = { libraryFilterAccent(it) },
+                        onSelect = actions.selectLibraryFilter,
+                    )
                     LibraryQueryControls(
                         query = query,
                         onQueryChange = { query = it },
@@ -140,11 +121,11 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                         if (query.hasContentFilters &&
                             libraryEntries(library.entries, library.filter, query.withoutContentFilters).isNotEmpty()
                         ) {
-                            LibraryQueryEmpty(copy, language) {
+                            LibraryQueryEmptyState(copy, language) {
                                 query = query.withoutContentFilters
                             }
                         } else {
-                            LibraryFilteredEmpty(library.filter, copy, language) { actions.selectTab(AppTab.Search) }
+                            LibraryFilterEmptyState(library.filter, copy, language) { actions.selectTab(AppTab.Search) }
                         }
                     } else if (library.showsGrid) {
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap)) {
@@ -166,18 +147,8 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                             }
                         }
                     } else {
-                        BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
-                            entries.forEachIndexed { index, entry ->
-                                LibraryListRow(entry, copy, language) {
-                                    actions.openDetail(AppRoute.PersonalBook(entry.id))
-                                }
-                                if (index != entries.lastIndex) {
-                                    Box(
-                                        Modifier.fillMaxWidth().height(BookclubSpace.dividerHeight)
-                                            .background(BookclubThemeValues.colors.outlineVariant)
-                                    )
-                                }
-                            }
+                        LibraryList(entries, copy, language) { id ->
+                            actions.openDetail(AppRoute.PersonalBook(id))
                         }
                     }
                 }
@@ -217,42 +188,3 @@ private fun libraryFilterAccent(filter: LibraryFilter): BookclubAccent =
             LibraryFilter.All -> "all"
         },
     )
-
-@Composable
-private fun LibraryFilteredEmpty(
-    filter: LibraryFilter,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    onSearch: () -> Unit,
-) {
-    val titleKey = when (filter) {
-        LibraryFilter.Reading -> "libraryReadingEmptyTitle"
-        LibraryFilter.Paused -> "libraryPausedEmptyTitle"
-        LibraryFilter.OnTheGo -> "libraryOnTheGoEmptyTitle"
-        LibraryFilter.WantToRead -> "libraryWantToReadEmptyTitle"
-        LibraryFilter.Finished -> "libraryFinishedEmptyTitle"
-        LibraryFilter.All -> "libraryEmptyTitle"
-    }
-    BookclubEmptyState(
-        title = copy.text(titleKey, language),
-        body = copy.text("libraryFilterEmptyBody", language),
-        icon = Icons.AutoMirrored.Outlined.LibraryBooks,
-        action = copy.text("libraryFilterSearchAction", language),
-        onAction = onSearch,
-    )
-}
-
-@Composable
-private fun LibraryQueryEmpty(
-    copy: ProductCopy,
-    language: ProductLanguage,
-    onClearFilters: () -> Unit,
-) {
-    BookclubEmptyState(
-        title = copy.text("libraryQueryEmptyTitle", language),
-        body = copy.text("libraryQueryEmptyBody", language),
-        icon = Icons.Outlined.Clear,
-        action = copy.text("libraryQueryClearFilters", language),
-        onAction = onClearFilters,
-    )
-}

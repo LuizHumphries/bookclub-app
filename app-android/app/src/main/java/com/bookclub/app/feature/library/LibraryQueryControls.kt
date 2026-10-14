@@ -290,7 +290,7 @@ internal fun LibraryQueryControls(
     }
 
     if (isDateRangePickerPresented) {
-        LibraryDateRangeDialog(
+        LibraryDateRangeSheet(
             query = query,
             copy = copy,
             language = language,
