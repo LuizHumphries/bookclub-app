@@ -98,6 +98,7 @@ struct ClubMembersView: View {
                     canReport: canReportMembership,
                     onSelect: { selectedMembership = $0 }
                 )
+                .accessibilityIdentifier("club.members.list")
             }
         }
         .navigationTitle("")

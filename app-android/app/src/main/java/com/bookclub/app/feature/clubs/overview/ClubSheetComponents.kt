@@ -14,16 +14,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.clubs.invitations.InvitationRevokeDialog
+import com.bookclub.app.feature.clubs.invitations.ClubInvitationRevokeSheet
 import com.bookclub.app.feature.clubs.lifecycle.ClubDeleteDialog
-import com.bookclub.app.feature.clubs.members.ClubMemberConfirmDialog
+import com.bookclub.app.feature.clubs.members.ClubMemberConfirmSheet
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -42,8 +40,8 @@ fun ClubConfirmationDialog(
 ) {
     when (sheet) {
         is ProductSheet.ClubDelete -> ClubDeleteDialog(sheet, state, copy, actions)
-        is ProductSheet.ClubMemberConfirm -> ClubMemberConfirmDialog(sheet, state, copy, actions)
-        is ProductSheet.InvitationRevoke -> InvitationRevokeDialog(sheet, state, copy, actions)
+        is ProductSheet.ClubMemberConfirm -> ClubMemberConfirmSheet(sheet, state, copy, actions)
+        is ProductSheet.InvitationRevoke -> ClubInvitationRevokeSheet(sheet, state, copy, actions)
         else -> Unit
     }
 }

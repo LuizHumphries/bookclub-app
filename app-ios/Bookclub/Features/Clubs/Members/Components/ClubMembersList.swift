@@ -21,6 +21,5 @@ struct ClubMembersList: View {
                 if index < memberships.count - 1 { BookclubRowDivider() }
             }
         }
-        .accessibilityIdentifier("club.members.list")
     }
 }

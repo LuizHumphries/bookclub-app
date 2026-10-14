@@ -23,8 +23,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,7 +49,7 @@ import com.bookclub.app.feature.badges.BadgesScreen
 import com.bookclub.app.feature.clubs.create.CreateClubScreen
 import com.bookclub.app.feature.clubs.create.EnterClubScreen
 import com.bookclub.app.feature.clubs.detail.ClubDetailScreen
-import com.bookclub.app.feature.clubs.detail.ClubMembersScreen
+import com.bookclub.app.feature.clubs.members.ClubMembersScreen
 import com.bookclub.app.feature.clubs.invitations.ClubInvitationsScreen
 import com.bookclub.app.feature.clubs.list.ClubsScreen
 import com.bookclub.app.feature.clubs.overview.ClubConfirmationDialog

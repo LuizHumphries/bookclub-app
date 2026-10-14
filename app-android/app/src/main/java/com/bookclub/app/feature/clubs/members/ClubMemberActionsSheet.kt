@@ -1,40 +1,25 @@
 package com.bookclub.app.feature.clubs.members
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ArrowCircleDown
 import androidx.compose.material.icons.outlined.ArrowCircleUp
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.PersonRemove
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.clubs.overview.ClubDialogAction
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
 import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
@@ -45,8 +30,6 @@ import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubNotice
-import com.bookclub.app.ui.components.bookclubPress
-import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -92,9 +75,36 @@ internal fun ClubMemberActionsSheet(
                 ) {
                     memberActions.forEachIndexed { index, action ->
                         ClubMemberActionRow(
-                            action = action,
-                            language = language,
-                            copy = copy,
+                            title = copy.text(
+                                when (action) {
+                                    "promote" -> "clubPromoteMember"
+                                    "demote" -> "clubDemoteMember"
+                                    "unblock" -> "clubUnblockMember"
+                                    "block" -> "clubBlockMember"
+                                    else -> "clubRemoveMember"
+                                },
+                                language,
+                            ),
+                            icon = when (action) {
+                                "promote" -> Icons.Outlined.ArrowCircleUp
+                                "demote" -> Icons.Outlined.ArrowCircleDown
+                                "unblock" -> Icons.Outlined.LockOpen
+                                "block" -> Icons.Outlined.Block
+                                else -> Icons.Outlined.PersonRemove
+                            },
+                            tint = when (action) {
+                                "promote", "unblock" -> BookclubThemeValues.colors.primary
+                                "block" -> BookclubThemeValues.colors.error
+                                "remove" -> BookclubThemeValues.colors.onErrorContainer
+                                else -> BookclubThemeValues.colors.onSurfaceVariant
+                            },
+                            titleColor = when (action) {
+                                "block" -> BookclubThemeValues.colors.error
+                                "remove" -> BookclubThemeValues.colors.onErrorContainer
+                                else -> BookclubThemeValues.colors.onSurface
+                            },
+                            fill = if (action == "remove") BookclubThemeValues.colors.errorContainer
+                            else androidx.compose.ui.graphics.Color.Transparent,
                             enabled = !state.product.clubs.isMutating,
                             pressInteractionSource = pressInteractionSource,
                         ) {
@@ -133,123 +143,4 @@ internal fun ClubMemberActionsSheet(
             )
         }
     }
-}
-
-@Composable
-private fun ClubMemberActionRow(
-    action: String,
-    language: ProductLanguage,
-    copy: ProductCopy,
-    enabled: Boolean,
-    pressInteractionSource: MutableInteractionSource,
-    onClick: () -> Unit,
-) {
-    val titleKey = when (action) {
-        "promote" -> "clubPromoteMember"
-        "demote" -> "clubDemoteMember"
-        "unblock" -> "clubUnblockMember"
-        "block" -> "clubBlockMember"
-        else -> "clubRemoveMember"
-    }
-    val icon = when (action) {
-        "promote" -> Icons.Outlined.ArrowCircleUp
-        "demote" -> Icons.Outlined.ArrowCircleDown
-        "unblock" -> Icons.Outlined.LockOpen
-        "block" -> Icons.Outlined.Block
-        else -> Icons.Outlined.PersonRemove
-    }
-    val tint = when (action) {
-        "promote", "unblock" -> BookclubThemeValues.colors.primary
-        "block" -> BookclubThemeValues.colors.error
-        "remove" -> BookclubThemeValues.colors.onErrorContainer
-        else -> BookclubThemeValues.colors.onSurfaceVariant
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .bookclubPress(
-                enabled = enabled,
-                role = Role.Button,
-                interactionSource = pressInteractionSource,
-                showIndication = false,
-                onClick = onClick,
-            )
-            .heightIn(min = BookclubSpace.controlHeight)
-            .background(
-                if (action == "remove") BookclubThemeValues.colors.errorContainer
-                else androidx.compose.ui.graphics.Color.Transparent,
-            )
-            .padding(horizontal = BookclubSpace.cardPaddingLg),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-    ) {
-        Box(Modifier.size(BookclubSpace.minimumTouchTarget), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = tint)
-        }
-        Text(
-            copy.text(titleKey, language),
-            modifier = Modifier.weight(1f),
-            style = BookclubThemeValues.type.bodyMedium,
-            color = when (action) {
-                "block" -> BookclubThemeValues.colors.error
-                "remove" -> BookclubThemeValues.colors.onErrorContainer
-                else -> BookclubThemeValues.colors.onSurface
-            }
-        )
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(BookclubIconSize.small),
-            tint = BookclubThemeValues.colors.outline,
-        )
-    }
-}
-
-@Composable
-internal fun ClubMemberConfirmDialog(
-    sheet: ProductSheet.ClubMemberConfirm,
-    state: BookclubUiState,
-    copy: ProductCopy,
-    actions: BookclubActions,
-) {
-    val language = state.language
-    val blocking = sheet.action == "block"
-    val membership = state.product.clubs.snapshots[sheet.clubId]
-        ?.memberships?.firstOrNull { it.id == sheet.membershipId }
-    val memberName = membership?.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
-    val isMutating = state.product.clubs.isMutating
-    AlertDialog(
-        onDismissRequest = { if (!isMutating) actions.dismissSheet() },
-        title = {
-            Text(copy.text(if (blocking) "clubBlockMemberTitle" else "clubRemoveMemberTitle", language))
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                Text(memberName, style = BookclubThemeValues.type.bodyLarge)
-                Text(
-                    copy.text(if (blocking) "clubBlockMemberBody" else "clubRemoveMemberBody", language),
-                    style = BookclubThemeValues.type.bodyMedium,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                )
-                ClubMutationNotice(state, copy)
-            }
-        },
-        confirmButton = {
-            ClubDialogAction(
-                label = copy.text(if (blocking) "clubBlockMember" else "clubRemoveMember", language),
-                onClick = {
-                    if (blocking) actions.changeMembership(sheet.clubId, sheet.membershipId, MembershipMutation.Block)
-                    else actions.removeMembership(sheet.clubId, sheet.membershipId)
-                },
-                isLoading = isMutating,
-                destructive = true,
-            )
-        },
-        dismissButton = {
-            ClubDialogAction(
-                copy.text("cancelAction", language),
-                actions.dismissSheet,
-                enabled = !isMutating,
-            )
-        },
-    )
 }

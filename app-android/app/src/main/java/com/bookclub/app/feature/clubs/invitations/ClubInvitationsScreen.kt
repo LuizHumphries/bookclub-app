@@ -1,7 +1,5 @@
 package com.bookclub.app.feature.clubs.invitations
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,13 +9,9 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubBackHeader
-import com.bookclub.app.ui.components.BookclubCard
-import com.bookclub.app.ui.components.BookclubDivider
-import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.theme.BookclubPageFlow
-import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 
@@ -51,38 +45,35 @@ fun ClubInvitationsScreen(
         }
         when {
             rows == null && isLoading -> ClubInvitationsLoadingState(copy.text("clubInvitationsLoading", language))
-            rows == null && loadNotice != null -> BookclubEmptyState(
-                copy.text("clubInvitationsInitialFailed", language),
-                copy.text("clubInvitationsInitialFailureBody", language),
-                Icons.Outlined.Email,
-                accent = BookclubThemeValues.accents.lagoon,
-                action = copy.text("clubRetry", language),
-                onAction = { actions.loadInvitations(clubId) },
+            rows == null && loadNotice != null -> ClubInvitationsEmptyState(
+                title = copy.text("clubInvitationsInitialFailed", language),
+                message = copy.text("clubInvitationsInitialFailureBody", language),
+                retryLabel = copy.text("clubRetry", language),
+                onRetry = { actions.loadInvitations(clubId) },
             )
             rows == null -> ClubInvitationsLoadingState(copy.text("clubInvitationsLoading", language))
-            rows.isEmpty() && loadNotice != null -> BookclubEmptyState(
-                copy.text("clubInvitationsRefreshFailedTitle", language),
-                loadNotice,
-                Icons.Outlined.Email,
-                accent = BookclubThemeValues.accents.lagoon,
-                action = copy.text("clubRetry", language),
-                onAction = { actions.loadInvitations(clubId) },
+            rows.isEmpty() && loadNotice != null -> ClubInvitationsEmptyState(
+                title = copy.text("clubInvitationsRefreshFailedTitle", language),
+                message = loadNotice,
+                retryLabel = copy.text("clubRetry", language),
+                onRetry = { actions.loadInvitations(clubId) },
             )
-            rows.isEmpty() -> BookclubEmptyState(
+            rows.isEmpty() -> ClubInvitationsEmptyState(
                 // intentionally no CTA: invitation creation stays in the Club detail Invite action; this screen only lists and revokes invitations.
-                copy.text("clubInvitationsEmptyTitle", language),
-                copy.text("clubInvitationsEmptyBody", language),
-                Icons.Outlined.Email,
-                accent = BookclubThemeValues.accents.lagoon,
+                title = copy.text("clubInvitationsEmptyTitle", language),
+                message = copy.text("clubInvitationsEmptyBody", language),
+                retryLabel = copy.text("clubRetry", language),
+                onRetry = null,
             )
-            else -> BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
-                rows.forEachIndexed { index, invitation ->
-                    ClubInvitationRow(invitation, canRevoke, copy, language) {
-                        actions.showSheet(ProductSheet.InvitationRevoke(clubId, invitation.id))
-                    }
-                    if (index != rows.lastIndex) BookclubDivider()
-                }
-            }
+            else -> ClubInvitationsList(
+                rows = rows,
+                copy = copy,
+                language = language,
+                canRevoke = canRevoke,
+                onRevoke = { invitation ->
+                    actions.showSheet(ProductSheet.InvitationRevoke(clubId, invitation.id))
+                },
+            )
         }
     }
 }
