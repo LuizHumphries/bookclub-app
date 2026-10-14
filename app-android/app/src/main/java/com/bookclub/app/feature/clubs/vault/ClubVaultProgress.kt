@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
 
 /** Tappable personal-progress card: opens the page sheet, or the personal book once finished or abandoned. */
 @Composable
-internal fun ClubVaultProgressCard(
+internal fun ClubVaultProgress(
     entry: LibraryEntry,
     copy: ProductCopy,
     language: ProductLanguage,

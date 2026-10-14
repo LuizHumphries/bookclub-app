@@ -26,7 +26,7 @@ internal fun ClubVaultVerdictSection(
         if (shared == null && sharedError == null) {
             ClubVaultVerdictLoading()
         } else {
-            ClubVerdict(ratings, copy, language)
+            ClubVaultVerdict(ratings, copy, language)
         }
     }
 }

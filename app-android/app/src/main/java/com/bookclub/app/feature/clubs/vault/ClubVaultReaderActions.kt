@@ -72,40 +72,24 @@ internal fun ClubVaultReaderActions(
                 onRetry = { actions.loadProduct(true) },
             )
         } else if (local == null) {
-            Text(
-                copy.text("clubVaultPersonalEditBody", language),
-                style = BookclubThemeValues.type.bodyMedium,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
-            state.product.library.externalBookAddError?.let { BookclubNotice(it, true) }
-            BookclubButton(
-                copy.text(
-                    if (isAddingToLibrary) "clubVaultAddingToLibrary" else "clubVaultAddToLibrary",
-                    language,
-                ),
-                onClick = {
+            ClubVaultAddToLibrary(
+                copy = copy,
+                language = language,
+                errorMessage = state.product.library.externalBookAddError,
+                isAdding = isAddingToLibrary,
+                isSecondaryAction = needsSharedReadingSelection,
+                canAdd = !libraryAddKey.isNullOrBlank(),
+                onAdd = {
                     libraryAddKey?.let { externalId ->
                         actions.addClubBookToLibrary(book.book.source, externalId)
                     }
                 },
-                variant = if (needsSharedReadingSelection) {
-                    BookclubButtonVariant.Tonal
-                } else {
-                    BookclubButtonVariant.Solid
-                },
-                size = if (needsSharedReadingSelection) {
-                    BookclubButtonSize.Medium
-                } else {
-                    BookclubButtonSize.Large
-                },
-                isLoading = isAddingToLibrary,
-                enabled = !isAddingToLibrary && !libraryAddKey.isNullOrBlank(),
             )
         }
 
         if (!needsSharedReadingSelection && !needsLibraryHydration) {
             local?.let { entry ->
-                ClubVaultProgressCard(entry, copy, language, actions)
+                ClubVaultProgress(entry, copy, language, actions)
             }
         }
 

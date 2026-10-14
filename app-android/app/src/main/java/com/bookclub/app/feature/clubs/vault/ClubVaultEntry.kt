@@ -28,7 +28,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun SharedVaultCard(
+internal fun ClubVaultEntry(
     entry: SharedClubBookEntry,
     clubId: String,
     clubBookId: String,
@@ -88,12 +88,12 @@ internal fun SharedVaultCard(
             BookclubNotice(copy.text("clubVaultNotesRestrictedNotice", language), false)
         }
         if (entry.annotations.isEmpty()) {
-            if (!reviewsTab) entry.visibleNotes.forEach { VaultNote(it, accent.messageFill to accent.ink) }
+            if (!reviewsTab) entry.visibleNotes.forEach { ClubVaultNote(it, accent.messageFill to accent.ink) }
         } else {
             entry.visibleAnnotations
                 .filter { it.isReview == reviewsTab && (fullReviewId == null || it.annotationId == fullReviewId) }
                 .forEach { annotation ->
-                VaultNote(
+                ClubVaultNote(
                     text = requireNotNull(annotation.text),
                     colors = accent.messageFill to accent.ink,
                     clamps = reviewsTab && fullReviewId == null,

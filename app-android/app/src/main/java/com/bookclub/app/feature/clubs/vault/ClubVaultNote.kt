@@ -38,7 +38,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun VaultNote(
+internal fun ClubVaultNote(
     text: String,
     colors: Pair<Color, Color>?,
     label: String? = null,

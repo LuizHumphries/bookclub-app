@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
 import com.bookclub.app.feature.clubs.vault.models.vaultGradeColor
 
 @Composable
-internal fun ClubVerdict(ratings: List<Double>, copy: ProductCopy, language: ProductLanguage) {
+internal fun ClubVaultVerdict(ratings: List<Double>, copy: ProductCopy, language: ProductLanguage) {
     val average = if (ratings.isEmpty()) 0.0 else ratings.average()
     val spread = if (ratings.isEmpty()) 0.0 else ratings.max() - ratings.min()
     val variant = when {

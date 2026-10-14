@@ -3,8 +3,6 @@ package com.bookclub.app.feature.clubs.vault
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -42,22 +40,13 @@ internal fun ClubVaultNotesSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         val hasOwnReview = local?.reviewAnnotation != null
-        BookclubSectionTitle(
-            title = copy.text("bookNotesTitle", language),
-            leadingIcon = Icons.Outlined.FormatQuote,
-            leadingIconSize = BookclubIconSize.large,
-            leadingIconTint = BookclubThemeValues.grades.goldDeep,
-            actionLabel = local?.let {
-                copy.text(
-                    when {
-                        vaultTab == AnnotationKind.NOTE -> "clubVaultAddNote"
-                        hasOwnReview -> "bookEditReviewShort"
-                        else -> "clubVaultAddReview"
-                    },
-                    language,
-                )
-            },
-            onAction = onRequestEditor,
+        ClubVaultNotesHeader(
+            copy = copy,
+            language = language,
+            tab = vaultTab,
+            hasOwnReview = hasOwnReview,
+            canAdd = local != null,
+            onAdd = onRequestEditor,
         )
         AnnotationKindTabs(
             selected = vaultTab,
@@ -88,7 +77,7 @@ internal fun ClubVaultNotesSection(
                 }
             }
         }
-        ClubVaultSharedEntries(
+        ClubVaultEntryList(
             shared = shared,
             sharedError = sharedError,
             vaultTab = vaultTab,

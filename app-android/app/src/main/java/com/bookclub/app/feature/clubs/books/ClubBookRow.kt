@@ -137,17 +137,14 @@ internal fun ClubBookRow(
             ) {
                 BookclubStatusBadge(badge.first, tone = badge.second)
                 if (readerCount > 0) {
-                    Text(
+                    ClubBookSignal(
                         copy.text(
                             "clubReadingNowCount",
                             language,
                             variant = if (readerCount == 1) 1 else 2,
                             parameters = mapOf("count" to readerCount.toString()),
                         ),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        singleLine = true,
                     )
                 }
             }
@@ -177,15 +174,14 @@ internal fun ClubBookRow(
                     ) {
                         BookclubStatusBadge(badge.first, tone = badge.second)
                         if (readerCount > 0) {
-                            Text(
+                            ClubBookSignal(
                                 copy.text(
                                     "clubReadingNowCount",
                                     language,
                                     variant = if (readerCount == 1) 1 else 2,
                                     parameters = mapOf("count" to readerCount.toString()),
                                 ),
-                                style = BookclubThemeValues.type.labelSmall,
-                                color = BookclubThemeValues.colors.onSurfaceVariant,
+                                singleLine = false,
                             )
                         }
                     }

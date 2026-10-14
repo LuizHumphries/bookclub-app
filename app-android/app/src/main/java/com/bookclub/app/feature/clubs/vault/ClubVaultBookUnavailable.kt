@@ -1,7 +1,5 @@
 package com.bookclub.app.feature.clubs.vault
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.runtime.Composable
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
@@ -30,14 +28,7 @@ internal fun ClubVaultBookUnavailable(
         if (clubId in state.product.clubs.loadingClubIds || (snapshot == null && state.product.clubs.detailErrors[clubId] == null)) {
             ClubVaultLoadingState(copy.text("clubVaultLoading", language))
         } else {
-            BookclubEmptyState(
-                copy.text("clubLoadFailedTitle", language),
-                copy.text("clubLoadFailed", language),
-                Icons.Outlined.AutoStories,
-                accent = BookclubThemeValues.accents.lagoon,
-                action = copy.text("clubRetry", language),
-                onAction = { actions.loadClub(clubId, true) },
-            )
+            ClubVaultLoadError(copy, language) { actions.loadClub(clubId, true) }
         }
     }
 }

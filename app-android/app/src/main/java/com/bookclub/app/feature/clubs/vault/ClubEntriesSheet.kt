@@ -2,7 +2,6 @@ package com.bookclub.app.feature.clubs.vault
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,16 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.clubs.SharedClubBookEntry
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.*
-import com.bookclub.app.ui.components.BookclubButton
-import com.bookclub.app.ui.components.BookclubButtonSize
-import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.feature.clubs.vault.models.CLUB_ENTRIES_PAGE_SIZE
@@ -59,40 +54,19 @@ internal fun ClubEntriesSheet(
     var opened by remember { mutableStateOf<Pair<SharedClubBookEntry, String>?>(null) }
     LaunchedEffect(current) { scroll.scrollTo(0) }
     opened?.let { (openedEntry, annotationId) ->
-        ModalBottomSheet(
-            onDismissRequest = { opened = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            modifier = Modifier.testTag("club.review.sheet"),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = BookclubSpace.containerMargin)
-                    .padding(bottom = BookclubSpace.containerMargin),
-                verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-            ) {
-                Text(
-                    copy.text("bookTabReviews", language),
-                    modifier = Modifier.semantics { heading() },
-                    style = BookclubThemeValues.type.headlineSmall,
-                    color = BookclubThemeValues.colors.onSurface,
-                )
-                SharedVaultCard(
-                    entry = openedEntry,
-                    clubId = clubId,
-                    clubBookId = clubBookId,
-                    copy = copy,
-                    language = language,
-                    actions = actions,
-                    isViewer = openedEntry.membershipId == viewerMembershipId,
-                    viewerRating = viewerRating,
-                    viewerTrackedPages = viewerTrackedPages,
-                    tab = AnnotationKind.REVIEW,
-                    fullReviewId = annotationId,
-                )
-            }
-        }
+        ClubOpenedReviewSheet(
+            opened = openedEntry,
+            annotationId = annotationId,
+            clubId = clubId,
+            clubBookId = clubBookId,
+            copy = copy,
+            language = language,
+            actions = actions,
+            viewerMembershipId = viewerMembershipId,
+            viewerRating = viewerRating,
+            viewerTrackedPages = viewerTrackedPages,
+            onDismiss = { opened = null },
+        )
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -114,7 +88,7 @@ internal fun ClubEntriesSheet(
                 color = BookclubThemeValues.colors.onSurface,
             )
             entries.drop((current - 1) * CLUB_ENTRIES_PAGE_SIZE).take(CLUB_ENTRIES_PAGE_SIZE).forEach {
-                SharedVaultCard(
+                ClubVaultEntry(
                     entry = it,
                     clubId = clubId,
                     clubBookId = clubBookId,
@@ -129,37 +103,14 @@ internal fun ClubEntriesSheet(
                 )
             }
             if (pageCount > 1) {
-                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                    Text(
-                        copy.text(
-                            "homePageOf",
-                            language,
-                            parameters = mapOf("page" to current.toString(), "total" to pageCount.toString()),
-                        ),
-                        modifier = Modifier.fillMaxWidth().testTag("club.entries.page"),
-                        style = BookclubThemeValues.type.labelBold,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                        BookclubButton(
-                            label = copy.text("communityNotesPreviousPage", language),
-                            onClick = { page = current - 1 },
-                            modifier = Modifier.weight(1f).testTag("club.entries.previous"),
-                            variant = BookclubButtonVariant.Tonal,
-                            size = BookclubButtonSize.Medium,
-                            enabled = current > 1,
-                        )
-                        BookclubButton(
-                            label = copy.text("communityNotesNextPage", language),
-                            onClick = { page = current + 1 },
-                            modifier = Modifier.weight(1f).testTag("club.entries.next"),
-                            variant = BookclubButtonVariant.Tonal,
-                            size = BookclubButtonSize.Medium,
-                            enabled = current < pageCount,
-                        )
-                    }
-                }
+                ClubEntriesPager(
+                    copy = copy,
+                    language = language,
+                    page = current,
+                    pageCount = pageCount,
+                    onPrevious = { page = current - 1 },
+                    onNext = { page = current + 1 },
+                )
             }
         }
     }

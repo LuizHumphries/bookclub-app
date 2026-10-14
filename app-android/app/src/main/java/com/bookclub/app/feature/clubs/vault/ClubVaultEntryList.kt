@@ -21,7 +21,7 @@ import com.bookclub.app.ui.theme.*
 
 /** Shared notes or reviews for the active tab: loading rows, error, empty state, first card and "view more". */
 @Composable
-internal fun ClubVaultSharedEntries(
+internal fun ClubVaultEntryList(
     shared: List<SharedClubBookEntry>?,
     sharedError: String?,
     vaultTab: String,
@@ -74,7 +74,7 @@ internal fun ClubVaultSharedEntries(
                     )
                 } else {
                     inTab.take(1).forEach {
-                        SharedVaultCard(
+                        ClubVaultEntry(
                             entry = it,
                             clubId = clubId,
                             clubBookId = clubBookId,
