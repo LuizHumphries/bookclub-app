@@ -30,7 +30,6 @@
 642 app-ios/Bookclub/ClubLeaveFlow.swift
 642 app-ios/Bookclub/CreateClubView.swift
 634 app-android/app/src/androidTest/java/com/bookclub/app/app/ReadingMutationRefreshAndroidRuntimeTest.kt
-632 app-android/app/src/main/java/com/bookclub/app/feature/clubs/vault/ClubVaultScreen.kt
 611 app-ios/Bookclub/APIClient.swift
 603 app-android/app/src/main/java/com/bookclub/app/app/MutationIntentStore.kt
 515 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt

@@ -8,7 +8,7 @@ Verbatim split (verify_split: 0 removed, 0 added) of `ClubScreens`, `ClubVaultSc
 | `feature/clubs/list` | `ClubsScreen`, `ClubsFloatingActions`, `ClubListRow`, `ClubsLoadingState` |
 | `feature/clubs/create` | `CreateClubScreen`, `ClubImagePicker`, `ClubPolicyPicker`, rule choice grid/choice/visibility, `EnterClubScreen`, `EnterClubContent` |
 | `feature/clubs/detail` | `ClubDetailScreen`, `ClubDetailTopBar`, `ClubMembersScreen`, `ClubIdentity`, `ClubStats`, participation types, loading states |
-| `feature/clubs/vault` | `ClubVaultScreen`, entries sheet, verdict, vault note and marks, loading states |
+| `feature/clubs/vault` | `ClubVaultScreen` (state, effects, composition only) plus `ClubVaultBookUnavailable`, `ClubVaultManageMenu`, `ClubVaultBookHeader`, `ClubVaultLibraryRetry`, `ClubVaultProgressCard`, `ClubVaultReaderActions`, `ClubVaultPersonalRating`, `ClubVaultVerdictSection`, `ClubVaultNotesSection`, `ClubVaultSharedEntries`, `ClubVaultReactionsLink`, entries sheet, verdict, vault note and marks, loading states |
 | `feature/clubs/books` | `ClubBooksSection`, `ClubBookDeckCard`, `ClubBookDeckArtwork`, `ClubBookRowCard` |
 | `feature/clubs/invitations` | `ClubInvitationsScreen`, `ClubInvitationRow`, invitation presentation |
 | `feature/clubs/ownership` | `OwnershipTransferScreen`, `OwnershipCandidateRow`, `OwnershipPolicyLine`, loading state |
@@ -16,7 +16,7 @@ Verbatim split (verify_split: 0 removed, 0 added) of `ClubScreens`, `ClubVaultSc
 | `feature/reactions` | `ClubReactionsCard`, `StaticClubReactionLabel` |
 | `feature/sharedreading` | `SharedReadingBooksLoadingCard`, `SharedReadingLoadingDetails` |
 
-## Known size exception
-- `ClubVaultScreen.kt` (one ~560-line composable) stays baselined; splitting it needs state hoisting, which is a logic change.
+## Known size exceptions
+None. `ClubVaultScreen` keeps the state holders and effects and hands hoisted values and callbacks to stateless section components (the two duplicated note-editor request lambdas became one `requestNoteEditor`). Mirrors iOS `ClubVaultView+{Body,Entries,Library,Loading,Sections}`.
 
 No behavior, copy, layout or accessibility change.
