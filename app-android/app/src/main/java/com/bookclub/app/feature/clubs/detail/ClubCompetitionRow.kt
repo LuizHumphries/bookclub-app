@@ -41,7 +41,7 @@ internal fun ClubCompetitionRow(
     language: ProductLanguage,
 ) {
     val name = membership?.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
-        Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         if (highlightsLeader) {
             Box(modifier = Modifier.matchParentSize()) {
                 Box(

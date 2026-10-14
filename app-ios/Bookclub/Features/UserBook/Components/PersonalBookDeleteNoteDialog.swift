@@ -1,25 +1,32 @@
 import SwiftUI
 
 /// Confirmation before a note or the review is deleted. The destructive button only
-/// exists while a deletion is pending.
+/// exists while a deletion is pending. Inline it presents while the all-notes sheet is
+/// down; the sheet carries its own copy for while it is up.
 struct PersonalBookDeleteNoteDialog: ViewModifier {
-    @Binding var isPresented: Bool
-    let title: String
-    let confirmLabel: String
-    let cancelLabel: String
-    let message: String
-    let canConfirm: Bool
-    let onConfirm: () -> Void
-    let onCancel: () -> Void
+    let copy: BookclubCopy
+    @Bindable var model: UserBookModel
+    let inAllNotes: Bool
 
     func body(content: Content) -> some View {
-        content.confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) {
-            if canConfirm {
-                Button(confirmLabel, role: .destructive, action: onConfirm)
+        let deletingReview = !inAllNotes && model.isDeletingReview
+        content.confirmationDialog(
+            deletingReview ? copy.bookDeleteReviewTitle : copy.bookDeleteNoteTitle,
+            isPresented: Binding(
+                get: { model.isConfirmingNoteDelete && (model.isShowingAllNotes == inAllNotes) },
+                set: { model.isConfirmingNoteDelete = $0 }
+            ),
+            titleVisibility: .visible
+        ) {
+            if model.noteToDelete != nil {
+                Button(
+                    model.isDeletingReview ? copy.bookDeleteReview : copy.bookDeleteNote,
+                    role: .destructive
+                ) { model.confirmNoteDelete() }
             }
-            Button(cancelLabel, role: .cancel, action: onCancel)
+            Button(copy.bookCancel, role: .cancel) { model.noteToDelete = nil }
         } message: {
-            Text(message)
+            Text(deletingReview ? copy.bookDeleteReviewBody : copy.bookDeleteNoteBody)
         }
     }
 }

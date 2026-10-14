@@ -4,19 +4,26 @@ import SwiftUI
 /// without a stable annotation id are read-only because the PATCH endpoints need it.
 /// A quiet text control under the note: no fill or outline, so the note stays the focus.
 struct PersonalBookAudienceChip: View {
-    let label: String
-    let symbol: String
+    let annotation: APIUserBookAnnotation?
+    let audience: UserBookAnnotationAudience
     let accent: BookclubAccent
-    let isDisabled: Bool
-    let changeLabel: String
-    let accessibilityValue: String
-    let identifier: String
-    let onTap: () -> Void
+    let entry: LibraryBook
+    let copy: BookclubCopy
+    @Bindable var model: UserBookModel
 
     var body: some View {
-        Button(action: onTap) {
+        let shared = annotation?.sharedWithCommunity ?? false
+        let label = copy.noteAudienceChipLabel(audience: audience, shared: shared)
+        Button {
+            model.openAudiencePicker(
+                selection: audience,
+                shared: shared,
+                annotationID: annotation?.annotationId,
+                for: entry
+            )
+        } label: {
             HStack(spacing: BookclubSpace.micro) {
-                Image(systemName: symbol)
+                Image(systemName: audience.privacySymbol)
                     .bookclubIcon(BookclubIcon.sm)
                 Text(label)
                     .bookclubText(.labelSm)
@@ -29,9 +36,9 @@ struct PersonalBookAudienceChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(BookclubPressStyle())
-        .disabled(isDisabled)
-        .accessibilityLabel(changeLabel)
-        .accessibilityValue(accessibilityValue)
-        .accessibilityIdentifier(identifier)
+        .disabled(model.isWorking || annotation == nil)
+        .accessibilityLabel(copy.bookNoteAudienceChange)
+        .accessibilityValue(copy.bookNoteAudienceAccessibility(label))
+        .accessibilityIdentifier("note.audience.\(annotation?.annotationId ?? "legacy")")
     }
 }

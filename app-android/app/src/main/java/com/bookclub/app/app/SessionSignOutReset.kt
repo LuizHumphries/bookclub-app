@@ -1,15 +1,17 @@
 package com.bookclub.app.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.bookclub.app.feature.account.AccountControllers
 import com.bookclub.app.feature.badges.BadgesController
-import com.bookclub.app.feature.clubs.state.ClubsControllers
 import com.bookclub.app.feature.clubs.state.ClubBooksControllers
+import com.bookclub.app.feature.clubs.state.ClubsControllers
 import com.bookclub.app.feature.clubs.state.InvitationsController
 import com.bookclub.app.feature.reactions.ReactionsController
 import com.bookclub.app.feature.search.SearchController
 import com.bookclub.app.feature.sharedreading.SharedReadingController
 import com.bookclub.app.feature.streak.StreakController
-import com.bookclub.app.feature.userbook.UserBookControllers
+import com.bookclub.app.feature.userbook.state.UserBookControllers
 import kotlinx.coroutines.Job
 
 /**

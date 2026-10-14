@@ -143,6 +143,7 @@ ClubVaultLoadingState <-> ClubVaultLoadingState
 ClubVaultManageMenu <-> ClubVaultManageMenu
 ClubVaultNote <-> ClubVaultNote
 ClubVaultNotesHeader <-> ClubVaultNotesHeader
+ClubVaultNoteSheet <-> ClubVaultNoteSheet
 ClubVaultNotesSection <-> ClubVaultNotesSection
 ClubVaultPersonalRating <-> ClubVaultPersonalRating
 ClubVaultProgress <-> ClubVaultProgress
@@ -176,7 +177,6 @@ ios-only: ClubSettingsToolbar - SwiftUI ToolbarContent for the nav bar; Compose 
 ios-only: ClubVaultConfirmations - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubVaultCoordinatorSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubVaultEntrySheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
-ios-only: ClubVaultNoteSheet - iOS presents the shared annotation editor as its own sheet view; Compose reuses the app-level ProductSheet annotation editor
 ios-only: ClubVaultPersonalSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubVaultReview - Compose ClubVaultNote renders notes and reviews with one clamp/onOpen parameter set; iOS keeps the review card separate
 ios-only: ClubVaultSafetyReportSheet - iOS sheet wrapper around the report form; Compose reports through the app-level SafetyReportHost

@@ -17,8 +17,8 @@ import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.library.LibraryEntry
-import com.bookclub.app.feature.userbook.bookPageJumpOffsets
-import com.bookclub.app.feature.userbook.pageAfterJump
+import com.bookclub.app.feature.userbook.models.bookPageJumpOffsets
+import com.bookclub.app.feature.userbook.models.pageAfterJump
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

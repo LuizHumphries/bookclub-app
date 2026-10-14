@@ -23,8 +23,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,24 +49,24 @@ import com.bookclub.app.feature.badges.BadgesScreen
 import com.bookclub.app.feature.clubs.create.CreateClubScreen
 import com.bookclub.app.feature.clubs.create.EnterClubScreen
 import com.bookclub.app.feature.clubs.detail.ClubDetailScreen
-import com.bookclub.app.feature.clubs.members.ClubMembersScreen
 import com.bookclub.app.feature.clubs.invitations.ClubInvitationsScreen
 import com.bookclub.app.feature.clubs.list.ClubsScreen
+import com.bookclub.app.feature.clubs.members.ClubMembersScreen
+import com.bookclub.app.feature.clubs.ownership.OwnershipTransferScreen
 import com.bookclub.app.feature.clubs.sheets.ClubConfirmationDialog
 import com.bookclub.app.feature.clubs.sheets.ClubSheet
-import com.bookclub.app.feature.clubs.ownership.OwnershipTransferScreen
 import com.bookclub.app.feature.clubs.vault.ClubVaultScreen
 import com.bookclub.app.feature.home.HomeScreen
+import com.bookclub.app.feature.library.LibraryBookDetailScreen
 import com.bookclub.app.feature.library.LibraryScreen
 import com.bookclub.app.feature.reactions.ReactionsScreen
 import com.bookclub.app.feature.search.AuthorBooksSheet
+import com.bookclub.app.feature.search.BookSearchDetailRouteScreen
 import com.bookclub.app.feature.search.SearchScreen
 import com.bookclub.app.feature.sharedreading.SharedReadingScreen
-import com.bookclub.app.feature.userbook.BookSheet
-import com.bookclub.app.feature.library.LibraryBookDetailScreen
-import com.bookclub.app.feature.userbook.PersonalBookScreen
-import com.bookclub.app.feature.search.BookSearchDetailRouteScreen
-import com.bookclub.app.feature.userbook.finishStatsFor
+import com.bookclub.app.feature.userbook.UserBookScreen
+import com.bookclub.app.feature.userbook.models.finishStatsFor
+import com.bookclub.app.feature.userbook.sheets.BookSheet
 import com.bookclub.app.feature.whatsnew.WhatIsNewModalScreen
 import com.bookclub.app.ui.components.BookclubFinishCelebration
 import com.bookclub.app.ui.components.BookclubTabBar
@@ -134,7 +134,7 @@ fun SignedInApp(
                     AppTab.Search -> SearchScreen(state, copy, actions)
                     AppTab.Account -> AccountScreen(state, user, copy, actions, legalAccess)
                 }
-                is AppRoute.PersonalBook -> PersonalBookScreen(route.userBookId, state, copy, actions)
+                is AppRoute.PersonalBook -> UserBookScreen(route.userBookId, state, copy, actions)
                 is AppRoute.Reactions -> ReactionsScreen(route.route, state, copy, actions)
                 is AppRoute.SearchBookDetail -> BookSearchDetailRouteScreen(route.searchBookId, state, copy, actions)
                 is AppRoute.BookDetails -> LibraryBookDetailScreen(route.userBookId, state, copy, actions)

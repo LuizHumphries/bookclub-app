@@ -2,33 +2,33 @@ import SwiftUI
 
 /// The reader's one review on the Reviews tab, in an emphasized card. Tapping the text
 /// edits it; the kind itself never changes. The text is clamped to a fixed height and the
-/// overflow fades into the card; the full height is reported back so the host can offer
-/// "view more". The audience control and the footer are slots.
-struct PersonalBookReviewPreview<AudienceChip: View, Footer: View>: View {
-    let text: String
-    let accent: BookclubAccent
-    @Binding var fullHeight: CGFloat
-    let isWorking: Bool
-    let editHint: String
-    let deleteLabel: String
-    let onEdit: () -> Void
-    let onDelete: () -> Void
-    @ViewBuilder let audienceChip: () -> AudienceChip
-    @ViewBuilder let footer: () -> Footer
+/// overflow fades into the card; the full height is reported back to the model so the
+/// footer can offer "view more".
+struct PersonalBookReviewPreview: View {
+    let review: APIUserBookAnnotation
+    let entry: LibraryBook
+    let copy: BookclubCopy
+    @Bindable var model: UserBookModel
+
+    private let accent = BookclubAccent.lagoon
+    private var text: String { review.text ?? "" }
+    private var fullHeight: CGFloat { model.reviewFullHeight }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubCard(padding: BookclubSpace.stackSm, fill: accent.fill) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                        Button(action: onEdit) {
+                        Button { model.composerTarget = NoteComposerTarget(annotation: review) } label: {
                             clampedText
                         }
                         .buttonStyle(BookclubPressStyle())
-                        .accessibilityHint(editHint)
+                        .accessibilityHint(copy.bookReviewEdit)
                         .accessibilityIdentifier("review.edit")
 
-                        Button(action: onDelete) {
+                        Button {
+                            model.askToDelete(noteAt: 0, notes: entry.notes, annotationID: review.annotationId)
+                        } label: {
                             Image(systemName: "trash")
                                 .bookclubIcon(BookclubIcon.sm)
                                 .foregroundStyle(accent.ink)
@@ -36,13 +36,29 @@ struct PersonalBookReviewPreview<AudienceChip: View, Footer: View>: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(BookclubPressStyle(scale: 0.9))
-                        .disabled(isWorking)
-                        .accessibilityLabel(deleteLabel)
+                        .disabled(model.isWorking)
+                        .accessibilityLabel(copy.bookDeleteReview)
                     }
 
-                    audienceChip()
+                    PersonalBookAudienceChip(
+                        annotation: review,
+                        audience: review.audience,
+                        accent: accent,
+                        entry: entry,
+                        copy: copy,
+                        model: model
+                    )
 
-                    footer()
+                    PersonalBookAnnotationFooter(
+                        writeLabel: copy.bookEditReviewShort,
+                        writeID: "review.write",
+                        viewMoreLabel: copy.bookViewMore,
+                        viewMoreID: "review.see-all",
+                        isEnabled: !model.isWorking,
+                        onWrite: { model.composerTarget = NoteComposerTarget(annotation: review) },
+                        onViewMore: fullHeight > BookclubReviewMetric.previewMaxHeight
+                            ? { model.isShowingReview = true } : nil
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -74,7 +90,12 @@ struct PersonalBookReviewPreview<AudienceChip: View, Footer: View>: View {
                     .allowsHitTesting(false)
                 }
             }
-            .onPreferenceChange(ReviewHeightKey.self) { fullHeight = $0 }
+            .onPreferenceChange(ReviewHeightKey.self) { model.reviewFullHeight = $0 }
             .contentShape(Rectangle())
     }
+}
+
+private struct ReviewHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }

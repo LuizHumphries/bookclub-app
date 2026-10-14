@@ -11,44 +11,28 @@ struct UserBookView: View {
     let store: LibraryStore
     var namespace: Namespace.ID?
 
-    @Environment(AppSettings.self) var settings
-    @Environment(BookclubToastCenter.self) var toasts
-    @Environment(\.dismiss) var dismiss
+    @Environment(AppSettings.self) private var settings
+    @Environment(BookclubToastCenter.self) private var toasts
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State var isEditingPage = false
-    @State var isConfirmingRemove = false
-    @State var isConfirmingReadingDelete = false
-    @State var isConfirmingDidNotFinish = false
-    @State var isConfirmingNoteDelete = false
-    @State var noteToDelete: BookNoteDeletion?
-    @State var readingRecordToDelete: APIReadingRecord?
-    @State var composerTarget: NoteComposerTarget?
-    @State var annotationTab = UserBookAnnotationKind.note
-    @State var audienceOptions: [ClubBookAudienceOption] = []
-    @State var isShowingAudiencePicker = false
-    @State var isLoadingAudienceOptions = false
-    @State var audiencePickerInitialSelection = UserBookAnnotationAudience.allClubs
-    @State var audiencePickerAnnotationID: String?
-    @State var audiencePickerInitialShared = false
-    @State var isShowingAllNotes = false
-    @State var isShowingReview = false
-    @State var reviewFullHeight: CGFloat = 0
-    @State var errorMessage: String?
-    @State var isWorking = false
-    @State var notesLoadFailed = false
-    @State var isShowingFinishCelebration = false
-    @State var finishStats: BookclubCompletionStats?
+    @State private var model: UserBookModel
 
-    var copy: BookclubCopy {
+    init(bookID: String, store: LibraryStore, namespace: Namespace.ID? = nil) {
+        self.bookID = bookID
+        self.store = store
+        self.namespace = namespace
+        _model = State(initialValue: UserBookModel(bookID: bookID, store: store))
+    }
+
+    private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
     }
 
-    var entry: LibraryBook? { store.book(id: bookID) }
-
     var body: some View {
+        let _ = model.bind(copy: copy, toasts: toasts, dismiss: dismiss)
         Group {
-            if let entry {
+            if let entry = model.entry {
                 content(entry)
             } else {
                 PersonalBookMissing(
@@ -62,12 +46,12 @@ struct UserBookView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task { await store.loadIfNeeded() }
-        .task(id: entry?.userBook.updatedAt) { await loadNotes() }
+        .task(id: model.entry?.userBook.updatedAt) { await model.loadNotes() }
         .overlay {
-            if isShowingFinishCelebration {
-                BookclubFinishCelebration(copy: copy, stats: finishStats) {
+            if model.isShowingFinishCelebration {
+                BookclubFinishCelebration(copy: copy, stats: model.finishStats) {
                     withAnimation(reduceMotion ? nil : BookclubMotion.standard) {
-                        isShowingFinishCelebration = false
+                        model.isShowingFinishCelebration = false
                     }
                 }
                 .transition(.opacity)
@@ -75,8 +59,133 @@ struct UserBookView: View {
         }
         .animation(
             reduceMotion ? nil : BookclubMotion.standard,
-            value: isShowingFinishCelebration
+            value: model.isShowingFinishCelebration
         )
-        .modifier(sheets)
+        .modifier(PersonalBookSheets(copy: copy, model: model))
+    }
+
+    @ViewBuilder
+    private func content(_ entry: LibraryBook) -> some View {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
+            PersonalBookHeader(
+                entry: entry,
+                clubName: store.connectedClub(for: entry)?.name,
+                hasPendingCompletionCorrection: store.hasPendingCompletionCorrection(for: bookID),
+                copy: copy,
+                language: settings.language,
+                namespace: namespace,
+                model: model
+            )
+
+            pendingImportedReadings(entry)
+
+            if entry.isFinished {
+                PersonalBookFinishedCard(
+                    title: copy.bookFinishedTitle,
+                    durationText: entry.record.flatMap { copy.readingDurationText(for: $0) }.map { copy.bookFinishedIn($0) },
+                    editableHint: copy.bookFinishedEditable,
+                    readAgainLabel: copy.bookReadAgain,
+                    didNotFinishLabel: copy.bookDidNotFinish,
+                    isWorking: model.isWorking,
+                    onReadAgain: { model.readAgain() },
+                    onDidNotFinish: { model.isConfirmingDidNotFinish = true }
+                )
+            } else {
+                PersonalBookProgressCard(
+                    hasStarted: entry.hasStarted,
+                    currentPage: entry.currentPage,
+                    pageCount: entry.pageCount,
+                    updatePrompt: copy.bookUpdatePrompt,
+                    startPrompt: copy.bookStartPrompt,
+                    pageOfText: copy.homePageOf(entry.currentPage, entry.pageCount),
+                    isWorking: model.isWorking,
+                    onOpen: { model.isEditingPage = true }
+                )
+            }
+
+            if !entry.previousReadings.isEmpty {
+                let records = entry.previousReadings
+                PersonalBookHistorySection(
+                    title: copy.bookReadingHistoryTitle,
+                    items: records.enumerated().map { index, record in
+                        let period = copy.readingPeriod(for: record, fallbackIndex: index + 1)
+                        return PersonalBookHistoryItem(
+                            id: record.id,
+                            period: period,
+                            detail: copy.readingHistoryDetail(for: record),
+                            deleteLabel: copy.bookDeleteReadingAction(period)
+                        )
+                    },
+                    onDelete: { id in
+                        guard let record = records.first(where: { $0.id == id }) else { return }
+                        model.askToDelete(reading: record)
+                    }
+                )
+            }
+
+            PersonalBookRatingSection(
+                title: copy.bookRatingTitle,
+                rating: entry.rating,
+                onChange: model.isWorking ? nil : { model.setRating($0) }
+            )
+
+            if let community = entry.book.communityRating {
+                BookclubCommunityRating(rating: community, language: settings.language)
+            }
+
+            PersonalBookNotesSection(entry: entry, copy: copy, model: model)
+
+            PersonalBookReactionsLink(
+                userBookID: entry.id,
+                title: copy.reactionsTitle,
+                seeAllLabel: copy.reactionsSeeAll
+            )
+
+            if let record = entry.record {
+                ProgressHistorySection(
+                    recordID: record.id,
+                    refreshToken: record.updatedAt,
+                    store: store
+                )
+            }
+
+            if let errorMessage = model.errorMessage {
+                BookclubNotice(text: errorMessage, isError: true)
+            }
+        }
+        .modifier(
+            PersonalBookDeleteReadingDialog(
+                isPresented: $model.isConfirmingReadingDelete,
+                title: copy.bookDeleteReadingTitle(model.pendingReadingPeriod),
+                confirmLabel: copy.bookDeleteReadingConfirm,
+                cancelLabel: copy.bookCancel,
+                message: copy.bookDeleteReadingBody,
+                canConfirm: model.readingRecordToDelete != nil,
+                onConfirm: { model.confirmReadingDelete() }
+            )
+        )
+    }
+
+    @ViewBuilder
+    private func pendingImportedReadings(_ entry: LibraryBook) -> some View {
+        let records = entry.record.map { current in
+            [current] + entry.history.filter { $0.id != current.id }
+        } ?? entry.history
+        let pendingRecords = records.filter(\.confirmationPending)
+        if !pendingRecords.isEmpty {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                ForEach(pendingRecords) { record in
+                    PersonalBookPendingImport(
+                        title: copy.bookImportedReadingPendingTitle,
+                        message: copy.bookImportedReadingPendingBody,
+                        confirmLabel: copy.bookConfirmImportedReading,
+                        rejectLabel: copy.bookRejectImportedReading,
+                        isWorking: model.isWorking,
+                        onConfirm: { model.confirmImportedReading(record) },
+                        onReject: { model.askToDelete(reading: record) }
+                    )
+                }
+            }
+        }
     }
 }

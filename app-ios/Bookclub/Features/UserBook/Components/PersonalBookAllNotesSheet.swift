@@ -1,41 +1,35 @@
 import SwiftUI
 
-/// Every note, uncapped, with a Write shortcut and Done. `presentations` is applied inside
-/// the navigation stack so the audience editor and the delete dialog present from the same
-/// place they always have; the rows are a slot.
-struct PersonalBookAllNotesSheet<Rows: View, Presentations: ViewModifier>: View {
-    let title: String
-    let writeLabel: String
-    let doneLabel: String
-    let hasEntry: Bool
-    let onWrite: () -> Void
-    let onDone: () -> Void
-    let presentations: Presentations
-    @ViewBuilder let rows: () -> Rows
+/// Every note, uncapped, with a Write shortcut and Done. The audience editor and the delete
+/// dialog present from inside its navigation stack, where they always have.
+struct PersonalBookAllNotesSheet: View {
+    let entry: LibraryBook?
+    let copy: BookclubCopy
+    @Bindable var model: UserBookModel
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                if hasEntry {
+                if let entry {
                     VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                        rows()
+                        PersonalBookNoteRows(entry: entry, limit: nil, copy: copy, model: model)
                     }
                     .padding(BookclubSpace.containerMargin)
                 }
             }
             .background { BookclubNookArtBackground() }
-            .navigationTitle(title)
+            .navigationTitle(copy.bookNotesAllTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(writeLabel, action: onWrite)
+                    Button(copy.bookWriteNote) { model.presentComposer(NoteComposerTarget(annotation: nil)) }
                         .accessibilityIdentifier("notes.write")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(doneLabel, action: onDone)
+                    Button(copy.bookNoteAudienceDone) { model.isShowingAllNotes = false }
                 }
             }
-            .modifier(presentations)
+            .modifier(PersonalBookAllNotesPresentations(copy: copy, model: model))
         }
         .bookclubSheet([.large])
     }
