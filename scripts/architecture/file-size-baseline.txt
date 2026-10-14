@@ -2,33 +2,23 @@
 # Entries may only shrink or disappear. Never raise a number to make CI pass;
 # split the file instead (docs/architecture/refactor-playbook.md).
 4362 app-ios/Bookclub/BookclubTheme.swift
-1885 app-ios/Bookclub/ClubDetailView.swift
 1548 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
 1447 app-android/app/src/main/java/com/bookclub/app/feature/library/LibraryController.kt
 1428 app-ios/BookclubTests/BookclubContractTests.swift
 1427 app-ios/Bookclub/ClubService.swift
 1382 app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt
-1364 app-ios/Bookclub/ClubOwnershipTransferView.swift
 1255 app-ios/Bookclub/UserBookService.swift
 1231 app-ios/Bookclub/ContentView.swift
 1212 app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt
 1097 app-ios/BookclubTests/ParityViewTests.swift
-1066 app-ios/Bookclub/ClubBookManagement.swift
 1010 app-android/app/src/main/java/com/bookclub/app/feature/userbook/PersonalBookScreen.kt
 957 app-ios/BookclubTests/PushNotificationsTests.swift
 954 app-android/app/src/test/java/com/bookclub/app/core/product/ProductRepositoryTest.kt
-919 app-ios/Bookclub/ClubBooksView.swift
-918 app-ios/Bookclub/ClubInvitationsView.swift
 806 app-ios/Bookclub/AppShellView.swift
 778 app-ios/BookclubTests/LibraryClubRefreshTests.swift
-768 app-ios/Bookclub/ClubLifecycleCoordinator.swift
 753 app-android/app/src/main/java/com/bookclub/app/feature/clubs/ClubsController.kt
 751 app-ios/Bookclub/ClubModels.swift
-731 app-ios/Bookclub/ClubsView.swift
 713 app-android/app/src/main/java/com/bookclub/app/feature/account/AccountController.kt
-662 app-ios/Bookclub/ClubSettingsView.swift
-642 app-ios/Bookclub/ClubLeaveFlow.swift
-642 app-ios/Bookclub/CreateClubView.swift
 634 app-android/app/src/androidTest/java/com/bookclub/app/app/ReadingMutationRefreshAndroidRuntimeTest.kt
 611 app-ios/Bookclub/APIClient.swift
 603 app-android/app/src/main/java/com/bookclub/app/app/MutationIntentStore.kt

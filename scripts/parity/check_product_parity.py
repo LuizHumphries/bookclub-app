@@ -733,26 +733,12 @@ def check_design_tokens() -> None:
     ios_home = read_ios_feature("Features/Home")
     if "backdrop: .home" not in ios_home:
         fail("iOS Home must render the dedicated home PageBackdrop")
-    # ClubsView was split by area; the Club screens now live across these files.
-    ios_club_detail = "\n".join(
+    # The Club screens live across Features/Clubs/** plus the shared club service/models.
+    ios_club_detail = read_ios_feature("Features/Clubs") + "\n".join(
         (ROOT / "app-ios/Bookclub" / name).read_text(encoding="utf-8")
         for name in (
-            "ClubsView.swift",
             "ClubModels.swift",
-            "ClubSnapshot.swift",
-            "ClubRequestsAndInvitations.swift",
             "ClubService.swift",
-            "CreateClubView.swift",
-            "ClubDetailView.swift",
-            "ClubDetailComponents.swift",
-            "ClubBookPresentation.swift",
-            "ClubBooksView.swift",
-            "ClubCompetition.swift",
-            "ClubSettingsView.swift",
-            "ClubPastReadSheets.swift",
-            "ClubBookPickerView.swift",
-            "ClubInviteSheet.swift",
-            "ClubMembersViews.swift",
         )
     )
     if "backdrop: .clubDetail" not in ios_club_detail:

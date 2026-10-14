@@ -1048,7 +1048,7 @@
       "given": ["a reader selects a supported rectangular image at or below 3 MB", "a Club projection returns a managed image reference"],
       "action": "create or update the Club, then load its image in the Club list or detail",
       "expect": ["preserve the selected bytes, MIME format, and dimensions in the submitted data URL", "reject a selection above 3 MB before sending the mutation", "request the managed reference through authenticated getClubImage with the revision", "keep create/list/detail successful and readable when the optional image request fails", "never pass a managed Club image path to an unauthenticated image loader"],
-      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/ClubsView.swift", "app-ios/Bookclub/Features/Clubs/Contract/ClubContractService+Invitations.swift", "BookclubTests.testClubImageReferencePreservesOriginalPNGBytesAndDimensions", "BookclubTests.testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes", "BookclubTests.testClubServiceCreateAndListSucceedWhenAuthenticatedImageHydrationFails"]
+      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/Features/Clubs/Overview/ClubsView.swift", "app-ios/Bookclub/Features/Clubs/Contract/ClubContractService+Invitations.swift", "BookclubTests.testClubImageReferencePreservesOriginalPNGBytesAndDimensions", "BookclubTests.testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes", "BookclubTests.testClubServiceCreateAndListSucceedWhenAuthenticatedImageHydrationFails"]
     },
     {
       "id": "accessibility.reduce-motion-final-state",
