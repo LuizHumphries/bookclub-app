@@ -43,3 +43,5 @@ follow `docs/architecture/refactor-playbook.md` and must not change behavior, co
 - Tests mirror source: one test file per source file or feature slice.
 - Run `python3 scripts/architecture/check_file_size.py` before finishing any change that adds or
   grows Swift or Kotlin files.
+- Run `python3 scripts/architecture/check_component_parity.py` after touching a feature's components;
+  keep the feature's ```parity``` block in `docs/architecture/parity/<feature>.md` in sync.

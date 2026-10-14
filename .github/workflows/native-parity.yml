@@ -63,6 +63,9 @@ jobs:
       - name: Check source file sizes
         run: python3 scripts/architecture/check_file_size.py
 
+      - name: Check iOS/Android component parity
+        run: python3 scripts/architecture/check_component_parity.py
+
   ios-functional:
     name: iOS functional and contract tests
     needs: changes

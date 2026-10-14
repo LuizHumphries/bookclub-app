@@ -14,4 +14,4 @@ Full contract: `docs/architecture/README.md`. Procedure for splits: `docs/archit
 5. No `Utils`/`Helpers`/`Misc`/`Common`. Copy comes from the catalog, values from the theme.
 6. Moves are verbatim: no rename, reformat, or behavior change. Prove with `scripts/architecture/verify_split.py`.
 7. iOS: run `ruby scripts/architecture/sync_xcodeproj.rb` after file changes; update `-only-testing:` in CI for new test classes.
-8. Finish with `python3 scripts/architecture/check_file_size.py` and `scripts/parity/check-product-parity.sh`.
+8. Finish with `python3 scripts/architecture/check_file_size.py` `python3 scripts/architecture/check_component_parity.py` and `scripts/parity/check-product-parity.sh`.

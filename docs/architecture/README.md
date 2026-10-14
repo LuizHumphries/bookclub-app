@@ -123,6 +123,7 @@ throwaway check that is deleted once the feature is green. Existing tests and Ma
 ```sh
 python3 scripts/architecture/check_file_size.py          # the CI size ratchet
 python3 scripts/architecture/check_file_size.py --report # largest files
+python3 scripts/architecture/check_component_parity.py   # iOS/Android component pairing (CI)
 python3 scripts/architecture/verify_split.py --help      # prove a split moved code verbatim
 ruby scripts/architecture/sync_xcodeproj.rb              # sync Bookclub.xcodeproj with folders
 ```
