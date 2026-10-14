@@ -21,7 +21,6 @@
 919 app-ios/Bookclub/ClubBooksView.swift
 918 app-ios/Bookclub/ClubInvitationsView.swift
 901 app-ios/Bookclub/ClubSharedReadingViews.swift
-865 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt
 845 app-ios/Bookclub/SharedReadingSelection.swift
 806 app-ios/Bookclub/AppShellView.swift
 778 app-ios/BookclubTests/LibraryClubRefreshTests.swift
@@ -38,3 +37,4 @@
 632 app-android/app/src/main/java/com/bookclub/app/feature/clubs/vault/ClubVaultScreen.kt
 611 app-ios/Bookclub/APIClient.swift
 603 app-android/app/src/main/java/com/bookclub/app/app/MutationIntentStore.kt
+515 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt
