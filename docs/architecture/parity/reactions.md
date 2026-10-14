@@ -30,9 +30,42 @@ Host members that were `private` (popover state removed from the host) stay inte
 | `ReactionsDeleteDialogs` (modifier) | dialog bindings, `copy`, confirm/cancel closures |
 | Existing: `ReactionsFeedView`, `ReactionsRowView`, `PageReactionRowView`, `PageReactionMediaView`, `ReactionSparkleBurst`, `ReactionsPickers`, `ReactionsStateViews` | unchanged |
 
+## Composer (`Composer/`)
+
+`PageReactionComposerSheet` keeps its struct declaration, props and seed. It is the state holder for the four-step flow (audience, pages, compose, review); the step content and chrome are stateless components with value and closure props.
+
+| Host file | Contents |
+| --- | --- |
+| `PageReactionComposerSheet.swift` | Props, `@State`, init, validation and `content` derivation |
+| `+Body.swift` | Thin `body` (header, notices, step switch, footer inset, change handlers, importer, picker sheet), advance/publish and audience selection |
+| `+Steps.swift` | Maps host state to `audienceStep`, `pagesStep`, `composeStep` |
+| `+Review.swift` | `reviewStep` and the audience summary |
+| `+Media.swift` | GIF import, photo loading (generation guard) and media removal applied to the draft state |
+
+| Component (`Composer/Components/`) | Props |
+| --- | --- |
+| `PageReactionComposerHeader` | `title`, `progressLabel`, `showsBack`, `isAccessibilitySize`, `backLabel`, `dismissLabel`, `onBack`, `onDismiss` |
+| `PageReactionComposerBackButton` / `PageReactionComposerCloseButton` | `label`, `onBack` / `onDismiss` |
+| `PageReactionComposerStepCounter` | `label` |
+| `PageReactionComposerFooter` | `label`, `identifier`, `isLoading`, `isEnabled`, `onTap` |
+| `PageReactionComposerAudienceStep` | `copy`, `audience`, `hasAudienceOptions`, `audienceOptionsLoading`, `audienceOptionsLoaded`, `audienceOptionsError`, `selectedClubNames`, `onSelect`, `onRetryAudience` |
+| `PageReactionComposerAudienceChoice` | `title`, `detail`, `icon`, `accent`, `identifier`, `isSelected`, `onTap` |
+| `PageReactionComposerPagesStep` | `copy`, `pageCount`, `isInvalid`, `startPage` binding |
+| `PageReactionComposerComposeStep` | `copy`, `mediaData`, `isAnimatedMedia`, `isLoadingMedia`, `text`, `altText`, `photoItem` bindings, `focusedField`, `onAddGIF`, `onRemoveMedia` |
+| `PageReactionComposerToolButtons` | `copy`, `photoItem` binding, `onAddGIF` |
+| `PageReactionComposerMediaPill` | `title`, `icon`, `accent` |
+| `PageReactionComposerMediaPreview` | `data`, `isAnimated`, `accessibilityText`, `removeLabel`, `onRemove` |
+| `PageReactionComposerReviewStep` | `copy`, `audienceSummary`, `pageSummary`, `content`, `mediaData`, `isAnimatedMedia`, `onEdit` |
+| `PageReactionComposerReviewSection` | `title`, `value`, `editLabel`, `onEdit` |
+| `PageReactionComposerReviewContentSection` | `title`, `editLabel`, `onEdit`, `summary` slot |
+| `PageReactionComposerContentSummary` | `copy`, `content`, `mediaData`, `isAnimatedMedia` |
+
+`PageReactionComposerMedia` (non-UI) holds the scalar limit, single-emoji detection, MIME sniffing and photo normalization that were methods on the sheet. `PageReactionComposerField` replaces the nested `Field` enum (a `typealias` remains on the sheet). The unused private `contentAccessibilitySummary` helper was dropped. `focusedField` stays a host `@FocusState` and is passed as a binding.
+
 ## Verification
 
 - Throwaway before/after snapshot test of `ReactionsView` (en-US/pt-BR, light/dark, PNG plus accessibility dump; yours, empty, no viewer, club only, both scopes, expanded sections, unloaded annotations; 64 captures): byte-identical and deterministic.
+- Throwaway before/after snapshot test of `PageReactionComposerSheet` (en-US/pt-BR, light/dark, PNG plus accessibility dump; audience states including loading, error, empty and personalized, pages empty/invalid/valid, compose empty/text/media, review text/emoji/media/saving, accessibility text size; 152 captures): byte-identical and deterministic.
 - Full `xcodebuild test` matches the known baseline.
 
 ## iOS/Android differences

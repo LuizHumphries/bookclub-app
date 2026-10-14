@@ -39,7 +39,7 @@ struct PageReactionComposerSheet: View {
     @State var personalizedClubDraft = Set<String>()
     @FocusState var focusedField: Field?
 
-    enum Field { case text, altText }
+    typealias Field = PageReactionComposerField
     typealias Step = PageReactionComposerStep
     typealias AudienceChoice = PageReactionComposerAudience
     typealias MediaKind = PageReactionComposerMediaKind
@@ -130,7 +130,7 @@ struct PageReactionComposerSheet: View {
         }
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedText.isEmpty else { return nil }
-        return isSingleRGIEmoji(trimmedText) ? .emoji(trimmedText) : .text(trimmedText)
+        return PageReactionComposerMedia.isSingleRGIEmoji(trimmedText) ? .emoji(trimmedText) : .text(trimmedText)
     }
     var canContinue: Bool {
         switch step {
@@ -141,5 +141,6 @@ struct PageReactionComposerSheet: View {
         case .review: audienceIsValid && content != nil && pageIsValid && !isSaving && !didSubmit && !isLoadingMedia
         }
     }
+    var isAnimatedMedia: Bool { mediaKind == .gif && !reduceMotion }
     var progressLabel: String { "\(step.rawValue + 1) / \(Step.allCases.count)" }
 }

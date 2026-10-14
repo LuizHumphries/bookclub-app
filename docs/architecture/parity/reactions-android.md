@@ -14,4 +14,4 @@ Android counterpart of the iOS `Features/Reactions/{Components,Composer}` layout
 None.
 
 ## Android vs iOS differences (recorded, not fixed)
-- iOS groups composer pieces as `PageReactionComposerSheet+{Body,Media,Review,Steps}.swift` extensions; Android uses one composable per file (Frame, Header, Body, Footer, four step files, media pill) with state hoisted into `PageReactionComposerDialog.kt`.
+- iOS has no `Frame`/`Body` composables (the sheet `body` composes `BookclubPage`, header and footer inset directly) and keeps state in `PageReactionComposerSheet`, while Android hoists it into `PageReactionComposerDialog.kt`. Header, BackButton, StepCounter, CloseButton, Footer, the four step views, AudienceChoice and MediaPill share names and props; iOS also has `ToolButtons`, `MediaPreview`, `ReviewSection`, `ReviewContentSection` and `ContentSummary`.
