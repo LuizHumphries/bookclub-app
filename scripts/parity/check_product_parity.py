@@ -722,7 +722,7 @@ def check_design_tokens() -> None:
     if "backdrop = PageBackdrop.Literary" not in android_shared_reading:
         fail("Android Shared Reading detail must render the literary PageBackdrop")
 
-    ios_home = (ROOT / "app-ios/Bookclub/HomeView.swift").read_text(encoding="utf-8")
+    ios_home = read_ios_feature("Features/Home")
     if "backdrop: .home" not in ios_home:
         fail("iOS Home must render the dedicated home PageBackdrop")
     # ClubsView was split by area; the Club screens now live across these files.

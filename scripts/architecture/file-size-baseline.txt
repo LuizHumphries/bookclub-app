@@ -12,7 +12,6 @@
 1427 app-ios/Bookclub/ClubService.swift
 1395 app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt
 1364 app-ios/Bookclub/ClubOwnershipTransferView.swift
-1304 app-ios/Bookclub/HomeView.swift
 1297 app-android/app/src/main/java/com/bookclub/app/ui/components/FeatureComponents.kt
 1268 app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt
 1255 app-ios/Bookclub/UserBookService.swift
@@ -36,7 +35,6 @@
 889 app-ios/Bookclub/AccountTabView.swift
 864 app-android/app/src/main/java/com/bookclub/app/ui/ReactionsControlsAndRows.kt
 845 app-ios/Bookclub/SharedReadingSelection.swift
-821 app-android/app/src/main/java/com/bookclub/app/ui/HomeStreakCalendar.kt
 818 app-ios/Bookclub/BookSearch.swift
 806 app-ios/Bookclub/AppShellView.swift
 804 app-ios/Bookclub/AuthTokenStore.swift
