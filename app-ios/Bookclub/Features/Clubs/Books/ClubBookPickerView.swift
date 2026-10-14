@@ -7,7 +7,7 @@ import UIKit
 /// Sheet for adding a book (or an already-finished past read) to a club.
 /// State, init and derived props live here; composition is in `+Body`, search
 /// in `+Search`, add/submit mutations in `+Add`.
-/// Android counterpart: `ClubBookPickerScreen`.
+/// Android counterpart: `ClubBookPickerSheet`.
 struct ClubBookPickerView: View {
     let clubID: String
     let service: ClubService

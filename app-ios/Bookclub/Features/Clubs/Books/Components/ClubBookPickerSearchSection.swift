@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// Search field plus its result, loading, no-result and empty states.
-/// Android counterpart: `ClubBookPickerSearchSection`.
 struct ClubBookPickerSearchSection: View {
     let copy: BookclubCopy
     let isPastRead: Bool

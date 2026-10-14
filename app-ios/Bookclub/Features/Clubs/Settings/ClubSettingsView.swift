@@ -6,7 +6,7 @@ import UIKit
 
 /// Edits a club's profile, rules and, for the owner, reaches invitations and deletion.
 /// State, init and the save/image actions live here; the composition is in `+Body`.
-/// Android counterpart: `ClubSettingsScreen`.
+/// Android counterpart: `ClubSettingsSheet`.
 struct ClubSettingsView: View {
     let club: APIClub
     let service: ClubService

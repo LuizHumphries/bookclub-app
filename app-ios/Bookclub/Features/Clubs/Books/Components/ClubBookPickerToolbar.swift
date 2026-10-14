@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// Cancel action for the book picker sheet.
-/// Android counterpart: `ClubBookPickerToolbar`.
 struct ClubBookPickerToolbar: ToolbarContent {
     let copy: BookclubCopy
     let onCancel: () -> Void
