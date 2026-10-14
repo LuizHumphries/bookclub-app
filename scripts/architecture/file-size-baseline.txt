@@ -1,15 +1,14 @@
 # File-size ratchet baseline: <max lines> <path>
 # Entries may only shrink or disappear. Never raise a number to make CI pass;
 # split the file instead (docs/architecture/refactor-playbook.md).
-5787 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
+5760 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
 4362 app-ios/Bookclub/BookclubTheme.swift
 1885 app-ios/Bookclub/ClubDetailView.swift
 1483 app-ios/Bookclub/PushNotifications.swift
 1428 app-ios/BookclubTests/BookclubContractTests.swift
 1427 app-ios/Bookclub/ClubService.swift
-1395 app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt
+1382 app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt
 1364 app-ios/Bookclub/ClubOwnershipTransferView.swift
-1268 app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt
 1255 app-ios/Bookclub/UserBookService.swift
 1231 app-ios/Bookclub/ContentView.swift
 1212 app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt
@@ -23,7 +22,7 @@
 918 app-ios/Bookclub/ClubInvitationsView.swift
 901 app-ios/Bookclub/ClubSharedReadingViews.swift
 889 app-ios/Bookclub/AccountTabView.swift
-882 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt
+865 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt
 845 app-ios/Bookclub/SharedReadingSelection.swift
 806 app-ios/Bookclub/AppShellView.swift
 804 app-ios/Bookclub/AuthTokenStore.swift
@@ -31,14 +30,13 @@
 768 app-ios/Bookclub/ClubLifecycleCoordinator.swift
 751 app-ios/Bookclub/ClubModels.swift
 731 app-ios/Bookclub/ClubsView.swift
-721 app-android/app/src/main/java/com/bookclub/app/feature/reactions/PageReactionComposerDialog.kt
+719 app-android/app/src/main/java/com/bookclub/app/feature/reactions/PageReactionComposerDialog.kt
 662 app-ios/Bookclub/ClubSettingsView.swift
 652 app-ios/Bookclub/AccountViews.swift
 642 app-ios/Bookclub/ClubLeaveFlow.swift
 642 app-ios/Bookclub/CreateClubView.swift
 637 app-ios/Bookclub/AccountViewModel.swift
 634 app-android/app/src/androidTest/java/com/bookclub/app/app/ReadingMutationRefreshAndroidRuntimeTest.kt
-633 app-android/app/src/main/java/com/bookclub/app/feature/clubs/vault/ClubVaultScreen.kt
-617 app-android/app/src/main/java/com/bookclub/app/core/product/PageReactionService.kt
+632 app-android/app/src/main/java/com/bookclub/app/feature/clubs/vault/ClubVaultScreen.kt
 611 app-ios/Bookclub/APIClient.swift
 603 app-android/app/src/main/java/com/bookclub/app/app/MutationIntentStore.kt

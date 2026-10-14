@@ -2,27 +2,27 @@ package com.bookclub.app.core.product
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiFailure
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.*
+import com.bookclub.app.core.product.library.*
+import com.bookclub.app.core.product.safety.*
+import com.bookclub.app.core.product.sharedreading.*
+import com.bookclub.app.core.product.userbook.*
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.invitations.memberCount
-import java.time.LocalDate
-import java.time.ZoneId
+import java.time.*
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
+import kotlinx.serialization.json.*
+import mockwebserver3.*
 import okhttp3.OkHttpClient
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
+
 class ProductRepositoryTest {
     private lateinit var server: MockWebServer
     private lateinit var credentials: InMemoryCredentialStore

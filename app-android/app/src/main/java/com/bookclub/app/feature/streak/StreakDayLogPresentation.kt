@@ -2,14 +2,15 @@ package com.bookclub.app.feature.streak
 
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ActivityDayReason
-import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.streak.ActivityDayReason
+import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.core.product.PartialDate
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.bookclub.app.core.product.userbook.ReadingStatus
 
 /**
  * The reader's "today" at submission: the current instant read in the profile time zone
@@ -27,7 +28,7 @@ internal fun streakDayReadAt(day: LocalDate, today: LocalDate): PartialDate? =
 
 /** Only records the reader is actively reading can take a page (iOS parity). */
 internal fun streakDayLogBooks(entries: List<LibraryEntry>): List<LibraryEntry> =
-    entries.filter { it.status == com.bookclub.app.core.product.ReadingStatus.Reading }
+    entries.filter { it.status == com.bookclub.app.core.product.userbook.ReadingStatus.Reading }
 
 internal fun streakDayResultText(reason: ActivityDayReason?, copy: ProductCopy, language: ProductLanguage): String {
     val variant = when (reason) {

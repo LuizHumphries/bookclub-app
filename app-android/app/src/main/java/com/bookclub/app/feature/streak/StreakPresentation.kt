@@ -6,7 +6,8 @@ import com.bookclub.app.R
 import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.FlameTier
+import com.bookclub.app.core.product.streak.FlameTier
+import com.bookclub.app.core.product.streak.ReadingCalendarDay
 import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import java.time.LocalDate
 import java.time.YearMonth
@@ -39,7 +40,7 @@ internal fun streakHeaderLabel(days: Int, tier: FlameTier, copy: ProductCopy, la
 
 /** Reading days (pages > 0) and total pages for the visible month, from the calendar's days[]. */
 internal fun streakMonthTotals(
-    days: Map<String, com.bookclub.app.core.product.ReadingCalendarDay>,
+    days: Map<String, com.bookclub.app.core.product.streak.ReadingCalendarDay>,
     month: LocalDate,
 ): Pair<Int, Int> {
     val target = YearMonth.from(month)

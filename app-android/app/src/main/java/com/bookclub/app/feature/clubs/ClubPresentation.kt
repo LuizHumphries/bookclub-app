@@ -9,9 +9,9 @@ import com.bookclub.app.app.PastReadReviewsLoadState
 import com.bookclub.app.app.isClubCreationLimitReachedForFreeTier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubUser
-import com.bookclub.app.core.product.PastReadReview
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubUser
+import com.bookclub.app.core.product.clubs.PastReadReview
 import com.bookclub.app.feature.sharedreading.*
 
 internal fun Club.displayName(copy: ProductCopy, language: ProductLanguage): String =

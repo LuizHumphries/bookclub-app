@@ -1,13 +1,13 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.AnnotationKind
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.UserBook
-import com.bookclub.app.core.product.UserBookAnnotation
-import com.bookclub.app.core.product.UserBookAnnotationAudience
-import com.bookclub.app.core.product.UserBookNotePrivacyMode
+import com.bookclub.app.core.product.userbook.AnnotationKind
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
+import com.bookclub.app.core.product.userbook.UserBookNotePrivacyMode
 import com.bookclub.app.feature.clubs.readings.defaultClubVaultNoteAudience
 import com.bookclub.app.feature.userbook.BookMenuAction
 import com.bookclub.app.feature.userbook.bookMenuActions
@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.bookclub.app.core.product.userbook.ReadingRecord
 
 class PersonalBookScreenTest {
     @Test
@@ -59,7 +60,7 @@ class PersonalBookScreenTest {
                 id = "book-1",
                 book = CatalogBook(id = "catalog-1", title = "The Book"),
             ),
-            currentRecord = com.bookclub.app.core.product.ReadingRecord(
+            currentRecord = com.bookclub.app.core.product.userbook.ReadingRecord(
                 id = "record-1",
                 userBookId = "book-1",
                 status = "reading",

@@ -4,11 +4,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.product.clubs.OwnershipTransferPolicy
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun OwnershipPolicyLine(
-    policy: com.bookclub.app.core.product.OwnershipTransferPolicy,
+    policy: com.bookclub.app.core.product.clubs.OwnershipTransferPolicy,
     copy: ProductCopy,
     language: ProductLanguage,
 ) {

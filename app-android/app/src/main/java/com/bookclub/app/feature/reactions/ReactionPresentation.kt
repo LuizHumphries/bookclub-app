@@ -14,12 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ReactionKind
-import com.bookclub.app.core.product.ReactionProjection
-import com.bookclub.app.core.product.ReactionsPrivacyFilter
-import com.bookclub.app.core.product.ReactionsScope
-import com.bookclub.app.core.product.UserBookAnnotationAudience
-import com.bookclub.app.core.product.UserBookAnnotationVisibility
+import com.bookclub.app.core.product.reactions.ReactionKind
+import com.bookclub.app.core.product.reactions.ReactionProjection
+import com.bookclub.app.core.product.reactions.ReactionsPrivacyFilter
+import com.bookclub.app.core.product.reactions.ReactionsScope
+import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
+import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
 import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.ui.theme.BookclubThemeValues
 

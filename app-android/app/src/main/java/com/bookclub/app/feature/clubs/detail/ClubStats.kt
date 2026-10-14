@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.testTag
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubStatStrip

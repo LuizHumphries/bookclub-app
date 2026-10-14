@@ -58,16 +58,16 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.AnnotationKind
-import com.bookclub.app.core.product.BookNoteDeletion
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.ReactionsRoute
-import com.bookclub.app.core.product.ReactionsScope
-import com.bookclub.app.core.product.ReadingStatus
-import com.bookclub.app.core.product.UserBookAnnotation
-import com.bookclub.app.core.product.UserBookAnnotationAudience
-import com.bookclub.app.core.product.UserBookAnnotationVisibility
-import com.bookclub.app.core.product.takeCodePoints
+import com.bookclub.app.core.product.userbook.AnnotationKind
+import com.bookclub.app.core.product.userbook.BookNoteDeletion
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.reactions.ReactionsRoute
+import com.bookclub.app.core.product.reactions.ReactionsScope
+import com.bookclub.app.core.product.userbook.ReadingStatus
+import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
+import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
+import com.bookclub.app.core.product.reactions.takeCodePoints
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.communitynotes.ShareWithCommunityToggle
 import com.bookclub.app.feature.reactions.ClubReactionsCard
@@ -658,9 +658,9 @@ fun PersonalBookScreen(
                 onClick = {
                     actions.openDetail(
                         AppRoute.Reactions(
-                            com.bookclub.app.core.product.ReactionsRoute(
+                            com.bookclub.app.core.product.reactions.ReactionsRoute(
                                 userBookId = entry.id,
-                                initialScope = com.bookclub.app.core.product.ReactionsScope.Yours,
+                                initialScope = com.bookclub.app.core.product.reactions.ReactionsScope.Yours,
                             ),
                         ),
                     )

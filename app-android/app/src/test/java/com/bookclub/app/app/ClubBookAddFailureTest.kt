@@ -3,6 +3,7 @@ package com.bookclub.app.app
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiErrorCode
 import com.bookclub.app.core.network.ApiFailure
+import com.bookclub.app.core.product.clubs.Club
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

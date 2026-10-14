@@ -32,7 +32,7 @@ import com.bookclub.app.app.PastReadReviewsLoadState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.feature.clubs.books.ClubBooksSection
 import com.bookclub.app.feature.clubs.detail.ClubDetailLoadingState
 import com.bookclub.app.feature.clubs.hasPendingPastReadReview

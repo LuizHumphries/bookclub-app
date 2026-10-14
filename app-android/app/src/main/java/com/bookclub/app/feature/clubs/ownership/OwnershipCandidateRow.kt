@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubMembership
+import com.bookclub.app.core.product.clubs.ClubMembership
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.invitations.transferRole
 import com.bookclub.app.feature.clubs.invitations.transferState

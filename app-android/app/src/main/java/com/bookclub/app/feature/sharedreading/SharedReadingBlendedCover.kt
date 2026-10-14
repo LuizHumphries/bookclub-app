@@ -15,7 +15,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSelectedBook

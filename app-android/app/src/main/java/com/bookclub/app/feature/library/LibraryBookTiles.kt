@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubProgressBar
 import com.bookclub.app.ui.components.BookclubStatusBadge

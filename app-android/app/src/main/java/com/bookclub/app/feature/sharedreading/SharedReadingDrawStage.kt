@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubMotion

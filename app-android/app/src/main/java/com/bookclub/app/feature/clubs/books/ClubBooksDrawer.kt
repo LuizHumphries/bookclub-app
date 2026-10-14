@@ -31,7 +31,7 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
 import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import com.bookclub.app.feature.clubs.readings.latestOpenReadings

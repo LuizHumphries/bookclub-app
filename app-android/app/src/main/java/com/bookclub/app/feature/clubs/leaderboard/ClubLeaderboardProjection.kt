@@ -1,6 +1,6 @@
 package com.bookclub.app.feature.clubs.leaderboard
 
-import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.clubs.ClubBook
 
 internal data class ClubLeaderboardProjection(
     val scopes: List<ClubBook>,

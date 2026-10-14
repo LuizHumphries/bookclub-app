@@ -11,8 +11,8 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ReadingCalendarDay
-import com.bookclub.app.core.product.ReadingStats
+import com.bookclub.app.core.product.streak.ReadingCalendarDay
+import com.bookclub.app.core.product.streak.ReadingStats
 import com.bookclub.app.feature.streak.HomeStreakCalendar
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.time.LocalDate

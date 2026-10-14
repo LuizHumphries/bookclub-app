@@ -23,8 +23,8 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.item
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.catalog.SearchBook
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.feature.communitynotes.CommunityNotesSection
 import com.bookclub.app.ui.components.BookclubBackHeader

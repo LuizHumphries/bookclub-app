@@ -1,5 +1,6 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.core.product.userbook.BookNoteDeletion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

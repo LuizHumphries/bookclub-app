@@ -7,14 +7,15 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
-import com.bookclub.app.core.product.ClubMembership
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.LibraryFilter
-import com.bookclub.app.core.product.ReactionsUiState
+import com.bookclub.app.core.product.clubs.ClubMembership
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.library.LibraryFilter
+import com.bookclub.app.core.product.reactions.ReactionsUiState
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.feature.clubs.invitations.memberCount
 import kotlinx.coroutines.CancellationException
+import com.bookclub.app.core.product.library.matches
 
 enum class AccountField {
     Name,

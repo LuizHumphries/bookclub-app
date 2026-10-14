@@ -4,7 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.PageReactionContentInput
+import com.bookclub.app.core.product.reactions.PageReactionContentInput
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable

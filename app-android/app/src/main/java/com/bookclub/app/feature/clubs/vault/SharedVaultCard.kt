@@ -12,9 +12,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.AnnotationKind
-import com.bookclub.app.core.product.SafetyReportTarget
-import com.bookclub.app.core.product.SharedClubBookEntry
+import com.bookclub.app.core.product.userbook.AnnotationKind
+import com.bookclub.app.core.product.safety.SafetyReportTarget
+import com.bookclub.app.core.product.clubs.SharedClubBookEntry
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.invitations.formatClubRating
 import com.bookclub.app.app.BookclubActions

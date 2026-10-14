@@ -31,8 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ReactionProjection
-import com.bookclub.app.core.product.ReactionsScope
+import com.bookclub.app.core.product.reactions.ReactionProjection
+import com.bookclub.app.core.product.reactions.ReactionsScope
+import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubDropdownMenuItem
 import com.bookclub.app.ui.theme.BookclubRadius

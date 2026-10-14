@@ -18,8 +18,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.clubs.ClubSnapshot
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.bookclubPress

@@ -33,8 +33,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.BadgeDefinition
-import com.bookclub.app.core.product.BadgeFamilyProgress
+import com.bookclub.app.core.product.badges.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeFamilyProgress
 import com.bookclub.app.ui.theme.BookclubBadgeMetric
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion

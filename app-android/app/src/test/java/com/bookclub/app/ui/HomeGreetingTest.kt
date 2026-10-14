@@ -2,10 +2,10 @@ package com.bookclub.app.ui
 
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.ReadingRecord
-import com.bookclub.app.core.product.UserBook
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.userbook.ReadingRecord
+import com.bookclub.app.core.product.userbook.UserBook
 import com.bookclub.app.feature.home.homeGreetingText
 import com.bookclub.app.feature.home.homeGreetingVariant
 import org.junit.Assert.assertEquals

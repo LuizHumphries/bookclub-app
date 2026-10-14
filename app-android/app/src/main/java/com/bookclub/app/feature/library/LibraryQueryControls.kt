@@ -21,12 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.LibraryCategoryOption
-import com.bookclub.app.core.product.LibraryDateFilter
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.LibraryGenreFilter
-import com.bookclub.app.core.product.LibraryQuery
-import com.bookclub.app.core.product.LibrarySortOption
+import com.bookclub.app.core.product.library.LibraryCategoryOption
+import com.bookclub.app.core.product.library.LibraryDateFilter
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.library.LibraryGenreFilter
+import com.bookclub.app.core.product.library.LibraryQuery
+import com.bookclub.app.core.product.library.LibrarySortOption
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSpace
 
@@ -34,7 +34,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 internal fun LibraryQueryControls(
     query: LibraryQuery,
     onQueryChange: (LibraryQuery) -> Unit,
-    categories: List<com.bookclub.app.core.product.LibraryCategoryOption>,
+    categories: List<com.bookclub.app.core.product.library.LibraryCategoryOption>,
     years: List<Int>,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -44,8 +44,8 @@ internal fun LibraryQueryControls(
     var openMenu by remember { mutableStateOf<LibraryQueryMenu?>(null) }
     var filterMenuPage by remember { mutableStateOf(LibraryFilterMenuPage.Root) }
     val filterCount = listOf(
-        query.genre != com.bookclub.app.core.product.LibraryGenreFilter.All,
-        query.date != com.bookclub.app.core.product.LibraryDateFilter.All,
+        query.genre != com.bookclub.app.core.product.library.LibraryGenreFilter.All,
+        query.date != com.bookclub.app.core.product.library.LibraryDateFilter.All,
     ).count { it }
     val stackControls = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
     val sortTitle = copy.text("librarySortLabel", language)
@@ -75,37 +75,37 @@ internal fun LibraryQueryControls(
         ) {
             LibraryQueryOptionItem(
                 title = copy.text("librarySortLatestActivity", language),
-                selected = query.sort == com.bookclub.app.core.product.LibrarySortOption.LatestActivity,
+                selected = query.sort == com.bookclub.app.core.product.library.LibrarySortOption.LatestActivity,
                 selectedLabel = copy.text("selectedOption", language),
                 onClick = {
-                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.LatestActivity))
+                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.library.LibrarySortOption.LatestActivity))
                     dismissMenu()
                 },
             )
             LibraryQueryOptionItem(
                 title = copy.text("librarySortDateAdded", language),
-                selected = query.sort == com.bookclub.app.core.product.LibrarySortOption.DateAdded,
+                selected = query.sort == com.bookclub.app.core.product.library.LibrarySortOption.DateAdded,
                 selectedLabel = copy.text("selectedOption", language),
                 onClick = {
-                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.DateAdded))
+                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.library.LibrarySortOption.DateAdded))
                     dismissMenu()
                 },
             )
             LibraryQueryOptionItem(
                 title = copy.text("librarySortTitleAZ", language),
-                selected = query.sort == com.bookclub.app.core.product.LibrarySortOption.TitleAz,
+                selected = query.sort == com.bookclub.app.core.product.library.LibrarySortOption.TitleAz,
                 selectedLabel = copy.text("selectedOption", language),
                 onClick = {
-                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.TitleAz))
+                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.library.LibrarySortOption.TitleAz))
                     dismissMenu()
                 },
             )
             LibraryQueryOptionItem(
                 title = copy.text("librarySortTitleZA", language),
-                selected = query.sort == com.bookclub.app.core.product.LibrarySortOption.TitleZa,
+                selected = query.sort == com.bookclub.app.core.product.library.LibrarySortOption.TitleZa,
                 selectedLabel = copy.text("selectedOption", language),
                 onClick = {
-                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.TitleZa))
+                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.library.LibrarySortOption.TitleZa))
                     dismissMenu()
                 },
             )
@@ -141,31 +141,31 @@ internal fun LibraryQueryControls(
                     }
                     LibraryQueryOptionItem(
                         title = copy.text("libraryGenreAll", language),
-                        selected = query.genre == com.bookclub.app.core.product.LibraryGenreFilter.All,
+                        selected = query.genre == com.bookclub.app.core.product.library.LibraryGenreFilter.All,
                         selectedLabel = copy.text("selectedOption", language),
                         onClick = {
-                            onQueryChange(query.copy(genre = com.bookclub.app.core.product.LibraryGenreFilter.All))
+                            onQueryChange(query.copy(genre = com.bookclub.app.core.product.library.LibraryGenreFilter.All))
                             dismissMenu()
                         },
                     )
                     LibraryQueryOptionItem(
                         title = copy.text("libraryGenreUnknown", language),
-                        selected = query.genre == com.bookclub.app.core.product.LibraryGenreFilter.Unknown,
+                        selected = query.genre == com.bookclub.app.core.product.library.LibraryGenreFilter.Unknown,
                         selectedLabel = copy.text("selectedOption", language),
                         onClick = {
-                            onQueryChange(query.copy(genre = com.bookclub.app.core.product.LibraryGenreFilter.Unknown))
+                            onQueryChange(query.copy(genre = com.bookclub.app.core.product.library.LibraryGenreFilter.Unknown))
                             dismissMenu()
                         },
                     )
                     categories.forEach { category ->
                         LibraryQueryOptionItem(
                             title = category.label,
-                            selected = query.genre == com.bookclub.app.core.product.LibraryGenreFilter.Category(category.key),
+                            selected = query.genre == com.bookclub.app.core.product.library.LibraryGenreFilter.Category(category.key),
                             selectedLabel = copy.text("selectedOption", language),
                             onClick = {
                                 onQueryChange(
                                     query.copy(
-                                        genre = com.bookclub.app.core.product.LibraryGenreFilter.Category(category.key),
+                                        genre = com.bookclub.app.core.product.library.LibraryGenreFilter.Category(category.key),
                                     ),
                                 )
                                 dismissMenu()
@@ -180,21 +180,21 @@ internal fun LibraryQueryControls(
                     }
                     LibraryQueryOptionItem(
                         title = copy.text("libraryDateAll", language),
-                        selected = query.date == com.bookclub.app.core.product.LibraryDateFilter.All,
+                        selected = query.date == com.bookclub.app.core.product.library.LibraryDateFilter.All,
                         selectedLabel = copy.text("selectedOption", language),
                         onClick = {
-                            onQueryChange(query.copy(date = com.bookclub.app.core.product.LibraryDateFilter.All))
+                            onQueryChange(query.copy(date = com.bookclub.app.core.product.library.LibraryDateFilter.All))
                             dismissMenu()
                         },
                     )
                     years.forEach { year ->
                         LibraryQueryOptionItem(
                             title = "${copy.text("libraryDateYear", language)} $year",
-                            selected = query.date == com.bookclub.app.core.product.LibraryDateFilter.Year(year),
+                            selected = query.date == com.bookclub.app.core.product.library.LibraryDateFilter.Year(year),
                             selectedLabel = copy.text("selectedOption", language),
                             onClick = {
                                 onQueryChange(
-                                    query.copy(date = com.bookclub.app.core.product.LibraryDateFilter.Year(year)),
+                                    query.copy(date = com.bookclub.app.core.product.library.LibraryDateFilter.Year(year)),
                                 )
                                 dismissMenu()
                             },
@@ -202,7 +202,7 @@ internal fun LibraryQueryControls(
                     }
                     LibraryQueryOptionItem(
                         title = copy.text("libraryDateCustom", language),
-                        selected = query.date is com.bookclub.app.core.product.LibraryDateFilter.Custom,
+                        selected = query.date is com.bookclub.app.core.product.library.LibraryDateFilter.Custom,
                         selectedLabel = copy.text("selectedOption", language),
                         onClick = {
                             dismissMenu()
@@ -227,7 +227,7 @@ internal fun LibraryQueryControls(
                     title = sortTitle,
                     value = sortValue,
                     leadingIcon = Icons.Outlined.SwapVert,
-                    isActive = query.sort != com.bookclub.app.core.product.LibrarySortOption.LatestActivity,
+                    isActive = query.sort != com.bookclub.app.core.product.library.LibrarySortOption.LatestActivity,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         filterMenuPage = LibraryFilterMenuPage.Root
@@ -262,7 +262,7 @@ internal fun LibraryQueryControls(
                     title = sortTitle,
                     value = sortValue,
                     leadingIcon = Icons.Outlined.SwapVert,
-                    isActive = query.sort != com.bookclub.app.core.product.LibrarySortOption.LatestActivity,
+                    isActive = query.sort != com.bookclub.app.core.product.library.LibrarySortOption.LatestActivity,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         filterMenuPage = LibraryFilterMenuPage.Root
@@ -305,17 +305,17 @@ internal fun LibraryQueryControls(
 
 /** Genres sort in the reader's language, since that is the order the list is read in. */
 internal fun libraryCategoryOptions(
-    entries: List<com.bookclub.app.core.product.LibraryEntry>,
+    entries: List<com.bookclub.app.core.product.library.LibraryEntry>,
     copy: ProductCopy,
     language: ProductLanguage,
-): List<com.bookclub.app.core.product.LibraryCategoryOption> {
+): List<com.bookclub.app.core.product.library.LibraryCategoryOption> {
     val localizedLabel = { raw: String -> copy.libraryCategoryLabel(raw, language) }
     return entries
         .flatMap { it.categoryOptions(localizedLabel) }
-        .groupBy(com.bookclub.app.core.product.LibraryCategoryOption::key)
-        .mapNotNull { (key, values) -> values.minByOrNull(com.bookclub.app.core.product.LibraryCategoryOption::label)?.copy(key = key) }
+        .groupBy(com.bookclub.app.core.product.library.LibraryCategoryOption::key)
+        .mapNotNull { (key, values) -> values.minByOrNull(com.bookclub.app.core.product.library.LibraryCategoryOption::label)?.copy(key = key) }
         .sortedWith(
-            compareBy<com.bookclub.app.core.product.LibraryCategoryOption>(
+            compareBy<com.bookclub.app.core.product.library.LibraryCategoryOption>(
                 { it.label.lowercase() },
                 { it.key },
             ),
@@ -323,26 +323,26 @@ internal fun libraryCategoryOptions(
 }
 
 private fun librarySortValue(query: LibraryQuery, copy: ProductCopy, language: ProductLanguage): String = when (query.sort) {
-    com.bookclub.app.core.product.LibrarySortOption.LatestActivity -> copy.text("librarySortLatestActivity", language)
-    com.bookclub.app.core.product.LibrarySortOption.DateAdded -> copy.text("librarySortDateAdded", language)
-    com.bookclub.app.core.product.LibrarySortOption.TitleAz -> copy.text("librarySortTitleAZ", language)
-    com.bookclub.app.core.product.LibrarySortOption.TitleZa -> copy.text("librarySortTitleZA", language)
+    com.bookclub.app.core.product.library.LibrarySortOption.LatestActivity -> copy.text("librarySortLatestActivity", language)
+    com.bookclub.app.core.product.library.LibrarySortOption.DateAdded -> copy.text("librarySortDateAdded", language)
+    com.bookclub.app.core.product.library.LibrarySortOption.TitleAz -> copy.text("librarySortTitleAZ", language)
+    com.bookclub.app.core.product.library.LibrarySortOption.TitleZa -> copy.text("librarySortTitleZA", language)
 }
 
 private fun libraryGenreValue(
     query: LibraryQuery,
-    categories: List<com.bookclub.app.core.product.LibraryCategoryOption>,
+    categories: List<com.bookclub.app.core.product.library.LibraryCategoryOption>,
     copy: ProductCopy,
     language: ProductLanguage,
 ): String = when (val genre = query.genre) {
-    com.bookclub.app.core.product.LibraryGenreFilter.All -> copy.text("libraryGenreAll", language)
-    com.bookclub.app.core.product.LibraryGenreFilter.Unknown -> copy.text("libraryGenreUnknown", language)
-    is com.bookclub.app.core.product.LibraryGenreFilter.Category -> categories.firstOrNull { it.key == genre.key }?.label
+    com.bookclub.app.core.product.library.LibraryGenreFilter.All -> copy.text("libraryGenreAll", language)
+    com.bookclub.app.core.product.library.LibraryGenreFilter.Unknown -> copy.text("libraryGenreUnknown", language)
+    is com.bookclub.app.core.product.library.LibraryGenreFilter.Category -> categories.firstOrNull { it.key == genre.key }?.label
         ?: copy.text("libraryGenreAll", language)
 }
 
 private fun libraryDateValue(query: LibraryQuery, copy: ProductCopy, language: ProductLanguage): String = when (val date = query.date) {
-    com.bookclub.app.core.product.LibraryDateFilter.All -> copy.text("libraryDateAll", language)
-    is com.bookclub.app.core.product.LibraryDateFilter.Year -> "${copy.text("libraryDateYear", language)} ${date.year}"
-    is com.bookclub.app.core.product.LibraryDateFilter.Custom -> copy.text("libraryDateCustom", language)
+    com.bookclub.app.core.product.library.LibraryDateFilter.All -> copy.text("libraryDateAll", language)
+    is com.bookclub.app.core.product.library.LibraryDateFilter.Year -> "${copy.text("libraryDateYear", language)} ${date.year}"
+    is com.bookclub.app.core.product.library.LibraryDateFilter.Custom -> copy.text("libraryDateCustom", language)
 }

@@ -24,7 +24,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ReactionsScope
+import com.bookclub.app.core.product.reactions.ReactionsScope
+import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubReactionsPageMetric

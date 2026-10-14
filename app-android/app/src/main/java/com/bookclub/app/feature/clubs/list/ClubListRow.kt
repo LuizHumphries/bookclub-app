@@ -19,9 +19,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.ClubSummary
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubSnapshot
+import com.bookclub.app.core.product.clubs.ClubSummary
+import com.bookclub.app.core.product.clubs.ClubViewerReadingSummary
 import com.bookclub.app.feature.clubs.clubNoBookCopyKey
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.invitations.memberCount
@@ -78,7 +79,7 @@ internal fun ClubListRow(
     } else {
         latestViewerReading(snapshot)?.let { reading ->
             snapshot?.books?.firstOrNull { it.id == reading.clubBookId }?.let { book ->
-                com.bookclub.app.core.product.ClubViewerReadingSummary(
+                com.bookclub.app.core.product.clubs.ClubViewerReadingSummary(
                     clubBookId = book.id,
                     book = book.book,
                     trackedPages = reading.trackedPages ?: 0,

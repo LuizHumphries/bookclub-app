@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.bookclub.app.app.BadgesUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeDefinition
 import com.bookclub.app.feature.badges.BadgeDecorativePreview
 import com.bookclub.app.feature.badges.BadgeMedallion
 import com.bookclub.app.feature.badges.badgeAccessibilityLabel

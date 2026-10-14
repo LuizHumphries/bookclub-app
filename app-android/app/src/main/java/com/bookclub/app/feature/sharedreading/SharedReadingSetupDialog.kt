@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.feature.sharedreading.formatSharedDate
 import com.bookclub.app.feature.sharedreading.showDateTimePicker
 import com.bookclub.app.ui.components.BookclubButton

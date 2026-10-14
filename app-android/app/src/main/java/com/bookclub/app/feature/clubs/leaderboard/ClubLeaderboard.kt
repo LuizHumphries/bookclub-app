@@ -32,8 +32,8 @@ import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.R
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.readings.ClubEmptyRow
 import com.bookclub.app.feature.clubs.readings.clubLeaderboardProjection

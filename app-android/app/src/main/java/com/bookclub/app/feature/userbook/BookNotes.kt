@@ -36,11 +36,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.AnnotationKind
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.UserBookAnnotationAudience
-import com.bookclub.app.core.product.UserBookAnnotationVisibility
+import com.bookclub.app.core.product.userbook.AnnotationKind
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
+import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
 import com.bookclub.app.feature.communitynotes.ShareWithCommunityToggle
 import com.bookclub.app.ui.components.BookclubActionGroup
 import com.bookclub.app.ui.components.BookclubButton

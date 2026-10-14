@@ -20,8 +20,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.LibraryDateFilter
-import com.bookclub.app.core.product.LibraryQuery
+import com.bookclub.app.core.product.library.LibraryDateFilter
+import com.bookclub.app.core.product.library.LibraryQuery
 import com.bookclub.app.core.product.locale
 import java.time.Instant
 import java.time.LocalDate
@@ -35,9 +35,9 @@ internal fun LibraryDateRangeDialog(
     copy: ProductCopy,
     language: ProductLanguage,
     onDismiss: () -> Unit,
-    onApply: (com.bookclub.app.core.product.LibraryDateFilter.Custom) -> Unit,
+    onApply: (com.bookclub.app.core.product.library.LibraryDateFilter.Custom) -> Unit,
 ) {
-    val existingRange = query.date as? com.bookclub.app.core.product.LibraryDateFilter.Custom
+    val existingRange = query.date as? com.bookclub.app.core.product.library.LibraryDateFilter.Custom
     val locale = if (language == ProductLanguage.PortugueseBR) Locale.forLanguageTag("pt-BR") else Locale.US
     val initialStart = existingRange?.start?.toUtcDayMillis()
     val initialEnd = existingRange?.end?.toUtcDayMillis()
@@ -61,7 +61,7 @@ internal fun LibraryDateRangeDialog(
                         val selectedStart = start ?: return@TextButton
                         val selectedEnd = end ?: return@TextButton
                         onApply(
-                            com.bookclub.app.core.product.LibraryDateFilter.Custom(selectedStart, selectedEnd),
+                            com.bookclub.app.core.product.library.LibraryDateFilter.Custom(selectedStart, selectedEnd),
                         )
                     },
                 ) {

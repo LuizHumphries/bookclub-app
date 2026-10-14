@@ -14,8 +14,8 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.ProductRepository
-import com.bookclub.app.core.product.SearchBook
-import com.bookclub.app.core.product.UserBook
+import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.core.product.userbook.UserBook
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update

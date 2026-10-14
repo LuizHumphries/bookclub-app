@@ -4,8 +4,7 @@ import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.ProductRepository
-import com.bookclub.app.core.product.PageReactionContentInput
-import com.bookclub.app.core.product.semanticFingerprint
+import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.CredentialStore
 import kotlinx.coroutines.CancellationException
@@ -13,6 +12,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import com.bookclub.app.core.product.library.matches
 
 /** A descriptor is the only input accepted by the protected journal. */
 enum class MutationFieldClassification { Safe, Sensitive }

@@ -5,11 +5,11 @@ import android.app.TimePickerDialog
 import android.content.Context
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.ReadingRecord
-import com.bookclub.app.core.product.ReadingStatus
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.userbook.ReadingRecord
+import com.bookclub.app.core.product.userbook.ReadingStatus
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime

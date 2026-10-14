@@ -34,6 +34,7 @@ import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.LocalDate
+import com.bookclub.app.core.product.library.LibraryEntry
 
 /** Home's own streak section: the flame header, then the calendar in its tier frame. */
 @Composable
@@ -42,7 +43,7 @@ internal fun HomeStreakSection(
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
-    entries: List<com.bookclub.app.core.product.LibraryEntry> = emptyList(),
+    entries: List<com.bookclub.app.core.product.library.LibraryEntry> = emptyList(),
 ) {
     if (!streak.showsCalendar) return
     var infoOpen by remember { mutableStateOf(false) }

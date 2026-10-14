@@ -41,6 +41,7 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
+import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.feature.account.AccountScreen
 import com.bookclub.app.feature.account.AccountSheet
 import com.bookclub.app.feature.badges.BadgeAwardDialog
@@ -195,7 +196,7 @@ fun SignedInApp(
                 blocksDismissal = blocksDismissal,
                 issuedInviteId = issuedInvite?.invitation?.id,
                 showsDragHandle = !(sheet is ProductSheet.NoteEditor &&
-                    sheet.kind == com.bookclub.app.core.product.AnnotationKind.REVIEW),
+                    sheet.kind == com.bookclub.app.core.product.userbook.AnnotationKind.REVIEW),
                 onDismissRequest = {
                     if (!blocksDismissal) {
                         if (sheet == ProductSheet.EnterClub) {

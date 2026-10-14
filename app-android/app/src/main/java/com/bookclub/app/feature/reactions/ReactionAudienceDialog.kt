@@ -17,15 +17,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.selected
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.UserBookAnnotationAudience
-import com.bookclub.app.core.product.UserBookAnnotationVisibility
+import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
+import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun ReactionAudienceDialog(
-    annotation: com.bookclub.app.core.product.UserBookAnnotation?,
+    annotation: com.bookclub.app.core.product.userbook.UserBookAnnotation?,
     options: List<ClubBookAudienceOption>,
     isLoading: Boolean,
     copy: ProductCopy,

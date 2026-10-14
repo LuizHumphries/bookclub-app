@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
-import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.theme.BookclubBookDeck
 import com.bookclub.app.ui.theme.BookclubCoverMetric

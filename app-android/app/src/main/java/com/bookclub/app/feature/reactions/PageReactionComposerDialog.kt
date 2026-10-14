@@ -66,10 +66,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.PageReactionContentInput
-import com.bookclub.app.core.product.PageReactionVisibility
-import com.bookclub.app.core.product.takeCodePoints
+import com.bookclub.app.core.product.clubs.*
+import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

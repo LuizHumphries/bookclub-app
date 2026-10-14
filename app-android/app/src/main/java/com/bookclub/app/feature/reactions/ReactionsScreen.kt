@@ -30,28 +30,10 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.APIUserBookPageReaction
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
-import com.bookclub.app.core.product.PageReactionCreateRequest
-import com.bookclub.app.core.product.PageReactionHideRequest
-import com.bookclub.app.core.product.PageReactionMutationRequest
-import com.bookclub.app.core.product.PageReactionRow
-import com.bookclub.app.core.product.PageReactionTarget
-import com.bookclub.app.core.product.ReactionGroup
-import com.bookclub.app.core.product.ReactionProjection
-import com.bookclub.app.core.product.ReactionsPrivacyFilter
-import com.bookclub.app.core.product.ReactionsRoute
-import com.bookclub.app.core.product.ReactionsScope
-import com.bookclub.app.core.product.ReactionsSort
-import com.bookclub.app.core.product.SafetyReportTarget
-import com.bookclub.app.core.product.UserBookAnnotationVisibility
-import com.bookclub.app.core.product.hasClubReactionsChoice
-import com.bookclub.app.core.product.mergedReactionSectionRows
-import com.bookclub.app.core.product.mergedReactionSections
-import com.bookclub.app.core.product.mergedReactionSectionsOnPage
-import com.bookclub.app.core.product.pageReactionRowsForPrivacy
-import com.bookclub.app.core.product.toPageReactionRow
+import com.bookclub.app.core.product.reactions.*
+import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.core.product.safety.SafetyReportTarget
+import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -63,6 +45,7 @@ import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
+import com.bookclub.app.core.product.catalog.CatalogBook
 
 @Composable
 fun ReactionsScreen(
@@ -150,12 +133,12 @@ fun ReactionsScreen(
         }
     }.orEmpty()
     val explicitClubBook = clubSnapshot?.books?.firstOrNull { it.id == routeClubBookId }
-    fun matchingEdition(first: com.bookclub.app.core.product.CatalogBook, second: com.bookclub.app.core.product.CatalogBook): Boolean =
+    fun matchingEdition(first: com.bookclub.app.core.product.catalog.CatalogBook, second: com.bookclub.app.core.product.catalog.CatalogBook): Boolean =
         first.source.equals(second.source, ignoreCase = true) &&
             (first.id == second.id ||
                 (!first.externalId.isNullOrBlank() && first.externalId == second.externalId))
     val personalRows = entry?.let { row ->
-        com.bookclub.app.core.product.reactionProjections(row.noteAnnotations)
+        com.bookclub.app.core.product.reactions.reactionProjections(row.noteAnnotations)
     }.orEmpty().filter { row ->
         when (privacyFilter) {
             ReactionsPrivacyFilter.All -> true
@@ -168,7 +151,7 @@ fun ReactionsScreen(
     }
     val personalByID = entry?.noteAnnotations.orEmpty().associateBy { it.annotationId }
     val clubRows = if (activeClubId != null && activeClubBookId != null) {
-        com.bookclub.app.core.product.reactionProjections(
+        com.bookclub.app.core.product.reactions.reactionProjections(
             annotations = sharedAnnotations,
             personalById = personalByID,
             viewerMembershipId = clubSnapshot?.club?.viewerMembership?.id,
@@ -195,7 +178,7 @@ fun ReactionsScreen(
         emptyList()
     }
     val rows = if (scope == ReactionsScope.Yours) personalRows else clubRows
-    val groups = com.bookclub.app.core.product.groupedReactions(rows, sort)
+    val groups = com.bookclub.app.core.product.reactions.groupedReactions(rows, sort)
     val pageRows = pageReactionRowsForPrivacy(
         if (scope == ReactionsScope.Yours) pageOwnerRows else pageClubRows,
         if (scope == ReactionsScope.Yours) privacyFilter else ReactionsPrivacyFilter.Shared,

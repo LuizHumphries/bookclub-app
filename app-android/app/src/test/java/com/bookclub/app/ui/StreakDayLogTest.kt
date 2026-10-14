@@ -8,7 +8,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiFailure
-import com.bookclub.app.core.product.ActivityDayReason
+import com.bookclub.app.core.product.streak.ActivityDayReason
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.security.InMemoryCredentialStore

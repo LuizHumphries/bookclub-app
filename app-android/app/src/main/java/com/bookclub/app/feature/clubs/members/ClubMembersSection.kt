@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.feature.clubs.ClubCapabilities
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.readings.ClubEmptyRow

@@ -5,24 +5,27 @@ import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.ClubSettingsDraft
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.BookNoteDeletion
+import com.bookclub.app.core.product.userbook.BookNoteDeletion
 import com.bookclub.app.core.product.ClubBookMutation
-import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.core.product.MembershipMutation
-import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
-import com.bookclub.app.core.product.PageReactionCreateRequest
-import com.bookclub.app.core.product.PageReactionHideRequest
-import com.bookclub.app.core.product.PageReactionMediaRequest
-import com.bookclub.app.core.product.PageReactionMutationRequest
+import com.bookclub.app.core.product.reactions.PageReactionAudienceUpdateRequest
+import com.bookclub.app.core.product.reactions.PageReactionCreateRequest
+import com.bookclub.app.core.product.reactions.PageReactionHideRequest
+import com.bookclub.app.core.product.reactions.PageReactionMediaRequest
+import com.bookclub.app.core.product.reactions.PageReactionMutationRequest
 import com.bookclub.app.core.product.PartialDate
-import com.bookclub.app.core.product.PastReadImportDraft
+import com.bookclub.app.core.product.clubs.PastReadImportDraft
 import com.bookclub.app.core.product.ProgressHistory
-import com.bookclub.app.core.product.ReactionKind
+import com.bookclub.app.core.product.reactions.ReactionKind
 import com.bookclub.app.core.product.ReadingTransition
-import com.bookclub.app.core.product.UserBookAnnotationAudience
+import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.ProgressHistorySort
+import com.bookclub.app.core.product.streak.ActivityDayReason
+import com.bookclub.app.core.product.safety.SafetyReportReason
+import com.bookclub.app.core.product.safety.SafetyReportTarget
 
 data class BookclubActions(
     val navigate: (AppRoute) -> Unit = {},
@@ -119,7 +122,7 @@ data class BookclubActions(
     val setMilestoneNotifications: (Boolean) -> Unit = {},
     val showStreakMonth: (Int) -> Unit = {},
     val retryStreak: () -> Unit = {},
-    val logStreakDay: (String, Int, com.bookclub.app.core.product.PartialDate?, (Result<com.bookclub.app.core.product.ActivityDayReason?>) -> Unit) -> Unit = { _, _, _, _ -> },
+    val logStreakDay: (String, Int, com.bookclub.app.core.product.PartialDate?, (Result<com.bookclub.app.core.product.streak.ActivityDayReason?>) -> Unit) -> Unit = { _, _, _, _ -> },
     val setStreakReminderHour: (Int) -> Unit = {},
     val acknowledgeChangelog: () -> Unit = {},
     val updateSearchTerm: (String) -> Unit = {},
@@ -178,7 +181,7 @@ data class BookclubActions(
     val deleteClubBook: (String, String) -> Unit = { _, _ -> },
     val previewOwnershipTransfer: (String, String) -> Unit = { _, _ -> },
     val transferOwnership: (String, String) -> Unit = { _, _ -> },
-    val reportSafetyConcern: (com.bookclub.app.core.product.SafetyReportTarget) -> Unit = {},
-    val submitSafetyReport: (com.bookclub.app.core.product.SafetyReportTarget, Long, com.bookclub.app.core.product.SafetyReportReason, String?, String) -> Unit = { _, _, _, _, _ -> },
+    val reportSafetyConcern: (com.bookclub.app.core.product.safety.SafetyReportTarget) -> Unit = {},
+    val submitSafetyReport: (com.bookclub.app.core.product.safety.SafetyReportTarget, Long, com.bookclub.app.core.product.safety.SafetyReportReason, String?, String) -> Unit = { _, _, _, _, _ -> },
     val clearSafetyReportError: () -> Unit = {},
 )

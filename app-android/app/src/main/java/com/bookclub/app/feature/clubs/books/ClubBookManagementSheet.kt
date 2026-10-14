@@ -10,7 +10,7 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.item
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.ClubBookMutation
-import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.core.product.catalog.SearchBook
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.overview.CancelSheet
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice

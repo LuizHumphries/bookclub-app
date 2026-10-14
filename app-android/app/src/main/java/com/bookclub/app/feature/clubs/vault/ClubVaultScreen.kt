@@ -37,10 +37,8 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.AnnotationKind
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ReadingStatus
-import com.bookclub.app.core.product.SharedClubBookEntry
+import com.bookclub.app.core.product.userbook.*
+import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import com.bookclub.app.feature.reactions.ClubReactionsCard
 import com.bookclub.app.feature.userbook.AnnotationKindTabs
@@ -70,6 +68,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 import kotlin.math.roundToInt
+import com.bookclub.app.core.product.reactions.*
 
 @Composable
 fun ClubVaultScreen(
@@ -611,11 +610,11 @@ fun ClubVaultScreen(
                         .bookclubPress {
                             actions.openDetail(
                                 AppRoute.Reactions(
-                                    com.bookclub.app.core.product.ReactionsRoute(
+                                    com.bookclub.app.core.product.reactions.ReactionsRoute(
                                         userBookId = local?.id,
                                         clubId = clubId,
                                         clubBookId = clubBookId,
-                                        initialScope = com.bookclub.app.core.product.ReactionsScope.Club,
+                                        initialScope = com.bookclub.app.core.product.reactions.ReactionsScope.Club,
                                     ),
                                 ),
                             )

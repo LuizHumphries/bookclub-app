@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.AnnotationKind
+import com.bookclub.app.core.product.userbook.AnnotationKind
 
 @Composable
 internal fun CommunityKindTabs(

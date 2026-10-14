@@ -1,13 +1,23 @@
 package com.bookclub.app.core.product
 
-import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiBinaryResponse
+import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeDecoded
 import com.bookclub.app.core.network.executeEmpty
+import com.bookclub.app.core.product.badges.*
+import com.bookclub.app.core.product.catalog.*
+import com.bookclub.app.core.product.changelog.*
+import com.bookclub.app.core.product.clubs.*
+import com.bookclub.app.core.product.communitynotes.*
+import com.bookclub.app.core.product.reactions.*
+import com.bookclub.app.core.product.safety.*
+import com.bookclub.app.core.product.sharedreading.*
+import com.bookclub.app.core.product.streak.*
+import com.bookclub.app.core.product.userbook.*
 import com.bookclub.app.core.settings.ProgressHistorySort
-import java.util.UUID
 import java.util.LinkedHashMap
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -21,9 +31,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-
-/** A malformed or runaway page chain is a visible load failure, never a partial success. */
-class ProductPaginationException(message: String) : IllegalStateException(message)
 
 class ProductRepository(private val client: ApiClient) {
     /** PageReaction transport stays typed in one service while the session owns UI projection. */
@@ -1372,24 +1379,4 @@ class ProductRepository(private val client: ApiClient) {
         private fun body(vararg values: Pair<String, JsonElement>): String =
             JsonObject(values.toMap()).toString()
     }
-}
-
-enum class ReadingTransition(val operation: OperationId) {
-    Complete(OperationId.COMPLETE_READING_RECORD),
-    Pause(OperationId.PAUSE_READING_RECORD),
-    Resume(OperationId.RESUME_READING_RECORD),
-    Abandon(OperationId.ABANDON_READING_RECORD),
-    Reset(OperationId.RESET_READING_RECORD),
-}
-
-enum class MembershipMutation(val operation: OperationId) {
-    Promote(OperationId.PROMOTE_CLUB_MEMBERSHIP),
-    Demote(OperationId.DEMOTE_CLUB_MEMBERSHIP),
-    Block(OperationId.BLOCK_CLUB_MEMBERSHIP),
-    Unblock(OperationId.UNBLOCK_CLUB_MEMBERSHIP),
-}
-
-enum class ClubBookMutation(val operation: OperationId) {
-    Archive(OperationId.ARCHIVE_CLUB_BOOK),
-    Unarchive(OperationId.UNARCHIVE_CLUB_BOOK),
 }

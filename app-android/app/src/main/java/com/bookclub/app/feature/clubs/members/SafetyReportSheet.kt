@@ -22,10 +22,10 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.legal.LegalAccessConfiguration
-import com.bookclub.app.core.product.CommunityNote
-import com.bookclub.app.core.product.SafetyReportDraft
-import com.bookclub.app.core.product.SafetyReportReason
-import com.bookclub.app.core.product.SafetyReportTarget
+import com.bookclub.app.core.product.communitynotes.CommunityNote
+import com.bookclub.app.core.product.safety.SafetyReportDraft
+import com.bookclub.app.core.product.safety.SafetyReportReason
+import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.feature.clubs.overview.CancelSheet
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
 import com.bookclub.app.app.BookclubActions

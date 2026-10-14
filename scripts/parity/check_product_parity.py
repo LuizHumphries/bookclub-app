@@ -246,6 +246,16 @@ def read_android_ui_group(*patterns: str) -> str:
     )
 
 
+def read_android_core_product(*packages: str) -> str:
+    """Concatenate every Kotlin file of the given core/product subpackages."""
+    base = ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product"
+    return "\n".join(
+        path.read_text(encoding="utf-8")
+        for package in packages
+        for path in sorted((base / package).rglob("*.kt"))
+    )
+
+
 def read_android_feature(*features: str) -> str:
     """Concatenate every Kotlin file of the given Android feature packages (feature/<name>/**)."""
     base = ROOT / "app-android/app/src/main/java/com/bookclub/app/feature"
@@ -1129,9 +1139,7 @@ def check_reactions() -> None:
             fail(f"iOS PageReaction transport is missing {marker}")
     if "ReadingRecord" in ios_transport or "readingRecord" in ios_transport:
         fail("iOS PageReaction transport must remain separate from ReadingRecord")
-    kotlin_models = (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/ReactionsModels.kt").read_text(
-        encoding="utf-8"
-    )
+    kotlin_models = read_android_core_product("reactions")
     for marker in (
         "data object Excited",
         "data object Moved",
@@ -1189,8 +1197,14 @@ def check_reactions() -> None:
     ):
         if marker not in android_reactions:
             fail(f"Android Reactions must keep current-book and legacy annotation seams ({marker})")
-    android_transport = (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/PageReactionService.kt").read_text(
-        encoding="utf-8"
+    android_transport = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in sorted(
+            (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/reactions").glob("*.kt")
+        )
+        if path.name in ("PageReactionService.kt", "PageReactionValidationException.kt")
+        or path.name.startswith(("APIPageReaction", "APIUserBookPageReaction", "APIClubBookPageReaction"))
+        or path.name.startswith(("PageReactionContent", "PageReactionVisibility"))
     )
     for marker in ("OperationId.CREATE_USER_BOOK_PAGE_REACTION", "executeDecoded", "executeBytes", "PageReactionContentInput"):
         if marker not in android_transport:
@@ -1353,7 +1367,7 @@ def check_reading_calendar_pages(spec: dict[str, object]) -> None:
                     fail("getReadingCalendar days[] must require pagesAdvanced integer >= 0")
                 if "pagesAdvanced" not in read_ios_feature("Features/Streak"):
                     fail("iOS ReadingCalendarDay lacks pagesAdvanced")
-                if "val pagesAdvanced" not in (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt").read_text():
+                if "val pagesAdvanced" not in read_android_core_product("streak"):
                     fail("Android ReadingCalendarDay lacks pagesAdvanced")
                 return
     fail("getReadingCalendar operation not found")

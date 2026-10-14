@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.core.product.library.matches
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

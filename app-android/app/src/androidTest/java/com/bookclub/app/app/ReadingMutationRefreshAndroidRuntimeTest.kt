@@ -43,11 +43,11 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.bookclub.app.core.product.clubs.*
+import com.bookclub.app.core.product.userbook.ReadingStatus
 
 private const val CLUB_ID = "club-1"
 private const val CLUB_BOOK_ID = "club-book-1"
@@ -192,7 +192,7 @@ class ReadingMutationRefreshAndroidRuntimeTest {
             val failed = awaitState(viewModel, "accepted progress and failed completion") { state ->
                 val entry = state.product.library.entries.firstOrNull { it.id == USER_BOOK_ID }
                 entry?.currentPage == EXPECTED_PAGE &&
-                    entry.status == com.bookclub.app.core.product.ReadingStatus.Reading &&
+                    entry.status == com.bookclub.app.core.product.userbook.ReadingStatus.Reading &&
                     USER_BOOK_ID in state.product.library.operationErrors &&
                     USER_BOOK_ID !in state.product.library.mutatingIds &&
                     !state.product.library.isLoading &&
@@ -205,7 +205,7 @@ class ReadingMutationRefreshAndroidRuntimeTest {
             delay(200)
             val entry = requireNotNull(failed.product.library.entries.first { it.id == USER_BOOK_ID })
             assertEquals(EXPECTED_PAGE, entry.currentPage)
-            assertEquals(com.bookclub.app.core.product.ReadingStatus.Reading, entry.status)
+            assertEquals(com.bookclub.app.core.product.userbook.ReadingStatus.Reading, entry.status)
             assertEquals(0, fixture.requestCount("POST", "/v1/user-books/$USER_BOOK_ID/reading-records"))
             assertEquals(1, fixture.requestCount("POST", "/v1/reading-records/$RECORD_ID/progress"))
             assertEquals(1, fixture.requestCount("POST", "/v1/reading-records/$RECORD_ID/complete"))

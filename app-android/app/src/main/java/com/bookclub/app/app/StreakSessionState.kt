@@ -1,15 +1,17 @@
 package com.bookclub.app.app
 
 import com.bookclub.app.core.network.OperationId
-import com.bookclub.app.core.product.Club
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.streak.ReadingCalendarDay
+import com.bookclub.app.core.product.streak.ReadingStats
 
 /** Applies a calendar fetch: a failure keeps same-month marks, empties a new month, and flags it. */
 internal fun StreakUiState.withCalendarResult(
-    stats: com.bookclub.app.core.product.ReadingStats?,
+    stats: com.bookclub.app.core.product.streak.ReadingStats?,
     previousMonth: java.time.LocalDate?,
     visibleMonth: java.time.LocalDate,
     paged: Boolean,
-    calendar: Map<String, com.bookclub.app.core.product.ReadingCalendarDay>?,
+    calendar: Map<String, com.bookclub.app.core.product.streak.ReadingCalendarDay>?,
     statsFetched: Boolean = true,
 ): StreakUiState = copy(
     stats = stats ?: this.stats,
@@ -24,7 +26,7 @@ internal fun StreakUiState.withCalendarResult(
 
 /** Applies only the stats half of a refresh whose calendar no longer matches the month on screen. */
 internal fun StreakUiState.withStatsOnlyResult(
-    stats: com.bookclub.app.core.product.ReadingStats?,
+    stats: com.bookclub.app.core.product.streak.ReadingStats?,
     statsFetched: Boolean,
 ): StreakUiState {
     val newStats = stats ?: this.stats

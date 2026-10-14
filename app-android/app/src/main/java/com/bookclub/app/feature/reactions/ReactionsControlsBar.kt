@@ -14,9 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ReactionsPrivacyFilter
-import com.bookclub.app.core.product.ReactionsScope
-import com.bookclub.app.core.product.ReactionsSort
+import com.bookclub.app.core.product.reactions.ReactionsPrivacyFilter
+import com.bookclub.app.core.product.reactions.ReactionsScope
+import com.bookclub.app.core.product.reactions.ReactionsSort
+import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.ui.theme.BookclubReactionsPageMetric
 import com.bookclub.app.ui.theme.BookclubSpace
 

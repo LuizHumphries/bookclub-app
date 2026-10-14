@@ -28,8 +28,8 @@ import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.feature.userbook.pageLine
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.RecompositionProbe
@@ -49,6 +49,7 @@ import com.bookclub.app.ui.theme.BookclubProgressBarMetric
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.core.product.library.matches
 
 @Composable
 internal fun HomeLoadingState(label: String) {

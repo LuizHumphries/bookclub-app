@@ -7,7 +7,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ReactionsSort
+import com.bookclub.app.core.product.reactions.ReactionsSort
 import com.bookclub.app.ui.components.BookclubDropdownMenuItem
 
 @Composable

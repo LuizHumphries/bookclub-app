@@ -1,5 +1,9 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.reactions.ReactionsRoute
+
 /** Android inventory corresponding to AppTab/AppRoute plus every signed-out iOS destination. */
 sealed interface AppRoute {
     data object Launch : AppRoute
@@ -21,7 +25,7 @@ sealed interface AppRoute {
     data class Badges(val selectedId: String? = null, val expanded: Boolean = false) : AppRoute
 
     data class PersonalBook(val userBookId: String) : AppRoute
-    data class Reactions(val route: com.bookclub.app.core.product.ReactionsRoute) : AppRoute
+    data class Reactions(val route: com.bookclub.app.core.product.reactions.ReactionsRoute) : AppRoute
     data class SearchBookDetail(val searchBookId: String) : AppRoute
     data class BookDetails(val userBookId: String) : AppRoute
     data object CreateClub : AppRoute

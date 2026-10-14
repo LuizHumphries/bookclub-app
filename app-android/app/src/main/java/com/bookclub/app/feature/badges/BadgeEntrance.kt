@@ -19,8 +19,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.bookclub.app.core.product.BadgeDefinition
-import com.bookclub.app.core.product.BadgeFamilyProgress
+import com.bookclub.app.core.product.badges.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeFamilyProgress
 import com.bookclub.app.ui.theme.BookclubBadgeMetric
 import com.bookclub.app.ui.theme.BookclubMotion
 import kotlinx.coroutines.coroutineScope

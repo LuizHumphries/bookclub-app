@@ -3,6 +3,7 @@ package com.bookclub.app.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.unit.Dp
 import com.bookclub.app.R
+import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.ui.theme.BookclubSideArt
 
 /** Trailing-side art for an empty-state card (`components.emptyState.sideArt`). */

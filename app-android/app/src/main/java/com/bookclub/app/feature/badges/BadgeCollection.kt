@@ -16,9 +16,9 @@ import com.bookclub.app.app.BadgesLoadState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.BadgeDefinition
-import com.bookclub.app.core.product.BadgeFamily
-import com.bookclub.app.core.product.BadgeFamilyProgress
+import com.bookclub.app.core.product.badges.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeFamily
+import com.bookclub.app.core.product.badges.BadgeFamilyProgress
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize

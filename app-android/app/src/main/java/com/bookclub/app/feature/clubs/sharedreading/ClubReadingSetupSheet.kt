@@ -16,8 +16,8 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ReadingRecord
-import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.core.product.userbook.ReadingRecord
+import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.overview.CancelSheet
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice

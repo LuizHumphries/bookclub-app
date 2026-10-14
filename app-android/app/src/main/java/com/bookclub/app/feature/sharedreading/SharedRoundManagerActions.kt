@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.ui.theme.BookclubSpace
 
 @Composable

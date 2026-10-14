@@ -24,9 +24,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.AnnotationKind
-import com.bookclub.app.core.product.CommunityNote
-import com.bookclub.app.core.product.SafetyReportTarget
+import com.bookclub.app.core.product.userbook.AnnotationKind
+import com.bookclub.app.core.product.communitynotes.CommunityNote
+import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize

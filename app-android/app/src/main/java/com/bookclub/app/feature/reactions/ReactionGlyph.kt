@@ -8,7 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import com.bookclub.app.core.product.ReactionKind
+import com.bookclub.app.core.product.reactions.ReactionKind
 import com.bookclub.app.ui.theme.BookclubReactionsPageMetric
 
 @Composable

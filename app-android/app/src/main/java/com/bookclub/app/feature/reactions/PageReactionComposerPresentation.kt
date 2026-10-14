@@ -4,9 +4,9 @@ import android.util.Base64
 import androidx.compose.material3.Text
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.ClubSummary
-import com.bookclub.app.core.product.PageReactionContentInput
+import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.core.product.clubs.ClubSummary
+import com.bookclub.app.core.product.reactions.PageReactionContentInput
 
 internal fun pageReactionAudienceRows(
     allClubs: List<ClubSummary>,

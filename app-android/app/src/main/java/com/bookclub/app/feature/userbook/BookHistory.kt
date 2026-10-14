@@ -24,10 +24,10 @@ import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.ReadingRecord
-import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.userbook.ReadingRecord
+import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.core.product.locale
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton

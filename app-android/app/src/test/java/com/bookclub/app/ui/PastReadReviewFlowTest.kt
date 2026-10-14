@@ -1,8 +1,8 @@
 package com.bookclub.app.ui
 
 import com.bookclub.app.app.PastReadReviewsLoadState
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.PastReadReview
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.PastReadReview
 import com.bookclub.app.feature.clubs.hasPendingPastReadReview
 import com.bookclub.app.feature.clubs.isPastReadReviewsLoading
 import org.junit.Assert.assertFalse

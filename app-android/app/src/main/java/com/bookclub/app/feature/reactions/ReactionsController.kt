@@ -4,11 +4,11 @@ import com.bookclub.app.app.SessionHelpers
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.app.SessionStore
 import com.bookclub.app.app.sessionRunCatching
-import com.bookclub.app.core.product.APIClubBookPageReaction
-import com.bookclub.app.core.product.APIUserBookPageReaction
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.PageReactionMediaRequest
+import com.bookclub.app.core.product.reactions.APIClubBookPageReaction
+import com.bookclub.app.core.product.reactions.APIUserBookPageReaction
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.reactions.PageReactionMediaRequest
 import com.bookclub.app.core.product.ProductRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update

@@ -5,7 +5,7 @@ import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.FlameTier
+import com.bookclub.app.core.product.streak.FlameTier
 import com.bookclub.app.ui.theme.BookclubStreakAccent
 import com.bookclub.app.ui.theme.BookclubStreakFrame
 import java.io.File

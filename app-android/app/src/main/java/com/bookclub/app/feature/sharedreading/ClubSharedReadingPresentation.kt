@@ -2,10 +2,10 @@ package com.bookclub.app.feature.sharedreading
 
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubReading
-import com.bookclub.app.core.product.ReadingStatus
-import com.bookclub.app.core.product.SharedReadingPoll
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.clubs.ClubReading
+import com.bookclub.app.core.product.userbook.ReadingStatus
+import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.feature.clubs.detail.ClubBookParticipationAction
 import com.bookclub.app.feature.clubs.detail.ClubBookParticipationStatus
 

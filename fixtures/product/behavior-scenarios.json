@@ -1022,7 +1022,7 @@
       "action": "load, refresh, replace, or clear the badge snapshot",
       "expect": ["distinguish initial loading, honest empty, populated, refreshing, recoverable failure, and session loss", "never show loading, failure, or unknown network state as zero earned", "preserve the last valid items and selection during a failed refresh", "deduplicate duplicate IDs by first occurrence while retaining unknown definitions and safe missing-art placeholders", "ignore stale responses from an older authenticated session", "clear items, family progress, and selection on logout", "keep duration family progress null and never derive awards from LibraryStore"],
       "iosEvidence": ["app-ios/Bookclub/Features/Badges/Models/BadgeModels.swift", "app-ios/Bookclub/Features/Badges/Services/BadgeService.swift", "app-ios/Bookclub/Features/Badges/State/BadgesStore.swift", "app-ios/BookclubTests/BadgesTests/BadgesTests+Badges1.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt"]
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/core/product/badges/BadgesResponse.kt"]
     },
     {
       "id": "badges.copy-criteria-and-bounded-motion",

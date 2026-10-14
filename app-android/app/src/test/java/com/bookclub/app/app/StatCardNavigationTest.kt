@@ -1,15 +1,16 @@
 package com.bookclub.app.app
 
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubMembership
-import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.ClubSummary
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.LibraryFilter
-import com.bookclub.app.core.product.LibraryQuery
-import com.bookclub.app.core.product.ReadingRecord
-import com.bookclub.app.core.product.UserBook
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubMembership
+import com.bookclub.app.core.product.clubs.ClubSnapshot
+import com.bookclub.app.core.product.clubs.ClubSummary
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.library.LibraryFilter
+import com.bookclub.app.core.product.library.LibraryQuery
+import com.bookclub.app.core.product.library.matches
+import com.bookclub.app.core.product.userbook.ReadingRecord
+import com.bookclub.app.core.product.userbook.UserBook
 import com.bookclub.app.feature.clubs.invitations.memberCount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

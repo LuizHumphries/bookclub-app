@@ -2,7 +2,7 @@ package com.bookclub.app.ui
 
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.CommunityRating
+import com.bookclub.app.core.product.communitynotes.CommunityRating
 import com.bookclub.app.ui.components.communityRatingAccessibility
 import com.bookclub.app.ui.components.communityRatingAverageText
 import com.bookclub.app.ui.components.communityRatingVotersText

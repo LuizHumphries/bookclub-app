@@ -33,8 +33,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.SharedReadingPoll
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubCoverPlaceholder

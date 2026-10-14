@@ -12,8 +12,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.BadgeDefinition
-import com.bookclub.app.core.product.BadgeFamilyProgress
+import com.bookclub.app.core.product.badges.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeFamilyProgress
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubBadgeMetric
 import com.bookclub.app.ui.theme.BookclubSpace

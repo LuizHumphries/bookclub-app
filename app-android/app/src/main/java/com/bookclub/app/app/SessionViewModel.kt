@@ -14,48 +14,21 @@ import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.network.OperationId
-import com.bookclub.app.core.product.ActivityDayReason
-import com.bookclub.app.core.product.AnnotationKind
-import com.bookclub.app.core.product.AnnotationPatch
-import com.bookclub.app.core.product.BookNoteDeletion
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.ChangelogPresentation
-import com.bookclub.app.core.product.ChangelogPresentationState
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.ClubBookAudienceOption
+import com.bookclub.app.core.product.streak.ActivityDayReason
+import com.bookclub.app.core.product.userbook.*
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.changelog.*
+import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.ClubBookMutation
-import com.bookclub.app.core.product.ClubInvitation
-import com.bookclub.app.core.product.ClubMembership
-import com.bookclub.app.core.product.ClubReading
-import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.ClubSummary
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.library.*
 import com.bookclub.app.core.product.MembershipMutation
-import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
-import com.bookclub.app.core.product.PageReactionCreateRequest
-import com.bookclub.app.core.product.PageReactionHideRequest
-import com.bookclub.app.core.product.PageReactionMediaRequest
-import com.bookclub.app.core.product.PageReactionMutationRequest
+import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.PartialDate
-import com.bookclub.app.core.product.PastReadImportDraft
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.product.ProgressHistory
-import com.bookclub.app.core.product.ReactionKind
-import com.bookclub.app.core.product.ReactionsUiState
-import com.bookclub.app.core.product.ReadingRecord
-import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.ReadingTransition
-import com.bookclub.app.core.product.SafetyReportReason
-import com.bookclub.app.core.product.SafetyReportTarget
-import com.bookclub.app.core.product.SharedReadingRound
-import com.bookclub.app.core.product.UserBook
-import com.bookclub.app.core.product.UserBookAnnotation
-import com.bookclub.app.core.product.UserBookAnnotationAudience
-import com.bookclub.app.core.product.audienceAfterHidingFromClub
-import com.bookclub.app.core.product.hasAtMostCodePoints
-import com.bookclub.app.core.product.noteTexts
+import com.bookclub.app.core.product.safety.*
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.core.push.PushDestination
 import com.bookclub.app.core.push.PushPayload
 import com.bookclub.app.core.push.PushTokenSynchronizer
@@ -528,7 +501,7 @@ class SessionViewModel(
                 AppRoute.CreateClub,
                 is AppRoute.EnterClub -> AppTab.Clubs
                 is AppRoute.Reactions -> if (
-                    route.route.initialScope == com.bookclub.app.core.product.ReactionsScope.Club &&
+                    route.route.initialScope == com.bookclub.app.core.product.reactions.ReactionsScope.Club &&
                         route.route.hasClubScope
                 ) AppTab.Clubs else current.selectedTab
                 else -> current.selectedTab
@@ -686,7 +659,7 @@ class SessionViewModel(
             val summaries = mutableState.value.product.clubs.summaries.values.toList()
             val cachedSnapshots = mutableState.value.product.clubs.snapshots
             val found = mutableListOf<ClubBookAudienceOption>()
-            val fetchedSnapshots = mutableMapOf<String, com.bookclub.app.core.product.ClubSnapshot>()
+            val fetchedSnapshots = mutableMapOf<String, com.bookclub.app.core.product.clubs.ClubSnapshot>()
             var hadFailure = false
 
             for (summary in summaries) {
@@ -2077,9 +2050,9 @@ class SessionViewModel(
                 mutationIntents.complete(intent)
                 applyAnnotation(userBookId, annotation)
                 val audienceLabel = when (audience.visibility) {
-                    com.bookclub.app.core.product.UserBookAnnotationVisibility.Private ->
+                    com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility.Private ->
                         copy.text("bookNoteAudiencePrivate", mutableState.value.language)
-                    com.bookclub.app.core.product.UserBookAnnotationVisibility.Club ->
+                    com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility.Club ->
                         copy.text("bookNoteAudiencePerClub", mutableState.value.language)
                     else -> copy.text("bookNoteAudienceAllClubs", mutableState.value.language)
                 }
@@ -2163,8 +2136,8 @@ class SessionViewModel(
                 productRepository.updateUserBookAnnotation(
                     userBookId = userBookId,
                     annotationId = annotationId,
-                    text = com.bookclub.app.core.product.AnnotationPatch.Omit,
-                    reaction = com.bookclub.app.core.product.AnnotationPatch.Omit,
+                    text = com.bookclub.app.core.product.userbook.AnnotationPatch.Omit,
+                    reaction = com.bookclub.app.core.product.userbook.AnnotationPatch.Omit,
                     audience = audience,
                     mutationId = mutationId,
                 )
@@ -2206,8 +2179,8 @@ class SessionViewModel(
                 val updated = productRepository.updateUserBookAnnotation(
                     userBookId = userBookId,
                     annotationId = annotationId,
-                    text = com.bookclub.app.core.product.AnnotationPatch.Omit,
-                    reaction = com.bookclub.app.core.product.AnnotationPatch.Omit,
+                    text = com.bookclub.app.core.product.userbook.AnnotationPatch.Omit,
+                    reaction = com.bookclub.app.core.product.userbook.AnnotationPatch.Omit,
                     audience = audience,
                     sharedWithCommunity = sharedWithCommunity,
                     mutationId = mutationId,
@@ -4763,7 +4736,7 @@ class SessionViewModel(
 
     private fun loadEngagementSettings(force: Boolean = false) = push.loadEngagementSettings(force)
 
-    private fun updateEngagementSettings(settings: com.bookclub.app.core.product.EngagementSettings) = push.updateEngagementSettings(settings)
+    private fun updateEngagementSettings(settings: com.bookclub.app.core.product.changelog.EngagementSettings) = push.updateEngagementSettings(settings)
 
     /** Acknowledges the release only after the final modal action is tapped. */
     fun acknowledgeChangelog() {

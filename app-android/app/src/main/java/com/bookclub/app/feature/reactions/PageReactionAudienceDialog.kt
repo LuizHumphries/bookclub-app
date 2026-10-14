@@ -27,13 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.ClubSummary
-import com.bookclub.app.core.product.PageReactionRow
-import com.bookclub.app.core.product.PageReactionVisibility
+import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.core.product.clubs.ClubSummary
+import com.bookclub.app.core.product.reactions.PageReactionRow
+import com.bookclub.app.core.product.reactions.PageReactionVisibility
 import com.bookclub.app.feature.reactions.pageReactionAudienceRows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.core.product.clubs.Club
 
 @Composable
 internal fun PageReactionAudienceDialog(

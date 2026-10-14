@@ -1,7 +1,7 @@
 package com.bookclub.app.app
 
-import com.bookclub.app.core.product.BadgeDefinition
-import com.bookclub.app.core.product.BadgeFamily
+import com.bookclub.app.core.product.badges.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeFamily
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

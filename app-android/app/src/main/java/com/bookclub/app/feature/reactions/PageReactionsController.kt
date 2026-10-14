@@ -13,23 +13,23 @@ import com.bookclub.app.app.sessionRunCatching
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
-import com.bookclub.app.core.product.APIClubBookPageReaction
-import com.bookclub.app.core.product.APIUserBookPageReaction
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
-import com.bookclub.app.core.product.PageReactionCreateRequest
-import com.bookclub.app.core.product.PageReactionHideRequest
-import com.bookclub.app.core.product.PageReactionMutationRequest
-import com.bookclub.app.core.product.PageReactionTarget
-import com.bookclub.app.core.product.PageReactionVisibility
+import com.bookclub.app.core.product.reactions.APIClubBookPageReaction
+import com.bookclub.app.core.product.reactions.APIUserBookPageReaction
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.core.product.clubs.ClubSnapshot
+import com.bookclub.app.core.product.reactions.PageReactionAudienceUpdateRequest
+import com.bookclub.app.core.product.reactions.PageReactionCreateRequest
+import com.bookclub.app.core.product.reactions.PageReactionHideRequest
+import com.bookclub.app.core.product.reactions.PageReactionMutationRequest
+import com.bookclub.app.core.product.reactions.PageReactionTarget
+import com.bookclub.app.core.product.reactions.PageReactionVisibility
 import com.bookclub.app.core.product.ProductRepository
-import com.bookclub.app.core.product.UserBook
-import com.bookclub.app.core.product.pageReactionAudienceAfterHidingFromClub
-import com.bookclub.app.core.product.shouldCelebrateFirstReaction
+import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.core.product.reactions.pageReactionAudienceAfterHidingFromClub
+import com.bookclub.app.core.product.reactions.shouldCelebrateFirstReaction
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -468,7 +468,7 @@ internal class PageReactionsController(
         val current = mutableState.value
         val summaries = current.product.clubs.summaries.values.toList()
         val cachedSnapshots = current.product.clubs.snapshots
-        val fetchedSnapshots = mutableMapOf<String, com.bookclub.app.core.product.ClubSnapshot>()
+        val fetchedSnapshots = mutableMapOf<String, com.bookclub.app.core.product.clubs.ClubSnapshot>()
         val found = mutableListOf<ClubBookAudienceOption>()
         for (summary in summaries) {
             val club = summary.club

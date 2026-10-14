@@ -11,8 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.core.product.ReadingTransition
 
 internal sealed interface BookMenuAction {

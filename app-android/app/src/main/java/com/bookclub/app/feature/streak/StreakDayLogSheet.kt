@@ -23,8 +23,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ActivityDayReason
-import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.streak.ActivityDayReason
+import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubNotice

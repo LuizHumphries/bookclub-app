@@ -25,8 +25,8 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.SafetyReportTarget
+import com.bookclub.app.core.product.clubs.ClubSnapshot
+import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.feature.clubs.ClubCapabilities
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.app.BookclubActions

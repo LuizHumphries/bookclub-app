@@ -1,6 +1,6 @@
 package com.bookclub.app.app
 
-import com.bookclub.app.core.product.ReadingCalendarDay
+import com.bookclub.app.core.product.streak.ReadingCalendarDay
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

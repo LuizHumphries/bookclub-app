@@ -19,10 +19,10 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.ClubReading
-import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.clubs.ClubReading
+import com.bookclub.app.core.product.clubs.ClubSnapshot
+import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.feature.clubs.ClubCapabilities
 import com.bookclub.app.feature.clubs.detail.ClubBookParticipationAction
 import com.bookclub.app.feature.clubs.detail.ClubBookParticipationStatus

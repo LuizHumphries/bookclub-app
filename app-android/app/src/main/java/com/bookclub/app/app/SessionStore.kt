@@ -2,7 +2,7 @@ package com.bookclub.app.app
 
 import kotlinx.coroutines.CoroutineScope
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ChangelogPresentationState
+import com.bookclub.app.core.product.changelog.ChangelogPresentationState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

@@ -1,5 +1,9 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.core.product.badges.BadgeFamily
+import com.bookclub.app.core.product.streak.FlameTier
+import com.bookclub.app.core.product.streak.ReadingCalendar
+import com.bookclub.app.core.product.streak.ReadingStats
 import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals

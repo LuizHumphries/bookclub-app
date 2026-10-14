@@ -1,5 +1,8 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.core.product.safety.SafetyReportDraft
+import com.bookclub.app.core.product.safety.SafetyReportReason
+import com.bookclub.app.core.product.safety.SafetyReportTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull

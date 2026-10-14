@@ -10,9 +10,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.BadgeDefinition
-import com.bookclub.app.core.product.BadgeFamily
-import com.bookclub.app.core.product.BadgeFamilyProgress
+import com.bookclub.app.core.product.badges.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeFamily
+import com.bookclub.app.core.product.badges.BadgeFamilyProgress
 import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Instant

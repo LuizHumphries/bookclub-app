@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.ui.theme.BookclubSpace
 import java.time.ZoneId
 import java.time.ZonedDateTime

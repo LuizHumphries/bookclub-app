@@ -9,7 +9,7 @@ import com.bookclub.app.app.SessionStore
 import com.bookclub.app.app.badgeSeenIntent
 import com.bookclub.app.app.item
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeDefinition
 import com.bookclub.app.core.product.ProductRepository
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException

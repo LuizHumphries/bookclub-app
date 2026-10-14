@@ -32,7 +32,7 @@ import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.MembershipMutation
-import com.bookclub.app.core.product.SafetyReportTarget
+import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.overview.ClubDialogAction
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice

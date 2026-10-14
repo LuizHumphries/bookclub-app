@@ -7,7 +7,7 @@ import com.bookclub.app.app.SessionStore
 import com.bookclub.app.app.sessionRunCatching
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
-import com.bookclub.app.core.product.CommunityNote
+import com.bookclub.app.core.product.communitynotes.CommunityNote
 import com.bookclub.app.core.product.ProductRepository
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch

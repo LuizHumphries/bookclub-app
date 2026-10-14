@@ -1,9 +1,9 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.ClubReading
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.clubs.ClubReading
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -1,10 +1,10 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.ClubMembership
-import com.bookclub.app.core.product.ClubReading
-import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.clubs.ClubMembership
+import com.bookclub.app.core.product.clubs.ClubReading
+import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.feature.clubs.detail.ClubBookParticipationAction
 import com.bookclub.app.feature.clubs.detail.ClubBookParticipationStatus
 import com.bookclub.app.feature.clubs.leaderboard.ClubLeaderboardRow
