@@ -67,7 +67,7 @@ import com.bookclub.app.feature.userbook.LibraryBookDetailScreen
 import com.bookclub.app.feature.userbook.PersonalBookScreen
 import com.bookclub.app.feature.userbook.SearchBookDetailScreen
 import com.bookclub.app.feature.userbook.finishStatsFor
-import com.bookclub.app.ui.WhatIsNewModal
+import com.bookclub.app.feature.whatsnew.WhatIsNewModalScreen
 import com.bookclub.app.ui.components.BookclubFinishCelebration
 import com.bookclub.app.ui.components.BookclubTabBar
 import com.bookclub.app.ui.components.BookclubTabItem
@@ -259,7 +259,7 @@ fun SignedInApp(
             // The scrim is the first beat of the modal's staged arrival, so the modal paints it
             // rather than the shell: it darkens while the card is still rising underneath.
             Box(modifier = Modifier.fillMaxSize()) {
-                WhatIsNewModal(
+                WhatIsNewModalScreen(
                     copy = copy,
                     language = language,
                     step = changelogStep,
