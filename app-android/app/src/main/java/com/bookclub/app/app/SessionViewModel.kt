@@ -10,23 +10,17 @@ import com.bookclub.app.core.auth.AuthResult
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiCallException
-import com.bookclub.app.core.network.OperationId
+import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
-import com.bookclub.app.core.push.PushDestination
-import com.bookclub.app.core.push.PushPayload
-import com.bookclub.app.core.push.PushSessionBinding
-import com.bookclub.app.core.push.PushTokenSyncResult
-import com.bookclub.app.core.push.PushTokenSynchronizer
-import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.product.ActivityDayReason
-import com.bookclub.app.core.product.APIClubBookPageReaction
-import com.bookclub.app.core.product.APIUserBookPageReaction
+import com.bookclub.app.core.product.AnnotationKind
+import com.bookclub.app.core.product.AnnotationPatch
 import com.bookclub.app.core.product.BookNoteDeletion
-import com.bookclub.app.core.product.BadgeDefinition
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.CatalogBook
+import com.bookclub.app.core.product.ChangelogPresentation
+import com.bookclub.app.core.product.ChangelogPresentationState
 import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubBook
 import com.bookclub.app.core.product.ClubBookAudienceOption
@@ -34,51 +28,53 @@ import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubReading
-import com.bookclub.app.core.product.ClubSummary
 import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.PastReadImportDraft
-import com.bookclub.app.core.product.ChangelogPresentation
-import com.bookclub.app.core.product.ChangelogPresentationState
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.AnnotationPatch
-import com.bookclub.app.core.product.CommunityNote
-import com.bookclub.app.core.product.ReactionKind
-import com.bookclub.app.core.product.ReactionsUiState
+import com.bookclub.app.core.product.ClubSummary
+import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
-import com.bookclub.app.core.product.PageReactionContentInput
 import com.bookclub.app.core.product.PageReactionCreateRequest
 import com.bookclub.app.core.product.PageReactionHideRequest
 import com.bookclub.app.core.product.PageReactionMediaRequest
 import com.bookclub.app.core.product.PageReactionMutationRequest
-import com.bookclub.app.core.product.PageReactionTarget
-import com.bookclub.app.core.product.PageReactionVisibility
-import com.bookclub.app.core.product.hasAtMostCodePoints
-import com.bookclub.app.core.product.AnnotationKind
-import com.bookclub.app.core.product.noteTexts
-import com.bookclub.app.core.product.pageReactionContainsPage
-import com.bookclub.app.core.product.shouldCelebrateFirstReaction
-import com.bookclub.app.core.product.MembershipMutation
+import com.bookclub.app.core.product.PartialDate
+import com.bookclub.app.core.product.PastReadImportDraft
+import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.product.ProgressHistory
+import com.bookclub.app.core.product.ReactionKind
+import com.bookclub.app.core.product.ReactionsUiState
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.ReadingTransition
-import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.core.product.SafetyReportReason
+import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.product.UserBookAnnotation
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.audienceAfterHidingFromClub
-import com.bookclub.app.core.product.pageReactionAudienceAfterHidingFromClub
-import com.bookclub.app.core.product.SafetyReportReason
-import com.bookclub.app.core.product.SafetyReportTarget
-import com.bookclub.app.core.settings.AppPreferences
+import com.bookclub.app.core.product.hasAtMostCodePoints
+import com.bookclub.app.core.product.noteTexts
+import com.bookclub.app.core.push.PushDestination
+import com.bookclub.app.core.push.PushPayload
+import com.bookclub.app.core.push.PushTokenSynchronizer
 import com.bookclub.app.core.settings.AppIconManager
+import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
-import com.bookclub.app.core.settings.ProgressHistorySort
-import com.bookclub.app.core.product.PartialDate
-import com.bookclub.app.core.product.ProgressHistory
-import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProfileImageException
+import com.bookclub.app.core.settings.ProfileImageStore
+import com.bookclub.app.core.settings.ProgressHistorySort
+import com.bookclub.app.feature.badges.BadgesController
+import com.bookclub.app.feature.communitynotes.CommunityNotesController
+import com.bookclub.app.feature.push.PushController
+import com.bookclub.app.feature.reactions.PageReactionsController
+import com.bookclub.app.feature.reactions.ReactionsController
+import com.bookclub.app.feature.search.SearchController
+import com.bookclub.app.feature.streak.StreakController
+import java.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -90,11 +86,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlin.coroutines.coroutineContext
-import java.time.Instant
-import java.util.TimeZone
 
 class SessionViewModel(
     private val repository: AuthRepository,
@@ -116,50 +107,95 @@ class SessionViewModel(
     )
     val state: StateFlow<BookclubUiState> = mutableState.asStateFlow()
 
+    private val store = SessionStore(mutableState, viewModelScope)
+
+    private val helpers = object : SessionHelpers {
+        override fun showToast(key: String) = this@SessionViewModel.showToast(key)
+
+        override fun setLibraryMutation(id: String, active: Boolean) =
+            this@SessionViewModel.setLibraryMutation(id, active)
+
+        override fun setLibraryError(id: String, error: Throwable, fallbackKey: String) =
+            this@SessionViewModel.setLibraryError(id, error, fallbackKey)
+
+        override fun setLibraryError(id: String, message: String) =
+            this@SessionViewModel.setLibraryError(id, message)
+
+        override fun finishLibraryMutation(id: String, toast: String?) =
+            this@SessionViewModel.finishLibraryMutation(id, toast)
+
+        override fun clubError(error: Throwable?, language: ProductLanguage, fallbackKey: String): String =
+            this@SessionViewModel.clubError(error, language, fallbackKey)
+
+        override fun mutationIdOrNull(intent: MutationIntent): String? =
+            this@SessionViewModel.mutationIdOrNull(intent)
+    }
+    private val feedHelpers = object : ReactionFeedHelpers {
+        override fun loadUserBookReactions(userBookId: String, force: Boolean) =
+            reactions.loadUserBookReactions(userBookId, force)
+
+        override fun loadClubBookReactions(clubId: String, clubBookId: String, force: Boolean) =
+            reactions.loadClubBookReactions(clubId, clubBookId, force)
+
+        override fun invalidateCachedClubPageReactionFeeds(reactionId: String?) =
+            reactions.invalidateCachedClubPageReactionFeeds(reactionId)
+    }
+    private val badges = BadgesController(store, productRepository, copy, mutationIntents)
+    private val streak = StreakController(store, productRepository)
+    private val communityNotes = CommunityNotesController(store, productRepository)
+    private val push = PushController(store, productRepository, copy, pushTokenSynchronizer)
+    private val search = SearchController(
+        store,
+        productRepository,
+        copy,
+        mutationIntents,
+        mutationIdOrNull = ::mutationIdOrNull,
+        insertUserBook = ::insertUserBook,
+        refreshClubProjectionsAfterLibraryMutation = ::refreshClubProjectionsAfterLibraryMutation,
+        openDetail = ::openDetail,
+        showSheet = ::showSheet,
+    )
+    private val reactions = ReactionsController(store, productRepository, helpers)
+    private val pageReactions = PageReactionsController(
+        store,
+        productRepository,
+        copy,
+        mutationIntents,
+        helpers,
+        feedHelpers,
+    )
+    private val userBookReactionLoadGenerations get() = reactions.userBookReactionLoadGenerations
+    private val clubBookReactionLoadGenerations get() = reactions.clubBookReactionLoadGenerations
+    private val userBookReactionJobs get() = reactions.userBookReactionJobs
+    private val clubBookReactionJobs get() = reactions.clubBookReactionJobs
+    private val searchJob get() = search.searchJob
+    private val authorSearchJob get() = search.authorSearchJob
+    private var searchGeneration: Long by search::searchGeneration
+    private var authorSearchGeneration: Long by search::authorSearchGeneration
+    private val communityNotesGenerations get() = communityNotes.communityNotesGenerations
+    private val streakLoadJob get() = streak.streakLoadJob
+    private val streakMonthCache get() = streak.streakMonthCache
+
     private var pendingPush: PushDestination? = null
     private var pendingInvitationToken: String? = null
     private var queuedInvitationToken: String? = null
     private var productLoadJob: Job? = null
-    private var badgesLoadJob: Job? = null
-    private var streakLoadJob: Job? = null
-    private var streakLoadGeneration = 0L
-    private val streakMonthCache = StreakMonthCache()
-    /** The in-flight streak load also refreshes stats, so a cached month page must not cancel it. */
-    private var streakJobRefreshesStats = false
     private var productHasLoaded = false
     private var productLoadGeneration = 0L
-    private var badgesLoadGeneration = 0L
-    private var badgesRefreshRequestedAfterCurrent = false
-    private val badgesAwardTracker = BadgeAwardTracker()
-    private val pendingBadgeSeenMutationIds = mutableMapOf<String, String>()
-    private val badgeSeenAcknowledgementJobs = mutableMapOf<String, Job>()
-    private val confirmedBadgeSeenAt = mutableMapOf<String, String>()
-    private var badgeAwardDismissalInFlight = false
-    private val badgeAwardDismissalBatchIds = mutableSetOf<String>()
-    private var sessionGeneration = 0L
-    private var changelogPresentationState = ChangelogPresentationState()
+    private var sessionGeneration: Long by store::sessionGeneration
+    private var changelogPresentationState: ChangelogPresentationState by store::changelogPresentationState
     private val clubRemovalGenerations = mutableMapOf<String, Long>()
     private val clubLoadGenerations = mutableMapOf<String, Long>()
     private val invitationLoadGenerations = mutableMapOf<String, Long>()
     private val sharedReadingLoadGenerations = mutableMapOf<String, Long>()
     private val pastReadReviewLoadGenerations = mutableMapOf<String, Long>()
     private val sharedClubBookLoadGenerations = mutableMapOf<String, Long>()
-    private val userBookReactionLoadGenerations = mutableMapOf<String, Long>()
-    private val clubBookReactionLoadGenerations = mutableMapOf<String, Long>()
     private val annotationAudienceLoadGenerations = mutableMapOf<String, Long>()
-    private var searchJob: Job? = null
-    private var searchGeneration = 0L
-    private val communityNotesGenerations = mutableMapOf<String, Long>()
-    private val communityNotesSheetTokens = mutableMapOf<String, Long>()
-    private var authorSearchJob: Job? = null
-    private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
     /** Club whose settings form opened Invitations; only Back from that route reopens it. */
     private var settingsReturnClubId: String? = null
     private val sharedReadingJobs = mutableMapOf<String, Job>()
     private val sharedClubBookJobs = mutableMapOf<String, Job>()
-    private val userBookReactionJobs = mutableMapOf<String, Job>()
-    private val clubBookReactionJobs = mutableMapOf<String, Job>()
     private var clubBookSearchGeneration = 0L
     private var bookPickerMutationGeneration = 0L
     private var bookPickerMutationIntent: MutationIntent? = null
@@ -734,257 +770,15 @@ class SessionViewModel(
         }
     }
 
-    fun loadBadges(force: Boolean = false) {
-        if (mutableState.value.session !is SessionState.Authenticated) return
-        if (!force && mutableState.value.product.badges.state == BadgesLoadState.Loaded) return
-        if (badgesLoadJob?.isActive == true) {
-            if (!force) return
-            badgesRefreshRequestedAfterCurrent = true
-            return
-        }
-        val generation = ++badgesLoadGeneration
-        val capturedSessionGeneration = sessionGeneration
-        badgesLoadJob = viewModelScope.launch {
-            mutableState.update { current ->
-                val badges = current.product.badges
-                current.copy(product = current.product.copy(badges = badges.copy(
-                    state = if (badges.items.isEmpty()) BadgesLoadState.Loading else BadgesLoadState.Refreshing,
-                    errorMessage = null,
-                )))
-            }
-            try {
-                val response = productRepository.getBadges()
-                if (generation != badgesLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
-                val currentBadges = mutableState.value.product.badges
-                val normalizedItems = mergeConfirmedBadgeSeenAt(response.items)
-                // The server-owned seenAt value determines whether an earned badge is
-                // pending. Every unseen earned badge is eligible on the first response;
-                // the tracker only suppresses IDs already shown in this session.
-                val unseenAwards = badgesAwardTracker.unseenAwards(normalizedItems)
-                val queuedIds = currentBadges.awardQueue.mapTo(mutableSetOf()) { it.id }
-                val queued = currentBadges.awardQueue + unseenAwards.filter { it.id !in queuedIds }
-                val latestById = normalizedItems.associateBy { it.id }
-                val awardQueue = queued.mapNotNull { queuedItem ->
-                    val latest = latestById[queuedItem.id] ?: queuedItem
-                    if (latest.seenAt != null && !badgesAwardTracker.isPresented(queuedItem.id)) null else latest
-                }
-                val shouldPresentNewAwards = unseenAwards.isNotEmpty() &&
-                    currentBadges.awardQueue.isEmpty() && !badgeAwardDismissalInFlight
-                retryPendingBadgeSeenAcknowledgements(normalizedItems, capturedSessionGeneration)
-                mutableState.update { current ->
-                    current.copy(product = current.product.copy(badges = current.product.badges.copy(
-                        items = normalizedItems,
-                        families = response.families,
-                        state = BadgesLoadState.Loaded,
-                        errorMessage = null,
-                        selectedId = current.product.badges.selectedId
-                            ?.takeIf { id -> normalizedItems.any { it.id == id } },
-                        awardQueue = awardQueue,
-                        isAwardPresented = if (awardQueue.isEmpty() && !badgeAwardDismissalInFlight) {
-                            false
-                        } else {
-                            current.product.badges.isAwardPresented || shouldPresentNewAwards
-                        },
-                    )))
-                }
-                finishBadgesLoad()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                if (generation != badgesLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
-                mutableState.update { current ->
-                    current.copy(product = current.product.copy(badges = current.product.badges.copy(
-                        state = BadgesLoadState.Failed,
-                        errorMessage = copy.text("badgesFailedBody", current.language),
-                    )))
-                }
-                finishBadgesLoad()
-            }
-        }
-    }
+    fun loadBadges(force: Boolean = false) = badges.loadBadges(force)
 
-    private fun finishBadgesLoad() {
-        if (badgesRefreshRequestedAfterCurrent) {
-            badgesRefreshRequestedAfterCurrent = false
-            badgesLoadJob = null
-            loadBadges(force = true)
-        } else {
-            badgesLoadJob = null
-        }
-    }
+    fun dismissBadgeAward() = badges.dismissBadgeAward()
 
-    fun dismissBadgeAward() {
-        val queue = mutableState.value.product.badges.awardQueue
-        val visibleIDs = badgesAwardTracker.presentedIds(queue).ifEmpty {
-            queue.firstOrNull()?.id?.let(::setOf) ?: emptySet()
-        }
-        dismissBadgeAward(ids = visibleIDs.toList())
-    }
+    fun dismissBadgeAward(ids: List<String>?) = badges.dismissBadgeAward(ids)
 
-    /**
-     * Closes the native award dialog for the IDs that were visible when dismissal
-     * began. A badge earned while the dialog exits remains queued for its own dialog.
-     */
-    fun dismissBadgeAward(ids: List<String>?) {
-        val current = mutableState.value.product.badges
-        if (current.awardQueue.isEmpty()) {
-            badgeAwardDismissalInFlight = false
-            badgeAwardDismissalBatchIds.clear()
-            mutableState.update { state ->
-                state.copy(product = state.product.copy(badges = state.product.badges.copy(isAwardPresented = false)))
-            }
-            return
-        }
-        badgeAwardDismissalBatchIds.clear()
-        val requestedIDs = ids?.toSet() ?: current.awardQueue.mapTo(mutableSetOf()) { it.id }
-        badgeAwardDismissalBatchIds += current.awardQueue.map { it.id }.filter(requestedIDs::contains)
-        current.awardQueue.filter { it.id in badgeAwardDismissalBatchIds }.forEach(::presentBadgeAward)
-        if (badgeAwardDismissalBatchIds.isEmpty()) {
-            mutableState.update { state ->
-                state.copy(product = state.product.copy(badges = state.product.badges.copy(isAwardPresented = true)))
-            }
-            return
-        }
-        badgeAwardDismissalInFlight = true
-        mutableState.update { current ->
-            current.copy(product = current.product.copy(badges = current.product.badges.copy(
-                isAwardPresented = false,
-            )))
-        }
-    }
+    fun advanceBadgeAward() = badges.advanceBadgeAward()
 
-    fun advanceBadgeAward() {
-        if (badgeAwardDismissalBatchIds.isEmpty()) {
-            badgeAwardDismissalInFlight = false
-            mutableState.update { current ->
-                current.copy(product = current.product.copy(badges = current.product.badges.copy(isAwardPresented = false)))
-            }
-            return
-        }
-        val dismissed = badgeAwardDismissalBatchIds.toSet()
-        mutableState.update { current ->
-            val badges = current.product.badges
-            val remaining = badges.awardQueue.filter { it.id !in dismissed }
-            current.copy(product = current.product.copy(badges = badges.copy(
-                awardQueue = remaining,
-                isAwardPresented = remaining.isNotEmpty(),
-            )))
-        }
-        badgeAwardDismissalBatchIds.clear()
-        badgeAwardDismissalInFlight = false
-    }
-
-    /** Called by the native dialog after an award page is actually visible. */
-    fun badgeAwardDidAppear(id: String) {
-        mutableState.value.product.badges.awardQueue.firstOrNull { it.id == id }
-            ?.let(::presentBadgeAward)
-    }
-
-    /** Called when the visible award is dismissed on Android's native dialog. */
-    private fun presentBadgeAward(item: BadgeDefinition) {
-        if (item.earnedAt == null || item.seenAt != null) return
-        if (badgesAwardTracker.markPresented(item.id)) {
-            startBadgeSeenAcknowledgement(item)
-        }
-    }
-
-    private fun startBadgeSeenAcknowledgement(item: BadgeDefinition) {
-        val id = item.id
-        if (item.earnedAt == null || item.seenAt != null || badgeSeenAcknowledgementJobs[id] != null) return
-        val intent = badgeSeenIntent(id)
-        val mutationId = runCatching {
-            if (mutationIntents.isExpired(intent)) {
-                // This acknowledgement starts only after a fresh GET still reports
-                // seenAt = null. Reconcile that authoritative projection explicitly,
-                // then begin a new idempotency window instead of replaying an expired ID.
-                mutationIntents.reconcileExpired(intent)
-            } else {
-                mutationIntents.idFor(intent)
-            }
-        }.getOrElse { return }
-        pendingBadgeSeenMutationIds[id] = mutationId
-        val requestSessionGeneration = sessionGeneration
-        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
-            try {
-                val receipt = productRepository.markBadgeSeen(id, mutationId)
-                check(receipt.id == id) { "markBadgeSeen returned a different badge" }
-                if (requestSessionGeneration != sessionGeneration) return@launch
-                // A fresh GET can win the race with this older POST response. Keep
-                // the server-confirmed timestamp already published by that GET.
-                if (mutableState.value.product.badges.items.firstOrNull { it.id == id }?.seenAt != null) {
-                    pendingBadgeSeenMutationIds.remove(id)
-                    mutationIntents.latest(intent)?.let { recovery ->
-                        mutationIntents.mark(recovery, MutationPhase.Completed)
-                    }
-                    return@launch
-                }
-                confirmedBadgeSeenAt[id] = receipt.seenAt
-                pendingBadgeSeenMutationIds.remove(id)
-                mutationIntents.complete(intent)
-                mutableState.update { current ->
-                    current.copy(product = current.product.copy(badges = current.product.badges.copy(
-                        items = current.product.badges.items.map { badge ->
-                            if (badge.id == id) badge.copy(seenAt = receipt.seenAt) else badge
-                        },
-                        awardQueue = current.product.badges.awardQueue.map { badge ->
-                            if (badge.id == id) badge.copy(seenAt = receipt.seenAt) else badge
-                        },
-                    )))
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                if (requestSessionGeneration != sessionGeneration) return@launch
-                if (!mutationIntents.hasAmbiguousOutcome(error)) {
-                    // A server response or malformed receipt has a known outcome;
-                    // retain the presentation suppression without replaying it.
-                    pendingBadgeSeenMutationIds.remove(id)
-                }
-                mutationIntents.fail(intent, error)
-            } finally {
-                if (requestSessionGeneration == sessionGeneration &&
-                    badgeSeenAcknowledgementJobs[id] === coroutineContext[Job]
-                ) {
-                    badgeSeenAcknowledgementJobs.remove(id)
-                }
-            }
-        }
-        badgeSeenAcknowledgementJobs[id] = job
-        job.start()
-    }
-
-    private fun mergeConfirmedBadgeSeenAt(items: List<BadgeDefinition>): List<BadgeDefinition> {
-        val normalizedItems = items.distinctBy { it.id }
-        return normalizedItems.map { item ->
-            if (item.seenAt != null) {
-                confirmedBadgeSeenAt[item.id] = item.seenAt
-                pendingBadgeSeenMutationIds.remove(item.id)
-                mutationIntents.latest(badgeSeenIntent(item.id))?.let { recovery ->
-                    mutationIntents.mark(recovery, MutationPhase.Completed)
-                }
-                badgeSeenAcknowledgementJobs[item.id]?.cancel()
-                item
-            } else {
-                val intent = badgeSeenIntent(item.id)
-                if (pendingBadgeSeenMutationIds[item.id] == null) {
-                    mutationIntents.latest(intent)
-                        ?.takeIf { it.phase == MutationPhase.Pending || it.phase == MutationPhase.Retryable }
-                        ?.let { pendingBadgeSeenMutationIds[item.id] = it.mutationId }
-                }
-                confirmedBadgeSeenAt[item.id]?.let { item.copy(seenAt = it) } ?: item
-            }
-        }
-    }
-
-    private fun retryPendingBadgeSeenAcknowledgements(
-        items: List<BadgeDefinition>,
-        requestSessionGeneration: Long,
-    ) {
-        if (requestSessionGeneration != sessionGeneration) return
-        items.filter { it.earnedAt != null && it.seenAt == null }
-            .filter { pendingBadgeSeenMutationIds[it.id] != null }
-            .forEach(::startBadgeSeenAcknowledgement)
-    }
+    fun badgeAwardDidAppear(id: String) = badges.badgeAwardDidAppear(id)
 
     fun onAuthenticatedMutationSucceeded(operation: OperationId) {
         if (mutableState.value.session !is SessionState.Authenticated) return
@@ -995,104 +789,13 @@ class SessionViewModel(
         }
     }
 
-    /**
-     * Loads reading stats (streak, tier, the reader's "today") and the visible month's calendar.
-     * Both are best effort: a failure keeps what Home already shows and never surfaces an error.
-     */
-    fun loadStreak(month: java.time.LocalDate? = null) {
-        if (mutableState.value.session !is SessionState.Authenticated) return
-        val capturedSessionGeneration = sessionGeneration
-        val cacheEpoch = streakMonthCache.epoch
-        // Paging to a month already fetched is a pure state change: no request, no loading flag,
-        // and stats (the frame tier, the streak) are untouched.
-        val cached = month?.let { streakMonthCache[it] }
-        if (month != null && cached != null) {
-            if (!(streakJobRefreshesStats && streakLoadJob?.isActive == true)) {
-                streakLoadGeneration++
-                streakLoadJob?.cancel()
-            }
-            mutableState.update { current ->
-                val streak = current.product.streak
-                current.copy(product = current.product.copy(streak = streak.copy(
-                    visibleMonth = month,
-                    paged = month != streakMonthStart(streak.stats?.asOfDate),
-                    days = cached,
-                    monthFailed = false,
-                    isLoadingCalendar = false,
-                )))
-            }
-            return
-        }
-        val generation = ++streakLoadGeneration
-        streakLoadJob?.cancel()
-        streakJobRefreshesStats = month == null
-        streakLoadJob = viewModelScope.launch {
-            val previous = mutableState.value.product.streak
-            val previousCurrentMonth = streakMonthStart(previous.stats?.asOfDate)
-            if (month != null) {
-                mutableState.update { current ->
-                    current.copy(product = current.product.copy(streak = current.product.streak.copy(
-                        isLoadingCalendar = true,
-                        visibleMonth = month,
-                        paged = month != previousCurrentMonth,
-                        monthFailed = if (month != current.product.streak.visibleMonth) false else current.product.streak.monthFailed,
-                    )))
-                }
-            } else if (previous.visibleMonth == null || previous.hasLoadFailure) {
-                // A revalidation of a month already on screen stays silent (stale-while-revalidate);
-                // only a first load or a retry shows the pending state.
-                mutableState.update { current ->
-                    current.copy(product = current.product.copy(streak = current.product.streak.copy(isLoadingCalendar = true)))
-                }
-            }
-            // Explicit month paging fetches only the calendar (like iOS loadMonth), so a stats-only
-            // failure cannot mark a successfully loaded month unavailable.
-            val statsFetched = month == null
-            val stats = if (statsFetched) sessionRunCatching { productRepository.getReadingStats() }.getOrNull() else null
-            val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
-            // Resolve against the latest state: the reader may have paged (to a cached month) while stats loaded.
-            val monthWhenResolved = mutableState.value.product.streak.visibleMonth
-            val (visibleMonth, paged) = resolveStreakMonth(month, mutableState.value.product.streak, currentMonth)
-            val calendar = sessionRunCatching {
-                productRepository.getReadingCalendar(
-                    from = visibleMonth,
-                    to = visibleMonth.plusMonths(1).minusDays(1),
-                )
-            }.getOrNull()
-            if (generation != streakLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
-            val days = calendar?.days?.associateBy { it.date }
-            if (days != null) streakMonthCache.put(visibleMonth, days, cacheEpoch)
-            mutableState.update { current ->
-                // The reader paged (to a cached month) while this refresh awaited its calendar:
-                // keep their month; only the stats half of the refresh applies (like iOS loadMonth).
-                if (month == null && current.product.streak.visibleMonth != monthWhenResolved) {
-                    return@update current.copy(product = current.product.copy(
-                        streak = current.product.streak.withStatsOnlyResult(stats, statsFetched),
-                    ))
-                }
-                current.copy(product = current.product.copy(streak = current.product.streak.withCalendarResult(
-                    stats = stats,
-                    previousMonth = mutableState.value.product.streak.visibleMonth,
-                    visibleMonth = visibleMonth,
-                    paged = paged,
-                    calendar = days,
-                    statsFetched = statsFetched,
-                )))
-            }
-        }
-    }
+    fun loadStreak(month: java.time.LocalDate? = null) = streak.loadStreak(month)
 
-    /** Retry after a failed load: an unpinned reload, like iOS retry(), so the profile month still wins. */
-    fun retryStreak() = loadStreak()
+    fun retryStreak() = streak.retryStreak()
 
-    fun showStreakMonth(offset: Int) {
-        val streak = mutableState.value.product.streak
-        val current = streak.visibleMonth ?: return
-        val target = current.plusMonths(offset.toLong())
-        // Paging forward past the reader's current month has nothing to show.
-        if (target.isAfter(streakMonthStart(streak.stats?.asOfDate))) return
-        loadStreak(target)
-    }
+    fun showStreakMonth(offset: Int) = streak.showStreakMonth(offset)
+
+    internal fun refreshStreakIfIdle() = streak.refreshStreakIfIdle()
 
     fun selectBadge(id: String) {
         mutableState.update { current ->
@@ -2815,217 +2518,19 @@ class SessionViewModel(
         }
     }
 
-    fun updateSearchTerm(value: String) {
-        searchGeneration += 1
-        val generation = searchGeneration
-        searchJob?.cancel()
-        mutableState.update { current ->
-            val clear = value.trim().length < 2
-            current.copy(
-                product = current.product.copy(
-                    search = current.product.search.copy(
-                        term = value,
-                        submittedTerm = if (clear) "" else current.product.search.submittedTerm,
-                        results = if (clear) emptyList() else current.product.search.results,
-                        errorMessage = null,
-                        isSearching = false,
-                    )
-                )
-            )
-        }
-        val term = value.trim()
-        if (term.length < 2) return
-        searchJob = viewModelScope.launch {
-            delay(400)
-            runSearch(term, generation)
-        }
-    }
+    fun updateSearchTerm(value: String) = search.updateSearchTerm(value)
 
-    fun submitSearch() {
-        val term = mutableState.value.product.search.term.trim()
-        if (term.isEmpty()) return
-        searchGeneration += 1
-        val generation = searchGeneration
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch { runSearch(term, generation) }
-    }
+    fun submitSearch() = search.submitSearch()
 
-    fun loadMoreSearch() {
-        val search = mutableState.value.product.search
-        if (!search.hasNextPage || search.isSearching || search.isLoadingMore || search.submittedTerm.isEmpty()) return
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(
-                    search = current.product.search.copy(isLoadingMore = true, errorMessage = null)
-                )
-            )
-        }
-        viewModelScope.launch {
-            sessionRunCatching {
-                productRepository.searchBooks(search.submittedTerm, search.page + 1)
-            }.onSuccess { page ->
-                mutableState.update { current ->
-                    if (current.product.search.submittedTerm != search.submittedTerm) return@update current
-                    current.copy(
-                        product = current.product.copy(
-                            search = current.product.search.copy(
-                                results = current.product.search.results + page.items,
-                                page = page.page,
-                                hasNextPage = page.hasNextPage,
-                                isLoadingMore = false,
-                            )
-                        )
-                    )
-                }
-            }.onFailure {
-                updateSearchFailure(it, loadingMore = true)
-            }
-        }
-    }
+    fun loadMoreSearch() = search.loadMoreSearch()
 
-    fun openAuthorBooks(author: String) {
-        val query = author.trim()
-        if (query.isEmpty()) return
+    fun openAuthorBooks(author: String) = search.openAuthorBooks(author)
 
-        authorSearchGeneration += 1L
-        val generation = authorSearchGeneration
-        authorSearchJob?.cancel()
-        showSheet(ProductSheet.AuthorBooks(query))
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(
-                    search = current.product.search.copy(
-                        authorBooks = AuthorBooksUiState(
-                            author = query,
-                            isSearching = true,
-                        )
-                    )
-                )
-            )
-        }
-        authorSearchJob = viewModelScope.launch {
-            runAuthorSearch(query, generation)
-        }
-    }
+    fun loadMoreAuthorBooks() = search.loadMoreAuthorBooks()
 
-    fun loadMoreAuthorBooks() {
-        val authorBooks = mutableState.value.product.search.authorBooks
-        if (!authorBooks.hasNextPage || authorBooks.isSearching ||
-            authorBooks.isLoadingMore || authorBooks.author.isEmpty()
-        ) return
-        val generation = authorSearchGeneration
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(
-                    search = current.product.search.copy(
-                        authorBooks = current.product.search.authorBooks.copy(
-                            isLoadingMore = true,
-                            errorMessage = null,
-                        )
-                    )
-                )
-            )
-        }
-        viewModelScope.launch {
-            sessionRunCatching {
-                productRepository.searchBooks(authorBooks.author, authorBooks.page + 1)
-            }.onSuccess { page ->
-                if (generation != authorSearchGeneration) return@onSuccess
-                mutableState.update { current ->
-                    val active = current.product.search.authorBooks
-                    if (active.author != authorBooks.author) return@update current
-                    current.copy(
-                        product = current.product.copy(
-                            search = current.product.search.copy(
-                                authorBooks = active.copy(
-                                    results = active.results + page.items,
-                                    page = page.page,
-                                    hasNextPage = page.hasNextPage,
-                                    isLoadingMore = false,
-                                )
-                            )
-                        )
-                    )
-                }
-            }.onFailure { error ->
-                if (generation != authorSearchGeneration) return@onFailure
-                mutableState.update { current ->
-                    current.copy(
-                        product = current.product.copy(
-                            search = current.product.search.copy(
-                                authorBooks = current.product.search.authorBooks.copy(
-                                    isLoadingMore = false,
-                                    errorMessage = searchError(error, current.language),
-                                )
-                            )
-                        )
-                    )
-                }
-            }
-        }
-    }
+    fun addSearchBook(itemId: String) = search.addSearchBook(itemId)
 
-    fun addSearchBook(itemId: String) {
-        val state = mutableState.value
-        val item = state.product.search.item(withID = itemId) ?: return
-        if (state.product.search.addingId != null || !item.isAddable || isSearchBookOwned(item)) return
-        val externalId = item.externalId ?: return
-        val intent = userBookAddIntent(externalId)
-        val mutationId = mutationIdOrNull(intent) ?: return
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(
-                    search = current.product.search.copy(
-                        addingId = item.id,
-                        addErrorMessage = null,
-                    )
-                )
-            )
-        }
-        viewModelScope.launch {
-            sessionRunCatching {
-                productRepository.addUserBook(
-                    externalId = externalId,
-                    mutationId = mutationId,
-                )
-            }.onSuccess { userBook ->
-                mutationIntents.complete(intent)
-                insertUserBook(userBook)
-                refreshClubProjectionsAfterLibraryMutation(userBook.id)
-                mutableState.update { current ->
-                    val closesAuthorSheet = current.product.sheet is ProductSheet.AuthorBooks
-                    current.copy(
-                        detailRoute = AppRoute.PersonalBook(userBook.id),
-                        detailBackStack = emptyList(),
-                        product = current.product.copy(
-                            search = current.product.search.copy(
-                                addingId = null,
-                                addedIds = current.product.search.addedIds + item.id,
-                            ),
-                            sheet = if (closesAuthorSheet) null else current.product.sheet,
-                            sheetBackStack = if (closesAuthorSheet) {
-                                emptyList()
-                            } else {
-                                current.product.sheetBackStack
-                            },
-                        )
-                    )
-                }
-            }.onFailure { error ->
-                mutationIntents.fail(intent, error)
-                mutableState.update { current ->
-                    current.copy(
-                        product = current.product.copy(
-                            search = current.product.search.copy(
-                                addingId = null,
-                                addErrorMessage = searchError(error, current.language, add = true),
-                            )
-                        )
-                    )
-                }
-            }
-        }
-    }
+    fun openSearchDetail(itemId: String) = search.openSearchDetail(itemId)
 
     /** Adds the selected ClubBook to the personal shelf without starting a ClubReading.
      * Shared-reading membership is a separate server decision exposed by the round screen.
@@ -3094,150 +2599,11 @@ class SessionViewModel(
         }
     }
 
-    /** Notes and reviews page separately, so a reviews list lives under its own key. */
-    private fun communityNotesKey(bookId: String, kind: String?) = if (kind == null) bookId else "$bookId#$kind"
+    fun loadCommunityNotes(bookId: String, kind: String? = null) = communityNotes.loadCommunityNotes(bookId, kind)
 
-    /** Starts over from page one. A reload makes any older in-flight request stale. */
-    fun loadCommunityNotes(bookId: String, kind: String? = null) {
-        val key = communityNotesKey(bookId, kind)
-        val generation = (communityNotesGenerations[key] ?: 0L) + 1L
-        communityNotesGenerations[key] = generation
-        updateCommunityNotes(key) {
-            it.copy(
-                phase = CommunityNotesPhase.Loading,
-                sheetPage = 1,
-                isLoadingSheet = false,
-                sheetFailed = false,
-            )
-        }
-        viewModelScope.launch {
-            sessionRunCatching {
-                productRepository.listBookCommunityNotes(bookId, 1, COMMUNITY_NOTES_PAGE_SIZE, kind)
-            }.onSuccess { page ->
-                if (communityNotesGenerations[key] != generation) return@onSuccess
-                val notes = page.items.distinctBy(CommunityNote::noteId)
-                updateCommunityNotes(key) {
-                    it.copy(
-                        notes = notes,
-                        phase = CommunityNotesPhase.Loaded,
-                        hasNextPage = page.hasNextPage,
-                        total = page.total,
-                        sheetNotes = notes,
-                        sheetHasNextPage = page.hasNextPage,
-                    )
-                }
-            }.onFailure { error ->
-                if (communityNotesGenerations[key] != generation) return@onFailure
-                settleCommunityNotesFailure(key, error, isFirstPage = true)
-            }
-        }
-    }
+    fun resetCommunityNotesSheet(bookId: String, kind: String? = null) = communityNotes.resetCommunityNotesSheet(bookId, kind)
 
-    /** Reopens the sheet on the cached first page so a page the reader left on never reappears. */
-    fun resetCommunityNotesSheet(bookId: String, kind: String? = null) {
-        val key = communityNotesKey(bookId, kind)
-        // A page still in flight from the last time the sheet was open must not land on this one.
-        communityNotesSheetTokens[key] = (communityNotesSheetTokens[key] ?: 0L) + 1L
-        updateCommunityNotes(key) {
-            it.copy(
-                sheetNotes = it.notes,
-                sheetPage = 1,
-                sheetHasNextPage = it.hasNextPage,
-                sheetFailed = false,
-                isLoadingSheet = false,
-            )
-        }
-    }
-
-    /** Shows one page of the "See more notes" sheet; the page that was showing stays until the new one arrives. */
-    fun loadCommunityNotesPage(bookId: String, page: Int, kind: String? = null) {
-        val key = communityNotesKey(bookId, kind)
-        val state = mutableState.value.product.communityNotes[key] ?: return
-        if (state.phase != CommunityNotesPhase.Loaded || state.isLoadingSheet) return
-        if (page < 1 || page > state.sheetPageCount) return
-        val generation = communityNotesGenerations[key] ?: return
-        val sheetToken = communityNotesSheetTokens[key] ?: 0L
-        updateCommunityNotes(key) { it.copy(isLoadingSheet = true, sheetFailed = false) }
-        viewModelScope.launch {
-            sessionRunCatching {
-                productRepository.listBookCommunityNotes(bookId, page, COMMUNITY_NOTES_PAGE_SIZE, kind)
-            }.onSuccess { response ->
-                if (communityNotesGenerations[key] != generation || (communityNotesSheetTokens[key] ?: 0L) != sheetToken) return@onSuccess
-                updateCommunityNotes(key) {
-                    val refreshed = it.copy(
-                        sheetNotes = response.items.distinctBy(CommunityNote::noteId),
-                        sheetHasNextPage = response.hasNextPage,
-                        total = response.total ?: it.total,
-                        isLoadingSheet = false,
-                    )
-                    // A smaller total (notes unshared meanwhile) must not leave "Page 3 of 1".
-                    refreshed.copy(
-                        sheetPage = if (refreshed.total == null) {
-                            response.page
-                        } else {
-                            response.page.coerceIn(1, refreshed.sheetPageCount)
-                        },
-                    )
-                }
-            }.onFailure { error ->
-                if (communityNotesGenerations[key] != generation || (communityNotesSheetTokens[key] ?: 0L) != sheetToken) return@onFailure
-                updateCommunityNotes(key) { it.copy(isLoadingSheet = false) }
-                settleCommunityNotesFailure(key, error, isFirstPage = false)
-            }
-        }
-    }
-
-    /** A 404 is terminal: the book is gone, so nothing already shown for it is kept. */
-    private fun settleCommunityNotesFailure(key: String, error: Throwable, isFirstPage: Boolean) {
-        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
-        updateCommunityNotes(key) { current ->
-            when {
-                code == "NOT_FOUND" -> current.copy(
-                    notes = emptyList(),
-                    sheetNotes = emptyList(),
-                    hasNextPage = false,
-                    phase = CommunityNotesPhase.NotFound,
-                )
-                isFirstPage -> current.copy(
-                    notes = emptyList(),
-                    sheetNotes = emptyList(),
-                    hasNextPage = false,
-                    phase = CommunityNotesPhase.Failed,
-                )
-                else -> current.copy(sheetFailed = true)
-            }
-        }
-    }
-
-    private fun updateCommunityNotes(key: String, transform: (CommunityNotesUiState) -> CommunityNotesUiState) {
-        mutableState.update { current ->
-            val notes = current.product.communityNotes
-            current.copy(
-                product = current.product.copy(
-                    communityNotes = notes + (key to transform(notes[key] ?: CommunityNotesUiState())),
-                )
-            )
-        }
-    }
-
-    fun openSearchDetail(itemId: String) {
-        if (mutableState.value.product.search.item(withID = itemId) == null) return
-        mutableState.update { current ->
-            val closesAuthorSheet = current.product.sheet is ProductSheet.AuthorBooks
-            current.copy(
-                product = current.product.copy(
-                    search = current.product.search.copy(detailItemId = itemId),
-                    sheet = if (closesAuthorSheet) null else current.product.sheet,
-                    sheetBackStack = if (closesAuthorSheet) {
-                        emptyList()
-                    } else {
-                        current.product.sheetBackStack
-                    },
-                )
-            )
-        }
-        openDetail(AppRoute.SearchBookDetail(itemId))
-    }
+    fun loadCommunityNotesPage(bookId: String, page: Int, kind: String? = null) = communityNotes.loadCommunityNotesPage(bookId, page, kind)
 
     fun loadClub(clubId: String, force: Boolean = false) {
         val clubsState = mutableState.value.product.clubs
@@ -4251,676 +3617,20 @@ class SessionViewModel(
         }
     }
 
-    /** Loads the book-wide owner PageReaction projection without requesting media bytes. */
-    fun loadUserBookReactions(userBookId: String, force: Boolean = false) {
-        if (mutableState.value.session !is SessionState.Authenticated) return
-        val current = mutableState.value.reactions
-        if (!force && userBookId in current.ownerLoadingIds) return
-        if (!force && current.ownerRows.containsKey(userBookId)) return
-        val generation = (userBookReactionLoadGenerations[userBookId] ?: 0L) + 1L
-        userBookReactionLoadGenerations[userBookId] = generation
-        val capturedSessionGeneration = sessionGeneration
-        if (force) userBookReactionJobs[userBookId]?.cancel()
-        mutableState.update { state ->
-            state.copy(
-                reactions = state.reactions.copy(
-                    ownerLoadingIds = state.reactions.ownerLoadingIds + userBookId,
-                    ownerErrors = state.reactions.ownerErrors - userBookId,
-                )
-            )
-        }
-        val job = viewModelScope.launch {
-            sessionRunCatching { productRepository.listUserBookPageReactions(userBookId) }
-                .onSuccess { rows ->
-                    mutableState.update { state ->
-                        if (capturedSessionGeneration != sessionGeneration ||
-                            userBookReactionLoadGenerations[userBookId] != generation
-                        ) return@update state
-                        state.copy(
-                            reactions = state.reactions.copy(
-                                ownerRows = state.reactions.ownerRows + (userBookId to rows.distinctBy(APIUserBookPageReaction::reactionId)),
-                                ownerLoadingIds = state.reactions.ownerLoadingIds - userBookId,
-                                ownerErrors = state.reactions.ownerErrors - userBookId,
-                            )
-                        )
-                    }
-                }
-                .onFailure { error ->
-                    mutableState.update { state ->
-                        if (capturedSessionGeneration != sessionGeneration ||
-                            userBookReactionLoadGenerations[userBookId] != generation
-                        ) return@update state
-                        state.copy(
-                            reactions = state.reactions.copy(
-                                ownerLoadingIds = state.reactions.ownerLoadingIds - userBookId,
-                                ownerErrors = state.reactions.ownerErrors + (
-                                    userBookId to clubError(error, state.language, "reactionsLoadFailed")
-                                ),
-                            )
-                        )
-                    }
-                }
-        }
-        userBookReactionJobs[userBookId] = job
-        job.invokeOnCompletion {
-            if (userBookReactionJobs[userBookId] === job) userBookReactionJobs.remove(userBookId)
-        }
-    }
+    fun loadUserBookReactions(userBookId: String, force: Boolean = false) = reactions.loadUserBookReactions(userBookId, force)
 
-    /** Loads the book-wide ClubBook PageReaction projection without requesting media bytes. */
-    fun loadClubBookReactions(clubId: String, clubBookId: String, force: Boolean = false) {
-        if (mutableState.value.session !is SessionState.Authenticated) return
-        val key = "$clubId:$clubBookId"
-        val current = mutableState.value.reactions
-        if (!force && key in current.clubLoadingKeys) return
-        if (!force && current.clubRows.containsKey(key)) return
-        val generation = (clubBookReactionLoadGenerations[key] ?: 0L) + 1L
-        clubBookReactionLoadGenerations[key] = generation
-        val capturedSessionGeneration = sessionGeneration
-        if (force) clubBookReactionJobs[key]?.cancel()
-        mutableState.update { state ->
-            state.copy(
-                reactions = state.reactions.copy(
-                    clubLoadingKeys = state.reactions.clubLoadingKeys + key,
-                    clubErrors = state.reactions.clubErrors - key,
-                )
-            )
-        }
-        val job = viewModelScope.launch {
-            sessionRunCatching { productRepository.listClubBookPageReactions(clubId, clubBookId) }
-                .onSuccess { rows ->
-                    mutableState.update { state ->
-                        if (capturedSessionGeneration != sessionGeneration ||
-                            clubBookReactionLoadGenerations[key] != generation
-                        ) return@update state
-                        state.copy(
-                            reactions = state.reactions.copy(
-                                clubRows = state.reactions.clubRows + (
-                                    key to rows.distinctBy(APIClubBookPageReaction::reactionId)
-                                ),
-                                clubLoadingKeys = state.reactions.clubLoadingKeys - key,
-                                clubErrors = state.reactions.clubErrors - key,
-                            )
-                        )
-                    }
-                }
-                .onFailure { error ->
-                    mutableState.update { state ->
-                        if (capturedSessionGeneration != sessionGeneration ||
-                            clubBookReactionLoadGenerations[key] != generation
-                        ) return@update state
-                        state.copy(
-                            reactions = state.reactions.copy(
-                                clubLoadingKeys = state.reactions.clubLoadingKeys - key,
-                                clubErrors = state.reactions.clubErrors + (
-                                    key to clubError(error, state.language, "reactionsLoadFailed")
-                                ),
-                            )
-                        )
-                    }
-                }
-        }
-        clubBookReactionJobs[key] = job
-        job.invokeOnCompletion {
-            if (clubBookReactionJobs[key] === job) clubBookReactionJobs.remove(key)
-        }
-    }
+    fun loadClubBookReactions(clubId: String, clubBookId: String, force: Boolean = false) = reactions.loadClubBookReactions(clubId, clubBookId, force)
 
-    /**
-     * Invalidates every cached Club projection after an owner mutation. The public Club DTO does
-     * not carry the owner's audience, so keeping any cached row past an accepted delete or Hide
-     * would make a later Club-tab visit able to resurrect private content. Rows stay visible while
-     * the authoritative refresh is pending; a known reaction ID is removed immediately.
-     */
-    private fun invalidateCachedClubPageReactionFeeds(reactionId: String? = null) {
-        val cachedKeys = (
-            clubBookReactionLoadGenerations.keys +
-                clubBookReactionJobs.keys +
-                mutableState.value.reactions.clubRows.keys
-            ).toSet()
-        if (cachedKeys.isEmpty()) return
+    suspend fun loadPageReactionMedia(request: PageReactionMediaRequest): ByteArray? = reactions.loadPageReactionMedia(request)
 
-        cachedKeys.forEach { key ->
-            clubBookReactionJobs[key]?.cancel()
-            clubBookReactionLoadGenerations[key] = (clubBookReactionLoadGenerations[key] ?: 0L) + 1L
-        }
-        mutableState.update { state ->
-            val filteredRows = if (reactionId == null) {
-                state.reactions.clubRows
-            } else {
-                state.reactions.clubRows.mapValues { (_, rows) ->
-                    rows.filterNot { it.reactionId == reactionId }
-                }
-            }
-            state.copy(reactions = state.reactions.copy(clubRows = filteredRows))
-        }
-        cachedKeys.forEach { key ->
-            val separator = key.indexOf(':')
-            if (separator > 0 && separator < key.lastIndex) {
-                loadClubBookReactions(
-                    clubId = key.substring(0, separator),
-                    clubBookId = key.substring(separator + 1),
-                    force = true,
-                )
-            }
-        }
-    }
 
-    /** Loads protected PageReaction media using the immutable range start and current session. */
-    suspend fun loadPageReactionMedia(request: PageReactionMediaRequest): ByteArray? {
-        if (mutableState.value.session !is SessionState.Authenticated) return null
-        if (!request.target.isOwner && !request.target.isClub) return null
-        val capturedSessionGeneration = sessionGeneration
-        val response = if (request.target.isOwner) {
-            productRepository.getUserBookPageReactionMedia(
-                userBookId = request.target.userBookId!!,
-                bookPage = request.bookPage,
-                reactionId = request.reactionId,
-            )
-        } else {
-            productRepository.getClubBookPageReactionMedia(
-                clubId = request.target.clubId!!,
-                clubBookId = request.target.clubBookId!!,
-                bookPage = request.bookPage,
-                reactionId = request.reactionId,
-            )
-        }
-        if (capturedSessionGeneration != sessionGeneration) return null
-        return response.bytes.takeIf { it.isNotEmpty() && it.size <= PAGE_REACTION_MAX_MEDIA_BYTES }
-    }
+    fun savePageReaction(request: PageReactionCreateRequest) = pageReactions.savePageReaction(request)
 
-    /** Publishes exactly one PageReaction, preserving the range and content union. */
-    fun savePageReaction(request: PageReactionCreateRequest) {
-        val current = mutableState.value
-        if (current.session !is SessionState.Authenticated) return
-        if (!request.target.isOwner && !request.target.isClub) return
-        if (request.target.isOwner && request.target.userBookId in current.product.library.mutatingIds) return
-        val ownerEntry = request.target.userBookId?.let { id ->
-            current.product.library.entries.firstOrNull { it.id == id }
-        }
-        val ownerReactionFeedLoaded = request.target.userBookId?.let { id ->
-            id in current.reactions.ownerRows &&
-                id !in current.reactions.ownerLoadingIds &&
-                id !in current.reactions.ownerErrors
-        } == true
-        val hasExistingOwnerReaction = ownerEntry?.noteAnnotations.orEmpty().any { it.reaction != null } ||
-            request.target.userBookId?.let { id -> current.reactions.ownerRows[id].orEmpty().isNotEmpty() } == true
-        val alreadyCelebrated = request.target.userBookId?.let { id ->
-            id in current.reactions.firstReactionCelebratedUserBookIds
-        } == true
-        val celebrateFirstReaction = shouldCelebrateFirstReaction(
-            hasPersonalBook = request.target.isOwner,
-            ownerAnnotationsLoaded = ownerEntry?.userBook?.annotations != null,
-            ownerPageReactionsLoaded = ownerReactionFeedLoaded,
-            hasExistingReaction = hasExistingOwnerReaction,
-            alreadyCelebrated = alreadyCelebrated,
-        )
-        val pageCount = ownerEntry?.pageCount ?: request.target.clubBookId?.let { clubBookId ->
-            request.target.clubId?.let { clubId ->
-                current.product.clubs.snapshots[clubId]?.books?.firstOrNull { it.id == clubBookId }?.book?.pageCount
-            }
-        } ?: 0
-        if (!validPageReactionRange(request.bookPage, request.bookPageEnd, pageCount)) {
-            request.target.userBookId?.let { id ->
-                setLibraryError(id, copy.text("reactionsSaveFailed", current.language))
-                showToast("reactionsSaveFailed")
-            }
-            return
-        }
-        val normalizedClubBookIds = request.clubBookIds.distinct().sorted()
-        if (request.visibility == PageReactionVisibility.Club && normalizedClubBookIds.isEmpty()) return
-        if (request.visibility != PageReactionVisibility.Club && normalizedClubBookIds.isNotEmpty()) return
-        val intent = pageReactionCreateIntent(
-            target = request.target.key,
-            bookPage = request.bookPage,
-            bookPageEnd = request.bookPageEnd,
-            content = request.content,
-            visibility = request.visibility.wireValue,
-            clubBookIds = normalizedClubBookIds,
-        )
-        val mutationId = mutationIdOrNull(intent) ?: return
-        setPageReactionMutation(request.target.key, active = true)
-        request.target.userBookId?.let { setLibraryMutation(it, true) }
-        viewModelScope.launch {
-            sessionRunCatching {
-                if (request.target.isOwner) {
-                    productRepository.createUserBookPageReaction(
-                        userBookId = request.target.userBookId!!,
-                        bookPage = request.bookPage,
-                        bookPageEnd = request.bookPageEnd,
-                        content = request.content,
-                        visibility = request.visibility,
-                        clubBookIds = normalizedClubBookIds,
-                        mutationId = mutationId,
-                    ).let { PageReactionCreateResult.Owner(it) }
-                } else {
-                    productRepository.createClubBookPageReaction(
-                        clubId = request.target.clubId!!,
-                        clubBookId = request.target.clubBookId!!,
-                        bookPage = request.bookPage,
-                        bookPageEnd = request.bookPageEnd,
-                        content = request.content,
-                        visibility = request.visibility,
-                        clubBookIds = normalizedClubBookIds,
-                        mutationId = mutationId,
-                    ).let { PageReactionCreateResult.Club(it) }
-                }
-            }.onSuccess { created ->
-                mutationIntents.complete(intent)
-                setPageReactionMutation(request.target.key, active = false)
-                when (created) {
-                    is PageReactionCreateResult.Owner -> {
-                        val id = request.target.userBookId!!
-                        mutableState.update { state ->
-                            state.copy(
-                                reactions = state.reactions.copy(
-                                    ownerRows = state.reactions.ownerRows + (
-                                        id to (state.reactions.ownerRows[id].orEmpty()
-                                            .filterNot { it.reactionId == created.value.reactionId } + created.value)
-                                    ),
-                                    firstReactionCelebratedUserBookIds = if (celebrateFirstReaction) {
-                                        state.reactions.firstReactionCelebratedUserBookIds + id
-                                    } else {
-                                        state.reactions.firstReactionCelebratedUserBookIds
-                                    },
-                                )
-                            )
-                        }
-                        invalidateCachedClubPageReactionFeeds(created.value.reactionId)
-                        loadUserBookReactions(id, force = true)
-                        finishLibraryMutation(
-                            id,
-                            copy.text(
-                                if (celebrateFirstReaction) "reactionsFirstSaved" else "reactionsSaved",
-                                mutableState.value.language,
-                            ),
-                        )
-                    }
-                    is PageReactionCreateResult.Club -> {
-                        loadClubBookReactions(request.target.clubId!!, request.target.clubBookId!!, force = true)
-                        showToast("reactionsSaved")
-                    }
-                }
-            }.onFailure { error ->
-                mutationIntents.fail(intent, error)
-                setPageReactionMutation(
-                    request.target.key,
-                    active = false,
-                    error = copy.apiErrorMessage(
-                        code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue,
-                        language = mutableState.value.language,
-                        fallback = copy.text("reactionsSaveFailed", mutableState.value.language),
-                    ),
-                )
-                request.target.userBookId?.let { id ->
-                    setLibraryError(id, error, "reactionsSaveFailed")
-                    showToast("reactionsSaveFailed")
-                }
-            }
-        }
-    }
+    fun deletePageReaction(request: PageReactionMutationRequest) = pageReactions.deletePageReaction(request)
 
-    fun deletePageReaction(request: PageReactionMutationRequest) {
-        val current = mutableState.value
-        if (current.session !is SessionState.Authenticated) return
-        val ownerId = request.target.userBookId
-        if (ownerId != null && ownerId in current.product.library.mutatingIds) return
-        val intent = pageReactionDeleteIntent(request.target.key, request.bookPage, request.reactionId)
-        val mutationId = mutationIdOrNull(intent) ?: return
-        setPageReactionMutation(request.target.key, active = true)
-        ownerId?.let { setLibraryMutation(it, true) }
-        viewModelScope.launch {
-            sessionRunCatching {
-                if (request.target.isOwner) {
-                    productRepository.deleteUserBookPageReaction(
-                        userBookId = request.target.userBookId!!,
-                        bookPage = request.bookPage,
-                        reactionId = request.reactionId,
-                        mutationId = mutationId,
-                    )
-                } else {
-                    productRepository.deleteClubBookPageReaction(
-                        clubId = request.target.clubId!!,
-                        clubBookId = request.target.clubBookId!!,
-                        bookPage = request.bookPage,
-                        reactionId = request.reactionId,
-                        mutationId = mutationId,
-                    )
-                }
-            }.onSuccess {
-                mutationIntents.complete(intent)
-                setPageReactionMutation(request.target.key, active = false)
-                mutableState.update { state ->
-                    state.copy(
-                        reactions = if (request.target.isOwner) {
-                            state.reactions.copy(
-                                ownerRows = state.reactions.ownerRows + (
-                                    ownerId!! to state.reactions.ownerRows[ownerId].orEmpty()
-                                        .filterNot { it.reactionId == request.reactionId }
-                                )
-                            )
-                        } else {
-                            state.reactions.copy(
-                                clubRows = state.reactions.clubRows + (
-                                    request.target.key to state.reactions.clubRows[request.target.key].orEmpty()
-                                        .filterNot { it.reactionId == request.reactionId }
-                                )
-                            )
-                        }
-                    )
-                }
-                if (request.target.isOwner) {
-                    invalidateCachedClubPageReactionFeeds(request.reactionId)
-                    loadUserBookReactions(request.target.userBookId!!, force = true)
-                } else {
-                    loadClubBookReactions(request.target.clubId!!, request.target.clubBookId!!, force = true)
-                }
-                ownerId?.let { finishLibraryMutation(it, copy.text("reactionsDeleted", mutableState.value.language)) }
-                    ?: showToast("reactionsDeleted")
-            }.onFailure { error ->
-                mutationIntents.fail(intent, error)
-                setPageReactionMutation(
-                    request.target.key,
-                    active = false,
-                    error = copy.apiErrorMessage(
-                        code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue,
-                        language = mutableState.value.language,
-                        fallback = copy.text("reactionsDeleteFailed", mutableState.value.language),
-                    ),
-                )
-                ownerId?.let {
-                    setLibraryError(it, error, "reactionsDeleteFailed")
-                    showToast("reactionsDeleteFailed")
-                }
-            }
-        }
-    }
+    fun hidePageReactionFromClub(request: PageReactionHideRequest) = pageReactions.hidePageReactionFromClub(request)
 
-    /**
-     * Hides the viewer's reaction from one ClubBook. Club projections intentionally omit the
-     * owner's audience IDs, so this resolves the matching personal UserBook and owner feed before
-     * deriving the one audience update. Missing identity, owner data, or eligible targets fails
-     * closed rather than guessing a destructive mutation.
-     */
-    fun hidePageReactionFromClub(request: PageReactionHideRequest) {
-        val current = mutableState.value
-        if (current.session !is SessionState.Authenticated || !request.target.isClub) return
-        val clubId = request.target.clubId ?: return
-        val clubBookId = request.target.clubBookId ?: return
-        if (request.target.key in current.reactions.mutatingKeys) return
-
-        val intentKey = request.target.key
-        setPageReactionMutation(intentKey, active = true)
-        var resolvedOwnerUserBookId: String? = null
-        var resolvedIntent: MutationIntent? = null
-        val capturedSessionGeneration = sessionGeneration
-        viewModelScope.launch {
-            sessionRunCatching {
-                val initial = mutableState.value
-                val snapshot = initial.product.clubs.snapshots[clubId] ?: productRepository
-                    .getClubSnapshot(clubId)
-                    .also { fetched ->
-                        mutableState.update { state ->
-                            if (capturedSessionGeneration != sessionGeneration) return@update state
-                            state.copy(
-                                product = state.product.copy(
-                                    clubs = state.product.clubs.copy(
-                                        snapshots = state.product.clubs.snapshots + (clubId to fetched),
-                                    )
-                                )
-                            )
-                        }
-                    }
-                val clubBook = snapshot.books.firstOrNull { it.id == clubBookId }
-                    ?: error("PageReaction ClubBook is unavailable")
-                var owner = initial.product.library.entries.firstOrNull {
-                    catalogBooksMatch(it.book, clubBook.book)
-                }?.userBook
-                if (owner == null) {
-                    owner = productRepository.listUserBooks().firstOrNull {
-                        catalogBooksMatch(it.book, clubBook.book)
-                    }
-                }
-                val ownerUserBook = owner ?: error("PageReaction owner UserBook is unavailable")
-                resolvedOwnerUserBookId = ownerUserBook.id
-
-                // Always fetch the owner projection for this destructive action. The Club row's
-                // visibility is a public projection and cannot establish the real audience.
-                val ownerRows = productRepository.listUserBookPageReactions(ownerUserBook.id)
-                val ownedReaction = ownerRows.firstOrNull {
-                    it.reactionId == request.reactionId && it.bookPage == request.bookPage
-                } ?: error("PageReaction owner projection is unavailable")
-                val audienceOptions = resolvePageReactionAudienceOptions(
-                    book = ownerUserBook.book,
-                    capturedSessionGeneration = capturedSessionGeneration,
-                )
-                val audience = pageReactionAudienceAfterHidingFromClub(
-                    reaction = ownedReaction,
-                    clubBookId = clubBookId,
-                    eligibleClubBookIds = audienceOptions.map(ClubBookAudienceOption::clubBookId),
-                ) ?: error("PageReaction audience cannot hide this ClubBook")
-                val mutationIntent = pageReactionAudienceIntent(
-                    target = PageReactionTarget(userBookId = ownerUserBook.id).key,
-                    bookPage = ownedReaction.bookPage,
-                    reactionId = ownedReaction.reactionId,
-                    visibility = audience.first.wireValue,
-                    clubBookIds = audience.second,
-                )
-                resolvedIntent = mutationIntent
-                val mutationId = mutationIdOrNull(mutationIntent)
-                    ?: error("PageReaction mutation needs reconciliation")
-                setLibraryMutation(ownerUserBook.id, true)
-                val resolution = PageReactionHideResolution(
-                    ownerUserBookId = ownerUserBook.id,
-                    ownerRows = ownerRows,
-                    intent = mutationIntent,
-                    mutationId = mutationId,
-                    visibility = audience.first,
-                    clubBookIds = audience.second,
-                )
-                if (capturedSessionGeneration != sessionGeneration) {
-                    null
-                } else {
-                    val updated = productRepository.updateUserBookPageReactionAudience(
-                        userBookId = resolution.ownerUserBookId,
-                        bookPage = request.bookPage,
-                        reactionId = request.reactionId,
-                        visibility = resolution.visibility,
-                        clubBookIds = resolution.clubBookIds,
-                        mutationId = resolution.mutationId,
-                    )
-                    if (capturedSessionGeneration == sessionGeneration) resolution to updated else null
-                }
-            }.onSuccess { resolution ->
-                val (hideResolution, updated) = resolution ?: return@onSuccess
-                mutationIntents.complete(hideResolution.intent)
-                resolvedIntent = null
-                setPageReactionMutation(intentKey, active = false)
-                mutableState.update { state ->
-                    val currentOwnerRows = state.reactions.ownerRows[hideResolution.ownerUserBookId]
-                    val ownerRows = (currentOwnerRows ?: hideResolution.ownerRows)
-                        .filterNot { it.reactionId == updated.reactionId } + updated
-                    state.copy(
-                        reactions = state.reactions.copy(
-                            ownerRows = state.reactions.ownerRows + (
-                                hideResolution.ownerUserBookId to ownerRows
-                            )
-                        )
-                    )
-                }
-                invalidateCachedClubPageReactionFeeds(updated.reactionId)
-                loadUserBookReactions(hideResolution.ownerUserBookId, force = true)
-                finishLibraryMutation(
-                    hideResolution.ownerUserBookId,
-                    copy.text("reactionsHidden", mutableState.value.language),
-                )
-            }.onFailure { error ->
-                resolvedIntent?.let { mutationIntents.fail(it, error) }
-                setPageReactionMutation(
-                    intentKey,
-                    active = false,
-                    error = copy.apiErrorMessage(
-                        code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
-                            ?.code?.rawValue,
-                        language = mutableState.value.language,
-                        fallback = copy.text("reactionsHideFailed", mutableState.value.language),
-                    ),
-                )
-                resolvedOwnerUserBookId?.let { ownerId ->
-                    setLibraryError(ownerId, error, "reactionsHideFailed")
-                }
-                showToast("reactionsHideFailed")
-            }
-        }
-    }
-
-    fun updatePageReactionAudience(request: PageReactionAudienceUpdateRequest) {
-        val ownerId = request.target.userBookId
-        val current = mutableState.value
-        if (current.session !is SessionState.Authenticated || ownerId == null) return
-        if (ownerId in current.product.library.mutatingIds) return
-        val normalizedClubBookIds = request.clubBookIds.distinct().sorted()
-        if (request.visibility == PageReactionVisibility.Club && normalizedClubBookIds.isEmpty()) return
-        if (request.visibility != PageReactionVisibility.Club && normalizedClubBookIds.isNotEmpty()) return
-        val intent = pageReactionAudienceIntent(
-            target = request.target.key,
-            bookPage = request.bookPage,
-            reactionId = request.reactionId,
-            visibility = request.visibility.wireValue,
-            clubBookIds = normalizedClubBookIds,
-        )
-        val mutationId = mutationIdOrNull(intent) ?: return
-        setPageReactionMutation(request.target.key, active = true)
-        setLibraryMutation(ownerId, true)
-        viewModelScope.launch {
-            sessionRunCatching {
-                productRepository.updateUserBookPageReactionAudience(
-                    userBookId = ownerId,
-                    bookPage = request.bookPage,
-                    reactionId = request.reactionId,
-                    visibility = request.visibility,
-                    clubBookIds = normalizedClubBookIds,
-                    mutationId = mutationId,
-                )
-            }.onSuccess { updated ->
-                mutationIntents.complete(intent)
-                setPageReactionMutation(request.target.key, active = false)
-                mutableState.update { state ->
-                    state.copy(
-                        reactions = state.reactions.copy(
-                            ownerRows = state.reactions.ownerRows + (
-                                ownerId to (state.reactions.ownerRows[ownerId].orEmpty()
-                                    .filterNot { it.reactionId == updated.reactionId } + updated)
-                            )
-                        )
-                    )
-                }
-                invalidateCachedClubPageReactionFeeds(updated.reactionId)
-                loadUserBookReactions(ownerId, force = true)
-                finishLibraryMutation(ownerId, copy.text("reactionsPrivacySaved", mutableState.value.language))
-            }.onFailure { error ->
-                mutationIntents.fail(intent, error)
-                setPageReactionMutation(
-                    request.target.key,
-                    active = false,
-                    error = copy.apiErrorMessage(
-                        code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue,
-                        language = mutableState.value.language,
-                        fallback = copy.text("reactionsPrivacySaveFailed", mutableState.value.language),
-                    ),
-                )
-                setLibraryError(ownerId, error, "reactionsPrivacySaveFailed")
-                showToast("reactionsPrivacySaveFailed")
-            }
-        }
-    }
-
-    private data class PageReactionHideResolution(
-        val ownerUserBookId: String,
-        val ownerRows: List<APIUserBookPageReaction>,
-        val intent: MutationIntent,
-        val mutationId: String,
-        val visibility: PageReactionVisibility,
-        val clubBookIds: List<String>,
-    )
-
-    private suspend fun resolvePageReactionAudienceOptions(
-        book: CatalogBook,
-        capturedSessionGeneration: Long,
-    ): List<ClubBookAudienceOption> {
-        if (capturedSessionGeneration != sessionGeneration) return emptyList()
-        val current = mutableState.value
-        val summaries = current.product.clubs.summaries.values.toList()
-        val cachedSnapshots = current.product.clubs.snapshots
-        val fetchedSnapshots = mutableMapOf<String, com.bookclub.app.core.product.ClubSnapshot>()
-        val found = mutableListOf<ClubBookAudienceOption>()
-        for (summary in summaries) {
-            val club = summary.club
-            if (club.isRestricted || !club.isOpen || club.viewerMembership?.state != "active") continue
-            val matchesSummary = summary.bookConnections.any { connection ->
-                connection.bookId == book.id || (
-                    connection.externalId?.isNotBlank() == true &&
-                        connection.externalId == book.externalId
-                    )
-            }
-            if (!matchesSummary) continue
-            val snapshot = cachedSnapshots[club.id] ?: runCatching {
-                productRepository.getClubSnapshot(club.id)
-            }.getOrNull()?.also { fetchedSnapshots[club.id] = it } ?: continue
-            val target = snapshot.books.firstOrNull { clubBook ->
-                clubBook.state == "available" && catalogBooksMatch(clubBook.book, book)
-            } ?: continue
-            found += ClubBookAudienceOption(
-                clubId = club.id,
-                clubName = club.name,
-                clubBookId = target.id,
-                bookId = target.book.id,
-            )
-        }
-        if (fetchedSnapshots.isNotEmpty()) {
-            mutableState.update { state ->
-                if (capturedSessionGeneration != sessionGeneration) return@update state
-                state.copy(
-                    product = state.product.copy(
-                        clubs = state.product.clubs.copy(
-                            snapshots = state.product.clubs.snapshots + fetchedSnapshots,
-                        )
-                    )
-                )
-            }
-        }
-        return found.distinctBy(ClubBookAudienceOption::clubBookId).sortedBy { it.clubName.lowercase() }
-    }
-
-    private fun catalogBooksMatch(first: CatalogBook, second: CatalogBook): Boolean =
-        first.source.equals(second.source, ignoreCase = true) && (
-            first.id == second.id || (
-                !first.externalId.isNullOrBlank() && first.externalId == second.externalId
-            )
-        )
-
-    private sealed interface PageReactionCreateResult {
-        data class Owner(val value: APIUserBookPageReaction) : PageReactionCreateResult
-        data class Club(val value: APIClubBookPageReaction) : PageReactionCreateResult
-    }
-
-    private fun validPageReactionRange(start: Int, end: Int?, pageCount: Int): Boolean {
-        if (start <= 0 || (pageCount > 0 && start > pageCount)) return false
-        return end == null || (end >= start && (pageCount <= 0 || end <= pageCount))
-    }
-
-    private fun setPageReactionMutation(key: String, active: Boolean, error: String? = null) {
-        mutableState.update { state ->
-            state.copy(
-                reactions = state.reactions.copy(
-                    mutatingKeys = if (active) state.reactions.mutatingKeys + key
-                    else state.reactions.mutatingKeys - key,
-                    mutationErrors = if (error == null) state.reactions.mutationErrors - key
-                    else state.reactions.mutationErrors + (key to error),
-                )
-            )
-        }
-    }
+    fun updatePageReactionAudience(request: PageReactionAudienceUpdateRequest) = pageReactions.updatePageReactionAudience(request)
 
     fun loadSharedClubBook(clubId: String, clubBookId: String, force: Boolean = false) {
         val key = "$clubId:$clubBookId"
@@ -6033,273 +4743,27 @@ class SessionViewModel(
         refreshStreakIfIdle()
     }
 
-    /** Foreground / Home re-entry refresh (iOS Home `.task`); skipped while a load is in flight. */
-    internal fun refreshStreakIfIdle() {
-        val authenticated = mutableState.value.session is SessionState.Authenticated
-        // Foreground boundary: every cached month may be stale after time away, even when a request is
-        // already active (its epoch predates this, so its result is not stored as fresh). The visible
-        // month stays on screen (state.days) and re-enters the cache only when a successful response
-        // refreshes that same month, so a failure or a month rollover never leaves stale entries.
-        if (authenticated) streakMonthCache.invalidate()
-        if (shouldRefreshStreakOnEntry(authenticated, streakLoadJob?.isActive == true)) loadStreak()
-    }
+    fun enableNotifications(notificationPermissionGranted: Boolean) = push.enableNotifications(notificationPermissionGranted)
 
-    fun enableNotifications(notificationPermissionGranted: Boolean) {
-        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
-        if (mutableState.value.form.isSubmitting ||
-            mutableState.value.product.account.isUpdatingEngagementSettings
-        ) return
-        val capturedSessionGeneration = sessionGeneration
-        updateAccountState {
-            it.copy(
-                notificationError = null,
-                notificationsPermissionGranted = notificationPermissionGranted,
-                isUpdatingEngagementSettings = true,
-            )
-        }
-        viewModelScope.launch {
-            val sessionBinding = pushSessionBinding(accountID, capturedSessionGeneration)
-            val synchronizer = pushTokenSynchronizer
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            if (notificationPermissionGranted && synchronizer != null) {
-                val initialized = try {
-                    productRepository.updateEngagementSettings(
-                        timeZone = TimeZone.getDefault().id,
-                    )
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Throwable) {
-                    if (isCurrentPushSession(accountID, capturedSessionGeneration)) {
-                        updateAccountState {
-                            it.copy(
-                                isUpdatingEngagementSettings = false,
-                                notificationError = copy.text("notificationsUpdateFailed", itLanguage()),
-                            )
-                        }
-                    }
-                    return@launch
-                }
-                if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-                updateAccountState { it.copy(engagementSettings = initialized) }
-            }
-            val result = synchronizer?.enable(
-                accountID,
-                notificationPermissionGranted,
-                sessionBinding,
-            )
-                ?: PushTokenSyncResult.ConfigurationUnavailable
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            when (result) {
-                PushTokenSyncResult.Registered -> updateAccountState {
-                    it.copy(
-                        isUpdatingEngagementSettings = false,
-                        notificationsEnabled = true,
-                        notificationError = null,
-                    )
-                }
-                PushTokenSyncResult.PermissionRequired -> updateAccountState {
-                    it.copy(
-                        isUpdatingEngagementSettings = false,
-                        notificationsEnabled = false,
-                        notificationError = copy.text("notificationsPermissionRequired", itLanguage()),
-                    )
-                }
-                PushTokenSyncResult.ConfigurationUnavailable -> updateAccountState {
-                    it.copy(
-                        isUpdatingEngagementSettings = false,
-                        notificationsEnabled = true,
-                        notificationError = copy.text("notificationsUnavailable", itLanguage()),
-                    )
-                }
-                PushTokenSyncResult.RetryableFailure -> updateAccountState {
-                    it.copy(
-                        isUpdatingEngagementSettings = false,
-                        notificationsEnabled = true,
-                        notificationError = copy.text("notificationsRetry", itLanguage()),
-                    )
-                }
-                PushTokenSyncResult.NothingToDo, PushTokenSyncResult.Removed -> updateAccountState {
-                    it.copy(
-                        isUpdatingEngagementSettings = false,
-                        notificationsEnabled = true,
-                        notificationError = null,
-                    )
-                }
-            }
-            loadEngagementSettings(force = true)
-        }
-    }
+    fun disableNotifications() = push.disableNotifications()
 
-    fun disableNotifications() {
-        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
-        if (mutableState.value.form.isSubmitting ||
-            mutableState.value.product.account.isUpdatingEngagementSettings
-        ) return
-        val capturedSessionGeneration = sessionGeneration
-        updateAccountState {
-            it.copy(
-                isUpdatingEngagementSettings = true,
-                notificationsEnabled = false,
-                notificationError = null,
-            )
-        }
-        viewModelScope.launch {
-            val result = pushTokenSynchronizer?.disable(
-                accountID,
-                pushSessionBinding(accountID, capturedSessionGeneration),
-            )
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            val failureCopyKey: String? = when (result) {
-                PushTokenSyncResult.RetryableFailure -> "notificationsRetry"
-                PushTokenSyncResult.ConfigurationUnavailable,
-                PushTokenSyncResult.NothingToDo,
-                PushTokenSyncResult.Registered,
-                PushTokenSyncResult.Removed,
-                PushTokenSyncResult.PermissionRequired,
-                null -> null
-            }
-            updateAccountState {
-                it.copy(
-                    isUpdatingEngagementSettings = false,
-                    notificationError = failureCopyKey?.let { key -> copy.text(key, itLanguage()) },
-                )
-            }
-        }
-    }
+    fun setStreakReminder(enabled: Boolean) = push.setStreakReminder(enabled)
 
-    fun setStreakReminder(enabled: Boolean) {
-        if (!mutableState.value.product.account.notificationsEnabled) return
-        val settings = mutableState.value.product.account.engagementSettings ?: return
-        updateEngagementSettings(
-            settings.copy(streakReminderEnabled = enabled),
-        )
-    }
+    fun setNewClubBookNotifications(enabled: Boolean) = push.setNewClubBookNotifications(enabled)
 
-    fun setNewClubBookNotifications(enabled: Boolean) {
-        if (!mutableState.value.product.account.notificationsEnabled) return
-        val settings = mutableState.value.product.account.engagementSettings ?: return
-        updateEngagementSettings(
-            settings.copy(newClubBookNotificationsEnabled = enabled),
-        )
-    }
+    fun setMilestoneNotifications(enabled: Boolean) = push.setMilestoneNotifications(enabled)
 
-    fun setMilestoneNotifications(enabled: Boolean) {
-        if (!mutableState.value.product.account.notificationsEnabled) return
-        val settings = mutableState.value.product.account.engagementSettings ?: return
-        updateEngagementSettings(
-            settings.copy(milestoneNotificationEnabled = enabled),
-        )
-    }
+    fun setStreakReminderHour(hour: Int) = push.setStreakReminderHour(hour)
 
-    fun setStreakReminderHour(hour: Int) {
-        val settings = mutableState.value.product.account.engagementSettings ?: return
-        updateEngagementSettings(settings.copy(streakReminderLocalHour = hour.coerceIn(0, 23)))
-    }
+    private fun synchronizePush(permissionGranted: Boolean) = push.synchronizePush(permissionGranted)
 
-    private fun synchronizePush(permissionGranted: Boolean) {
-        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
-        val capturedSessionGeneration = sessionGeneration
-        val sessionBinding = pushSessionBinding(accountID, capturedSessionGeneration)
-        updateAccountState { current ->
-            current.copy(
-                notificationsEnabled = pushTokenSynchronizer?.hasConsent(accountID) == true,
-                notificationsPermissionGranted = permissionGranted,
-                notificationsAvailable = pushTokenSynchronizer?.isConfigured == true,
-            )
-        }
-        viewModelScope.launch {
-            val result = pushTokenSynchronizer?.synchronize(
-                accountID,
-                permissionGranted,
-                sessionBinding,
-            )
-                ?: PushTokenSyncResult.ConfigurationUnavailable
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            if (result == PushTokenSyncResult.PermissionRequired) {
-                updateAccountState { it.copy(notificationsEnabled = false) }
-            } else if (result == PushTokenSyncResult.RetryableFailure) {
-                updateAccountState { it.copy(notificationError = copy.text("notificationsRetry", itLanguage())) }
-            }
-        }
-    }
+    private fun pushSessionBinding(accountID: String, generation: Long) = push.pushSessionBinding(accountID, generation)
 
-    private fun pushSessionBinding(accountID: String, generation: Long): PushSessionBinding =
-        PushSessionBinding(accountId = accountID, generation = generation) {
-            isCurrentPushSession(accountID, generation)
-        }
+    private fun isCurrentPushSession(accountID: String, generation: Long) = push.isCurrentPushSession(accountID, generation)
 
-    private fun isCurrentPushSession(accountID: String, generation: Long): Boolean {
-        val authenticated = mutableState.value.session as? SessionState.Authenticated
-        return authenticated?.user?.id == accountID && sessionGeneration == generation
-    }
+    private fun loadEngagementSettings(force: Boolean = false) = push.loadEngagementSettings(force)
 
-    private fun loadEngagementSettings(force: Boolean = false) {
-        if (!force && mutableState.value.product.account.engagementSettings != null) return
-        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
-        val capturedSessionGeneration = sessionGeneration
-        updateAccountState { it.copy(isLoadingEngagementSettings = true, notificationError = null) }
-        viewModelScope.launch {
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            val result = sessionRunCatching { productRepository.getEngagementSettings() }
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            result
-                .onSuccess { settings ->
-                    changelogPresentationState = changelogPresentationState.observe(
-                        accountId = accountID,
-                        lastPresentedSequence = settings.lastPresentedChangelogSequence,
-                    )
-                    updateAccountState {
-                        it.copy(
-                            engagementSettings = settings,
-                            isLoadingEngagementSettings = false,
-                            isChangelogDialogPresented =
-                                changelogPresentationState.isPresented,
-                            changelogAcknowledgementError = null,
-                        )
-                    }
-                }
-                .onFailure {
-                    updateAccountState {
-                        it.copy(
-                            isLoadingEngagementSettings = false,
-                            notificationError = copy.text("notificationsLoadFailed", itLanguage()),
-                        )
-                    }
-                }
-        }
-    }
-
-    private fun updateEngagementSettings(settings: com.bookclub.app.core.product.EngagementSettings) {
-        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
-        val capturedSessionGeneration = sessionGeneration
-        updateAccountState { it.copy(isUpdatingEngagementSettings = true, notificationError = null) }
-        val timezone = TimeZone.getDefault().id
-        viewModelScope.launch {
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            val result = sessionRunCatching {
-                productRepository.updateEngagementSettings(
-                    timeZone = timezone,
-                    streakReminderEnabled = settings.streakReminderEnabled,
-                    streakReminderLocalHour = settings.streakReminderLocalHour,
-                    newClubBookNotificationsEnabled = settings.newClubBookNotificationsEnabled,
-                    milestoneNotificationEnabled = settings.milestoneNotificationEnabled,
-                )
-            }
-            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            result
-                .onSuccess { updated ->
-                    updateAccountState { it.copy(engagementSettings = updated, isUpdatingEngagementSettings = false) }
-                }
-                .onFailure {
-                    updateAccountState {
-                        it.copy(
-                            isUpdatingEngagementSettings = false,
-                            notificationError = copy.text("notificationsUpdateFailed", itLanguage()),
-                        )
-                    }
-                }
-        }
-    }
+    private fun updateEngagementSettings(settings: com.bookclub.app.core.product.EngagementSettings) = push.updateEngagementSettings(settings)
 
     /** Acknowledges the release only after the final modal action is tapped. */
     fun acknowledgeChangelog() {
@@ -6348,7 +4812,7 @@ class SessionViewModel(
         }
     }
 
-    private fun itLanguage(): ProductLanguage = mutableState.value.language
+    private fun itLanguage(): ProductLanguage = store.itLanguage()
 
     /**
      * Called by the shared API client when a protected request receives 401. Keep an
@@ -6559,17 +5023,9 @@ class SessionViewModel(
         } else if (result is AuthResult.SignedOut) {
             resendCooldownJob?.cancel()
             resendCooldownJob = null
-            badgesRefreshRequestedAfterCurrent = false
-            badgesAwardTracker.clear()
-            badgeSeenAcknowledgementJobs.values.forEach(Job::cancel)
-            badgeSeenAcknowledgementJobs.clear()
-            pendingBadgeSeenMutationIds.clear()
-            confirmedBadgeSeenAt.clear()
-            badgeAwardDismissalInFlight = false
-            badgeAwardDismissalBatchIds.clear()
+            badges.resetForSignOut()
             productHasLoaded = false
             productLoadGeneration += 1L
-            badgesLoadGeneration += 1L
             searchGeneration += 1L
             authorSearchGeneration += 1L
             clubBookSearchGeneration += 1L
@@ -6585,7 +5041,6 @@ class SessionViewModel(
             pendingCompletionCorrections.clear()
             mutationIntents.clear()
             productLoadJob?.cancel()
-            badgesLoadJob?.cancel()
             streakLoadJob?.cancel()
             searchJob?.cancel()
             authorSearchJob?.cancel()
@@ -6664,13 +5119,7 @@ class SessionViewModel(
         }
     }
 
-    private fun updateAccountState(transform: (AccountUiState) -> AccountUiState) {
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(account = transform(current.product.account))
-            )
-        }
-    }
+    private fun updateAccountState(transform: (AccountUiState) -> AccountUiState) = store.updateAccountState(transform)
 
     private fun installAuthenticatedUser(user: AuthUser) {
         mutableState.update { current -> current.copy(session = SessionState.Authenticated(user)) }
@@ -6982,121 +5431,6 @@ class SessionViewModel(
                 )
             )
         }
-    }
-
-    private suspend fun runSearch(query: String, generation: Long) {
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(
-                    search = current.product.search.copy(isSearching = true, errorMessage = null)
-                )
-            )
-        }
-        sessionRunCatching { productRepository.searchBooks(query, 1) }
-            .onSuccess { page ->
-                if (generation != searchGeneration) return@onSuccess
-                mutableState.update { current ->
-                    current.copy(
-                        product = current.product.copy(
-                            search = current.product.search.copy(
-                                submittedTerm = query,
-                                results = page.items,
-                                page = page.page,
-                                hasNextPage = page.hasNextPage,
-                                isSearching = false,
-                                errorMessage = null,
-                            )
-                        )
-                    )
-                }
-            }
-            .onFailure { error ->
-                if (generation != searchGeneration) return@onFailure
-                updateSearchFailure(error, loadingMore = false, submittedTerm = query)
-            }
-    }
-
-    private suspend fun runAuthorSearch(query: String, generation: Long) {
-        sessionRunCatching { productRepository.searchBooks(query, 1) }
-            .onSuccess { page ->
-                if (generation != authorSearchGeneration) return@onSuccess
-                mutableState.update { current ->
-                    val active = current.product.search.authorBooks
-                    if (active.author != query) return@update current
-                    current.copy(
-                        product = current.product.copy(
-                            search = current.product.search.copy(
-                                authorBooks = active.copy(
-                                    results = page.items,
-                                    page = page.page,
-                                    hasNextPage = page.hasNextPage,
-                                    isSearching = false,
-                                    errorMessage = null,
-                                )
-                            )
-                        )
-                    )
-                }
-            }.onFailure { error ->
-                if (generation != authorSearchGeneration) return@onFailure
-                mutableState.update { current ->
-                    val active = current.product.search.authorBooks
-                    if (active.author != query) return@update current
-                    current.copy(
-                        product = current.product.copy(
-                            search = current.product.search.copy(
-                                authorBooks = active.copy(
-                                    results = emptyList(),
-                                    hasNextPage = false,
-                                    isSearching = false,
-                                    errorMessage = searchError(error, current.language),
-                                )
-                            )
-                        )
-                    )
-                }
-            }
-    }
-
-    private fun updateSearchFailure(
-        error: Throwable,
-        loadingMore: Boolean,
-        submittedTerm: String? = null,
-    ) {
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(
-                    search = current.product.search.copy(
-                        submittedTerm = submittedTerm ?: current.product.search.submittedTerm,
-                        results = if (loadingMore) current.product.search.results else emptyList(),
-                        hasNextPage = if (loadingMore) current.product.search.hasNextPage else false,
-                        isSearching = false,
-                        isLoadingMore = false,
-                        errorMessage = searchError(error, current.language),
-                    )
-                )
-            )
-        }
-    }
-
-    private fun searchError(error: Throwable, language: ProductLanguage, add: Boolean = false): String {
-        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
-        return when (code) {
-            "BAD_GATEWAY" -> copy.text("searchProviderDown", language)
-            "PAGE_COUNT_EXCEEDED" -> copy.text("apiErrorPageCountExceeded", language)
-            "UNPROCESSABLE_ENTITY" -> copy.text("searchNoPageCount", language)
-            else -> copy.apiErrorMessage(
-                code = code,
-                language = language,
-                fallback = copy.text(if (add) "searchAddFailed" else "searchFailed", language),
-            )
-        }
-    }
-
-    private fun isSearchBookOwned(item: SearchBook): Boolean = mutableState.value.product.library.entries.any { entry ->
-        item.source == entry.book.source &&
-            (item.bookId?.let { it == entry.book.id } == true ||
-                (!item.externalId.isNullOrBlank() && item.externalId == entry.book.externalId))
     }
 
     private fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState) {
@@ -7415,8 +5749,6 @@ class SessionViewModel(
 
     private companion object {
         const val CREATE_CLUB_IMAGE_KEY = "__create__"
-        const val PAGE_REACTION_MAX_MEDIA_BYTES = 1_000_000
-        const val COMMUNITY_NOTES_PAGE_SIZE = COMMUNITY_NOTES_SHEET_PAGE_SIZE
     }
 
     class Factory(

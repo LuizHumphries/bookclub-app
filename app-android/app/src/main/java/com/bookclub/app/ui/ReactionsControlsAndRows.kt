@@ -107,7 +107,7 @@ internal fun ReactionSparkleBurst(
     }
 
     if (animatorsEnabled) {
-        BadgeAwardSparkles(
+        com.bookclub.app.feature.badges.BadgeAwardSparkles(
             visible = visible,
             animate = true,
             modifier = modifier.clearAndSetSemantics { },

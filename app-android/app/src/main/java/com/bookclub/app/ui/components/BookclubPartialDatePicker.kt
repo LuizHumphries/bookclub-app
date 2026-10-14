@@ -50,7 +50,7 @@ import com.bookclub.app.core.product.DatePrecision
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.PartialDateSelection
 import com.bookclub.app.core.product.locale
-import com.bookclub.app.ui.PastDatePickerDialog
+import com.bookclub.app.feature.library.PastDatePickerDialog
 import com.bookclub.app.ui.theme.BookclubPartialDatePickerMetric
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.LocalDate

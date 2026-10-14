@@ -17,7 +17,7 @@ the implementation status; it cannot redefine an iOS decision.
 | Theme values | `app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt` |
 | Shared Compose primitives | `app-android/app/src/main/java/com/bookclub/app/ui/components/` |
 | Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt`, `SharedReadingScreen.kt`, `SharedReadingSelection.kt`, `ReactionsScreen.kt` |
-| Safety reports and restricted projections | `app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt`, `ClubSheets.kt`, `core/product/ProductModels.kt` |
+| Safety reports and restricted projections | `app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt`, `feature/clubs/` (sheets), `core/product/ProductModels.kt` |
 | HTTP registry/client | `app-android/app/src/main/java/com/bookclub/app/core/network/` |
 | Protected credentials | `app-android/app/src/main/java/com/bookclub/app/core/security/` |
 | Firebase receive/token boundary | `app-android/app/src/main/java/com/bookclub/app/core/push/` |

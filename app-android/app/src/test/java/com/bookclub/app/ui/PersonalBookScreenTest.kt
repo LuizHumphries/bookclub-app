@@ -9,6 +9,12 @@ import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookNotePrivacyMode
 import com.bookclub.app.core.product.ClubBookAudienceOption
+import com.bookclub.app.feature.userbook.BookMenuAction
+import com.bookclub.app.feature.userbook.bookMenuActions
+import com.bookclub.app.feature.userbook.bookMenuShowsRemoveSeparator
+import com.bookclub.app.feature.userbook.bookPageJumpOffsets
+import com.bookclub.app.feature.userbook.pageAfterJump
+import com.bookclub.app.feature.userbook.perClubSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -6,6 +6,8 @@ import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.UserBook
+import com.bookclub.app.feature.home.homeGreetingText
+import com.bookclub.app.feature.home.homeGreetingVariant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

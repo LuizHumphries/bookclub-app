@@ -7,6 +7,10 @@ import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.UserBook
+import com.bookclub.app.feature.home.HomeClubCardContent
+import com.bookclub.app.feature.home.homeClubCardPresentation
+import com.bookclub.app.feature.home.homeReadingEntries
+import com.bookclub.app.feature.home.reconcileHomeSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

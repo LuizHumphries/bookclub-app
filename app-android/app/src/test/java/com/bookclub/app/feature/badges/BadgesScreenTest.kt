@@ -1,4 +1,4 @@
-package com.bookclub.app.ui
+package com.bookclub.app.feature.badges
 
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage

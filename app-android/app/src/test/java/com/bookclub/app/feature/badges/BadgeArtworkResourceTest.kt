@@ -1,4 +1,4 @@
-package com.bookclub.app.ui
+package com.bookclub.app.feature.badges
 
 import com.bookclub.app.R
 import org.junit.Assert.assertEquals

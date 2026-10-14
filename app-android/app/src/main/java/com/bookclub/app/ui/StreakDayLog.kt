@@ -6,6 +6,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import com.bookclub.app.feature.userbook.bookPageJumpOffsets
+import com.bookclub.app.feature.userbook.pageAfterJump
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import kotlin.math.roundToInt

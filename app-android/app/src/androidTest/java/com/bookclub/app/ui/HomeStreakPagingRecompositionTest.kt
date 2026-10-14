@@ -14,6 +14,7 @@ import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.ReadingStats
+import com.bookclub.app.feature.home.HomeScreen
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals

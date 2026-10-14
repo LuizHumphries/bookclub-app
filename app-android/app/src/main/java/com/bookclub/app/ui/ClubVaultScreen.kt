@@ -1,8 +1,7 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.ui.components.BookclubSkeletonCircle
-import com.bookclub.app.ui.components.BookclubSkeletonCover
-import com.bookclub.app.ui.components.BookclubSkeletonLine
+import com.bookclub.app.feature.userbook.AnnotationKindTabs
+import com.bookclub.app.ui.components.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
