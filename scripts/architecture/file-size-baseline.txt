@@ -4,7 +4,6 @@
 4362 app-ios/Bookclub/BookclubTheme.swift
 1540 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
 1428 app-ios/BookclubTests/BookclubContractTests.swift
-1382 app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt
 1212 app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt
 1097 app-ios/BookclubTests/ParityViewTests.swift
 957 app-ios/BookclubTests/PushNotificationsTests.swift
