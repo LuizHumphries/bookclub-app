@@ -51,7 +51,7 @@ import com.bookclub.app.feature.clubs.InvitationsController
 import com.bookclub.app.feature.clubs.InvitationsHost
 import com.bookclub.app.feature.sharedreading.SharedReadingController
 import com.bookclub.app.feature.sharedreading.SharedReadingHost
-import com.bookclub.app.feature.clubs.ClubsController
+import com.bookclub.app.feature.clubs.ClubsControllers
 import com.bookclub.app.feature.clubs.ClubsHost
 import com.bookclub.app.feature.library.LibraryController
 import com.bookclub.app.feature.library.LibraryHost
@@ -211,7 +211,7 @@ class SessionViewModel(
             get() = this@SessionViewModel.productLoadGeneration
             set(value) { this@SessionViewModel.productLoadGeneration = value }
     }
-    private val clubs = ClubsController(store, productRepository, copy, profileImages, mutationIntents, helpers, clubsHost)
+    private val clubs = ClubsControllers(store, productRepository, copy, profileImages, mutationIntents, helpers, clubsHost)
     private val sharedReadingHost = object : SharedReadingHost {
         override fun loadProduct(force: Boolean) =
             this@SessionViewModel.loadProduct(force)
@@ -471,16 +471,16 @@ class SessionViewModel(
     private var productLoadGeneration: Long by productSync::productLoadGeneration
     private var sessionGeneration: Long by store::sessionGeneration
     private var changelogPresentationState: ChangelogPresentationState by store::changelogPresentationState
-    private val clubRemovalGenerations: MutableMap<String, Long> get() = clubs.clubRemovalGenerations
-    private val clubLoadGenerations get() = clubs.clubLoadGenerations
+    private val clubRemovalGenerations: MutableMap<String, Long> get() = clubs.projection.clubRemovalGenerations
+    private val clubLoadGenerations get() = clubs.projection.clubLoadGenerations
     private val invitationLoadGenerations get() = invitations.invitationLoadGenerations
     private val sharedReadingLoadGenerations get() = sharedReading.sharedReadingLoadGenerations
-    private val pastReadReviewLoadGenerations get() = clubs.pastReadReviewLoadGenerations
-    private val sharedClubBookLoadGenerations get() = clubs.sharedClubBookLoadGenerations
+    private val pastReadReviewLoadGenerations get() = clubs.loaders.pastReadReviewLoadGenerations
+    private val sharedClubBookLoadGenerations get() = clubs.loaders.sharedClubBookLoadGenerations
     private var clubBookSearchJob by clubBooks::clubBookSearchJob
     private var settingsReturnClubId: String? by navigation::settingsReturnClubId
     private val sharedReadingJobs get() = sharedReading.sharedReadingJobs
-    private val sharedClubBookJobs get() = clubs.sharedClubBookJobs
+    private val sharedClubBookJobs get() = clubs.loaders.sharedClubBookJobs
     private var clubBookSearchGeneration by clubBooks::clubBookSearchGeneration
     private var bookPickerMutationGeneration by clubBooks::bookPickerMutationGeneration
     private var bookPickerMutationIntent by clubBooks::bookPickerMutationIntent
@@ -812,9 +812,9 @@ class SessionViewModel(
 
     fun loadCommunityNotesPage(bookId: String, page: Int, kind: String? = null) = communityNotes.loadCommunityNotesPage(bookId, page, kind)
 
-    fun loadClub(clubId: String, force: Boolean = false): Unit = clubs.loadClub(clubId, force)
+    fun loadClub(clubId: String, force: Boolean = false): Unit = clubs.loaders.loadClub(clubId, force)
 
-    fun loadPastReadReviews(clubId: String, force: Boolean = false): Unit = clubs.loadPastReadReviews(clubId, force)
+    fun loadPastReadReviews(clubId: String, force: Boolean = false): Unit = clubs.loaders.loadPastReadReviews(clubId, force)
 
     fun loadSharedReadingRounds(
         clubId: String,
@@ -872,27 +872,27 @@ class SessionViewModel(
 
     private fun refreshClubAfterAcceptedMutation(clubId: String): Unit = clubReadings.refreshClubAfterAcceptedMutation(clubId)
 
-    fun updateCreateClubName(value: String) = clubs.updateCreateClubName(value)
-    fun updateCreateClubDescription(value: String) = clubs.updateCreateClubDescription(value)
-    fun setCreateClubAllowsReadingImport(value: Boolean) = clubs.setCreateClubAllowsReadingImport(value)
+    fun updateCreateClubName(value: String) = clubs.drafts.updateCreateClubName(value)
+    fun updateCreateClubDescription(value: String) = clubs.drafts.updateCreateClubDescription(value)
+    fun setCreateClubAllowsReadingImport(value: Boolean) = clubs.drafts.setCreateClubAllowsReadingImport(value)
 
     fun setCreateClubReadingRules(
         readingMode: String,
         durationDays: Int,
         lateJoinPolicy: String,
-    ) = clubs.setCreateClubReadingRules(readingMode, durationDays, lateJoinPolicy)
+    ) = clubs.drafts.setCreateClubReadingRules(readingMode, durationDays, lateJoinPolicy)
 
-    fun selectCreateClubImage(data: ByteArray) = clubs.selectCreateClubImage(data)
+    fun selectCreateClubImage(data: ByteArray) = clubs.drafts.selectCreateClubImage(data)
 
-    fun removeCreateClubImage() = clubs.removeCreateClubImage()
+    fun removeCreateClubImage() = clubs.drafts.removeCreateClubImage()
 
-    fun selectClubSettingsImage(clubId: String, data: ByteArray) = clubs.selectClubSettingsImage(clubId, data)
+    fun selectClubSettingsImage(clubId: String, data: ByteArray) = clubs.drafts.selectClubSettingsImage(clubId, data)
 
-    fun removeClubSettingsImage(clubId: String) = clubs.removeClubSettingsImage(clubId)
+    fun removeClubSettingsImage(clubId: String) = clubs.drafts.removeClubSettingsImage(clubId)
 
-    fun updateClubSettingsDraft(draft: ClubSettingsDraft) = clubs.updateClubSettingsDraft(draft)
+    fun updateClubSettingsDraft(draft: ClubSettingsDraft) = clubs.drafts.updateClubSettingsDraft(draft)
 
-    fun createClub() = clubs.createClub()
+    fun createClub() = clubs.drafts.createClub()
 
     fun updateInvitationToken(value: String) = invitations.updateInvitationToken(value)
 
@@ -922,7 +922,7 @@ class SessionViewModel(
         clubId: String,
         clubBookId: String,
         force: Boolean = false,
-    ): Unit = clubs.loadSharedClubBook(clubId, clubBookId, force)
+    ): Unit = clubs.loaders.loadSharedClubBook(clubId, clubBookId, force)
 
     fun createClubReading(
         clubId: String,
@@ -953,13 +953,13 @@ class SessionViewModel(
         includeName: Boolean = true,
         includeDescription: Boolean = true,
         includeImage: Boolean = true,
-    ) = clubs.updateClubSettings(clubId, name, description, image, allowsReadingImport, readingMode, sharedReadingDurationDays, lateJoinPolicy, includeName, includeDescription, includeImage)
+    ) = clubs.lifecycle.updateClubSettings(clubId, name, description, image, allowsReadingImport, readingMode, sharedReadingDurationDays, lateJoinPolicy, includeName, includeDescription, includeImage)
 
-    fun closeOrReopenClub(clubId: String, reopen: Boolean) = clubs.closeOrReopenClub(clubId, reopen)
+    fun closeOrReopenClub(clubId: String, reopen: Boolean) = clubs.lifecycle.closeOrReopenClub(clubId, reopen)
 
-    fun leaveClub(clubId: String) = clubs.leaveClub(clubId)
+    fun leaveClub(clubId: String) = clubs.lifecycle.leaveClub(clubId)
 
-    fun deleteClub(clubId: String) = clubs.deleteClub(clubId)
+    fun deleteClub(clubId: String) = clubs.lifecycle.deleteClub(clubId)
 
     fun addClubBook(clubId: String, searchBookId: String) = clubBooks.addClubBook(clubId, searchBookId)
 
@@ -1438,7 +1438,7 @@ class SessionViewModel(
 
     private fun refreshClubProjectionsAfterLibraryMutation(
         userBookId: String,
-    ): Unit = clubs.refreshClubProjectionsAfterLibraryMutation(userBookId)
+    ): Unit = clubs.loaders.refreshClubProjectionsAfterLibraryMutation(userBookId)
 
     private fun pendingCompletionCorrectionBookIds(): Set<String> = userBookControllers.corrections.pendingCompletionCorrectionBookIds()
 
@@ -1449,11 +1449,11 @@ class SessionViewModel(
 
     private fun insertUserBook(userBook: UserBook): Unit = library.insertUserBook(userBook)
 
-    private fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState): Unit = clubs.updateClubsState(transform)
+    private fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState): Unit = clubs.projection.updateClubsState(transform)
 
-    private fun setClubMutation(active: Boolean): Unit = clubs.setClubMutation(active)
+    private fun setClubMutation(active: Boolean): Unit = clubs.projection.setClubMutation(active)
 
-    private fun setClubFailure(error: Throwable?, fallbackKey: String): Unit = clubs.setClubFailure(error, fallbackKey)
+    private fun setClubFailure(error: Throwable?, fallbackKey: String): Unit = clubs.projection.setClubFailure(error, fallbackKey)
 
     private fun clubError(
         error: Throwable?,
@@ -1480,28 +1480,28 @@ class SessionViewModel(
         clubs: List<Club>,
         club: Club,
         front: Boolean = false,
-    ): List<Club> = this.clubs.upsertClub(clubs, club, front)
+    ): List<Club> = this.clubs.projection.upsertClub(clubs, club, front)
 
-    private fun installClubProjection(club: Club): Unit = clubs.installClubProjection(club)
+    private fun installClubProjection(club: Club): Unit = clubs.projection.installClubProjection(club)
 
-    private fun removeClubLocally(clubId: String) = clubs.removeClubLocally(clubId)
+    private fun removeClubLocally(clubId: String) = clubs.projection.removeClubLocally(clubId)
 
     private fun publishMembershipChange(
         clubId: String,
         membershipId: String,
         updated: ClubMembership?,
-    ): Unit = clubs.publishMembershipChange(clubId, membershipId, updated)
+    ): Unit = clubs.projection.publishMembershipChange(clubId, membershipId, updated)
 
     private fun replaceMembership(
         clubId: String,
         membership: ClubMembership,
-    ): Unit = clubs.replaceMembership(clubId, membership)
+    ): Unit = clubs.projection.replaceMembership(clubId, membership)
 
     private fun replaceClubBook(
         clubId: String,
         clubBook: ClubBook,
         availableBookDelta: Int = 0,
-    ): Unit = clubs.replaceClubBook(clubId, clubBook, availableBookDelta)
+    ): Unit = clubs.projection.replaceClubBook(clubId, clubBook, availableBookDelta)
 
     private fun authMessage(
         failure: AuthFailure,

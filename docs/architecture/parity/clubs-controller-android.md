@@ -1,8 +1,15 @@
-# Clubs controller (Android)
+# Clubs controllers (Android)
 
-`SessionViewModel` delegates club loading (`loadClub`, past-read reviews, shared club book), create-club and settings drafts and images, `updateClubSettings`, close/reopen, leave and delete, and the shared club projection helpers (`updateClubsState`, `prepareClubImage`, `setClubMutation`, `setClubFailure`, `upsertClub`, `installClubProjection`, `removeClubLocally`, `publishMembershipChange`, `replaceMembership`, `replaceClubBook`, `refreshClubProjectionsAfterLibraryMutation`) to `feature/clubs/ClubsController`.
+`SessionViewModel` stays a facade; the former 753-line `ClubsController` is split by responsibility into `feature/clubs` types and is no longer baselined. `ClubsControllers` is the composition root the ViewModel builds once.
 
-- Moved verbatim with the same private member names; the load-generation maps and shared-club-book jobs moved with it. The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
-- `CREATE_CLUB_IMAGE_KEY` moved into the controller's companion (only the moved code used it).
-- Calls into other features (`openDetail`, `closeAllSheets`, `loadProduct`, `loadSharedReadingRounds`, `refreshClubAfterAcceptedMutation`) and ViewModel-owned state (`settingsReturnClubId`, `invitationLoadGenerations`, `productHasLoaded`, `productLoadGeneration`) go through `ClubsHost`.
-- verify_split against `HEAD` (`--ignore-visibility`): 0 removed; added lines are only constructor, delegate and wiring declarations.
+| Type | Owns |
+| --- | --- |
+| `ClubsController` | `loadClub`, past-read reviews, shared club book loads, their generation maps and jobs, `refreshClubProjectionsAfterLibraryMutation` |
+| `ClubDraftsController` | create-club and settings drafts, club image select/remove and `prepareClubImage`, `createClub` |
+| `ClubLifecycleController` | `updateClubSettings`, close/reopen, leave, delete |
+| `ClubsProjectionWriter` | shared projection writes (not a controller; injected): `updateClubsState`, `setClubMutation`, `setClubFailure`, `upsertClub`, `installClubProjection`, `removeClubLocally`, `publishMembershipChange`, `replaceMembership`, `replaceClubBook`, plus club removal and load generations |
+| `ClubLoadHost` | `ClubsHost` plus `loadClub`, so drafts and lifecycle reach the loader through the composition root instead of calling another controller |
+
+- Members moved verbatim with the same names. The only text changes are call-site qualification (`projection.updateClubsState`, ...) and `private` to `internal` where another type now reads a member.
+- The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
+- `ClubsHost` is reused unchanged for cross-feature calls and ViewModel-owned state.

@@ -10,7 +10,6 @@
 957 app-ios/BookclubTests/PushNotificationsTests.swift
 954 app-android/app/src/test/java/com/bookclub/app/core/product/ProductRepositoryTest.kt
 778 app-ios/BookclubTests/LibraryClubRefreshTests.swift
-753 app-android/app/src/main/java/com/bookclub/app/feature/clubs/ClubsController.kt
 713 app-android/app/src/main/java/com/bookclub/app/feature/account/AccountController.kt
 634 app-android/app/src/androidTest/java/com/bookclub/app/app/ReadingMutationRefreshAndroidRuntimeTest.kt
 603 app-android/app/src/main/java/com/bookclub/app/app/MutationIntentStore.kt
