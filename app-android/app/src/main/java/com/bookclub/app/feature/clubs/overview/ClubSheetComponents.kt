@@ -24,7 +24,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.clubs.invitations.InvitationRevokeDialog
 import com.bookclub.app.feature.clubs.lifecycle.ClubDeleteDialog
 import com.bookclub.app.feature.clubs.members.ClubMemberConfirmDialog
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

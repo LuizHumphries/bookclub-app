@@ -30,7 +30,7 @@ import com.bookclub.app.feature.badges.BadgeDecorativePreview
 import com.bookclub.app.feature.badges.BadgeMedallion
 import com.bookclub.app.feature.badges.badgeAccessibilityLabel
 import com.bookclub.app.feature.badges.badgeTitle
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout

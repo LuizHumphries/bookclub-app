@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.LibraryUiState
 import com.bookclub.app.app.ProductUiState

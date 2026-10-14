@@ -22,7 +22,7 @@ import com.bookclub.app.core.product.Club
 import com.bookclub.app.feature.clubs.isClubCreationBlockedByFreeLimit
 import com.bookclub.app.feature.clubs.list.ClubsLoadingState
 import com.bookclub.app.feature.sharedreading.*
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage

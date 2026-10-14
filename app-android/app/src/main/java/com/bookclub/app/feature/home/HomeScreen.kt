@@ -15,7 +15,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.feature.clubs.displayName
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.RecompositionProbe
 import com.bookclub.app.ui.components.BookclubIdentityName
 import com.bookclub.app.ui.components.BookclubPage

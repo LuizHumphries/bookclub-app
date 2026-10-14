@@ -16,7 +16,7 @@ import com.bookclub.app.feature.clubs.overview.CancelSheet
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
 import com.bookclub.app.feature.userbook.BookDetailsBody
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.theme.BookclubSpace

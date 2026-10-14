@@ -27,7 +27,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.AnnotationKind
 import com.bookclub.app.core.product.CommunityNote
 import com.bookclub.app.core.product.SafetyReportTarget
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

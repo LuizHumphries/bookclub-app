@@ -29,7 +29,7 @@ import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.feature.clubs.ClubCapabilities
 import com.bookclub.app.feature.sharedreading.*
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubDropdownMenuItem
 import com.bookclub.app.ui.components.BookclubIconButton

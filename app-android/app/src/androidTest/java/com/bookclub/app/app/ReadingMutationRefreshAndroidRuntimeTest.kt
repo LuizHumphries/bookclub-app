@@ -1,4 +1,5 @@
 package com.bookclub.app.app
+
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.KeyEvent
@@ -21,8 +22,6 @@ import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.invitations.memberCount
-import com.bookclub.app.ui.BookclubActions
-import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.atomic.AtomicInteger
@@ -49,6 +48,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+
 private const val CLUB_ID = "club-1"
 private const val CLUB_BOOK_ID = "club-book-1"
 private const val USER_BOOK_ID = "user-book-1"

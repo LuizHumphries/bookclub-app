@@ -17,7 +17,7 @@ import com.bookclub.app.feature.clubs.ClubCapabilities
 import com.bookclub.app.feature.clubs.readings.latestOpenReadings
 import com.bookclub.app.feature.sharedreading.ClubBookCollectionPresentation
 import com.bookclub.app.feature.sharedreading.clubBookCollectionPresentation
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.theme.BookclubSpace

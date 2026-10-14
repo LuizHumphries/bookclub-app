@@ -44,7 +44,7 @@ import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import com.bookclub.app.feature.reactions.ClubReactionsCard
 import com.bookclub.app.feature.userbook.AnnotationKindTabs
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton

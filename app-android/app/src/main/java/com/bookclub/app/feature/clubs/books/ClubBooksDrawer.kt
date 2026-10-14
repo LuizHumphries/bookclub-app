@@ -35,7 +35,7 @@ import com.bookclub.app.core.product.ClubBook
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
 import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import com.bookclub.app.feature.clubs.readings.latestOpenReadings
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice

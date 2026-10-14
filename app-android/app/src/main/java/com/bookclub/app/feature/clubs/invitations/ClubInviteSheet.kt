@@ -21,7 +21,7 @@ import com.bookclub.app.feature.clubs.overview.ClubDialogAction
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
 import com.bookclub.app.feature.clubs.readings.clubCapabilities
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

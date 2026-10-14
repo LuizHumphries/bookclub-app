@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.selected
 import com.bookclub.app.app.BadgesLoadState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.theme.BookclubPageFlow

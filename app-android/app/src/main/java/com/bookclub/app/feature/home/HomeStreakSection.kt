@@ -29,7 +29,7 @@ import com.bookclub.app.feature.streak.HomeStreakCalendar
 import com.bookclub.app.feature.streak.StreakDayLogSheet
 import com.bookclub.app.feature.streak.StreakInfoSheet
 import com.bookclub.app.feature.streak.streakProfileZone
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues

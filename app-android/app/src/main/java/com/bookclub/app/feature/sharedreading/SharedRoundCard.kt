@@ -7,7 +7,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.ClubBook
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.SharedReadingRound
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubThemeValues

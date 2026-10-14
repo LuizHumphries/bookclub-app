@@ -30,7 +30,7 @@ import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.feature.clubs.displayName
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubAppIconPicker
 import com.bookclub.app.ui.components.BookclubAppIconPickerItem
 import com.bookclub.app.ui.components.BookclubAvatar

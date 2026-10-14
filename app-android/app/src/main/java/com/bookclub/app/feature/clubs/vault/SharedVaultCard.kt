@@ -17,7 +17,7 @@ import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.invitations.formatClubRating
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubCard

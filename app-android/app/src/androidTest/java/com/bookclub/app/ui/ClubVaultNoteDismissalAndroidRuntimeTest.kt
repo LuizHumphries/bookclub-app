@@ -32,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bookclub.app.MainActivity
 import com.bookclub.app.app.ProductSheet
+import com.bookclub.app.app.ProductSheetHost
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals

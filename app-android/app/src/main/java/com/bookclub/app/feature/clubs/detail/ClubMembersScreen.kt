@@ -15,7 +15,7 @@ import com.bookclub.app.feature.clubs.detail.ClubDetailLoadingState
 import com.bookclub.app.feature.clubs.members.ClubMembersSection
 import com.bookclub.app.feature.clubs.readings.clubCapabilities
 import com.bookclub.app.feature.sharedreading.*
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant

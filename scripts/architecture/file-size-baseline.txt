@@ -15,7 +15,6 @@
 1212 app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt
 1141 app-ios/Bookclub/SharedReadingView.swift
 1097 app-ios/BookclubTests/ParityViewTests.swift
-1090 app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt
 1066 app-ios/Bookclub/ClubBookManagement.swift
 1010 app-android/app/src/main/java/com/bookclub/app/feature/userbook/PersonalBookScreen.kt
 957 app-ios/BookclubTests/PushNotificationsTests.swift

@@ -49,7 +49,7 @@ import com.bookclub.app.feature.clubs.settings.ClubRulesInfoSheet
 import com.bookclub.app.feature.clubs.settings.ClubSettingsSheet
 import com.bookclub.app.feature.clubs.sharedreading.ClubReadingSetupSheet
 import com.bookclub.app.feature.clubs.sharedreading.ClubReadingWithdrawalSheet
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

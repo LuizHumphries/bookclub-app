@@ -15,7 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.bookclub.app.app.SessionViewModel
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppearance
-import com.bookclub.app.ui.BookclubApp
+import com.bookclub.app.app.BookclubApp
 import com.bookclub.app.ui.theme.BookclubTheme
 
 class MainActivity : ComponentActivity() {

@@ -30,7 +30,7 @@ import com.bookclub.app.feature.clubs.ClubCapabilities
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.readings.ClubEmptyRow
 import com.bookclub.app.feature.clubs.readings.membershipRole
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubDivider

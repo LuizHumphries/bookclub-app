@@ -34,7 +34,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.LibraryQuery
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubEmptyState

@@ -53,7 +53,7 @@ import com.bookclub.app.core.product.mergedReactionSectionsOnPage
 import com.bookclub.app.core.product.pageReactionRowsForPrivacy
 import com.bookclub.app.core.product.toPageReactionRow
 import com.bookclub.app.feature.clubs.displayName
-import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubLazyPage
