@@ -51,3 +51,42 @@ kept in the leaf through `acceptsChange`, and each caller supplies only the mode
   (`feature/auth/*Screen.kt`); iOS keeps one `AccountViewModel` behind all the auth views (pairing in `auth.md`).
 - Android groups the legal links in `AccountLegalGroup`; iOS uses both `LegalGroup` and
   `LegalAccessLinks` (the latter is also used on the landing screen).
+
+## Component pairing (iOS <-> Android)
+
+Machine-readable pairing checked by `scripts/architecture/check_component_parity.py`. Names are file
+stems. Android renamed `AccountIdentity`, `AccountVerificationBadge`, `NotificationsSettings` and
+`AccountLegalGroup` to the iOS names, and extracted `ProfileGroup`, `SecurityGroup`,
+`PreferencesGroup`, `ChoiceRow`, `NotificationCategoryRow` and the three sheet bodies out of
+`AccountScreen` and `AccountSheet`. The Android auth controllers live next to the account
+composition root; their iOS counterpart is `AccountViewModel` in `Features/Auth/State` (see `auth.md`).
+
+```parity
+ios: Features/Account
+android: feature/account
+AccountTabView <-> AccountScreen
+IdentityHeader <-> IdentityHeader
+VerificationBadge <-> VerificationBadge
+ProfileGroup <-> ProfileGroup
+SecurityGroup <-> SecurityGroup
+NotificationsGroup <-> NotificationsGroup
+NotificationCategoryRow <-> NotificationCategoryRow
+PreferencesGroup <-> PreferencesGroup
+ChoiceRow <-> ChoiceRow
+LegalGroup <-> LegalGroup
+LegalAccessLinks <-> LegalAccessLinks
+EditNameSheet <-> EditNameSheet
+ChangePasswordSheet <-> ChangePasswordSheet
+DeleteAccountSheet <-> DeleteAccountSheet
+AccountTabViewModel <-> AccountController
+ios-only: PhotoPickerLabel - SwiftUI PhotosPicker label closure is not main-actor isolated; Android BookclubTextButton styles its own label
+android-only: AccountSheet - one ModalBottomSheet host that dispatches ProductSheet; iOS presents each sheet with .sheet modifiers
+android-only: LegalLink - Android row leaf for the legal links list; iOS builds the rows with a private legalRow helper
+android-only: ExternalDestination - Android intent launcher for external URLs; iOS uses openURL
+android-only: AccountHost - Android controller host interface; iOS models call the stores directly
+android-only: AccountControllers - Android composition root of the account and auth controllers
+android-only: AccountVerificationController - Android email verification controller; iOS keeps it in AccountViewModel (Features/Auth/State)
+android-only: AuthController - Android sign-in and sign-up controller; iOS counterpart is AccountViewModel (Features/Auth/State)
+android-only: AuthFormWriter - Android auth form state writer; iOS AccountViewModel mutates its own fields
+android-only: AuthMessages - Android auth error copy mapping; iOS maps messages inside AccountViewModel+SignIn
+```

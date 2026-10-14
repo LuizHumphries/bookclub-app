@@ -9,7 +9,7 @@ import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 
 @Composable
-internal fun AccountVerificationBadge(
+internal fun VerificationBadge(
     verified: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,

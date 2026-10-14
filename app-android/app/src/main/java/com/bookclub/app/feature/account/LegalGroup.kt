@@ -14,7 +14,7 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubSpace
 
 @Composable
-internal fun AccountLegalGroup(
+internal fun LegalGroup(
     configuration: LegalAccessConfiguration,
     copy: ProductCopy,
     language: ProductLanguage,
