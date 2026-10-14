@@ -39,7 +39,7 @@ import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.ProfileImageException
 import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProgressHistorySort
-import com.bookclub.app.feature.account.AccountController
+import com.bookclub.app.feature.account.AccountControllers
 import com.bookclub.app.feature.account.AccountHost
 import com.bookclub.app.feature.clubs.ClubBooksController
 import com.bookclub.app.feature.clubs.ClubBooksHost
@@ -161,7 +161,7 @@ class SessionViewModel(
         override fun installAuthenticatedUser(user: AuthUser) =
             this@SessionViewModel.installAuthenticatedUser(user)
     }
-    private val account = AccountController(store, repository, copy, profileImages, accountHost)
+    private val account = AccountControllers(store, repository, copy, profileImages, accountHost)
     private val libraryHost = object : LibraryHost {
         override fun onAuthenticatedMutationSucceeded(operation: OperationId): Unit =
             this@SessionViewModel.onAuthenticatedMutationSucceeded(operation)
@@ -486,9 +486,9 @@ class SessionViewModel(
     private var bookPickerMutationIntent by clubBooks::bookPickerMutationIntent
     private val pendingCompletionCorrections get() = userBookControllers.corrections.pendingCompletionCorrections
     private val clubBookSearchGate get() = clubBooks.clubBookSearchGate
-    private var resendCooldownJob by account::resendCooldownJob
-    private var authScreenGeneration by account::authScreenGeneration
-    private var passwordResetRequestInFlight by account::passwordResetRequestInFlight
+    private var resendCooldownJob: Job? by account::resendCooldownJob
+    private var authScreenGeneration: Int by account::authScreenGeneration
+    private var passwordResetRequestInFlight: Boolean by account::passwordResetRequestInFlight
     private val invitationAuthenticationHandoffs = mutableSetOf<String>()
 
     init {
@@ -527,16 +527,16 @@ class SessionViewModel(
 
     fun navigate(route: AppRoute) = navigation.navigate(route)
 
-    fun retryEmailVerification() = account.retryEmailVerification()
+    fun retryEmailVerification() = account.verification.retryEmailVerification()
 
-    fun backToLanding() = account.backToLanding()
+    fun backToLanding() = account.auth.backToLanding()
 
-    fun updateName(value: String) = account.updateName(value)
-    fun updateEmail(value: String) = account.updateEmail(value)
-    fun updatePassword(value: String) = account.updatePassword(value)
-    fun updateConfirmPassword(value: String) = account.updateConfirmPassword(value)
+    fun updateName(value: String) = account.auth.updateName(value)
+    fun updateEmail(value: String) = account.auth.updateEmail(value)
+    fun updatePassword(value: String) = account.auth.updatePassword(value)
+    fun updateConfirmPassword(value: String) = account.auth.updateConfirmPassword(value)
 
-    fun togglePasswordVisibility() = account.togglePasswordVisibility()
+    fun togglePasswordVisibility() = account.auth.togglePasswordVisibility()
 
     fun selectTab(tab: AppTab) {
         discardSettingsReturn()
@@ -669,31 +669,31 @@ class SessionViewModel(
 
     fun setLibraryGrid(showsGrid: Boolean) = library.setLibraryGrid(showsGrid)
 
-    fun startNameEdit() = account.startNameEdit()
+    fun startNameEdit() = account.profile.startNameEdit()
 
-    fun updateDraftName(value: String) = account.updateDraftName(value)
+    fun updateDraftName(value: String) = account.profile.updateDraftName(value)
 
-    fun saveName() = account.saveName()
+    fun saveName() = account.profile.saveName()
 
-    fun selectProfileImage(data: ByteArray) = account.selectProfileImage(data)
+    fun selectProfileImage(data: ByteArray) = account.profile.selectProfileImage(data)
 
-    fun removeProfileImage() = account.removeProfileImage()
+    fun removeProfileImage() = account.profile.removeProfileImage()
 
-    fun sendVerificationEmail() = account.sendVerificationEmail()
+    fun sendVerificationEmail() = account.verification.sendVerificationEmail()
 
-    fun resendEmailVerification() = account.resendEmailVerification()
+    fun resendEmailVerification() = account.verification.resendEmailVerification()
 
-    fun startPasswordChange() = account.startPasswordChange()
+    fun startPasswordChange() = account.profile.startPasswordChange()
 
-    fun sendAccountPasswordReset() = account.sendAccountPasswordReset()
+    fun sendAccountPasswordReset() = account.profile.sendAccountPasswordReset()
 
-    fun startDeleteAccount() = account.startDeleteAccount()
+    fun startDeleteAccount() = account.profile.startDeleteAccount()
 
-    fun updateDeletePassword(value: String) = account.updateDeletePassword(value)
+    fun updateDeletePassword(value: String) = account.profile.updateDeletePassword(value)
 
-    fun toggleDeletePasswordVisibility() = account.toggleDeletePasswordVisibility()
+    fun toggleDeletePasswordVisibility() = account.profile.toggleDeletePasswordVisibility()
 
-    fun confirmDeleteAccount() = account.confirmDeleteAccount()
+    fun confirmDeleteAccount() = account.profile.confirmDeleteAccount()
 
     fun updateBookPage(
         userBookId: String,
@@ -1007,13 +1007,13 @@ class SessionViewModel(
 
     fun transferOwnership(clubId: String, candidateId: String) = clubMembers.transferOwnership(clubId, candidateId)
 
-    fun signIn() = account.signIn()
+    fun signIn() = account.auth.signIn()
 
-    fun createAccount() = account.createAccount()
+    fun createAccount() = account.auth.createAccount()
 
-    fun requestPasswordReset() = account.requestPasswordReset()
+    fun requestPasswordReset() = account.auth.requestPasswordReset()
 
-    fun resetPassword() = account.resetPassword()
+    fun resetPassword() = account.auth.resetPassword()
 
     fun signOut() {
         if (mutableState.value.form.isSubmitting) return
@@ -1180,9 +1180,9 @@ class SessionViewModel(
         }
     }
 
-    private fun confirmEmail(token: String) = account.confirmEmail(token)
+    private fun confirmEmail(token: String) = account.verification.confirmEmail(token)
 
-    private fun openPasswordReset(token: String) = account.openPasswordReset(token)
+    private fun openPasswordReset(token: String) = account.auth.openPasswordReset(token)
 
     private fun applyAuthResult(
         result: AuthResult,
@@ -1506,11 +1506,11 @@ class SessionViewModel(
     private fun authMessage(
         failure: AuthFailure,
         language: ProductLanguage,
-    ): String = account.authMessage(failure, language)
+    ): String = account.authMessages.authMessage(failure, language)
 
-    private fun fail(field: AccountField, message: String) = account.fail(field, message)
+    private fun fail(field: AccountField, message: String) = account.authForm.fail(field, message)
 
-    private fun setSubmitting(value: Boolean) = account.setSubmitting(value)
+    private fun setSubmitting(value: Boolean) = account.authForm.setSubmitting(value)
 
     class Factory(
         private val repository: AuthRepository,

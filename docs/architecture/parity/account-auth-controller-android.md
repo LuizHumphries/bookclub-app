@@ -1,7 +1,15 @@
-# Account and Auth controller (Android)
+# Account and Auth controllers (Android)
 
-`SessionViewModel` delegates the profile, email-verification, password and delete-account flows and the signed-out auth forms (sign in, create account, password reset, field updates, validation, error mapping) to `feature/account/AccountController`. Account and Auth share the form state, submission flags and error mapping, so they live in one controller.
+`SessionViewModel` stays a facade; the former 713-line `AccountController` is split by responsibility in `feature/account` and is no longer baselined. `AccountControllers` is the composition root the ViewModel builds once.
 
-- Moved verbatim with the same private member names (`mutableState`, `viewModelScope`, `updateAccountState`, `resendCooldownJob`, `authScreenGeneration`, `passwordResetRequestInFlight`). The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
-- `applyAuthResult` (the session lifecycle reset that touches every feature) and `installAuthenticatedUser` stay in the ViewModel and reach the controller through the small `AccountHost` interface.
-- verify_split against `HEAD` (`--ignore-visibility`): 0 removed; added lines are only constructor, delegate and wiring declarations.
+| Type | Owns |
+| --- | --- |
+| `AccountController` | profile name and image, password change, account deletion |
+| `AccountVerificationController` | send and resend verification email with cooldown, retry, confirm email |
+| `AuthController` | sign in, create account, password reset, auth form field updates, reset-link opening |
+| `AuthFormWriter` | shared auth form writes (`fail`, `setSubmitting`, `beginSubmission`, `updateField`, `validEmail`) and the screen fences `authScreenGeneration`, `passwordResetRequestInFlight` (not a controller; injected) |
+| `AuthMessages` | maps auth and API failures to product copy (not a controller; injected) |
+
+- Members moved verbatim with the same names. The only text changes are call-site qualification (`authMessages.`, `authForm.`) and `private` to `internal` on the shared collaborators' members.
+- `applyAuthResult` and `installAuthenticatedUser` stay in the ViewModel and reach the controllers through `AccountHost`.
+- The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
