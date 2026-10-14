@@ -145,15 +145,7 @@ struct ClubOwnershipTransferView: View {
                     tone: .error
                 )
                 if case .some(.userClubLimitReached) = reason {
-                    Text(
-                        copy.clubTransferPolicy(
-                            current: policy.openOwnedClubs,
-                            after: policy.openOwnedClubsAfterTransfer,
-                            max: policy.maxOpenOwnedClubs
-                        )
-                    )
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    OwnershipPolicyLine(policy: policy, copy: copy)
                 }
                 Button(copy.clubTransferRefresh) {
                     Task { _ = await coordinator.refresh() }
@@ -165,15 +157,7 @@ struct ClubOwnershipTransferView: View {
         case let .eligible(candidate, policy):
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 BookclubNotice(text: copy.clubTransferEligible, tone: .info)
-                Text(
-                    copy.clubTransferPolicy(
-                        current: policy.openOwnedClubs,
-                        after: policy.openOwnedClubsAfterTransfer,
-                        max: policy.maxOpenOwnedClubs
-                    )
-                )
-                .bookclubText(.bodyMd)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                OwnershipPolicyLine(policy: policy, copy: copy)
 
                 Button {
                     guard coordinator.requestConfirmation() else { return }

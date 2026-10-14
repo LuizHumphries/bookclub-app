@@ -49,15 +49,7 @@ struct ClubOwnershipTransferConfirmationSheet: View {
                         }
                     }
 
-                    Text(
-                        copy.clubTransferPolicy(
-                            current: policy.openOwnedClubs,
-                            after: policy.openOwnedClubsAfterTransfer,
-                            max: policy.maxOpenOwnedClubs
-                        )
-                    )
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    OwnershipPolicyLine(policy: policy, copy: copy)
                 }
             }
 

@@ -6,14 +6,14 @@ Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` fi
 
 | Area | Screens / coordinators | Models | Components |
 | --- | --- | --- | --- |
-| `Overview/` | `ClubsView`, `EnterClubView`, `ClubDetailView` (state, init, computed; thin composition in `+Body`) with state-holder extensions `+Observers`, `+Actions` | `ClubSnapshot`, `ClubSnapshotSupport`, `ClubRequests`, `ClubDetailProjection`, `ClubDetailSurfaceCapabilities`, `ClubLeaderboardProjection`, `ClubFreePolicy` | `ClubRow`, `ClubsLoadingState`, `ClubCreationLimitSheet`, `ClubBookLimitExplanation`, `ClubIdentityHeader`, `ClubMark`, `ClubStatsStrip`, `ClubCompetition`, `ClubCompetitionRow`, `ClubAvatarSlot`, `ClubReadingRow`, `ClubDetailLoadingState`, `ClubDetailEmptyRow`, `Components/`: `ClubDetailTopBar` (toolbar), `ClubDetailHeader` (+ `ClubLifecycleStatus` slot, `ClubReadOnlyNotice`, `ClubPastReadReviewBanner/Error`), `ClubDetailSection` (slot), `ClubMembersSection`, `ClubReadingsSection`, `ClubDetailFloatingActions`, `ClubDetailErrorState`, sheet modifiers `ClubBookSheets`, `ClubSharedReadingSheets`, `ClubMemberSheets`, `ClubManagementSheets`, `ClubLeaveSheetModifier`; `Models/ClubStatistics` |
-| `Books/` | `ClubBooks`, `ClubBookPickerView` (state, init; thin composition in `+Body`, state-holder extensions `+Search`, `+Add`) | `ClubBookState`, presentation types, `ClubBookSearchRequestGate`, error-message helpers | `ClubBookRow`, `ClubBookDeckCard`, `ClubBookDeckArtwork`, `ClubBookCollectionTabs`, `ClubBookCollectionDrawerContent`, `ClubBooksDrawer`, `ClubBookSignal`, `ClubBookSearchRow`, `ClubBookSearchLoading`, `ClubBookPickerSearchSection`, `ClubBookPickerToolbar`, `ClubBookPickerSheets` (+ `ClubBookPickerDetailDestination`), `PastReadReviewSheet`, `PastReadSetupSheet` |
+| `Overview/` | `ClubsView`, `EnterClubView`, `ClubDetailView` (state, init, computed) with state-holder extensions `+Observers`, `+Actions` | `ClubSnapshot`, `ClubSnapshotSupport`, `ClubRequests`, `ClubDetailProjection`, `ClubDetailSurfaceCapabilities`, `ClubLeaderboardProjection`, `ClubFreePolicy` | `ClubRow`, `ClubsLoadingState`, `ClubCreationLimitSheet`, `ClubBookLimitExplanation`, `ClubIdentityHeader`, `ClubMark`, `ClubStatsStrip`, `ClubCompetition`, `ClubCompetitionRow`, `ClubAvatarSlot`, `ClubReadingRow`, `ClubDetailLoadingState`, `ClubDetailEmptyRow`, `Components/`: `ClubDetailTopBar` (toolbar), `ClubDetailHeader` (+ `ClubLifecycleStatus` slot, `ClubReadOnlyNotice`, `ClubPastReadReviewBanner/Error`), `ClubDetailSection` (slot), `ClubMembersSection`, `ClubReadingsSection`, `ClubDetailFloatingActions`, `ClubDetailErrorState`, sheet modifiers `ClubBookSheets`, `ClubSharedReadingSheets`, `ClubMemberSheets`, `ClubManagementSheets`, `ClubLeaveSheetModifier`; `Models/ClubStatistics` |
+| `Books/` | `ClubBooks`, `ClubBookPickerView` (state, init, state-holder extensions `+Search`, `+Add`) | `ClubBookState`, presentation types, `ClubBookSearchRequestGate`, error-message helpers | `ClubBookRow`, `ClubBookDeckCard`, `ClubBookDeckArtwork`, `ClubBookCollectionTabs`, `ClubBookCollectionDrawerContent`, `ClubBooksDrawer`, `ClubBookSignal`, `ClubBookSearchRow`, `ClubBookSearchLoading`, `ClubBookPickerSearchSection`, `ClubBookPickerToolbar`, `ClubBookPickerSheets` (+ `ClubBookPickerDetailDestination`), `PastReadReviewSheet`, `PastReadSetupSheet` |
 | `Books/Management/` | `ClubBookManagementCoordinator` + `+Intents`, `+Execution`, `+Failures` | capability, state enums, `ClubService+BookManagement` | `ClubBookManagementSheet` |
-| `Vault/` | `ClubVaultView` (state, init, derived props; thin composition in `+Body`) with state-holder extensions `+Observers`, `+Shelf`, `+Library`, `+Loading` | `ClubVaultVerdicts`, `ClubVaultNoteContext`, `OpenedClubReview` | `Components/`: `ClubVaultBookHeader`, `ClubVaultReaderActions`, `ClubVaultAddToLibrary`, `ClubVaultLibraryRetry`, `ClubVaultManageMenu`, `ClubVaultToolbar`, `ClubVaultPersonalRating`, `ClubVaultVerdictSection`, `ClubVaultNotesSection` (+ `ClubVaultNotesHeader`, `ClubVaultEntryList`), `ClubVaultReactionsLink`, `ClubVaultLoadError`, `ClubEntriesSheet` (+ `ClubEntriesPager`), `ClubOpenedReviewSheet`, `ClubVaultSafetyReportSheet`; modifiers `ClubVaultPersonalSheets`, `ClubVaultEntrySheets`, `ClubVaultCoordinatorSheets`, `ClubVaultConfirmations`. Replaces `+Sections` and `+Entries`; same names as Android `ClubVault*` |
-| `Members/` | `ClubMembersView` (state, init, refresh; composition in `+Body`) | `ClubMemberChange` | `ClubMemberRow`, `ClubMemberActionsSheet`, `ClubMemberActionRow`, `ClubMemberConfirmSheet`, `BookclubMemberLoadingRows`, `ClubMembersList`, `ClubMembersSheets` |
-| `Invitations/` | `ClubInvitationsView` (state, init, confirmation reconcile; composition in `+Body`), `ClubInvitationsCoordinator` + `+Loading`, `+Revoke`, `InvitationIssueCoordinator` | `APIClubInvitation`, `ClubInvitationStatusPresentation`, `ClubInvitationsState`, `ClubInviteSharePayload` | `ClubInviteSheet`, `ClubInvitationRow`, `ClubInvitationRevokeSheet`, `ClubInvitationsLoadingState`, `ClubInvitationsList`, `ClubInvitationsEmptyState`, `ClubInvitationsAccessLost`, `ClubInvitationsSheets` |
-| `Settings/` | `ClubSettingsView` (state, init, save/image actions; thin composition in `+Body`) | none | `Components/`: `ClubSettingsNotices`, `ClubSettingsFields`, `ClubSettingsRulesSection`, `ClubSettingsInvitationsLink`, `ClubSettingsDeleteAction`, `ClubSettingsToolbar`, `ClubSettingsSheets`; `ClubRulesFields` and `ClubRulePicker` live in `Create/Components/` and are shared with Create; plus `ClubReadingSetupSheet`, `ClubDeleteSheet` |
-| `Create/` | `CreateClubView` (state, save/image actions; composition in `+Body`) | none | `ClubCreateHeader`, `ClubCreateFields`, `ClubCreateRulesSection`, `ClubRulesFields` + `ClubRulePicker` (shared with Settings), `ClubImagePicker`, `ClubDurationField`, `ClubPhotoPickerLabel`, `ClubRuleChoiceGrid`, `ClubRulesInfoSheet`, `ClubRulesInfoBlock` |
+| `Vault/` | `ClubVaultView` (state, init, derived props) with state-holder extensions `+Observers`, `+Shelf`, `+Library`, `+Loading` | `ClubVaultVerdicts`, `ClubVaultNoteContext`, `OpenedClubReview` | `Components/`: `ClubVaultBookHeader`, `ClubVaultReaderActions`, `ClubVaultAddToLibrary`, `ClubVaultLibraryRetry`, `ClubVaultManageMenu`, `ClubVaultToolbar`, `ClubVaultPersonalRating`, `ClubVaultVerdictSection`, `ClubVaultNotesSection` (+ `ClubVaultNotesHeader`, `ClubVaultEntryList`), `ClubVaultReactionsLink`, `ClubVaultLoadError`, `ClubEntriesSheet` (+ `ClubEntriesPager`), `ClubOpenedReviewSheet`, `ClubVaultSafetyReportSheet`; modifiers `ClubVaultPersonalSheets`, `ClubVaultEntrySheets`, `ClubVaultCoordinatorSheets`, `ClubVaultConfirmations`. Replaces `+Sections` and `+Entries`; same names as Android `ClubVault*` |
+| `Members/` | `ClubMembersView` (state, init, refresh) | `ClubMemberChange` | `ClubMemberRow`, `ClubMemberActionsSheet`, `ClubMemberActionRow`, `ClubMemberConfirmSheet`, `BookclubMemberLoadingRows`, `ClubMembersList`, `ClubMembersSheets` |
+| `Invitations/` | `ClubInvitationsView` (state, init, confirmation reconcile), `ClubInvitationsCoordinator` + `+Loading`, `+Revoke`, `InvitationIssueCoordinator` | `APIClubInvitation`, `ClubInvitationStatusPresentation`, `ClubInvitationsState`, `ClubInviteSharePayload` | `ClubInviteSheet`, `ClubInvitationRow`, `ClubInvitationRevokeSheet`, `ClubInvitationsLoadingState`, `ClubInvitationsList`, `ClubInvitationsEmptyState`, `ClubInvitationsAccessLost`, `ClubInvitationsSheets` |
+| `Settings/` | `ClubSettingsView` (state, init, save/image actions) | none | `Components/`: `ClubSettingsNotices`, `ClubSettingsFields`, `ClubSettingsRulesSection`, `ClubSettingsInvitationsLink`, `ClubSettingsDeleteAction`, `ClubSettingsToolbar`, `ClubSettingsSheets`; `ClubRulesFields` and `ClubRulePicker` live in `Create/Components/` and are shared with Create; plus `ClubReadingSetupSheet`, `ClubDeleteSheet` |
+| `Create/` | `CreateClubView` (state, save/image actions) | none | `ClubCreateHeader`, `ClubCreateFields`, `ClubCreateRulesSection`, `ClubRulesFields` + `ClubRulePicker` (shared with Settings), `ClubImagePicker`, `ClubDurationField`, `ClubPhotoPickerLabel`, `ClubRuleChoiceGrid`, `ClubRulesInfoSheet`, `ClubRulesInfoBlock` |
 | `Lifecycle/` | `ClubLifecycleCoordinator` + `+Mutations`, `+Refresh`; `ClubDetailView+Lifecycle` (ownership/leave entry points) | `ClubLifecycleState`, `ClubCloseSheetPolicy` | `ClubCloseSheet` |
 | `Lifecycle/Leave/` | `ClubLeaveCoordinator` + `+Actions`, `+Convergence` | `ClubLeaveState` | `ClubLeaveSheet` |
 | `Lifecycle/OwnershipTransfer/` | `ClubOwnershipTransferView`, `ClubOwnershipTransferCoordinator` + `+Selection`, `+Commit`, `+Refresh` | candidate, resolver, state, failure | `OwnershipTransferCandidateRow`, `ClubOwnershipTransferConfirmationSheet` |
@@ -148,51 +148,51 @@ ClubVaultPersonalRating <-> ClubVaultPersonalRating
 ClubVaultProgress <-> ClubVaultProgress
 ClubVaultReactionsLink <-> ClubVaultReactionsLink
 ClubVaultReaderActions <-> ClubVaultReaderActions
+ClubVaultSpread <-> ClubVaultSpread
 ClubVaultVerdict <-> ClubVaultVerdict
 ClubVaultVerdictLoading <-> ClubVaultVerdictLoading
 ClubVaultVerdictSection <-> ClubVaultVerdictSection
+ClubsFloatingActions <-> ClubsFloatingActions
 ClubsLoadingState <-> ClubsLoadingState
 OwnershipTransferCandidateRow <-> OwnershipTransferCandidateRow
 PastReadReviewSheet <-> PastReadReviewSheet
 SafetyReportSheet <-> SafetyReportSheet
-ios-only: ClubAvatarSlot - TODO-REASON
-ios-only: ClubBookPickerSheets - TODO-REASON
-ios-only: ClubBookPickerToolbar - TODO-REASON
-ios-only: ClubBookSheets - TODO-REASON
-ios-only: ClubInvitationsAccessLost - TODO-REASON
-ios-only: ClubInvitationsSheets - TODO-REASON
-ios-only: ClubLeaveSheetModifier - TODO-REASON
-ios-only: ClubManagementSheets - TODO-REASON
-ios-only: ClubMark - TODO-REASON
-ios-only: ClubMemberSheets - TODO-REASON
-ios-only: ClubMembersSheets - TODO-REASON
-ios-only: ClubPhotoPickerLabel - TODO-REASON
-ios-only: ClubReactionsCard - TODO-REASON
-ios-only: ClubSettingsSheets - TODO-REASON
-ios-only: ClubSettingsToolbar - TODO-REASON
-ios-only: ClubVaultConfirmations - TODO-REASON
-ios-only: ClubVaultCoordinatorSheets - TODO-REASON
-ios-only: ClubVaultEntrySheets - TODO-REASON
-ios-only: ClubVaultNoteSheet - TODO-REASON
-ios-only: ClubVaultPersonalSheets - TODO-REASON
-ios-only: ClubVaultReview - TODO-REASON
-ios-only: ClubVaultSafetyReportSheet - TODO-REASON
-ios-only: ClubVaultSpread - TODO-REASON
-ios-only: ClubVaultToolbar - TODO-REASON
-android-only: CancelSheet - TODO-REASON
-android-only: ClubConfirmationDialog - TODO-REASON
-android-only: ClubDetailMissingState - TODO-REASON
-android-only: ClubDetailSharedReadingSetup - TODO-REASON
-android-only: ClubDialogAction - TODO-REASON
-android-only: ClubMutationNotice - TODO-REASON
-android-only: ClubRuleVisibility - TODO-REASON
-android-only: ClubSheet - TODO-REASON
-android-only: ClubSheetColumn - TODO-REASON
-android-only: ClubVaultBookUnavailable - TODO-REASON
-android-only: ClubsFloatingActions - TODO-REASON
-android-only: EnterClubContent - TODO-REASON
-android-only: NotesOnlyMark - TODO-REASON
-android-only: OwnershipPolicyLine - TODO-REASON
-android-only: OwnershipTransferLoadingState - TODO-REASON
-android-only: RatingMark - TODO-REASON
+OwnershipPolicyLine <-> OwnershipPolicyLine
+ios-only: ClubAvatarSlot - SwiftUI-only placeholder-or-photo slot; Compose renders the same state through the shared BookclubAvatar
+ios-only: ClubBookPickerSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubBookPickerToolbar - SwiftUI ToolbarContent for the nav bar; Compose draws the cancel action with CancelSheet inside the sheet
+ios-only: ClubBookSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubInvitationsAccessLost - iOS pops back through dismiss(); Compose renders the lost-access state inline in ClubInvitationsScreen and leaves through system back
+ios-only: ClubInvitationsSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubLeaveSheetModifier - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubManagementSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubMark - iOS wraps the club image with its fallback; Compose uses the shared BookclubClubMark
+ios-only: ClubMemberSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubMembersSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubPhotoPickerLabel - PhotosPicker needs a SwiftUI label view; Compose launches PickVisualMedia from a BookclubTextButton
+ios-only: ClubReactionsCard - iOS label card inside a NavigationLink; Compose draws the row directly in ClubVaultReactionsLink
+ios-only: ClubSettingsSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubSettingsToolbar - SwiftUI ToolbarContent for the nav bar; Compose draws the cancel action with CancelSheet inside the sheet
+ios-only: ClubVaultConfirmations - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubVaultCoordinatorSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubVaultEntrySheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubVaultNoteSheet - iOS presents the shared annotation editor as its own sheet view; Compose reuses the app-level ProductSheet annotation editor
+ios-only: ClubVaultPersonalSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
+ios-only: ClubVaultReview - Compose ClubVaultNote renders notes and reviews with one clamp/onOpen parameter set; iOS keeps the review card separate
+ios-only: ClubVaultSafetyReportSheet - iOS sheet wrapper around the report form; Compose reports through the app-level SafetyReportHost
+ios-only: ClubVaultToolbar - SwiftUI ToolbarContent for the nav bar; Compose draws the back header in the route page
+android-only: CancelSheet - Compose bottom sheets have no nav bar, so the cancel button is a body component; iOS uses a toolbar item
+android-only: ClubConfirmationDialog - Compose AlertDialog scaffold; iOS uses the native .confirmationDialog modifier
+android-only: ClubDetailMissingState - Compose route can open with no cached snapshot and draws its own empty pane; iOS ClubDetailView maps the same case to its errorMessage
+android-only: ClubDetailSharedReadingSetup - Compose holder for remembered setup state; iOS keeps this in @State on ClubDetailView
+android-only: ClubDialogAction - Compose AlertDialog button slot; iOS uses native confirmationDialog buttons
+android-only: ClubMutationNotice - Compose reads the club mutation error from BookclubUiState in one place; iOS views place BookclubNotice inline against their own coordinator error
+android-only: ClubRuleVisibility - Compose AnimatedVisibility wrapper; SwiftUI animates with implicit transitions
+android-only: ClubSheet - Compose ModalBottomSheet scaffold; iOS uses the native .sheet modifier
+android-only: ClubSheetColumn - Compose sheet content column with the sheet padding; iOS sheet content is laid out by BookclubPage
+android-only: ClubVaultBookUnavailable - Compose route page wrapper around ClubVaultLoadError with its own back header; iOS keeps the same state inside ClubVaultView
+android-only: EnterClubContent - Compose shares the enter-club body between the route page and the ProductSheet host; iOS EnterClubView serves both presentations as one view
+android-only: NotesOnlyMark - Compose has no star-slash icon, so the mark is drawn by hand; iOS uses SF Symbol star.slash
+android-only: OwnershipTransferLoadingState - Compose draws a skeleton while transfer candidates load; iOS ClubOwnershipTransferView shows no candidate placeholder
+android-only: RatingMark - iOS uses the shared BookclubRatingMark; Compose draws the star glyph locally
 ```
