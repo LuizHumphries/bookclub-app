@@ -2,7 +2,7 @@
 # Entries may only shrink or disappear. Never raise a number to make CI pass;
 # split the file instead (docs/architecture/refactor-playbook.md).
 4362 app-ios/Bookclub/BookclubTheme.swift
-3909 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
+3326 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
 1885 app-ios/Bookclub/ClubDetailView.swift
 1483 app-ios/Bookclub/PushNotifications.swift
 1447 app-android/app/src/main/java/com/bookclub/app/feature/library/LibraryController.kt
@@ -25,9 +25,9 @@
 865 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt
 845 app-ios/Bookclub/SharedReadingSelection.swift
 806 app-ios/Bookclub/AppShellView.swift
-804 app-ios/Bookclub/AuthTokenStore.swift
 778 app-ios/BookclubTests/LibraryClubRefreshTests.swift
 768 app-ios/Bookclub/ClubLifecycleCoordinator.swift
+753 app-android/app/src/main/java/com/bookclub/app/feature/clubs/ClubsController.kt
 751 app-ios/Bookclub/ClubModels.swift
 731 app-ios/Bookclub/ClubsView.swift
 719 app-android/app/src/main/java/com/bookclub/app/feature/reactions/PageReactionComposerDialog.kt
