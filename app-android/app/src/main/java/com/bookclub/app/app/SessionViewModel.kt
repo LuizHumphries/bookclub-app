@@ -41,6 +41,8 @@ import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.feature.account.AccountController
 import com.bookclub.app.feature.account.AccountHost
+import com.bookclub.app.feature.clubs.InvitationsController
+import com.bookclub.app.feature.clubs.InvitationsHost
 import com.bookclub.app.feature.sharedreading.SharedReadingController
 import com.bookclub.app.feature.sharedreading.SharedReadingHost
 import com.bookclub.app.feature.clubs.ClubsController
@@ -213,6 +215,42 @@ class SessionViewModel(
             this@SessionViewModel.updateClubsState(transform)
     }
     private val sharedReading = SharedReadingController(store, productRepository, copy, mutationIntents, helpers, sharedReadingHost)
+    private val invitationsHost = object : InvitationsHost {
+        override fun showSheet(sheet: ProductSheet) =
+            this@SessionViewModel.showSheet(sheet)
+
+        override fun closeAllSheets() =
+            this@SessionViewModel.closeAllSheets()
+
+        override fun loadProduct(force: Boolean) =
+            this@SessionViewModel.loadProduct(force)
+
+        override fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState): Unit =
+            this@SessionViewModel.updateClubsState(transform)
+
+        override fun upsertClub(clubs: List<Club>, club: Club, front: Boolean): List<Club> =
+            this@SessionViewModel.upsertClub(clubs, club, front)
+
+        override var pendingInvitationToken: String?
+            get() = this@SessionViewModel.pendingInvitationToken
+            set(value) { this@SessionViewModel.pendingInvitationToken = value }
+
+        override fun loadClub(clubId: String, force: Boolean) =
+            this@SessionViewModel.loadClub(clubId, force)
+
+        override fun setClubMutation(active: Boolean) =
+            this@SessionViewModel.setClubMutation(active)
+
+        override fun setClubFailure(error: Throwable?, fallbackKey: String) =
+            this@SessionViewModel.setClubFailure(error, fallbackKey)
+
+        override val clubRemovalGenerations: MutableMap<String, Long>
+            get() = this@SessionViewModel.clubRemovalGenerations
+
+        override val invitationAuthenticationHandoffs: MutableSet<String>
+            get() = this@SessionViewModel.invitationAuthenticationHandoffs
+    }
+    private val invitations = InvitationsController(store, productRepository, copy, mutationIntents, helpers, invitationsHost)
     private val userBookReactionLoadGenerations get() = reactions.userBookReactionLoadGenerations
     private val clubBookReactionLoadGenerations get() = reactions.clubBookReactionLoadGenerations
     private val userBookReactionJobs get() = reactions.userBookReactionJobs
@@ -233,9 +271,9 @@ class SessionViewModel(
     private var productLoadGeneration = 0L
     private var sessionGeneration: Long by store::sessionGeneration
     private var changelogPresentationState: ChangelogPresentationState by store::changelogPresentationState
-    private val clubRemovalGenerations get() = clubs.clubRemovalGenerations
+    private val clubRemovalGenerations: MutableMap<String, Long> get() = clubs.clubRemovalGenerations
     private val clubLoadGenerations get() = clubs.clubLoadGenerations
-    private val invitationLoadGenerations = mutableMapOf<String, Long>()
+    private val invitationLoadGenerations get() = invitations.invitationLoadGenerations
     private val sharedReadingLoadGenerations get() = sharedReading.sharedReadingLoadGenerations
     private val pastReadReviewLoadGenerations get() = clubs.pastReadReviewLoadGenerations
     private val sharedClubBookLoadGenerations get() = clubs.sharedClubBookLoadGenerations
@@ -1262,7 +1300,7 @@ class SessionViewModel(
 
     fun loadCommunityNotesPage(bookId: String, page: Int, kind: String? = null) = communityNotes.loadCommunityNotesPage(bookId, page, kind)
 
-    fun loadClub(clubId: String, force: Boolean = false) = clubs.loadClub(clubId, force)
+    fun loadClub(clubId: String, force: Boolean = false): Unit = clubs.loadClub(clubId, force)
 
     fun loadPastReadReviews(clubId: String, force: Boolean = false) = clubs.loadPastReadReviews(clubId, force)
 
@@ -1497,234 +1535,15 @@ class SessionViewModel(
 
     fun createClub() = clubs.createClub()
 
-    fun updateInvitationToken(value: String) = updateClubsState {
-        it.copy(invitationToken = value, invitationError = null)
-    }
+    fun updateInvitationToken(value: String) = invitations.updateInvitationToken(value)
 
-    fun acceptInvitation(tokenOverride: String? = null) {
-        val currentState = mutableState.value
-        val token = (tokenOverride ?: currentState.product.clubs.invitationToken).trim()
-        if (currentState.product.clubs.isAcceptingInvitation) return
-        if (!InvitationTokenPolicy.isValid(token)) {
-            updateClubsState { it.copy(invitationError = copy.text("clubEnterFailed", mutableState.value.language)) }
-            return
-        }
-        if (isClubMembershipLimitReachedForFreeTier(currentState.product.library.clubs)) {
-            showSheet(ProductSheet.ClubLimit)
-            return
-        }
-        val intent = invitationAcceptIntent(token)
-        val mutationId = beginInvitationMutation(
-            mutationId = { mutationIdOrNull(intent) },
-            setBusy = { updateClubsState { it.copy(isAcceptingInvitation = true, invitationError = null) } },
-        ) ?: return
-        viewModelScope.launch {
-            sessionRunCatching { productRepository.acceptInvitation(token, mutationId) }
-                .onSuccess { club ->
-                    if (mutableState.value.product.clubs.invitationToken != token) {
-                        mutationIntents.abandon(intent)
-                        updateClubsState { it.copy(isAcceptingInvitation = false) }
-                        return@onSuccess
-                    }
-                    mutationIntents.complete(intent)
-                    invitationAuthenticationHandoffs.remove(token)
-                    clubRemovalGenerations.remove(club.id)
-                    mutableState.update { current ->
-                        val feedbackToken = current.product.clubs.acceptedFeedbackToken + 1L
-                        val clubName = club.visibleName
-                            ?: copy.text("clubRestrictedFallback", current.language)
-                        current.copy(
-                            selectedTab = AppTab.Clubs,
-                            detailRoute = AppRoute.Club(club.id),
-                            detailBackStack = emptyList(),
-                            product = current.product.copy(
-                                library = current.product.library.copy(
-                                    clubs = upsertClub(current.product.library.clubs, club, front = true)
-                                ),
-                                clubs = current.product.clubs.copy(
-                                    invitationToken = "",
-                                    invitationIsInbound = false,
-                                    isAcceptingInvitation = false,
-                                    invitationError = null,
-                                    departedClubIds = current.product.clubs.departedClubIds - club.id,
-                                    acceptedFeedbackClubId = club.id,
-                                    acceptedFeedbackToken = feedbackToken,
-                                ),
-                                sheet = null,
-                                sheetBackStack = emptyList(),
-                                toast = copy.text(
-                                    "clubJoinedToast",
-                                    current.language,
-                                    parameters = mapOf("clubName" to clubName),
-                                ),
-                            )
-                        )
-                    }
-                    // Joining triggers backend-owned past-read imports. Refresh the
-                    // personal product as well as the club detail so imported books
-                    // and pending confirmations are visible immediately.
-                    loadProduct(force = true)
-                    loadClub(club.id, force = true)
-                }
-                .onFailure { error ->
-                    if (mutableState.value.product.clubs.invitationToken != token) {
-                        mutationIntents.abandon(intent)
-                        updateClubsState { it.copy(isAcceptingInvitation = false) }
-                        return@onFailure
-                    }
-                    val status = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.status
-                    if (status == 401) {
-                        if (!invitationAuthenticationHandoffs.add(token)) {
-                            mutationIntents.complete(intent)
-                            updateClubsState {
-                                it.copy(
-                                    isAcceptingInvitation = false,
-                                    invitationError = copy.text("clubEnterFailed", mutableState.value.language),
-                                )
-                            }
-                        } else {
-                            pendingInvitationToken = token
-                            updateClubsState { it.copy(isAcceptingInvitation = false) }
-                            mutableState.update { current -> current.copy(session = SessionState.SignedOut) }
-                        }
-                    } else {
-                        mutationIntents.fail(intent, error)
-                        updateClubsState {
-                            it.copy(
-                                isAcceptingInvitation = false,
-                                invitationError = clubError(error, mutableState.value.language, "clubEnterFailed"),
-                            )
-                        }
-                        if (isUserClubLimitReached(error)) {
-                            showSheet(ProductSheet.ClubLimit)
-                        }
-                    }
-                }
-        }
-    }
+    fun acceptInvitation(tokenOverride: String? = null) = invitations.acceptInvitation(tokenOverride)
 
-    fun issueInvitation(clubId: String) {
-        if (mutableState.value.product.clubs.isMutating) return
-        val intent = invitationIssueIntent(clubId)
-        val mutationId = beginInvitationMutation(
-            mutationId = { mutationIdOrNull(intent) },
-            setBusy = { setClubMutation(active = true) },
-        ) ?: return
-        viewModelScope.launch {
-            sessionRunCatching { productRepository.createInvitation(clubId, mutationId) }
-                .onSuccess { issued ->
-                    mutationIntents.complete(intent)
-                    mutableState.update { current ->
-                        current.copy(
-                            product = current.product.copy(
-                                clubs = current.product.clubs.copy(
-                                    isMutating = false,
-                                    issuedInvitations = current.product.clubs.issuedInvitations + (clubId to issued),
-                                    mutationMessage = null,
-                                    mutationErrorCode = null,
-                                )
-                            )
-                        )
-                    }
-                }
-                .onFailure {
-                    mutationIntents.fail(intent, it)
-                    setClubFailure(it, "clubInviteFailed")
-                }
-        }
-    }
+    fun issueInvitation(clubId: String) = invitations.issueInvitation(clubId)
 
-    fun loadInvitations(clubId: String) {
-        val generation = (invitationLoadGenerations[clubId] ?: 0L) + 1L
-        invitationLoadGenerations[clubId] = generation
-        val capturedSessionGeneration = sessionGeneration
-        updateClubsState {
-            it.copy(
-                invitationLoadingClubIds = it.invitationLoadingClubIds + clubId,
-                invitationNotices = it.invitationNotices - clubId,
-            )
-        }
-        viewModelScope.launch {
-            sessionRunCatching { productRepository.listInvitations(clubId) }
-                .onSuccess { rows ->
-                    val orderedRows = rows
-                        .distinctBy(ClubInvitation::id)
-                        .sortedWith(
-                            compareByDescending<ClubInvitation> {
-                                runCatching { Instant.parse(it.createdAt) }.getOrNull() ?: Instant.MIN
-                            }.thenByDescending(ClubInvitation::id)
-                        )
-                    updateClubsState {
-                        if (capturedSessionGeneration != sessionGeneration ||
-                            invitationLoadGenerations[clubId] != generation
-                        ) it else it.copy(
-                            invitationRows = it.invitationRows + (clubId to orderedRows),
-                            invitationLoadingClubIds = it.invitationLoadingClubIds - clubId,
-                            invitationNotices = it.invitationNotices - clubId,
-                        )
-                    }
-                }
-                .onFailure { error ->
-                    if (capturedSessionGeneration != sessionGeneration ||
-                        invitationLoadGenerations[clubId] != generation
-                    ) return@onFailure
-                    val hasRows = mutableState.value.product.clubs.invitationRows[clubId] != null
-                    updateClubsState {
-                        it.copy(
-                            invitationLoadingClubIds = it.invitationLoadingClubIds - clubId,
-                            invitationNotices = it.invitationNotices + (
-                                clubId to copy.apiErrorMessage(
-                                    code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
-                                        ?.code
-                                        ?.rawValue,
-                                    language = mutableState.value.language,
-                                    fallback = copy.text(
-                                        if (hasRows) "clubInvitationsRefreshFailed" else "clubInvitationsInitialFailed",
-                                        mutableState.value.language,
-                                    ),
-                                )
-                            )
-                        )
-                    }
-                }
-        }
-    }
+    fun loadInvitations(clubId: String) = invitations.loadInvitations(clubId)
 
-    fun revokeInvitation(clubId: String, invitationId: String) {
-        val row = mutableState.value.product.clubs.invitationRows[clubId]
-            ?.firstOrNull { it.id == invitationId }
-        if (row?.isOpen != true) return
-        if (mutableState.value.product.clubs.isMutating) return
-        val intent = invitationRevokeIntent(clubId, invitationId)
-        val mutationId = beginInvitationMutation(
-            mutationId = { mutationIdOrNull(intent) },
-            setBusy = { setClubMutation(active = true) },
-        ) ?: return
-        viewModelScope.launch {
-            sessionRunCatching { productRepository.revokeInvitation(clubId, invitationId, mutationId) }
-                .onSuccess { returned ->
-                    mutationIntents.complete(intent)
-                    updateClubsState { state ->
-                        state.copy(
-                            isMutating = false,
-                            invitationRows = state.invitationRows + (
-                                clubId to state.invitationRows[clubId].orEmpty().map {
-                                    if (it.id == returned.id) returned else it
-                                }
-                            ),
-                            mutationMessage = null,
-                            mutationErrorCode = null,
-                        )
-                    }
-                    closeAllSheets()
-                    showToast("clubInvitationRevokedToast")
-                }
-                .onFailure {
-                    mutationIntents.fail(intent, it)
-                    setClubFailure(it, "clubInvitationRevokeFailed")
-                }
-        }
-    }
+    fun revokeInvitation(clubId: String, invitationId: String) = invitations.revokeInvitation(clubId, invitationId)
 
     fun loadUserBookReactions(userBookId: String, force: Boolean = false) = reactions.loadUserBookReactions(userBookId, force)
 
@@ -2939,9 +2758,9 @@ class SessionViewModel(
 
     private fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState): Unit = clubs.updateClubsState(transform)
 
-    private fun setClubMutation(active: Boolean) = clubs.setClubMutation(active)
+    private fun setClubMutation(active: Boolean): Unit = clubs.setClubMutation(active)
 
-    private fun setClubFailure(error: Throwable?, fallbackKey: String) = clubs.setClubFailure(error, fallbackKey)
+    private fun setClubFailure(error: Throwable?, fallbackKey: String): Unit = clubs.setClubFailure(error, fallbackKey)
 
     private fun clubError(
         error: Throwable?,

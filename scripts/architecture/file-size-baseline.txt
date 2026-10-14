@@ -2,7 +2,7 @@
 # Entries may only shrink or disappear. Never raise a number to make CI pass;
 # split the file instead (docs/architecture/refactor-playbook.md).
 4362 app-ios/Bookclub/BookclubTheme.swift
-3036 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
+2855 app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
 1885 app-ios/Bookclub/ClubDetailView.swift
 1483 app-ios/Bookclub/PushNotifications.swift
 1447 app-android/app/src/main/java/com/bookclub/app/feature/library/LibraryController.kt
