@@ -8,5 +8,3 @@
 1097 app-ios/BookclubTests/ParityViewTests.swift
 957 app-ios/BookclubTests/PushNotificationsTests.swift
 778 app-ios/BookclubTests/LibraryClubRefreshTests.swift
-634 app-android/app/src/androidTest/java/com/bookclub/app/app/ReadingMutationRefreshAndroidRuntimeTest.kt
-515 app-android/app/src/main/java/com/bookclub/app/feature/reactions/ReactionsScreen.kt

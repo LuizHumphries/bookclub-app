@@ -363,153 +363,46 @@ fun ReactionsScreen(
         )
     }
 
-    if (pageComposer.open && (pageReactionTarget.isOwner || pageReactionTarget.isClub)) {
-        PageReactionComposerDialog(
-            pageCount = reactionBookPageCount,
-            audienceOptions = audienceOptions,
-            audienceOptionsLoading = audienceOptionsLoading,
-            audienceOptionsLoaded = audienceOptionsLoaded,
-            audienceOptionsError = audienceOptionsError,
-            onRetryAudience = {
-                route.userBookId?.let { actions.loadAnnotationAudienceOptions(it, true) }
-            },
-            errorMessage = pageReactionError,
-            isSaving = isSavingPageReaction,
-            copy = copy,
-            language = language,
-            onDismiss = {
-                if (!isSavingPageReaction) {
-                    pageComposer.observedSaving = false
-                    pageComposer.open = false
-                }
-            },
-            onPublish = { page, content, visibility, clubBookIds ->
-                pageComposer.submissionStarted = true
-                pageComposer.observedSaving = false
-                actions.savePageReaction(
-                    PageReactionCreateRequest(
-                        target = pageReactionTarget,
-                        bookPage = page,
-                        bookPageEnd = null,
-                        content = content,
-                        visibility = visibility,
-                        clubBookIds = clubBookIds,
-                    )
-                )
-            },
-        )
-    }
-
-    if (clubPickerOpen) {
-        ReactionsClubPickerDialog(
-            options = audienceOptions,
-            selected = selectedClub,
-            copy = copy,
-            language = language,
-            onDismiss = { clubPickerOpen = false },
-            onSelect = { option ->
-                selectedClub = option
-                scope = ReactionsScope.Club
-                exactPage = null
-                expandedGroups = emptySet()
-                clubPickerOpen = false
-            },
-        )
-    }
-
-    audienceAnnotationID?.let { annotationID ->
-        val annotation = entry?.noteAnnotations?.firstOrNull { it.annotationId == annotationID }
-        ReactionAudienceDialog(
-            annotation = annotation,
-            options = audienceOptions,
-            isLoading = audienceOptionsLoading,
-            copy = copy,
-            language = language,
-            onDismiss = { audienceAnnotationID = null },
-            onApply = { audience ->
-                route.userBookId?.let { actions.updateBookNoteAudience(it, annotationID, audience) }
-                audienceAnnotationID = null
-            },
-        )
-    }
-
-    pageAudienceTarget?.let { row ->
-        PageReactionAudienceDialog(
-            row = row,
-            options = audienceOptions,
-            allClubs = allClubSummaries,
-            isLoading = audienceOptionsLoading,
-            isSaving = isSavingPageReaction,
-            copy = copy,
-            language = language,
-            onDismiss = { pageAudienceTarget = null },
-            onApply = { visibility, clubBookIds ->
-                route.userBookId?.let { userBookId ->
-                    actions.updatePageReactionAudience(
-                        PageReactionAudienceUpdateRequest(
-                            target = PageReactionTarget(userBookId = userBookId),
-                            bookPage = row.bookPage,
-                            reactionId = row.reactionId,
-                            visibility = visibility,
-                            clubBookIds = clubBookIds,
-                        )
-                    )
-                }
-                pageAudienceTarget = null
-            },
-        )
-    }
-
-    deleteTarget?.let { row ->
-        ReactionsDeleteDialog(
-            copy = copy,
-            language = language,
-            onDismiss = { deleteTarget = null },
-            onConfirm = {
-                if (route.userBookId != null) actions.deleteBookReaction(route.userBookId, row.annotationId)
-                deleteTarget = null
-            },
-        )
-    }
-
-    pageDeleteTarget?.let { row ->
-        PageReactionDeleteDialog(
-            isSaving = isSavingPageReaction,
-            copy = copy,
-            language = language,
-            onDismiss = { pageDeleteTarget = null },
-            onConfirm = {
-                actions.deletePageReaction(
-                    PageReactionMutationRequest(
-                        target = pageReactionTarget,
-                        bookPage = row.bookPage,
-                        reactionId = row.reactionId,
-                    )
-                )
-                pageDeleteTarget = null
-            },
-        )
-    }
-
-    if (jumpDialogOpen) {
-        ReactionsJumpDialog(
-            value = jumpValue,
-            onValueChange = { jumpValue = it },
-            hasExactPage = exactPage != null,
-            copy = copy,
-            language = language,
-            onDismiss = { jumpDialogOpen = false },
-            onShowAll = {
-                exactPage = null
-                jumpDialogOpen = false
-            },
-            onJump = {
-                val parsed = jumpValue.toIntOrNull()
-                if (parsed != null && parsed in 0..totalPages) {
-                    exactPage = parsed
-                    jumpDialogOpen = false
-                }
-            },
-        )
-    }
+    ReactionsDialogs(
+        userBookId = route.userBookId,
+        entry = entry,
+        pageComposer = pageComposer,
+        pageReactionTarget = pageReactionTarget,
+        reactionBookPageCount = reactionBookPageCount,
+        audienceOptions = audienceOptions,
+        audienceOptionsLoading = audienceOptionsLoading,
+        audienceOptionsLoaded = audienceOptionsLoaded,
+        audienceOptionsError = audienceOptionsError,
+        allClubSummaries = allClubSummaries,
+        pageReactionError = pageReactionError,
+        isSavingPageReaction = isSavingPageReaction,
+        selectedClub = selectedClub,
+        clubPickerOpen = clubPickerOpen,
+        audienceAnnotationID = audienceAnnotationID,
+        pageAudienceTarget = pageAudienceTarget,
+        deleteTarget = deleteTarget,
+        pageDeleteTarget = pageDeleteTarget,
+        jumpDialogOpen = jumpDialogOpen,
+        jumpValue = jumpValue,
+        exactPage = exactPage,
+        totalPages = totalPages,
+        copy = copy,
+        language = language,
+        actions = actions,
+        onClubPickerOpenChange = { clubPickerOpen = it },
+        onClubSelected = { option ->
+            selectedClub = option
+            scope = ReactionsScope.Club
+            exactPage = null
+            expandedGroups = emptySet()
+            clubPickerOpen = false
+        },
+        onAudienceAnnotationChange = { audienceAnnotationID = it },
+        onPageAudienceTargetChange = { pageAudienceTarget = it },
+        onDeleteTargetChange = { deleteTarget = it },
+        onPageDeleteTargetChange = { pageDeleteTarget = it },
+        onJumpDialogOpenChange = { jumpDialogOpen = it },
+        onJumpValueChange = { jumpValue = it },
+        onExactPageChange = { exactPage = it },
+    )
 }
