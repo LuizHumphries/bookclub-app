@@ -38,7 +38,7 @@ class BookclubMessagingService : FirebaseMessagingService() {
 
         val notification = Notification.Builder(this, ChannelId)
             // Platform notification glyph until the product supplies a monochrome icon master.
-            .setSmallIcon(android.R.drawable.ic_menu_info_details)
+            .setSmallIcon(R.drawable.ic_notification_bookclub)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))

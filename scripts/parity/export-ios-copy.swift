@@ -37,7 +37,7 @@ private enum ExportError: Error, CustomStringConvertible {
     var description: String {
         switch self {
         case .usage:
-            return "usage: export-ios-copy.swift <AppSettings.swift> [output.json]"
+            return "usage: export-ios-copy.swift <BookclubCopy.swift> [output.json]"
         case let .malformed(message, line):
             return "line \(line): \(message)"
         case .noCopy:
@@ -262,7 +262,7 @@ private func export(sourcePath: String) throws -> Catalog {
     return Catalog(
         schemaVersion: 1,
         sourceOfTruth: "app-ios/Bookclub/BookclubCopy",
-        generatedFrom: "app-ios/Bookclub/AppSettings.swift",
+        generatedFrom: "app-ios/Bookclub/BookclubCopy.swift",
         languages: ["en-US", "pt-BR"],
         count: entries.count,
         entries: entries

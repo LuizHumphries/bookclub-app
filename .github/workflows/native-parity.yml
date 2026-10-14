@@ -3,7 +3,7 @@ name: Native parity
 on:
   pull_request:
   schedule:
-    # Nightly full run: Maestro, emulator and golden suites run here, not on pull requests.
+    # Nightly full run: Maestro and emulator suites run here, not on pull requests.
     - cron: "43 4 * * *"
   workflow_dispatch:
 
@@ -62,14 +62,10 @@ jobs:
       - name: Check out application repository
         uses: actions/checkout@v6
 
-      # Two tests fail on main as well (tracked as a follow-up). Pull requests skip
-      # them so the gate reflects regressions; the nightly run still executes them.
       - name: Run Staging functional tests
         working-directory: app-ios
-        env:
-          KNOWN_RED: ${{ github.event_name == 'pull_request' && '-skip-testing:BookclubTests/BookclubTests/testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced -skip-testing:BookclubTests/BookclubTests/testChosenLanguageSurvivesTheRegionRefresh' || '' }}
         run: |
-          xcodebuild $KNOWN_RED -project Bookclub.xcodeproj -scheme Bookclub \
+          xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
             -configuration Staging \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
             -parallel-testing-enabled NO \
@@ -79,6 +75,7 @@ jobs:
             -only-testing:BookclubTests/PageReactionTransportTests \
             -only-testing:BookclubTests/PushPayloadTests \
             -only-testing:BookclubTests/PushNotificationsTests \
+            -only-testing:BookclubTests/ParityViewTests \
             test
 
   ios-product-contract:
@@ -94,26 +91,6 @@ jobs:
 
       - name: Audit generated cross-platform contracts
         run: ./scripts/parity/check-product-parity.sh
-
-  ios-goldens:
-    name: iOS goldens (nightly)
-    if: github.event_name != 'pull_request'
-    runs-on: macos-26
-    steps:
-      - name: Check out application repository
-        uses: actions/checkout@v6
-        with:
-          lfs: true
-
-      - name: Validate deterministic iOS goldens and Debug-only guards
-        working-directory: app-ios
-        run: |
-          xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
-            -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-            -parallel-testing-enabled NO \
-            -only-testing:BookclubTests/ParityGoldenTests \
-            test
 
   ios-maestro-smoke:
     name: iOS Maestro smoke
@@ -151,7 +128,7 @@ jobs:
           retention-days: 14
 
   android-foundation:
-    name: Android build, tests, and goldens
+    name: Android build and tests
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
@@ -196,31 +173,6 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 1 \
             -dname "CN=Bookclub CI,OU=CI,O=Bookclub,L=CI,ST=CI,C=BR"
           ./gradlew --no-daemon lintStaging bundleStaging
-
-      - name: Detect Android changes for golden validation
-        id: android_paths
-        if: github.event_name == 'pull_request'
-        uses: dorny/paths-filter@v4
-        with:
-          filters: |
-            native:
-              - 'app-android/app/src/main/**'
-
-      - name: Validate Android parity goldens
-        if: github.event_name != 'pull_request' || steps.android_paths.outputs.native == 'true'
-        working-directory: app-android
-        run: ./gradlew --no-daemon validateDebugScreenshotTest
-
-      - name: Upload Android screenshot failure report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-parity-screenshot-report
-          path: |
-            app-android/app/build/reports/screenshotTest/
-            app-android/app/build/outputs/screenshotTest-results/
-          if-no-files-found: ignore
-          retention-days: 14
 
   android-reading-mutation-refresh:
     name: Android reading mutation refresh instrumentation

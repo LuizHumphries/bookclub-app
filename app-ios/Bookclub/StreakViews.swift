@@ -47,12 +47,6 @@ struct StreakCalendarSection: View {
                     .accessibilityLabel(copy.streakInfoLabel)
                     .accessibilityIdentifier("home.streak.info")
                 }
-                StreakHeaderLine(
-                    days: store.currentStreak,
-                    tier: store.flameTier,
-                    failed: store.hasLoadFailure,
-                    copy: copy
-                )
             }
             StreakCalendarCard(store: store, copy: copy, language: language, onSelectDay: onSelectDay)
         }
@@ -110,36 +104,6 @@ struct StreakInfoSheet: View {
     }
 }
 
-/// "7 day streak", "Streak unavailable" on failure, and nothing at 0.
-struct StreakHeaderLine: View {
-    let days: Int
-    let tier: FlameTier
-    let failed: Bool
-    let copy: BookclubCopy
-
-    var body: some View {
-        if failed {
-            Text(copy.streakUnavailable)
-                .bookclubText(.bodyMd)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .accessibilityIdentifier("home.streak.flame")
-        } else if days > 0 {
-            HStack(spacing: BookclubSpace.micro) {
-                Image(systemName: "flame.fill")
-                    .bookclubIcon(BookclubIcon.md)
-                    .foregroundStyle(tier == .none ? FlameTier.ember.color : tier.color)
-                    .accessibilityHidden(true)
-                Text(copy.streakHeader(days: days, tier: tier))
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onSurface)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(copy.streakHeaderAccessibility(days: days, tier: tier))
-            .accessibilityIdentifier("home.streak.flame")
-        }
-    }
-}
-
 /// Home's month calendar. Read days carry a reading-volume marker, today is outlined, and days after
 /// today are inert. Only the reader's own days appear here.
 struct StreakCalendarCard: View {
@@ -160,23 +124,32 @@ struct StreakCalendarCard: View {
         let failed = store.hasLoadFailure
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             // The month's reading days and pages sit above the month selector, with a bottom
-            // border. Hidden while the month loads or when history is unavailable.
-            if !failed, store.isVisibleMonthLoaded {
-                let summary = store.monthSummary
-                Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("home.streak.summary")
-                Divider()
-                    .accessibilityIdentifier("home.streak.summary.divider")
-            }
+            // border. The line is always shown: while the month loads each number is replaced by a
+            // small spinner (a pending month never reads as zero), so nothing hides or reflows.
+            // Only when history is unavailable does the line keep its height but go invisible.
+            let loading = !failed && !store.isVisibleMonthLoaded
+            let summary = (failed || loading) ? (readingDays: 0, pages: 0) : store.monthSummary
+            StreakMonthSummaryBlock(
+                copy: copy,
+                streakDays: store.currentStreak,
+                tier: store.flameTier,
+                readingDays: summary.readingDays,
+                pages: summary.pages,
+                isLoading: loading,
+                isHidden: failed
+            )
+            Divider()
+                .opacity(failed ? 0 : 1)
+                .accessibilityHidden(failed)
+                .accessibilityIdentifier(failed ? "home.streak.summary.divider.placeholder" : "home.streak.summary.divider")
             monthHeader
             weekdayRow
             LazyVGrid(columns: columns, spacing: BookclubSpace.micro) {
                 let blanks = store.visibleMonth.leadingBlanks(firstWeekday: firstWeekday)
-                ForEach(0..<(blanks + store.visibleMonth.dayCount()), id: \.self) { index in
-                    if index < blanks {
+                let monthEnd = blanks + store.visibleMonth.dayCount()
+                // Always six week rows so months of different lengths share one height.
+                ForEach(0..<CalendarMonth.gridCellCount, id: \.self) { index in
+                    if index < blanks || index >= monthEnd {
                         Color.clear.frame(minHeight: BookclubSpace.tapTarget)
                             .accessibilityHidden(true)
                     } else {
@@ -455,5 +428,100 @@ struct StreakFrame: ViewModifier {
                     .accessibilityHidden(true)
             }
             .accessibilityIdentifier("home.streak.frame.\(tier.rawValue)")
+    }
+}
+
+
+/// Streak, reading days and pages as three big numerals on a soft reading-progress wash. The streak
+/// carries its tier-coloured flame. While the month loads the two month numerals are replaced in place
+/// by spinners of the same size, so the block never changes height; zeros are dimmed, not hidden.
+private struct StreakMonthSummaryBlock: View {
+    let copy: BookclubCopy
+    let streakDays: Int
+    let tier: FlameTier
+    let readingDays: Int
+    let pages: Int
+    let isLoading: Bool
+    let isHidden: Bool
+
+    var body: some View {
+        let labels = copy.streakMonthStatLabels(readingDays: isLoading ? 2 : readingDays, pages: isLoading ? 2 : pages)
+        let streakLabel = copy.streakStatLabel(days: streakDays)
+        HStack(spacing: 0) {
+            streakStat(label: streakLabel)
+            divider
+            stat(value: readingDays, label: labels.readingDays)
+            divider
+            stat(value: pages, label: labels.pages)
+        }
+        .frame(maxWidth: .infinity, minHeight: 64)
+        .background(BookclubColor.tertiaryTint10, in: RoundedRectangle(cornerRadius: BookclubRadius.reactionMessage, style: .continuous))
+        .opacity(isHidden ? 0 : 1)
+        .accessibilityHidden(isHidden)
+        .animation(.easeOut(duration: 0.18), value: isLoading)
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(BookclubColor.tertiary.opacity(0.24))
+            .frame(width: 1, height: 28)
+            .accessibilityHidden(true)
+    }
+
+    private func streakStat(label: String) -> some View {
+        let flame = tier == .none ? FlameTier.ember.color : tier.color
+        return VStack(spacing: BookclubSpace.tightGap) {
+            HStack(spacing: BookclubSpace.tightGap) {
+                Image(systemName: "flame.fill")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(streakDays > 0 ? flame : BookclubColor.outlineVariant)
+                    .accessibilityHidden(true)
+                Text(streakDays.formatted())
+                    .bookclubText(.headlineMd)
+                    .foregroundStyle(streakDays > 0 ? flame : BookclubColor.onSurfaceVariant.opacity(0.6))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.numericText(value: Double(streakDays)))
+            }
+            Text(label)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, BookclubSpace.micro)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(copy.streakHeaderAccessibility(days: streakDays, tier: tier))
+        .accessibilityIdentifier("home.streak.flame")
+    }
+
+    private func stat(value: Int, label: String) -> some View {
+        VStack(spacing: BookclubSpace.tightGap) {
+            ZStack {
+                Text(value.formatted())
+                    .bookclubText(.headlineMd)
+                    .foregroundStyle(value > 0 ? BookclubColor.tertiary : BookclubColor.onSurfaceVariant.opacity(0.6))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.numericText(value: Double(value)))
+                    .opacity(isLoading ? 0 : 1)
+                if isLoading {
+                    ProgressView().tint(BookclubColor.tertiary)
+                }
+            }
+            Text(label)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, BookclubSpace.micro)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isLoading ? label : "\(value.formatted()) \(label)")
+        .accessibilityIdentifier(isLoading ? "home.streak.summary.loading" : "home.streak.summary")
     }
 }

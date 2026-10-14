@@ -6,7 +6,7 @@ The app implements the current iOS route and state matrix in native Compose: sig
 flows, the five-tab shell, Home, Library, Search, Account, personal books, and Club create/detail/
 vault/member/invitation/lifecycle/transfer flows. It also includes the full OpenAPI registry, typed
 OkHttp transport, Android-Keystore credential storage, strict app links, Firebase Messaging
-token/payload boundaries, unit/runtime tests, and deterministic screenshot coverage.
+token/payload boundaries, unit/runtime tests, and Compose behavior tests.
 
 ## Requirements
 
@@ -18,7 +18,6 @@ From this directory:
 
 ```sh
 ./gradlew lintDebug testDebugUnitTest assembleDebug
-./gradlew validateDebugScreenshotTest
 ```
 
 With an emulator or physical device connected:
@@ -27,9 +26,10 @@ With an emulator or physical device connected:
 ./gradlew connectedDebugAndroidTest
 ```
 
-The checked-in builds use `https://bookclub-api-staging.vercel.app`. Production is intentionally
-not configured. Debug cleartext is not enabled by default; add a local-only network security setup
-when actively using `http://10.0.2.2:3000`, then keep it out of release.
+Debug builds always use the local API at `http://10.0.2.2:3000` (the emulator's loopback to the host
+running `pnpm dev`); override with `BOOKCLUB_DEBUG_API_BASE_URL`. Staging and release use
+`https://bookclub-api-staging.vercel.app`. Production is intentionally not configured. Debug cleartext
+is enabled only in the debug source set.
 On Android 17 (API 37) the debug build also asks for the `ACCESS_LOCAL_NETWORK` runtime permission
 at launch when `BOOKCLUB_DEBUG_API_BASE_URL` is a local/private host; allow it or local requests
 fail with the generic connection error. This code and permission exist only in the debug source set.
@@ -70,7 +70,3 @@ Start with `../docs/product/README.md` and `../docs/product/screen-matrix.md`. S
 behavior fixtures are exposed to the app/test source sets from `../fixtures/product/`; do not copy
 and fork them. Android-specific native substitutions are in
 `../design-system/platforms/android.md`.
-
-The eight reviewed Compose references are committed under
-`app/src/screenshotTestDebug/reference/`. Use `updateDebugScreenshotTest` only when intentionally
-recording a reviewed product-baseline change; CI uses `validateDebugScreenshotTest`.

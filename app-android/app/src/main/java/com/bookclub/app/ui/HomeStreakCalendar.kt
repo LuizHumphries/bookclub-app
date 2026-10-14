@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +57,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -170,6 +178,113 @@ internal fun streakSummaryText(readingDays: Int, pages: Int, copy: ProductCopy, 
     return "$dayText · $pageText"
 }
 
+/**
+ * Streak (tier-coloured flame), reading days and pages as three big numerals on a soft reading-progress
+ * wash. While the month loads the two month numerals become spinners of the same size, so the block
+ * never changes height; zeros are dimmed, not hidden.
+ */
+@Composable
+internal fun StreakMonthSummaryBlock(
+    streakDays: Int,
+    tier: FlameTier,
+    readingDays: Int,
+    pages: Int,
+    isLoading: Boolean,
+    isHidden: Boolean,
+    copy: ProductCopy,
+    language: ProductLanguage,
+) {
+    val colors = BookclubThemeValues.colors
+    val streakLabel = copy.text("streakStatLabel", language, variant = if (streakDays == 1) 1 else 2)
+    val dayLabel = copy.text("streakMonthStatLabels", language, variant = if (!isLoading && readingDays == 1) 1 else 2)
+    val pageLabel = copy.text("streakMonthStatLabels", language, variant = if (!isLoading && pages == 1) 3 else 4)
+    val spoken = if (isLoading) "$dayLabel, $pageLabel" else streakSummaryText(readingDays, pages, copy, language)
+    val flame = BookclubFlameTiers.style(
+        if (tier == FlameTier.None) FlameTier.Ember else tier,
+        BookclubThemeValues.isDarkTheme,
+    ).color ?: colors.secondary
+    val muted = colors.onSurfaceVariant.copy(alpha = 0.6f)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .then(if (isHidden) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
+            .background(colors.tertiaryTint10, RoundedCornerShape(BookclubRadius.reactionMessage)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StreakSummaryStat(
+            value = streakDays, label = streakLabel, isLoading = false,
+            color = if (streakDays > 0) flame else muted,
+            leading = {
+                Icon(
+                    Icons.Outlined.LocalFireDepartment,
+                    contentDescription = null,
+                    tint = if (streakDays > 0) flame else colors.outlineVariant,
+                    modifier = Modifier.size(BookclubIconSize.medium),
+                )
+            },
+            modifier = Modifier
+                .weight(1f)
+                .testTag("home.streak.flame")
+                .clearAndSetSemantics { contentDescription = streakHeaderLabel(streakDays, tier, copy, language) },
+        )
+        StreakSummaryDivider()
+        Box(
+            Modifier
+                .weight(2f)
+                .clearAndSetSemantics { contentDescription = spoken }
+                .testTag(if (isLoading) "home.streak.summary.loading" else if (isHidden) "home.streak.summary.placeholder" else "home.streak.summary"),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StreakSummaryStat(readingDays, dayLabel, isLoading, if (readingDays > 0) colors.tertiary else muted, Modifier.weight(1f))
+                StreakSummaryDivider()
+                StreakSummaryStat(pages, pageLabel, isLoading, if (pages > 0) colors.tertiary else muted, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreakSummaryDivider() {
+    Box(Modifier.size(width = 1.dp, height = 28.dp).background(BookclubThemeValues.colors.tertiary.copy(alpha = 0.24f)))
+}
+
+@Composable
+private fun StreakSummaryStat(
+    value: Int,
+    label: String,
+    isLoading: Boolean,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    val colors = BookclubThemeValues.colors
+    Column(
+        modifier = modifier.padding(vertical = BookclubSpace.micro),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.Primitive.tightGap),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Row(
+                modifier = Modifier.alpha(if (isLoading) 0f else 1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.Primitive.tightGap),
+            ) {
+                leading?.invoke()
+                Text(value.toString(), style = BookclubThemeValues.type.headlineMedium, color = color, maxLines = 1)
+            }
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = colors.tertiary,
+                )
+            }
+        }
+        Text(label, style = BookclubThemeValues.type.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
+    }
+}
+
 /** The frame tier: the API tier, or the neutral frame whenever the history is unavailable. */
 internal fun streakFrameTier(streak: StreakUiState): FlameTier =
     if (streak.hasLoadFailure) FlameTier.None else streak.stats?.flameTier ?: FlameTier.None
@@ -215,7 +330,6 @@ internal fun HomeStreakSection(
                 )
             }
         }
-        HomeStreakHeader(streak, copy, language)
         HomeStreakCalendar(streak, copy, language, actions, onSelectDay = { dayLog = it })
     }
     dayLog?.let { day ->
@@ -297,54 +411,6 @@ private fun StreakInfoSheet(copy: ProductCopy, language: ProductLanguage, onDism
     }
 }
 
-/**
- * "7 day streak" with the tier-coloured flame; "Streak unavailable" when the history could
- * not load (never a zero); nothing at a 0 streak.
- */
-@Composable
-internal fun HomeStreakHeader(streak: StreakUiState, copy: ProductCopy, language: ProductLanguage) {
-    RecompositionProbe("HomeStreakHeader")
-    val colors = BookclubThemeValues.colors
-    if (streak.hasLoadFailure) {
-        Text(
-            copy.text("streakUnavailable", language),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("home.streak.header-unavailable"),
-            style = BookclubThemeValues.type.labelBold,
-            color = colors.onSurfaceVariant,
-        )
-        return
-    }
-    val stats = streak.stats ?: return
-    val days = stats.currentStreak
-    if (days <= 0) return
-    val tier = stats.flameTier
-    // Mirrors iOS StreakFlameBadge: the tier colour, ember while the tier is still none.
-    val style = BookclubFlameTiers.style(
-        if (tier == FlameTier.None) FlameTier.Ember else tier,
-        BookclubThemeValues.isDarkTheme,
-    )
-    val tint = style.color ?: colors.secondary
-    val label = streakHeaderLabel(days, tier, copy, language)
-    val text = buildAnnotatedString {
-        withStyle(SpanStyle(color = tint, fontWeight = FontWeight.Bold)) { append(streakCountText(days, copy, language)) }
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home.streak.flame")
-            .clearAndSetSemantics {
-                contentDescription = label
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-    ) {
-        Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = tint, modifier = Modifier.size(BookclubIconSize.medium))
-        Text(text, style = BookclubThemeValues.type.labelBold, color = colors.onSurface)
-    }
-}
-
 /** First column of the grid for a month, given the locale's first weekday. */
 internal fun streakLeadingBlanks(month: LocalDate, firstDay: java.time.DayOfWeek): Int =
     ((month.dayOfWeek.value - firstDay.value) + 7) % 7
@@ -420,20 +486,28 @@ internal fun HomeStreakCalendar(
             modifier = Modifier.fillMaxWidth().padding(BookclubSpace.s2),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
-            // The month's reading days and pages sit above the month selector, with a bottom
-            // border. Hidden while the month loads (a pending month never reads as zero) or when
-            // history is unavailable.
-            if (!failed && !streak.isLoadingCalendar) {
-                val (readingDays, pages) = streakMonthTotals(streak.days, month)
-                Text(
-                    streakSummaryText(readingDays, pages, copy, language),
-                    modifier = Modifier.fillMaxWidth().testTag("home.streak.summary"),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Start,
-                )
-                StreakDivider(Modifier.testTag("home.streak.summary.divider"))
-            }
+            // The month's reading days and pages sit above the month selector as two big numerals.
+            // While the month loads each numeral becomes a spinner of the same size (a pending month
+            // never reads as zero); a month with no reading shows one friendly line in the same slot,
+            // so the block never changes height. Only when history is unavailable is it invisible.
+            val summaryLoading = !failed && streak.isLoadingCalendar
+            val (readingDays, pages) = if (failed || summaryLoading) 0 to 0 else streakMonthTotals(streak.days, month)
+            StreakMonthSummaryBlock(
+                streakDays = if (failed) 0 else streak.stats?.currentStreak ?: 0,
+                tier = streakFrameTier(streak),
+                readingDays = readingDays,
+                pages = pages,
+                isLoading = summaryLoading,
+                isHidden = failed,
+                copy = copy,
+                language = language,
+            )
+            // Same treatment as iOS: with the summary invisible (history unavailable) the divider keeps its space but hides.
+            StreakDivider(
+                Modifier
+                    .then(if (failed) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
+                    .testTag("home.streak.summary.divider"),
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 MonthButton(
                     forward = false,
@@ -472,9 +546,10 @@ internal fun HomeStreakCalendar(
             }
             val blanks = streakLeadingBlanks(month, firstDay)
             val length = YearMonth.from(month).lengthOfMonth()
-            val rows = (blanks + length + DAYS_IN_WEEK - 1) / DAYS_IN_WEEK
+            // Always six week rows: months span four to six, and a varying row count would resize the
+            // card (and everything below it) on every month change.
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
-                for (row in 0 until rows) {
+                for (row in 0 until STREAK_GRID_ROWS) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                         for (col in 0 until DAYS_IN_WEEK) {
                             val day = row * DAYS_IN_WEEK + col - blanks + 1
@@ -560,6 +635,9 @@ private fun StreakHistoryUnavailable(copy: ProductCopy, language: ProductLanguag
 }
 
 private const val DAYS_IN_WEEK = 7
+
+/** Week rows always laid out in the month grid (the most any month needs). */
+internal const val STREAK_GRID_ROWS = 6
 
 /** Day label for TalkBack: date, optional "today", then the exact pages read (catalog copy, singular/plural). */
 internal fun streakDayDescription(
@@ -659,12 +737,16 @@ private fun StreakDayCell(
                 },
                 minScale = BookclubFlameTierColor.calendarLabelMinScale,
             )
+            // The marker slot is always reserved so a day gaining its marker (data arriving) never
+            // grows the cell or its row.
             if (marker != null) {
                 Image(
                     painter = painterResource(streakMarkerDrawable(marker, BookclubThemeValues.isDarkTheme)),
                     contentDescription = null,
                     modifier = Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp),
                 )
+            } else {
+                Spacer(Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp))
             }
         }
         if (marker != null) {

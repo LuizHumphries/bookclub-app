@@ -543,9 +543,3 @@ private struct AuthorBooksSheet: View {
         .bookclubSheet([.medium, .large])
     }
 }
-
-private extension String {
-    var nilIfEmpty: String? {
-        isEmpty ? nil : self
-    }
-}

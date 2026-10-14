@@ -7,8 +7,7 @@ References for the Bookclub apps. Domain language is in
 ## Folders
 
 - [`product/`](./product) - the cross-platform product parity references read by
-  `scripts/parity/check-product-parity.sh`: the screen matrix, loading states and
-  visual-baseline recording rules, plus the iOS baseline images.
+  `scripts/parity/check-product-parity.sh`: the screen matrix and loading states.
 - [`release/`](./release) - how builds are distributed (staging distribution for
   iOS and Android).
 - [`research/`](./research) - findings and design explorations that inform

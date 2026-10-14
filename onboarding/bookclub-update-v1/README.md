@@ -43,8 +43,7 @@ retryable.
 
 `public/stills` contains eight cropped, feature-specific source states: notes, Club rules, rating,
 and localized home surfaces. Only the home crops are still used, as the blurred backdrop behind the
-modal in the video; they are copied from `docs/product/visual-baselines/ios` and should be
-regenerated when those baselines materially change. `public/artwork` contains the twelve
+modal in the video; they were captured from earlier iOS home-screen renders and are static assets. `public/artwork` contains the twelve
 rendered page PNGs (one for each step and locale), plus a byte-identical copy of the
 `first_club_joined` badge master from `assets/illustration/badges/first_club_joined.png` used by
 the editorial membership composition. Do not add full-screen screenshots to these directories.

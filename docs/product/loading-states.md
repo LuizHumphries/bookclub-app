@@ -46,12 +46,10 @@ control or notice. They do not replace the current page with a skeleton. Forms w
 values are already available need no initial placeholder.
 
 Twelve paired loading fixtures cover the layouts above, including Library list in dark mode and
-search at accessibility text size. `ParityGoldenTests.testIOSLoadingGoldensMatchCurrentViews` and
-the matching Android `*LoadingPreview` cases render production placeholder components. The initial
+search at accessibility text size. The production placeholder components are shared by the iOS views and the matching Android
+`*LoadingPreview` composables. The initial
 retry / later-refresh boundary is covered by
 `testInitialLoadingRetryDoesNotReplaceAResolvedEmptyLibraryDuringLaterRefreshes`.
-
-See [visual-baselines.md](visual-baselines.md) for the complete image inventory and recording rules.
 
 Personal-book notes may be absent from the library summary. Opening the book loads
 `getUserBook`, shows localized note-loading feedback, and disables edits until detail

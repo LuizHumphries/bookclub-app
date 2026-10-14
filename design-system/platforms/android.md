@@ -389,17 +389,12 @@ From `app-android/` with JDK 17 and Android SDK 37.0:
 
 ```sh
 ./gradlew lintDebug testDebugUnitTest assembleDebug
-./gradlew validateDebugScreenshotTest
 ```
 
-The first command checks compilation, lint, transport, copy, deep-link, and push unit tests. The
-second compares the reviewed deterministic references matching the iOS fixture matrix,
-including Portuguese/dark and accessibility-text coverage. Use `updateDebugScreenshotTest` only to record an intentional, visually reviewed baseline
-change; CI never updates references.
+The command checks compilation, lint, transport, copy, deep-link, and push unit tests.
 
 From the repository root, `scripts/parity/check-product-parity.sh` regenerates iOS copy and checks
-OpenAPI operations/error codes, iOS evidence, semantic palette values, push routes, and baseline
-inventory against Android.
+OpenAPI operations/error codes, iOS evidence, semantic palette values, and push routes against Android.
 
 ## Public legal access
 

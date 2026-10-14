@@ -17,7 +17,7 @@ scripts/parity/check-product-parity.sh
 
 Platform build commands stay inside their application directories. The Android foundation is
 executable, but the remaining feature work is tracked explicitly in `docs/product/screen-matrix.md`;
-do not describe Android as fully 1:1 until every row has an implementation and approved baseline.
+do not describe Android as fully 1:1 until every row has an implementation.
 
 Private friend distribution is documented in `docs/release/staging-distribution.md`. It covers the
 signed iOS TestFlight archive, secure Android upload signing, Play testing tracks, store metadata,

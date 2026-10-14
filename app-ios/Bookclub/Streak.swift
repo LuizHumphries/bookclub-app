@@ -153,6 +153,15 @@ struct CalendarMonth: Hashable, Comparable, Sendable {
         return (weekday - firstWeekday + 7) % 7
     }
 
+    /// Grid rows every month occupies (6 x 7), so paging never changes the calendar's height.
+    static let gridWeekRows = 6
+    static var gridCellCount: Int { gridWeekRows * 7 }
+
+    /// Trailing empty cells that pad the month out to the fixed grid.
+    func trailingBlanks(firstWeekday: Int) -> Int {
+        max(0, Self.gridCellCount - leadingBlanks(firstWeekday: firstWeekday) - dayCount())
+    }
+
     /// A localized month and year title built from components, not from the device time zone.
     func title(locale: Locale) -> String {
         var calendar = Calendar(identifier: .gregorian)

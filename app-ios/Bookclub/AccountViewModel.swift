@@ -88,6 +88,9 @@ final class AccountViewModel {
         return true
     }
 
+    /// Matches the API policy and the "at least 8 characters" copy.
+    static let minimumPasswordLength = 8
+
     func validateCreateAccount(language: AppLanguage = .englishUS) -> Bool {
         let copy = BookclubCopy(language: language)
         clearFeedback()
@@ -102,7 +105,7 @@ final class AccountViewModel {
             return false
         }
 
-        guard password.count >= 8 else {
+        guard password.count >= Self.minimumPasswordLength else {
             fail(copy.passwordTooShort, on: .password)
             return false
         }
@@ -243,7 +246,7 @@ final class AccountViewModel {
         clearFeedback()
         resetPasswordSucceeded = false
 
-        guard password.count >= 8 else {
+        guard password.count >= Self.minimumPasswordLength else {
             fail(copy.passwordTooShort, on: .password)
             return false
         }

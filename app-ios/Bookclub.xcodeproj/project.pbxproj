@@ -52,11 +52,28 @@
 		A10000000000000000000045 /* ClubLeaveFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000045 /* ClubLeaveFlow.swift */; };
 		A10000000000000000000046 /* ClubReadingWithdrawal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000046 /* ClubReadingWithdrawal.swift */; };
 		A10000000000000000000047 /* ClubBookManagement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000047 /* ClubBookManagement.swift */; };
-		A10000000000000000000048 /* ParityGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000048 /* ParityGoldenTests.swift */; };
+		A10000000000000000000048 /* ParityViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000048 /* ParityViewTests.swift */; };
 		A10000000000000000000049 /* SharedReadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000049 /* SharedReadingView.swift */; };
 		A10000000000000000000050 /* SharedReadingSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000050 /* SharedReadingSelection.swift */; };
 		A10000000000000000000051 /* Badges.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000051 /* Badges.swift */; };
 		A10000000000000000000901 /* Streak.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000902 /* Streak.swift */; };
+		C10000000000000000000001 /* ClubModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000001 /* ClubModels.swift */; };
+		C10000000000000000000002 /* ClubSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000002 /* ClubSnapshot.swift */; };
+		C10000000000000000000003 /* ClubRequestsAndInvitations.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000003 /* ClubRequestsAndInvitations.swift */; };
+		C10000000000000000000004 /* ClubService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000004 /* ClubService.swift */; };
+		C10000000000000000000005 /* CreateClubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000005 /* CreateClubView.swift */; };
+		C10000000000000000000006 /* ClubDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000006 /* ClubDetailView.swift */; };
+		C10000000000000000000007 /* ClubDetailComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000007 /* ClubDetailComponents.swift */; };
+		C10000000000000000000008 /* ClubBookPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000008 /* ClubBookPresentation.swift */; };
+		C10000000000000000000009 /* ClubSharedReadingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000009 /* ClubSharedReadingViews.swift */; };
+		C10000000000000000000010 /* ClubBooksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000010 /* ClubBooksView.swift */; };
+		C10000000000000000000011 /* ClubCompetition.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000011 /* ClubCompetition.swift */; };
+		C10000000000000000000012 /* ClubSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000012 /* ClubSettingsView.swift */; };
+		C10000000000000000000013 /* ClubPastReadSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000013 /* ClubPastReadSheets.swift */; };
+		C10000000000000000000014 /* ClubBookPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000014 /* ClubBookPickerView.swift */; };
+		C10000000000000000000015 /* ClubInviteSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000015 /* ClubInviteSheet.swift */; };
+		C10000000000000000000016 /* ClubMembersViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000016 /* ClubMembersViews.swift */; };
+		C10000000000000000005001 /* BookclubCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000005001 /* BookclubCopy.swift */; };
 		A10000000000000000000903 /* StreakViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000904 /* StreakViews.swift */; };
 		A10000000000000000000911 /* StreakDayLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000912 /* StreakDayLog.swift */; };
 		A10000000000000000000913 /* StreakDayLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000914 /* StreakDayLogTests.swift */; };
@@ -141,11 +158,28 @@
 		A20000000000000000000045 /* ClubLeaveFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubLeaveFlow.swift; sourceTree = "<group>"; };
 		A20000000000000000000046 /* ClubReadingWithdrawal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubReadingWithdrawal.swift; sourceTree = "<group>"; };
 		A20000000000000000000047 /* ClubBookManagement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubBookManagement.swift; sourceTree = "<group>"; };
-		A20000000000000000000048 /* ParityGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParityGoldenTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000048 /* ParityViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParityViewTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000049 /* SharedReadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedReadingView.swift; sourceTree = "<group>"; };
 		A20000000000000000000050 /* SharedReadingSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedReadingSelection.swift; sourceTree = "<group>"; };
 		A20000000000000000000051 /* Badges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Badges.swift; sourceTree = "<group>"; };
 		A20000000000000000000902 /* Streak.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Streak.swift; sourceTree = "<group>"; };
+		C20000000000000000000001 /* ClubModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubModels.swift; sourceTree = "<group>"; };
+		C20000000000000000000002 /* ClubSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubSnapshot.swift; sourceTree = "<group>"; };
+		C20000000000000000000003 /* ClubRequestsAndInvitations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubRequestsAndInvitations.swift; sourceTree = "<group>"; };
+		C20000000000000000000004 /* ClubService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubService.swift; sourceTree = "<group>"; };
+		C20000000000000000000005 /* CreateClubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateClubView.swift; sourceTree = "<group>"; };
+		C20000000000000000000006 /* ClubDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubDetailView.swift; sourceTree = "<group>"; };
+		C20000000000000000000007 /* ClubDetailComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubDetailComponents.swift; sourceTree = "<group>"; };
+		C20000000000000000000008 /* ClubBookPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubBookPresentation.swift; sourceTree = "<group>"; };
+		C20000000000000000000009 /* ClubSharedReadingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubSharedReadingViews.swift; sourceTree = "<group>"; };
+		C20000000000000000000010 /* ClubBooksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubBooksView.swift; sourceTree = "<group>"; };
+		C20000000000000000000011 /* ClubCompetition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubCompetition.swift; sourceTree = "<group>"; };
+		C20000000000000000000012 /* ClubSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubSettingsView.swift; sourceTree = "<group>"; };
+		C20000000000000000000013 /* ClubPastReadSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubPastReadSheets.swift; sourceTree = "<group>"; };
+		C20000000000000000000014 /* ClubBookPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubBookPickerView.swift; sourceTree = "<group>"; };
+		C20000000000000000000015 /* ClubInviteSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubInviteSheet.swift; sourceTree = "<group>"; };
+		C20000000000000000000016 /* ClubMembersViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubMembersViews.swift; sourceTree = "<group>"; };
+		C20000000000000000005001 /* BookclubCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubCopy.swift; sourceTree = "<group>"; };
 		A20000000000000000000904 /* StreakViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakViews.swift; sourceTree = "<group>"; };
 		A20000000000000000000912 /* StreakDayLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakDayLog.swift; sourceTree = "<group>"; };
 		A20000000000000000000914 /* StreakDayLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakDayLogTests.swift; sourceTree = "<group>"; };
@@ -246,6 +280,23 @@
 				A20000000000000000000050 /* SharedReadingSelection.swift */,
 				A20000000000000000000051 /* Badges.swift */,
 				A20000000000000000000052 /* BadgesView.swift */,
+				C20000000000000000000001 /* ClubModels.swift */,
+				C20000000000000000000002 /* ClubSnapshot.swift */,
+				C20000000000000000000003 /* ClubRequestsAndInvitations.swift */,
+				C20000000000000000000004 /* ClubService.swift */,
+				C20000000000000000000005 /* CreateClubView.swift */,
+				C20000000000000000000006 /* ClubDetailView.swift */,
+				C20000000000000000000007 /* ClubDetailComponents.swift */,
+				C20000000000000000000008 /* ClubBookPresentation.swift */,
+				C20000000000000000000009 /* ClubSharedReadingViews.swift */,
+				C20000000000000000000010 /* ClubBooksView.swift */,
+				C20000000000000000000011 /* ClubCompetition.swift */,
+				C20000000000000000000012 /* ClubSettingsView.swift */,
+				C20000000000000000000013 /* ClubPastReadSheets.swift */,
+				C20000000000000000000014 /* ClubBookPickerView.swift */,
+				C20000000000000000000015 /* ClubInviteSheet.swift */,
+				C20000000000000000000016 /* ClubMembersViews.swift */,
+				C20000000000000000005001 /* BookclubCopy.swift */,
 				A20000000000000000000904 /* StreakViews.swift */,
 				A20000000000000000000912 /* StreakDayLog.swift */,
 				A20000000000000000000902 /* Streak.swift */,
@@ -268,7 +319,7 @@
 				A20000000000000000000006 /* BookclubTests.swift */,
 				A20000000000000000000065 /* PageReactionTransportTests.swift */,
 				A20000000000000000000040 /* BookclubContractTests.swift */,
-				A20000000000000000000048 /* ParityGoldenTests.swift */,
+				A20000000000000000000048 /* ParityViewTests.swift */,
 				A20000000000000000000053 /* LibraryClubRefreshTests.swift */,
 				A20000000000000000000077 /* CommunityTests.swift */,
 				A20000000000000000000073 /* PartialDateTests.swift */,
@@ -478,6 +529,23 @@
 				A10000000000000000000050 /* SharedReadingSelection.swift in Sources */,
 				A10000000000000000000051 /* Badges.swift in Sources */,
 				A10000000000000000000052 /* BadgesView.swift in Sources */,
+				C10000000000000000000001 /* ClubModels.swift in Sources */,
+				C10000000000000000000002 /* ClubSnapshot.swift in Sources */,
+				C10000000000000000000003 /* ClubRequestsAndInvitations.swift in Sources */,
+				C10000000000000000000004 /* ClubService.swift in Sources */,
+				C10000000000000000000005 /* CreateClubView.swift in Sources */,
+				C10000000000000000000006 /* ClubDetailView.swift in Sources */,
+				C10000000000000000000007 /* ClubDetailComponents.swift in Sources */,
+				C10000000000000000000008 /* ClubBookPresentation.swift in Sources */,
+				C10000000000000000000009 /* ClubSharedReadingViews.swift in Sources */,
+				C10000000000000000000010 /* ClubBooksView.swift in Sources */,
+				C10000000000000000000011 /* ClubCompetition.swift in Sources */,
+				C10000000000000000000012 /* ClubSettingsView.swift in Sources */,
+				C10000000000000000000013 /* ClubPastReadSheets.swift in Sources */,
+				C10000000000000000000014 /* ClubBookPickerView.swift in Sources */,
+				C10000000000000000000015 /* ClubInviteSheet.swift in Sources */,
+				C10000000000000000000016 /* ClubMembersViews.swift in Sources */,
+				C10000000000000000005001 /* BookclubCopy.swift in Sources */,
 				A10000000000000000000903 /* StreakViews.swift in Sources */,
 				A10000000000000000000911 /* StreakDayLog.swift in Sources */,
 				A10000000000000000000901 /* Streak.swift in Sources */,
@@ -500,7 +568,7 @@
 				A10000000000000000000006 /* BookclubTests.swift in Sources */,
 				A10000000000000000000065 /* PageReactionTransportTests.swift in Sources */,
 				A10000000000000000000040 /* BookclubContractTests.swift in Sources */,
-				A10000000000000000000048 /* ParityGoldenTests.swift in Sources */,
+				A10000000000000000000048 /* ParityViewTests.swift in Sources */,
 				A10000000000000000000053 /* LibraryClubRefreshTests.swift in Sources */,
 				A10000000000000000000077 /* CommunityTests.swift in Sources */,
 				A10000000000000000000073 /* PartialDateTests.swift in Sources */,

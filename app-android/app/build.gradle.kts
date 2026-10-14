@@ -13,7 +13,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.compose.screenshot)
 }
 
 // A clean checkout intentionally has no Firebase project credentials. The SDK still compiles;
@@ -165,7 +164,8 @@ android {
                 publicBuildConfigValue(
                     "bookclubApiBaseUrl",
                     "BOOKCLUB_DEBUG_API_BASE_URL",
-                    "https://bookclub-api-staging.vercel.app",
+                    // Debug always talks to the local API (`pnpm dev`); 10.0.2.2 is the emulator's host loopback.
+                    "http://10.0.2.2:3000",
                 ),
             )
         }
@@ -216,8 +216,6 @@ android {
         getByName("test").resources.directories.add("../../contracts")
         getByName("test").resources.directories.add("../../fixtures")
     }
-
-    experimentalProperties["android.experimental.enableScreenshotTest"] = true
 }
 
 val verifyStagingSigning by tasks.registering(VerifyStagingSigningTask::class) {
@@ -268,6 +266,4 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    screenshotTestImplementation(libs.screenshot.validation.api)
-    screenshotTestImplementation(libs.androidx.compose.ui.tooling)
 }

@@ -36,6 +36,18 @@ final class StreakTests: XCTestCase {
         XCTAssertEqual(CalendarMonth(year: 2026, month: 10).lastDay, CalendarDay(year: 2026, month: 10, day: 31))
     }
 
+    func testEveryMonthFillsTheSameSixRowGridSoPagingNeverChangesHeight() {
+        for firstWeekday in [1, 2] {
+            for year in 2024...2027 {
+                for month in 1...12 {
+                    let m = CalendarMonth(year: year, month: month)
+                    let total = m.leadingBlanks(firstWeekday: firstWeekday) + m.dayCount() + m.trailingBlanks(firstWeekday: firstWeekday)
+                    XCTAssertEqual(total, 42, "\(year)-\(month) weekday \(firstWeekday)")
+                }
+            }
+        }
+    }
+
     func testStreakBadgeFamilyIsSupportedAndInProgressFollowsTheNextMilestone() throws {
         XCTAssertEqual(BadgeFamily(rawValue: "streak_milestones"), .streakMilestones)
         XCTAssertEqual(BadgeFamily.streakMilestones.rawValue, "streak_milestones")

@@ -24,7 +24,6 @@ Android. Those use native equivalents recorded in the Android platform mirror.
 ## Artifacts
 
 - `screen-matrix.md` — every current route, full-screen state, sheet, dialog, and menu.
-- `visual-baselines.md` — deterministic fixture devices, variants, recording, and comparison.
 - `design-system/design-tokens.json` — canonical primitive, semantic, and component visual-token
   contract; iOS remains the behavior authority.
 - `loading-states.md` — the loading layout, refresh behavior, and progress-indicator audit for every surface.
@@ -46,7 +45,7 @@ The copy catalog is generated. Do not edit it by hand:
 
 ```sh
 swift scripts/parity/export-ios-copy.swift \
-  app-ios/Bookclub/AppSettings.swift \
+  app-ios/Bookclub/BookclubCopy.swift \
   fixtures/product/copy-catalog.json
 ```
 
@@ -63,13 +62,12 @@ For a deliberate product change:
 1. Change the iOS view/model/service and its iOS tests.
 2. Update the affected rows in `screen-matrix.md` and behavior scenarios.
 3. Regenerate the copy catalog if `BookclubCopy` changed.
-4. Record or update deterministic iOS baselines for a visual change.
-5. Port the same outcome to Android, including Android tests/baselines.
-6. Run both platform checks and the root parity audit.
+4. Port the same outcome to Android, including Android tests.
+5. Run both platform checks and the root parity audit.
 
 For a visual-token change, update the canonical
 [`design-system/design-tokens.json`](../../design-system/design-tokens.json) and the iOS runtime
-mirror together, then update `foundations.md`, `components.md`, visual baselines, and Android's
+mirror together, then update `foundations.md`, `components.md`, and Android's
 theme mirror. This does not change the iOS-first rule for product behavior.
 
 An Android-only visual adaptation is allowed only for a platform-native primitive. Record the

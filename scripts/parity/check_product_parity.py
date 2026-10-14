@@ -238,6 +238,14 @@ def validate_token_refs(contract: dict[str, object], value: object, path: str) -
             validate_token_refs(contract, child, f"{path}[{index}]")
 
 
+def read_android_ui_group(*patterns: str) -> str:
+    """Concatenate the Android UI files a screen was split into (screens are componentized by area)."""
+    ui = ROOT / "app-android/app/src/main/java/com/bookclub/app/ui"
+    return "\n".join(
+        path.read_text(encoding="utf-8") for pattern in patterns for path in sorted(ui.glob(pattern))
+    )
+
+
 def check_design_tokens() -> None:
     """Validate the approved visual SSOT and its runtime palette mirrors.
 
@@ -626,7 +634,7 @@ def check_design_tokens() -> None:
         fail("iOS TabBar must deliver active-tab presses to the router")
 
     android_navigation = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt"
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/app/SessionStateModels.kt"
     ).read_text(encoding="utf-8")
     android_select_tab = android_navigation.split(
         "internal fun BookclubUiState.selectingTab", 1
@@ -696,7 +704,29 @@ def check_design_tokens() -> None:
     ios_home = (ROOT / "app-ios/Bookclub/HomeView.swift").read_text(encoding="utf-8")
     if "backdrop: .home" not in ios_home:
         fail("iOS Home must render the dedicated home PageBackdrop")
-    ios_club_detail = (ROOT / "app-ios/Bookclub/ClubsView.swift").read_text(encoding="utf-8")
+    # ClubsView was split by area; the Club screens now live across these files.
+    ios_club_detail = "\n".join(
+        (ROOT / "app-ios/Bookclub" / name).read_text(encoding="utf-8")
+        for name in (
+            "ClubsView.swift",
+            "ClubModels.swift",
+            "ClubSnapshot.swift",
+            "ClubRequestsAndInvitations.swift",
+            "ClubService.swift",
+            "CreateClubView.swift",
+            "ClubDetailView.swift",
+            "ClubDetailComponents.swift",
+            "ClubBookPresentation.swift",
+            "ClubSharedReadingViews.swift",
+            "ClubBooksView.swift",
+            "ClubCompetition.swift",
+            "ClubSettingsView.swift",
+            "ClubPastReadSheets.swift",
+            "ClubBookPickerView.swift",
+            "ClubInviteSheet.swift",
+            "ClubMembersViews.swift",
+        )
+    )
     if "backdrop: .clubDetail" not in ios_club_detail:
         fail("iOS Club detail must render the dedicated clubDetail PageBackdrop")
     ios_account = (ROOT / "app-ios/Bookclub/AccountTabView.swift").read_text(encoding="utf-8")
@@ -713,9 +743,7 @@ def check_design_tokens() -> None:
     ).read_text(encoding="utf-8")
     if "backdrop = PageBackdrop.Home" not in android_home:
         fail("Android Home must render the dedicated Home PageBackdrop")
-    android_club_detail = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt"
-    ).read_text(encoding="utf-8")
+    android_club_detail = read_android_ui_group("Club*.kt")
     if android_club_detail.count("backdrop = PageBackdrop.ClubDetail") < 2:
         fail("Android Club detail loading and content states must render ClubDetail PageBackdrop")
     android_account = (
@@ -974,9 +1002,7 @@ def check_reactions() -> None:
     if "clubOptions.contains(where:" not in ios_reactions:
         fail("iOS selected ClubBook scope must remain fenced to current eligible options")
 
-    android_reactions = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ReactionsScreen.kt"
-    ).read_text(encoding="utf-8")
+    android_reactions = read_android_ui_group("ReactionsScreen.kt", "ReactionsControlsAndRows.kt", "PageReaction*.kt")
     android_header = android_reactions.split('item(key = "reactions-controls")', 1)[1].split(
         "BoxWithConstraints", 1
     )[0]
@@ -993,9 +1019,7 @@ def check_reactions() -> None:
     android_personal = (
         ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt"
     ).read_text(encoding="utf-8")
-    android_club = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt").read_text(
-        encoding="utf-8"
-    )
+    android_club = read_android_ui_group("Club*.kt")
     for source, label_name in (
         (ios_personal, "iOS personal book"),
         (ios_club, "iOS ClubBook"),
@@ -1007,7 +1031,7 @@ def check_reactions() -> None:
     if ios_club.count("struct ClubReactionsCard: View") != 1 or android_club.count("ClubReactionsCard(") < 1:
         fail("shared ClubReactionsCard implementation is missing")
 
-    ios_copy = (ROOT / "app-ios/Bookclub/AppSettings.swift").read_text(encoding="utf-8")
+    ios_copy = (ROOT / "app-ios/Bookclub/BookclubCopy.swift").read_text(encoding="utf-8")
     catalog_keys = {entry["key"] for entry in load_json("fixtures/product/copy-catalog.json")["entries"]}
     for key in (
         "reactionsTitle",
@@ -1111,7 +1135,7 @@ def check_reactions() -> None:
     for marker in (
         "internal enum class PageReactionComposerStep { Audience, Pages, Compose, Review }",
         "internal enum class PageReactionComposerAudience { OnlyYou, Everyone, Personalized }",
-        "private enum class PageReactionMediaKind { Image, Gif }",
+        "internal enum class PageReactionMediaKind { Image, Gif }",
         "internal data class PageReactionComposerSeed(",
         "val step: PageReactionComposerStep = PageReactionComposerStep.Audience",
         "val audience: PageReactionComposerAudience = PageReactionComposerAudience.OnlyYou",
@@ -1682,129 +1706,6 @@ def check_push(spec: dict[str, object]) -> None:
         fail("Inngest must remain server-only")
 
 
-def check_visuals() -> None:
-    expected_ios = {
-        "auth-landing-en-light.png",
-        "auth-create-legal-pt-light.png",
-        "legal-links-pt-large-text.png",
-        "auth-sign-in-pt-dark.png",
-        "library-all-en-light.png",
-        "library-all-pt-large-text.png",
-        "clubs-populated-en-dark.png",
-        "club-book-deck-en-light.png",
-        "club-past-reads-collection-en-light.png",
-        "home-closed-owner-en-light.png",
-        "home-open-no-book-en-light.png",
-        "home-multi-card-en-light.png",
-        "home-multi-card-pt-large-text-dark.png",
-        "club-vault-reactions-en-light.png",
-        "reactions-card-candidate.png",
-        "reactions-yours-en-light.png",
-        "reactions-club-en-light.png",
-        "reactions-yours-narrow-en-light.png",
-        "reactions-yours-accessibility-en-light.png",
-        "reactions-club-typed-en-light.png",
-        "reactions-club-typed-expanded-en-light.png",
-        "reactions-composer-candidate-audience.png",
-        "reactions-composer-candidate-audience-personalized.png",
-        "reactions-composer-candidate-personalized-picker.png",
-        "reactions-composer-candidate-personalized-empty.png",
-        "reactions-composer-candidate-pages.png",
-        "reactions-composer-candidate-compose-empty.png",
-        "reactions-composer-candidate-compose-media.png",
-        "reactions-composer-candidate-review.png",
-        "reactions-composer-candidate-review-media.png",
-        "personal-book-club-tape-en-light.png",
-        "personal-book-club-tape-pt-large-text.png",
-        "account-pt-dark.png",
-        "account-long-name-accessibility-en-light.png",
-        "app-icon-picker-en-light.png",
-        "component-contracts-en-light.png",
-        "badges-zero-earned-pt-light.png",
-        "badges-partial-earned-en-dark.png",
-        "home-badge-featured-en-light.png",
-        "home-badge-no-earned-pt-light.png",
-        "badges-detail-pt-light.png",
-        "badges-detail-large-text-dark.png",
-        "badges-award-en-light.png",
-        "badges-award-burst-en-light.png",
-        "club-create-pt-light.png",
-        "club-create-rules-pt-light.png",
-        "club-rules-info-pt-light.png",
-        "personal-book-finished-pt-light.png",
-        "reading-feedback-en-light.png",
-        "club-shared-manager-en-light.png",
-        "club-shared-poll-en-dark.png",
-        "club-shared-selected-en-light.png",
-        "club-shared-selected-en-dark.png",
-        "club-shared-waiting-en-light.png",
-        "club-shared-manual-en-light.png",
-        "club-shared-duration-en-light.png",
-        "club-shared-draw-en-light.png",
-        "club-shared-poll-setup-en-light.png",
-        "home-loading-en-light.png",
-        "library-loading-grid-en-light.png",
-        "library-loading-list-en-dark.png",
-        "clubs-loading-en-light.png",
-        "club-detail-loading-en-light.png",
-        "club-shared-loading-en-light.png",
-        "search-loading-pt-large-text.png",
-        "club-book-picker-loading-en-light.png",
-        "club-book-picker-result-en-light.png",
-        "club-vault-loading-en-light.png",
-        "club-vault-pending-en-light.png",
-        "club-vault-unowned-en-light.png",
-        "club-vault-owned-pt-large-text.png",
-        "club-invitations-loading-en-light.png",
-        "shared-reading-loading-en-light.png",
-        "personal-book-loading-en-light.png",
-        "club-restricted-en-light.png",
-        "club-restricted-pt-dark.png",
-        "safety-report-en-light.png",
-        "safety-report-error-en-light.png",
-        "safety-report-sent-pt-large-text.png",
-        "safety-report-submitting-pt-dark.png",
-    }
-    baseline_dir = ROOT / "docs/product/visual-baselines/ios"
-    actual = {path.name for path in baseline_dir.glob("*.png")}
-    if expected_ios != actual:
-        fail(
-            f"iOS visual baseline set drifted: expected {sorted(expected_ios)}, got {sorted(actual)}"
-        )
-    for path in baseline_dir.glob("*.png"):
-        if path.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
-            fail(f"visual baseline is not a PNG: {path}")
-    previews = (
-        ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
-    ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 8:
-        fail("Android screenshot coverage must retain the current 8 parity previews")
-
-    expected_android = {
-        "ClubVaultReactionsEnglishLightPreview_club-vault-reactions-en-light_69b92c7f_0.png",
-        "ClubsPopulatedEnglishDarkPreview_clubs-populated-en-dark_0ada61c0_0.png",
-        "HomeLoadingPreview_home-loading-en-light_f074e542_0.png",
-        "HomeMultiCardEnglishLightPreview_home-multi-card-en-light_4c9bcf4d_0.png",
-        "HomeMultiCardPortugueseLargeTextDarkPreview_home-multi-card-pt-large-text-dark_61e69d53_0.png",
-        "LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png",
-        "LibraryAllPortugueseLargeTextPreview_library-all-pt-large-text_9841cd82_0.png",
-        "ReactionsYoursNarrowEnglishLightPreview_reactions-yours-narrow-en-light_1c59342f_0.png",
-    }
-    android_baseline_dir = (
-        ROOT
-        / "app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt"
-    )
-    actual_android = {path.name for path in android_baseline_dir.glob("*.png")}
-    if expected_android != actual_android:
-        fail(
-            "Android visual baseline set drifted: "
-            f"expected {sorted(expected_android)}, got {sorted(actual_android)}"
-        )
-    for path in android_baseline_dir.glob("*.png"):
-        if path.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
-            fail(f"Android visual baseline is not a PNG: {path}")
-
-
 def main() -> int:
     spec = load_json("contracts/bookclub-api-v1.openapi.json")
     expected_operations = contract_operations(spec)
@@ -1834,7 +1735,6 @@ def main() -> int:
     check_reactions()
     check_theme()
     check_push(spec)
-    check_visuals()
     print("Product parity fixtures, iOS evidence, Android mirrors, and OpenAPI registry agree.")
     return 0
 

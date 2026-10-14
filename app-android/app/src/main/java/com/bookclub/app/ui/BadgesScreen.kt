@@ -372,7 +372,7 @@ internal fun BadgeAwardDialog(
     onViewAll = { onDismiss() },
 )
 
-/** The award surface is shared with deterministic screenshot previews. */
+/** The award surface is shared with previews. */
 @Composable
 internal fun BadgeAwardCard(
     item: BadgeDefinition,

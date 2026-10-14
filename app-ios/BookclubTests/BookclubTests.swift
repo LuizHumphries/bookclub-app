@@ -1563,11 +1563,23 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(clubCreateErrorMessage(for: otherFailure, copy: english), english.apiErrorInternal)
     }
 
-    func testClubsTabCreateAndEnterActionsUseFreeLimitAtTwoLoadedClubs() {
-        XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubCount: 0))
-        XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubCount: 1))
-        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 2))
-        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 3))
+    func testClubsTabCreateAndEnterActionsUseFreeLimitAtTwoMemberships() {
+        func club(_ id: String, owner: Bool, state: ClubState = .open) -> ClubSummary {
+            ClubSummary(id: id, name: id, memberCount: 1, isOwner: owner, reading: nil, state: state)
+        }
+        XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubs: []))
+        XCTAssertFalse(isClubEntryBlockedByFreeLimit(clubs: []))
+        XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubs: [club("a", owner: true)]))
+        XCTAssertFalse(isClubEntryBlockedByFreeLimit(clubs: [club("a", owner: false)]))
+        // Two total Memberships block both actions, owned or joined.
+        let joinedTwo = [club("a", owner: false), club("b", owner: false)]
+        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubs: joinedTwo))
+        XCTAssertTrue(isClubEntryBlockedByFreeLimit(clubs: joinedTwo))
+        // A Closed owned Club frees an open-owned place but still holds a Membership.
+        let ownedClosedPlusJoined = [club("a", owner: true, state: .closed), club("b", owner: false)]
+        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubs: ownedClosedPlusJoined))
+        XCTAssertTrue(isClubEntryBlockedByFreeLimit(clubs: ownedClosedPlusJoined))
+        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubs: joinedTwo + [club("c", owner: false)]))
     }
 
     func testMemberChangeIsPublishedToTheSharedClubSnapshot() throws {
@@ -2854,7 +2866,7 @@ final class BookclubTests: XCTestCase {
             default:
                 XCTFail("Unexpected reset token")
             }
-            return (try Self.emptyResponse(for: request, status: 200), Data())
+            return (try Self.emptyResponse(for: request, status: 204), Data())
         }
         defer { MockURLProtocol.asyncRequestHandler = nil }
 
@@ -2908,6 +2920,21 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(model.resetPasswordSucceeded)
         XCTAssertEqual(model.infoMessage, BookclubCopy(language: .englishUS).resetPasswordSuccess)
         XCTAssertFalse(model.isResettingPassword)
+    }
+
+    func testPasswordMinimumLengthIsEightForSignUp() {
+        let model = AccountViewModel()
+        model.name = "Reader"
+        model.email = "reader@example.com"
+        model.password = "1234567"
+        model.confirmPassword = "1234567"
+        XCTAssertFalse(model.validateCreateAccount())
+        XCTAssertEqual(model.invalidField, .password)
+        XCTAssertEqual(model.validationMessage, BookclubCopy(language: .englishUS).passwordTooShort)
+
+        model.password = "12345678"
+        model.confirmPassword = "12345678"
+        XCTAssertTrue(model.validateCreateAccount())
     }
 
     func testEditingAFieldClearsOnlyItsOwnError() {

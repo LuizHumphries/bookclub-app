@@ -16,19 +16,12 @@ Run from `app-android/` with JDK 17 and Android SDK 37.0 installed:
 
 ```sh
 ./gradlew lintDebug testDebugUnitTest assembleDebug
-./gradlew validateDebugScreenshotTest
 ```
 
 With an emulator or physical device connected, run the Android-runtime regression tests:
 
 ```sh
 ./gradlew connectedDebugAndroidTest
-```
-
-Record screenshot references only after visual review:
-
-```sh
-./gradlew updateDebugScreenshotTest
 ```
 
 Staging packaging is a distribution boundary. It inherits the release optimizer/shrinker and must
