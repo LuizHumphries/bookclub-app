@@ -31,9 +31,8 @@ installed iOS Simulator and use it for the requested checks. This authorizes
 local simulator use only; distribution, signing changes, and production
 release work remain subject to the boundaries below.
 
-The shared scheme and all three checked-in configurations currently use the staging API. If local
-API development is needed, change only `Config/Debug.xcconfig` while working and do not commit an
-unintended origin. Release still uses staging and must not be distributed until production origin,
+The shared scheme runs Debug, which always uses the local API (`http://localhost:3000`); the Staging
+and Release configurations use the staging API. Release still uses staging and must not be distributed until production origin,
 signing, and release Firebase configuration are explicitly decided.
 
 The scheme's Archive action intentionally uses `Staging`, whose bundle ID is

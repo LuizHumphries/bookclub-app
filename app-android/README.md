@@ -26,9 +26,10 @@ With an emulator or physical device connected:
 ./gradlew connectedDebugAndroidTest
 ```
 
-The checked-in builds use `https://bookclub-api-staging.vercel.app`. Production is intentionally
-not configured. Debug cleartext is not enabled by default; add a local-only network security setup
-when actively using `http://10.0.2.2:3000`, then keep it out of release.
+Debug builds always use the local API at `http://10.0.2.2:3000` (the emulator's loopback to the host
+running `pnpm dev`); override with `BOOKCLUB_DEBUG_API_BASE_URL`. Staging and release use
+`https://bookclub-api-staging.vercel.app`. Production is intentionally not configured. Debug cleartext
+is enabled only in the debug source set.
 On Android 17 (API 37) the debug build also asks for the `ACCESS_LOCAL_NETWORK` runtime permission
 at launch when `BOOKCLUB_DEBUG_API_BASE_URL` is a local/private host; allow it or local requests
 fail with the generic connection error. This code and permission exist only in the debug source set.

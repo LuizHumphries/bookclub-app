@@ -164,7 +164,8 @@ android {
                 publicBuildConfigValue(
                     "bookclubApiBaseUrl",
                     "BOOKCLUB_DEBUG_API_BASE_URL",
-                    "https://bookclub-api-staging.vercel.app",
+                    // Debug always talks to the local API (`pnpm dev`); 10.0.2.2 is the emulator's host loopback.
+                    "http://10.0.2.2:3000",
                 ),
             )
         }

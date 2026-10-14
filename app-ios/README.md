@@ -9,9 +9,8 @@ Native Swift/SwiftUI iOS client foundation for Bookclub.
 3. Run with `⌘R`.
 
 The shared `Bookclub` scheme launches and tests with Debug, which points to the
-shared staging API. All three checked-in configurations currently point to
-staging. Change only `Config/Debug.xcconfig` for a local API session and do not
-commit an unintended origin. Release must not be distributed until the production
+local API (`pnpm dev` in bookclub-api, `http://localhost:3000`). Staging and Release
+configurations point to the shared staging API. Release must not be distributed until the production
 API origin and signing settings are decided.
 
 The scheme's Archive action uses the `Staging` configuration and the App Store

@@ -1,8 +1,8 @@
 #include "Legal.xcconfig"
 PRODUCT_BUNDLE_IDENTIFIER = com.bookclub.app.debug
-// Points at staging: nothing listens on localhost unless you start the API yourself.
-// Swap for `http:/$()/localhost:3000` when running `pnpm dev` against a local server.
-API_BASE_URL = https:/$()/bookclub-api-staging.vercel.app
-APP_LINK_BASE_URL = https:/$()/bookclub-api-staging.vercel.app
+// Debug always talks to the local API (`pnpm dev` in bookclub-api, port 3000).
+// Staging and Release stay on the deployed staging API.
+API_BASE_URL = http:/$()/localhost:3000
+APP_LINK_BASE_URL = http:/$()/localhost:3000
 APP_LINK_DOMAIN = bookclub-api-staging.vercel.app
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG
