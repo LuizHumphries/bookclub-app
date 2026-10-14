@@ -28,7 +28,6 @@
 753 app-android/app/src/main/java/com/bookclub/app/feature/clubs/ClubsController.kt
 751 app-ios/Bookclub/ClubModels.swift
 731 app-ios/Bookclub/ClubsView.swift
-719 app-android/app/src/main/java/com/bookclub/app/feature/reactions/PageReactionComposerDialog.kt
 713 app-android/app/src/main/java/com/bookclub/app/feature/account/AccountController.kt
 662 app-ios/Bookclub/ClubSettingsView.swift
 642 app-ios/Bookclub/ClubLeaveFlow.swift

@@ -7,11 +7,11 @@ Android counterpart of the iOS `Features/Reactions/{Components,Composer}` layout
 | Screen | `ReactionsScreen.kt` (thin state owner and composition), `ReactionsFeedLogic.kt` (row projection, total pages, club context validation; iOS `ReactionsFeedLogic.swift`), `ReactionsEffects.kt`, `ReactionsSubmissionState.kt`, `ReactionsControlsItem.kt`, `ReactionsErrorItems.kt`, `ReactionsFeedItems.kt`, `ReactionRowItems.kt`, `PageReactionRowItems.kt`, `ReactionsHeader.kt`, `ReactionsControlsBar.kt`, `ReactionsAddAction.kt` |
 | States and dialogs | `ReactionsEmptyState.kt`, `ReactionsExactPageEmptyState.kt`, `ReactionsLoadingState.kt`, `ReactionsClubPickerDialog.kt`, `ReactionsJumpDialog.kt`, `ReactionsDeleteDialog.kt`, `PageReactionDeleteDialog.kt`, `ReactionAudienceDialog.kt`, `PageReactionAudienceDialog.kt`; shared `ui/components/BookclubRetryNotice.kt` |
 | Pickers and rows | `ReactionsPrivacyControl`, `ReactionsSortControl`, `ReactionsJumpControl`, `ReactionRow.kt`, `PageReactionRowView.kt`, `PageReactionMediaView.kt`, `MergedReactionSectionHeader.kt` |
-| Composer | `PageReactionComposerDialog.kt` (step state owner), per-step and per-leaf files, `PageReactionComposerPresentation.kt` |
+| Composer | `PageReactionComposerDialog.kt` (state, launchers, effects, composition); `PageReactionComposerFrame.kt`, `PageReactionComposerHeader.kt` (+ `BackButton`, `StepCounter`, `CloseButton`), `PageReactionComposerBody.kt`, `PageReactionComposerFooter.kt`; steps `PageReactionComposer{Audience,Pages,Compose,Review}Step.kt`; leaves `PageReactionComposerMediaPill.kt`, `PageReactionComposerAudienceChoice.kt`; `PageReactionComposerPresentation.kt` |
 | Non-UI | `ReactionPresentation.kt`, `PageReactionMediaImport.kt`, `PageReactionMediaDecoding.kt`, `PageReactionAnimatedDrawable.kt`, `PageReactionRowPresentation.kt`, `PageReactionsController.kt` |
 
 ## Known size exceptions
-- `PageReactionComposerDialog.kt` remains baselined until its sections are extracted.
+None.
 
 ## Android vs iOS differences (recorded, not fixed)
-- iOS splits the composer into Body/Media/Review/Steps files; Android keeps the step host in `PageReactionComposerDialog.kt`.
+- iOS groups composer pieces as `PageReactionComposerSheet+{Body,Media,Review,Steps}.swift` extensions; Android uses one composable per file (Frame, Header, Body, Footer, four step files, media pill) with state hoisted into `PageReactionComposerDialog.kt`.
