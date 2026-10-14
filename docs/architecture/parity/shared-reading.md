@@ -12,8 +12,9 @@ Scope: `SharedReadingView.swift`, `SharedReadingSelection.swift` and `ClubShared
 | `Models/APIClubBook+PastRead.swift` | `asPastRead(at:)` (file-private widened to internal) |
 | `Models/SharedReadingCompletion.swift` | Completion recap value (file-private widened to internal) |
 | `Models/SharedReadingSetupEntryMode.swift`, `SharedReadingDrawPlan.swift`, `SharedReadingPollSelection.swift` | Setup entry enum, local draw plan, poll selection helper |
-| `SharedReadingView.swift` | Route owner: `@State` (rounds, loading generation, submission, sheets, completion), derived properties, `body` |
-| `SharedReadingView+Cards.swift` | Round card, manager/scheduled actions, pending selection, history row, formatting helpers |
+| `SharedReadingView.swift` | Route owner: `@State` (rounds, loading generation, submission, sheets, completion), derived properties, thin `body` composed from components |
+| `SharedReadingView+Content.swift` | Wiring of round data and host actions into `SharedReadingRoundCard`, `SharedReadingRoundActions`, `SharedReadingHistoryRow`; pending selection slot |
+| `SharedReadingView+Support.swift` | Import-record lookup, deadline, status label and date formatting helpers |
 | `SharedReadingView+Actions.swift` | load, create, update schedule, start/finalize, extend, cancel, select, completion presentation |
 
 The view's `private` members became internal so the extensions in sibling files can reach them.
@@ -25,6 +26,15 @@ One component per file; leaves take value plus closure props.
 | Component | Props |
 | --- | --- |
 | `SharedReadingLoadingState` | `label`, `canManage` |
+| `SharedReadingHeader` | `title`, `subtitle` |
+| `SharedReadingNoRoundCard` | `label` |
+| `SharedReadingChooseAction` | `label`, `isSubmitting`, `onChoose` |
+| `SharedReadingRoundCard` | `state`, `title`, `deadlineText`, `copy`, `content` slot |
+| `SharedReadingRoundActions` | `state`, `canStart`, `isSubmitting`, `copy`, `onEditSchedule`, `onStart`, `onCancel`, `onExtend`, `onFinalize` |
+| `SharedReadingHistoryRow` | `title`, `finishedText` |
+| `SharedReadingToolbar` (toolbar content) | `libraryBookID`, `copy` |
+| `SharedReadingCompletionOverlay` (modifier) | `completion` binding, `copy`, `reduceMotion` |
+| `SharedReadingSheets` (modifier) | sheet bindings, `eligibleBooks`, `books`, `defaultDuration`, `isSubmitting`, `errorMessage`, record/deadline lookups, `onCreate`, `onUpdateSchedule`, `onSelect` |
 | `SharedReadingCompletionCelebration` / `SharedReadingCompletionCard` | `completion`, `copy`, `onDismiss` |
 | `SharedReadingScheduleSheet` | `round`, `isSubmitting`, `onConfirm` |
 | `SharedReadingChoiceTone`, `SharedReadingChoiceButtonStyle`, `SharedReadingChoiceButton` | tone, title, detail, systemImage, isLoading, action |
@@ -36,7 +46,7 @@ One component per file; leaves take value plus closure props.
 
 ## Verification
 
-- Throwaway before/after snapshot test (en-US/pt-BR, light/dark, PNG plus accessibility dump) over the sheets and cards: byte-identical. The random-draw setup sheet is excluded because it is randomized by design; `SharedReadingView` itself needs a live `ClubService` and is covered by compilation and the existing unit tests.
+- Throwaway before/after snapshot test (en-US/pt-BR, light/dark, PNG plus accessibility dump) over the sheets and cards: byte-identical. The random-draw setup sheet is excluded because it is randomized by design; `SharedReadingView` itself was also snapshotted with a mocked rounds endpoint (owner/member, no round, active with pending/suspended/active reading, scheduled, history, unknown state, error, closed club; 56 captures): byte-identical.
 - Full `xcodebuild test` matches the known baseline; product parity and file-size checks pass.
 
 ## iOS/Android differences

@@ -102,14 +102,7 @@ struct SharedReadingView: View {
             bottomPadding: BookclubSpace.s1
         ) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    Text(copy.sharedReadingTitle)
-                        .bookclubText(.headlineMd)
-                        .foregroundStyle(BookclubColor.onSurface)
-                    Text(copy.sharedReadingSubtitle)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                }
+                SharedReadingHeader(title: copy.sharedReadingTitle, subtitle: copy.sharedReadingSubtitle)
 
                 if !hasLoaded, rounds.isEmpty {
                     SharedReadingLoadingState(label: copy.sharedReadingLoading, canManage: canManage)
@@ -121,23 +114,18 @@ struct SharedReadingView: View {
                     if let currentRound {
                         roundCard(currentRound)
                     } else if errorMessage == nil {
-                        BookclubCard(padding: BookclubSpace.cardPadding) {
-                            Label(copy.sharedReadingNoRound, systemImage: "books.vertical")
-                                .bookclubText(.bodyMd)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        }
+                        SharedReadingNoRoundCard(label: copy.sharedReadingNoRound)
                     }
 
                     if canManage, currentRound == nil {
                         if eligibleBooks.isEmpty {
                             BookclubNotice(text: copy.sharedReadingNoEligibleBooks, tone: .info)
                         } else {
-                            Button { showingSetup = true } label: {
-                                Label(copy.sharedReadingChoose, systemImage: "shuffle")
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
-                            .disabled(isSubmitting)
+                            SharedReadingChooseAction(
+                                label: copy.sharedReadingChoose,
+                                isSubmitting: isSubmitting,
+                                onChoose: { showingSetup = true }
+                            )
                         }
                     }
 
@@ -155,16 +143,7 @@ struct SharedReadingView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let localBook = linkedLibraryBookForCurrentRound {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: AppRoute.book(localBook.id)) {
-                        Image(systemName: "books.vertical")
-                            .bookclubIcon(BookclubIcon.md)
-                    }
-                    .accessibilityLabel(copy.clubVaultOpenLibrary)
-                    .accessibilityHint(copy.clubOpenBookHint)
-                }
-            }
+            SharedReadingToolbar(libraryBookID: linkedLibraryBookForCurrentRound?.id, copy: copy)
         }
         .task { await load() }
         .refreshable { await load() }
@@ -185,64 +164,34 @@ struct SharedReadingView: View {
         .onChange(of: rounds) { _, _ in
             presentParticipantSelectionIfNeeded()
         }
-        .overlay {
-            if let sharedReadingCompletion {
-                SharedReadingCompletionCelebration(
-                    completion: sharedReadingCompletion,
-                    copy: copy,
-                    onDismiss: {
-                        withAnimation(reduceMotion ? nil : BookclubMotion.standard) {
-                            self.sharedReadingCompletion = nil
-                        }
-                    }
-                )
-                .transition(.opacity)
-            }
-        }
-        .animation(
-            reduceMotion ? nil : BookclubMotion.standard,
-            value: sharedReadingCompletion != nil
+        .modifier(
+            SharedReadingCompletionOverlay(
+                completion: $sharedReadingCompletion,
+                copy: copy,
+                reduceMotion: reduceMotion
+            )
         )
-        .sheet(isPresented: $showingSetup) {
-            SharedReadingSetupSheet(
-                books: eligibleBooks,
-                defaultDuration: club?.sharedReadingDurationDays ?? 30,
-                isSubmitting: isSubmitting
-            ) { bookID, startsAt, duration in
-                await createRound(bookID: bookID, startsAt: startsAt, duration: duration)
-            }
-        }
-        .sheet(item: $editingRound) { round in
-            SharedReadingScheduleSheet(round: round, isSubmitting: isSubmitting) { startsAt, duration in
-                await updateSchedule(round, startsAt: startsAt, duration: duration)
-            }
-        }
-        .sheet(item: $participantSelectionRound) { round in
-            if canSelectPendingParticipant,
-               let reading = round.readings.first(where: {
-                $0.clubMembershipId == club?.viewerMembership?.id &&
-                    $0.lifecycle == "pending" &&
-                    $0.outcome == nil
-            }) {
-                let book = displayedBooks.first { $0.id == round.clubBookId }
-                SharedReadingParticipantSelectionSheet(
-                    book: book,
-                    records: eligibleImportRecords(
-                        for: round,
-                        deadlinePassed: hasDeadlinePassed(round)
-                    ),
-                    preferredRecordID: preferredImportRecordID(for: round),
-                    deadlinePassed: hasDeadlinePassed(round),
-                    isSubmitting: isSubmitting,
-                    errorMessage: errorMessage,
-                    onSelect: { selection, recordID in
-                        await select(reading, selection: selection, recordID: recordID)
-                    },
-                    onSelectionSucceeded: {
-                        participantSelectionRound = nil
-                    }
-                )
-            }
-        }
+        .modifier(sheets)
+    }
+
+    private var sheets: SharedReadingSheets {
+        SharedReadingSheets(
+            showingSetup: $showingSetup,
+            editingRound: $editingRound,
+            participantSelectionRound: $participantSelectionRound,
+            eligibleBooks: eligibleBooks,
+            books: displayedBooks,
+            defaultDuration: club?.sharedReadingDurationDays ?? 30,
+            isSubmitting: isSubmitting,
+            errorMessage: errorMessage,
+            canSelectPendingParticipant: canSelectPendingParticipant,
+            viewerMembershipID: club?.viewerMembership?.id,
+            records: { eligibleImportRecords(for: $0, deadlinePassed: $1) },
+            preferredRecordID: { preferredImportRecordID(for: $0) },
+            deadlinePassed: { hasDeadlinePassed($0) },
+            onCreate: { await createRound(bookID: $0, startsAt: $1, duration: $2) },
+            onUpdateSchedule: { await updateSchedule($0, startsAt: $1, duration: $2) },
+            onSelect: { await select($0, selection: $1, recordID: $2) }
+        )
     }
 }
