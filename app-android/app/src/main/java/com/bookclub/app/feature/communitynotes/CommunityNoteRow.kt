@@ -26,8 +26,6 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.communitynotes.CommunityNote
-import com.bookclub.app.core.product.safety.SafetyReportTarget
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -40,18 +38,17 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun CommunityNoteRow(
-    bookId: String,
     note: CommunityNote,
     copy: ProductCopy,
     language: ProductLanguage,
-    actions: BookclubActions,
-    allowsReport: Boolean,
-    onOpenReview: (CommunityNote) -> Unit = {},
-    full: Boolean = false,
+    onOpenReview: (CommunityNote) -> Unit,
+    onReport: (CommunityNote) -> Unit,
+    isFull: Boolean = false,
+    allowsReport: Boolean = true,
 ) {
     val text = note.text?.takeUnless { note.restricted }
     // A review in a list is a short, blurred-out preview that opens the whole text.
-    val previews = !full && note.kind == AnnotationKind.REVIEW
+    val previews = !isFull && note.kind == AnnotationKind.REVIEW
     val isCut = previews && text != null && text.length > BookclubReviewMetric.clubPreviewCharacters
     // Colour comes from the note itself (stable per id), never from who wrote it.
     val accent = BookclubThemeValues.accents.forKey(note.noteId)
@@ -111,7 +108,7 @@ internal fun CommunityNoteRow(
                     )
                 }
             }
-            if (allowsReport && !full) {
+            if (allowsReport && !isFull) {
             val reportLabel = copy.text("safetyReportAction", language)
             Box(
                 modifier = Modifier
@@ -120,7 +117,7 @@ internal fun CommunityNoteRow(
                     .bookclubPress(
                         onClickLabel = copy.text("communityNotesReportHint", language),
                         shape = RoundedCornerShape(BookclubRadius.pill),
-                    ) { actions.reportSafetyConcern(SafetyReportTarget.CommunityNote(bookId, note.noteId)) }
+                    ) { onReport(note) }
                     .semantics { contentDescription = reportLabel },
                 contentAlignment = Alignment.Center,
             ) {

@@ -1,11 +1,16 @@
 # Community notes (Android)
 
-Package `com.bookclub.app.feature.communitynotes`; one composable per file, verbatim move (verify_split: 0 removed, 0 added).
+Package `com.bookclub.app.feature.communitynotes`; one composable per file, the section was split further to match iOS; see `community-notes.md` for the pairing.
 
 | Composable | File |
 | --- | --- |
 | `CommunityNotesSection` | `CommunityNotesSection.kt` |
-| `CommunityKindTabs` | `CommunityKindTabs.kt` |
+| `CommunityNotesInlineContent` | `CommunityNotesInlineContent.kt` |
+| `CommunityNotesKindPicker` (was `CommunityKindTabs`) | `CommunityNotesKindPicker.kt` |
+| `CommunityNotesSeeMoreButton` | `CommunityNotesSeeMoreButton.kt` |
+| `CommunityNotesAllSheet` | `CommunityNotesAllSheet.kt` |
+| `CommunityNotesPager` | `CommunityNotesPager.kt` |
+| `CommunityNotesReviewSheet` | `CommunityNotesReviewSheet.kt` |
 | `CommunityNoteRow` | `CommunityNoteRow.kt` |
 | `ShareWithCommunityToggle` | `ShareWithCommunityToggle.kt` |
 | preview constants, `bottomFade` | `CommunityNotesPresentation.kt` |

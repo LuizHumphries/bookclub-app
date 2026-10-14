@@ -13,8 +13,8 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.userbook.AnnotationKind
 
 @Composable
-internal fun CommunityKindTabs(
-    selected: String,
+internal fun CommunityNotesKindPicker(
+    tab: String,
     copy: ProductCopy,
     language: ProductLanguage,
     onSelect: (String) -> Unit,
@@ -23,7 +23,7 @@ internal fun CommunityKindTabs(
         listOf(AnnotationKind.NOTE to "bookTabNotes", AnnotationKind.REVIEW to "bookTabReviews")
             .forEachIndexed { index, (kind, key) ->
                 SegmentedButton(
-                    selected = selected == kind,
+                    selected = tab == kind,
                     onClick = { onSelect(kind) },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
                 ) { Text(copy.text(key, language)) }
