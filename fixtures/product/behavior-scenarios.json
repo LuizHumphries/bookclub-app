@@ -297,7 +297,7 @@
       "action": "tap an author",
       "expect": ["present a native drawer", "search with that author through searchBooks", "show only structured author matches after normalized comparison", "retain normal result-detail, pagination, and add behavior", "leave the author in personal-library detail non-interactive"],
       "iosEvidence": ["BookSearchDetailView", "AuthorBooksSheet", "BookclubTests.testAuthorResultsMatchTheStructuredAuthorInsteadOfLooseSearchHits"],
-      "androidEvidence": ["SearchBookDetailScreen", "AuthorBooksSheet", "SearchBookAuthorTest"]
+      "androidEvidence": ["BookSearchDetailRouteScreen", "BookSearchDetailScreen", "AuthorBooksSheet", "SearchBookAuthorTest"]
     },
     {
       "id": "search.detail-tab-exit",

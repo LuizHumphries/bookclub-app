@@ -34,8 +34,6 @@ import com.bookclub.app.core.product.clubs.ClubSummary
 import com.bookclub.app.feature.clubs.clubNoBookCopyKey
 import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.invitations.memberCount
-import com.bookclub.app.feature.userbook.clubSummary
-import com.bookclub.app.feature.userbook.pageLine
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

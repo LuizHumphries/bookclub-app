@@ -15,7 +15,7 @@ import com.bookclub.app.feature.clubs.displayName
 import com.bookclub.app.feature.clubs.overview.CancelSheet
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
-import com.bookclub.app.feature.userbook.BookDetailsBody
+import com.bookclub.app.feature.search.BookSearchDetailScreen
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -153,6 +153,6 @@ internal fun ClubBookDetailsPane(
     // Back returns to the result list instead of dismissing the whole picker sheet.
     BackHandler(onBack = onBack)
     ClubSheetColumn {
-        BookDetailsBody(item, state, copy, actions, readOnly = true, onBack = onBack)
+        BookSearchDetailScreen(item, state, copy, actions, showsAddAction = false, onBack = onBack)
     }
 }

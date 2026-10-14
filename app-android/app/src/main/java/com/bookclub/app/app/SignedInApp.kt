@@ -63,9 +63,9 @@ import com.bookclub.app.feature.search.AuthorBooksSheet
 import com.bookclub.app.feature.search.SearchScreen
 import com.bookclub.app.feature.sharedreading.SharedReadingScreen
 import com.bookclub.app.feature.userbook.BookSheet
-import com.bookclub.app.feature.userbook.LibraryBookDetailScreen
+import com.bookclub.app.feature.library.LibraryBookDetailScreen
 import com.bookclub.app.feature.userbook.PersonalBookScreen
-import com.bookclub.app.feature.userbook.SearchBookDetailScreen
+import com.bookclub.app.feature.search.BookSearchDetailRouteScreen
 import com.bookclub.app.feature.userbook.finishStatsFor
 import com.bookclub.app.feature.whatsnew.WhatIsNewModalScreen
 import com.bookclub.app.ui.components.BookclubFinishCelebration
@@ -136,7 +136,7 @@ fun SignedInApp(
                 }
                 is AppRoute.PersonalBook -> PersonalBookScreen(route.userBookId, state, copy, actions)
                 is AppRoute.Reactions -> ReactionsScreen(route.route, state, copy, actions)
-                is AppRoute.SearchBookDetail -> SearchBookDetailScreen(route.searchBookId, state, copy, actions)
+                is AppRoute.SearchBookDetail -> BookSearchDetailRouteScreen(route.searchBookId, state, copy, actions)
                 is AppRoute.BookDetails -> LibraryBookDetailScreen(route.userBookId, state, copy, actions)
                 AppRoute.CreateClub -> CreateClubScreen(state, copy, actions)
                 is AppRoute.Club -> ClubDetailScreen(route.clubId, state, copy, actions)
