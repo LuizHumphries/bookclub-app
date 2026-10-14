@@ -52,6 +52,7 @@
 		101FEB506C0CED4C68161969 /* AccountViewModel+Lifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94CDAD60ECBE00F46A2E15A5 /* AccountViewModel+Lifecycle.swift */; };
 		102F8624D99AA1E3EF263EE7 /* LibraryStatusSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFCF484A41AB7AA203022500 /* LibraryStatusSlot.swift */; };
 		1046D37DBF98F5AE48D0D4C0 /* BookclubCopy+Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F23F3BFBD37765ECEE74D9 /* BookclubCopy+Account.swift */; };
+		109E7D8502CFEC20241A9DB1 /* ClubBookPickerView+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 056E1E3489354352C87E40C4 /* ClubBookPickerView+Search.swift */; };
 		10B1EC455F75EAB961794ADB /* ClubSettingsFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = D472924D247FCD4555F4F872 /* ClubSettingsFields.swift */; };
 		10DD6A19F8C5B5748F9CB1A8 /* BadgeAwardPresentationProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7C232A8EF16B0C94291EA05 /* BadgeAwardPresentationProbe.swift */; };
 		1155388BE56F47DBE0ABADD6 /* APIPageReaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458578E80A8FB653293E4294 /* APIPageReaction.swift */; };
@@ -63,6 +64,7 @@
 		12756F952BE3EAADC9C66AA0 /* LibraryStore+Recovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89200203CC2CB94B0DB3365D /* LibraryStore+Recovery.swift */; };
 		12BB57BE5B119F2FE4727041 /* UserBookAnnotationRequests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C87D332F34276B10719167 /* UserBookAnnotationRequests.swift */; };
 		13B94A2D773E969783E121A3 /* BadgeMedallion.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBDB98CB21460862A9914CCD /* BadgeMedallion.swift */; };
+		13DB6EC8550F45CBFD89A970 /* SnapClubVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CAD8FD3C0D950857DE2460D /* SnapClubVault.swift */; };
 		1422BD387A1357ADA721F7F0 /* ClubBooksTests+Management1.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39B46D087E78B64B709B4E12 /* ClubBooksTests+Management1.swift */; };
 		14515A81A3D23080F335CEAB /* BadgeCollectionHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C40F9A85605B509401766D /* BadgeCollectionHelpers.swift */; };
 		146CFD6237E5F66890348370 /* ClubMembershipsResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E3DB5C2361572F9F1A8CF48 /* ClubMembershipsResult.swift */; };
@@ -93,6 +95,7 @@
 		1D8B82F1384C31AFC1A31732 /* ReadingTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2716ED92F7641856526180 /* ReadingTransition.swift */; };
 		1DE6DF16FDE01A6FD3A851CA /* CommunityNotesInlineContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1DC1F3ADC5942BEFEB0F09A /* CommunityNotesInlineContent.swift */; };
 		1DFBF4AEAFCBD5EE0048D54F /* ProfileGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50EC1286FE8163968658F682 /* ProfileGroup.swift */; };
+		1E34FDFAFDA475335C12AE1C /* SnapClubDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F10D57D4749B1DBDF4EEE55 /* SnapClubDetail.swift */; };
 		1EBC7CDD72331AA5B3B82CDA /* ClubLifecycleState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D0AD3C28BCAC2F0FE38A571 /* ClubLifecycleState.swift */; };
 		1F19848C75D9A7D0DA8E9A8B /* BadgeAwardPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBB42268BE7FFCCC44717A0F /* BadgeAwardPage.swift */; };
 		1F9CDC0E34F1305FF6E8C3D6 /* BadgeAwardModal.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDF45E76B118AD203B4F8A32 /* BadgeAwardModal.swift */; };
@@ -115,6 +118,7 @@
 		2587B6601F02BD46EDFC3882 /* StreakDayLogModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C131D297A5C1BA1E1B3FAC6D /* StreakDayLogModel.swift */; };
 		259BDEAE3FA29A1AB809792A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFA2BDEBE64A945FA995288 /* ContentView.swift */; };
 		25EE8D34EA8BEE6DBBECEF7F /* StreakDayLogBookRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFC5C01F95EFB332FAE2F2F3 /* StreakDayLogBookRow.swift */; };
+		2687AB044D85411AD82DD46B /* SnapFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A43AADAD3A91C22F1A5168 /* SnapFixtures.swift */; };
 		26934AEA52BE75E59D4903B4 /* AppDeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAE693476B8D8B12A3CF886 /* AppDeepLink.swift */; };
 		27F848D24EB4E7CEB4FCBC90 /* PageReactionFingerprint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 896BB03339B8628891C16EFC /* PageReactionFingerprint.swift */; };
 		2803A290AA323EE5225965AB /* ClubOwnershipTransferConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26614597BCA8178F77FE0A22 /* ClubOwnershipTransferConfirmationView.swift */; };
@@ -281,6 +285,7 @@
 		69914183768BCB85F20AAA31 /* SharedReadingBookOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 836C33A99BFBD7D047CD07E0 /* SharedReadingBookOption.swift */; };
 		6A25BB0EA503A19F1A8BCBAC /* ReadingStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7FEB19AFD8B3A3AF319EC99 /* ReadingStats.swift */; };
 		6A2EF172C448CB76C0792B8C /* AuthUser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9011A582E1DB0084F1C18C04 /* AuthUser.swift */; };
+		6AB2BFCCCC4C463C59C5B1B1 /* ClubBookPickerSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791D4843BC336052E708CDA5 /* ClubBookPickerSheets.swift */; };
 		6AEC4B3937A5412BA9226473 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4310F844D216682210CD3 /* AuthService.swift */; };
 		6B21C664BD6589945FEF065B /* BookclubCopy+Badges.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD92F90F8C1B50012234C5DD /* BookclubCopy+Badges.swift */; };
 		6B9118947AA2FBE0BBA594E7 /* ClubBookDeckCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7367859E97B80C3A1531A537 /* ClubBookDeckCard.swift */; };
@@ -307,6 +312,7 @@
 		72CD2AE81E5DA307EFB38647 /* TestFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D8A234223F90E9C462735C /* TestFixtures.swift */; };
 		72D487E0666F4CB84D8A8A7B /* ClubBookCollectionTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2E4D201B3C6E1AAAE20B5B /* ClubBookCollectionTabs.swift */; };
 		737CA6C905BB8F554DD7A571 /* SearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F98452CFDF01E67F0BD8F893 /* SearchTests.swift */; };
+		7381F614F5900E02A5278D75 /* ClubBookPickerView+Add.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01E80274F8EDC8975E4B3403 /* ClubBookPickerView+Add.swift */; };
 		73A076034A76914714869761 /* StreakDayLogPagesStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470C9C3DAA7A990E0AAB3F04 /* StreakDayLogPagesStepper.swift */; };
 		742A591633D3FB838407889E /* ReactionsRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1CAD3164A67DB8AEDAC6DAA /* ReactionsRowView.swift */; };
 		744672842D051548BB16B88E /* ClubService+Lifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9402FECBD388198E67BE09 /* ClubService+Lifecycle.swift */; };
@@ -318,7 +324,6 @@
 		78164A3C588398324A53BE07 /* BadgesSessionLostState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9991D819F0556578F32EED09 /* BadgesSessionLostState.swift */; };
 		79E4328DF553C23B634FA1CF /* PendingMutationIntentDescriptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 942949D22EC6F6C8E4BCBD72 /* PendingMutationIntentDescriptor.swift */; };
 		7A10BA1900AD6C128F8BB5B1 /* ClubVaultBookHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB4316384F460218648082A9 /* ClubVaultBookHeader.swift */; };
-		7A78DF6A586E0149C6D75091 /* SnapClubDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A796DF6C23987A81F6BE9A1E /* SnapClubDetail.swift */; };
 		7ADADFB5522E101C60EE0154 /* LibraryGridColumns.swift in Sources */ = {isa = PBXBuildFile; fileRef = B64338A0E52E813554C21AF7 /* LibraryGridColumns.swift */; };
 		7ADDBC2BC055C29C37BCBF4D /* ClubBookSearchRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9311F566B11746D48D25516D /* ClubBookSearchRow.swift */; };
 		7B9D8F780C06BB5376624414 /* PastReadReviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55CCBD370FC27ECF987837F4 /* PastReadReviewSheet.swift */; };
@@ -339,6 +344,7 @@
 		7E7215A24CF2DF59910216F7 /* HomeCarouselHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E5A7864838F3EEFC1EF466 /* HomeCarouselHeader.swift */; };
 		7EA6EAEB2EA6045FCAA45A23 /* BookSearchDetailRouteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 432A49F30225C4C3199BBCAF /* BookSearchDetailRouteView.swift */; };
 		7EB6EA5CC89E93CE4C2A7B7A /* WhatIsNewPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D1ACCF230F9888EED2C401F /* WhatIsNewPage.swift */; };
+		7ECDD00334F779EFA8A7E8B3 /* SnapHarness.swift in Sources */ = {isa = PBXBuildFile; fileRef = A666D7F7841F2B4F78D667F5 /* SnapHarness.swift */; };
 		7EE5C3B243C1590EC34D46A7 /* ClubReadingsTests+Withdrawal1.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADFD2FFF49990E1754F5CE8D /* ClubReadingsTests+Withdrawal1.swift */; };
 		7EE8BA653F66EBC3FC65AC23 /* ClubSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD6B5E163AEC7352E56A6884 /* ClubSafetyTests.swift */; };
 		7F053EEAF9360000EC3A9B7E /* UnavailablePushInstallationIDProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC70C42E791DECAFE093D02D /* UnavailablePushInstallationIDProvider.swift */; };
@@ -385,7 +391,6 @@
 		8A63BC209D46F9D02775EC5F /* UserBookNotePrivacyMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CD80C26EDCB1843580D7198 /* UserBookNotePrivacyMode.swift */; };
 		8AA0499FE83877F2CF8ECD91 /* ClubVaultTests+Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD202234AF702E627329A7D4 /* ClubVaultTests+Controls.swift */; };
 		8AE70B5B45A65D086CAACC4B /* ClubReadingWithdrawalState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6D296E58BC5ADF44441E30 /* ClubReadingWithdrawalState.swift */; };
-		8C2055388E2C64A86246B517 /* SnapHarness.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B4549A13BBA86A1A7B6D30 /* SnapHarness.swift */; };
 		8C63F25CA566E2CC7350BB05 /* TestDoubles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13B760C820B056557671DC53 /* TestDoubles.swift */; };
 		8C9B26E583306A2586CF0DF7 /* ClubInvitationsCoordinator+Revoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAE90897BB677EBC921D20C1 /* ClubInvitationsCoordinator+Revoke.swift */; };
 		8CD1F470BCB19397E1DA546B /* ReactionsView+Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AECEB23888BD1712613DA47 /* ReactionsView+Controls.swift */; };
@@ -393,6 +398,7 @@
 		8E2BC3BFA6057B114839A69A /* EmailVerificationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3011D8A4A182A37440FC2C /* EmailVerificationView.swift */; };
 		8E789BD5492B3CD2D5724680 /* UserBookService+Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF3C8616A15061F33AFEE91C /* UserBookService+Library.swift */; };
 		8EA3CDCCC3F9D9BBFFE55A61 /* LibraryLoadingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CB492874CD88F9F1DBCE16 /* LibraryLoadingState.swift */; };
+		8EA52802808B17C21876F07E /* SnapClubSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C6713BDDBC93E49BE5E06DF /* SnapClubSettings.swift */; };
 		8ED66EC736C630EFB39A7032 /* ClubVaultVerdictSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E105ABAE6E4D828AF49B66A3 /* ClubVaultVerdictSection.swift */; };
 		8F6F8882A4E3F2939574A37D /* APIClubBookShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2E9D1925FB2DCDE9D6C167 /* APIClubBookShared.swift */; };
 		8FDD230BE96443C8B1ECA9E3 /* NotesTests+Notes2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A6B9F1F7BC66D1ED337FB06 /* NotesTests+Notes2.swift */; };
@@ -412,6 +418,7 @@
 		94D6A6A47635DAF3FFA92B9C /* ClubReadOnlyNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58BBFA871191B1263D6400C /* ClubReadOnlyNotice.swift */; };
 		95CEA7ABC033595093BA37E8 /* LibraryStore+Sample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185AFC884E8EA88934B31049 /* LibraryStore+Sample.swift */; };
 		95DF2787D2E3D859AE0F3EC5 /* APIUserBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F7E8E00FE2875D98F8877B8 /* APIUserBook.swift */; };
+		96ED10901A303BDF5EE176A5 /* ClubBookPickerToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6456AD3A0B1C4BF9C3BBAD /* ClubBookPickerToolbar.swift */; };
 		97056A9EF2F150621715B56D /* SearchDetailFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E35C41E6C9A3B4CA7746092 /* SearchDetailFact.swift */; };
 		97BBBB98B3B1CFE878B57230 /* ClubBookManagementCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB944188BE2497297C0CC4C0 /* ClubBookManagementCapability.swift */; };
 		97C88D2208C013F5FE2D692D /* ClubVaultSafetyReportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65A80E797BBC6AA8C7B15AC1 /* ClubVaultSafetyReportSheet.swift */; };
@@ -481,6 +488,7 @@
 		A4917BE7E6B7A78FDCB645A2 /* LibraryStore+Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8DDA4572A05D472DF17700 /* LibraryStore+Shelf.swift */; };
 		A4932B0D5B402EA95CB398B2 /* NotesTests+Notes1.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8557009C1297B66B314DA6C8 /* NotesTests+Notes1.swift */; };
 		A49918F0EA9625662D32A578 /* BookclubCopy+Home.swift in Sources */ = {isa = PBXBuildFile; fileRef = F717F5CEBF8AE4FC991868CF /* BookclubCopy+Home.swift */; };
+		A4C07D640959D46A3582B739 /* ClubBookPickerView+Body.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FCB3541F3E0B1E7909DF84E /* ClubBookPickerView+Body.swift */; };
 		A501AF0D082CFDFAC17AF771 /* APIClubListResponses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11656BBD3814DED5FDC805C3 /* APIClubListResponses.swift */; };
 		A5568ADC736B87FB099F3901 /* ClubDetailFloatingActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4014AD4B2814A15EAE3E033 /* ClubDetailFloatingActions.swift */; };
 		A67D75D7EA2F41E5F245DDD5 /* AccountViewModel+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CAC49CAA9400B7B45D0D91 /* AccountViewModel+Validation.swift */; };
@@ -498,6 +506,7 @@
 		AB6B78F9460B0AB4B9A1B78D /* PageReactionComposerSheet+Body.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6320DB04D356B2BF019D808 /* PageReactionComposerSheet+Body.swift */; };
 		AB9BE5362B40B4153CDCB82E /* KeychainPushCredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05FF02C33E8DCF5B9C65628 /* KeychainPushCredentialStore.swift */; };
 		ABDABD7624BCE51084EEC689 /* ClubTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A17D0CE9AFE23BF5B8BE45 /* ClubTransportTests.swift */; };
+		AC3FF39D7AA0BA0571EE4AA3 /* SnapBookPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = E965C7F5E38067E352DC3D94 /* SnapBookPicker.swift */; };
 		AC905C0FDBA90BB7D71B66EA /* BadgesFailureState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22C0BDE293BD6C1144F06555 /* BadgesFailureState.swift */; };
 		AC98F7F957CAC39B31AD0AE9 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2C6C5C6C4ABEE7D89452EE8 /* LibraryStore.swift */; };
 		ACD04F9F71B7B6667EFC1233 /* ClubBooksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A4BFA36A103AE272579C42 /* ClubBooksTests.swift */; };
@@ -524,6 +533,7 @@
 		B316DAF1CE3ECFC4D4C799EF /* SharedReadingManagerActionButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C982D86CFB3B38AC5D7E791 /* SharedReadingManagerActionButtons.swift */; };
 		B338D51ABB9D2732E059FCDB /* SearchDetailLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8DA149BF4362C74B250BCB3 /* SearchDetailLine.swift */; };
 		B357F54427386C4D2A49C38F /* AppConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD0F81E7C7BBCA5A7B4316A1 /* AppConfigurationTests.swift */; };
+		B404F2ED0925132A2DFFA955 /* ClubBookPickerSearchSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D87BCDF03672A1911A6E8A6 /* ClubBookPickerSearchSection.swift */; };
 		B42251D354C37AE035C6CF64 /* AuthRestoreState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E12F938AB5303931BBA4FAB /* AuthRestoreState.swift */; };
 		B4EFF04583744386AF7C3F95 /* CommunityNoteRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 745557DB29ACC46821299B39 /* CommunityNoteRow.swift */; };
 		B541855972BE20A4E34B5417 /* SearchTests+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 366F6413FF0658B75189C879 /* SearchTests+Search.swift */; };
@@ -566,7 +576,6 @@
 		C0964B5D6B0BC165B81EB9A8 /* APIClubBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81BA9EE7398F7277C12E3A6 /* APIClubBook.swift */; };
 		C12595A59668410340AC0F8D /* ReactionsTests+Reactions2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB6C4D2B307D3A7C9544DE0 /* ReactionsTests+Reactions2.swift */; };
 		C14792375B9117AD82153017 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A53BC3F4E080AF93FC0F39E0 /* SignInView.swift */; };
-		C1C18E0E9201334E305AE267 /* SnapClubSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D9D97B80F91BF6B304801B /* SnapClubSettings.swift */; };
 		C3122F04B2AD5E3F3B7B1DFF /* ClubCloseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23AFF0B8B5608C3F1416ED8 /* ClubCloseSheet.swift */; };
 		C3318F4CBEEC4DB166204CC4 /* ClubAvatarSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2986EB815D3EED79BA6867DC /* ClubAvatarSlot.swift */; };
 		C347FDD22EE466F674645A3A /* AccountViewModel+PasswordReset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E8991D059BD60DF93BC015 /* AccountViewModel+PasswordReset.swift */; };
@@ -663,7 +672,6 @@
 		E6CB0C343B886A2615E51763 /* BookclubNookArtBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1DED263B416F3FF258D21A /* BookclubNookArtBackground.swift */; };
 		E6D5D3D212FD66B4907ADF65 /* PushInstallationSynchronizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6442F972544C400EB887C207 /* PushInstallationSynchronizer.swift */; };
 		E7237BC7A80D6861742DEB88 /* ClubReviewDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 510130D3D1778FC604FC7D44 /* ClubReviewDisplay.swift */; };
-		E73F25971DA8219D7B6D425A /* SnapClubVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F592DB80243C5475C7ADC0B /* SnapClubVault.swift */; };
 		E742DF80A0026E6FB4015A10 /* SharedReadingChoiceButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B7188D5E4AF30E04312973 /* SharedReadingChoiceButton.swift */; };
 		E7F8C2F235F9018DBEA8239E /* ClubInvitationsTests+Management1.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B4E404464264C67A2C2E2DC /* ClubInvitationsTests+Management1.swift */; };
 		E8820B3F003FBCE8A0E19C8A /* StreakDayLogMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C536681827DEC6C0BB37503 /* StreakDayLogMode.swift */; };
@@ -692,7 +700,6 @@
 		F0BDBD893E65E9787B02282B /* ClubStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E986B4C47C3706E2DCD06670 /* ClubStatistics.swift */; };
 		F194D59E2A4A18F15A03FC73 /* ClubTransportTests+Service2.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4692CC70F0C5A7275C35737 /* ClubTransportTests+Service2.swift */; };
 		F230BE64997EFD12A56EBAF4 /* PendingMutationRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 328B6C6F4B2FE41059E18548 /* PendingMutationRecovery.swift */; };
-		F2AC8D446069AD42D3A951A9 /* SnapFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1746D43C4D2FE6A01160182C /* SnapFixtures.swift */; };
 		F313A76B3482A38172561963 /* AuthDeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86847929CD075C6BB3F7A369 /* AuthDeepLink.swift */; };
 		F38CF6718578B78452ABEEB6 /* ReactionsView+Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBA03C9086E62190DF6685A4 /* ReactionsView+Actions.swift */; };
 		F3E083BA94A5A73D695030D9 /* ClubBookManagementCoordinator+Failures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D3846D8434FE12A0CBEA473 /* ClubBookManagementCoordinator+Failures.swift */; };
@@ -746,6 +753,7 @@
 		009C6C12718D7DA39ACA4C32 /* StreakCalendarSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StreakCalendarSection.swift; sourceTree = "<group>"; };
 		010CC5EC025937301852D838 /* BookclubMemberLoadingRows.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BookclubMemberLoadingRows.swift; sourceTree = "<group>"; };
 		011EE275CB1E3B73ABCA5B4C /* StreakDayLogPreviewCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StreakDayLogPreviewCard.swift; sourceTree = "<group>"; };
+		01E80274F8EDC8975E4B3403 /* ClubBookPickerView+Add.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubBookPickerView+Add.swift"; sourceTree = "<group>"; };
 		02501CB71B4D7D7DDC74F475 /* AccountRoute.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AccountRoute.swift; sourceTree = "<group>"; };
 		02972CCAE9FB7E7D046B944D /* APIClubBook+PastRead.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "APIClubBook+PastRead.swift"; sourceTree = "<group>"; };
 		03BCA2524A39B509A3D2EB1F /* BadgesTests+Badges2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "BadgesTests+Badges2.swift"; sourceTree = "<group>"; };
@@ -754,6 +762,7 @@
 		0489C4EEC1392AF527F25BF8 /* ReactionsView+Body.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ReactionsView+Body.swift"; sourceTree = "<group>"; };
 		04E81A7AD3588F37744C3A73 /* PageReactionMediaView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PageReactionMediaView.swift; sourceTree = "<group>"; };
 		053180031561356EBDD8F91F /* LibraryDateRangeSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryDateRangeSheet.swift; sourceTree = "<group>"; };
+		056E1E3489354352C87E40C4 /* ClubBookPickerView+Search.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubBookPickerView+Search.swift"; sourceTree = "<group>"; };
 		05BE3FED8BFC6B02FECB5CCA /* AuthTokenStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuthTokenStore.swift; sourceTree = "<group>"; };
 		06D45BF566711C24B60D18F9 /* AccountInlineLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AccountInlineLink.swift; sourceTree = "<group>"; };
 		0717CD37908BD5EC158872A5 /* ReadingCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReadingCard.swift; sourceTree = "<group>"; };
@@ -774,6 +783,7 @@
 		0D7F49112D2DCBA033FF89A4 /* ClubOpenedReviewSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubOpenedReviewSheet.swift; sourceTree = "<group>"; };
 		0E35C41E6C9A3B4CA7746092 /* SearchDetailFact.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SearchDetailFact.swift; sourceTree = "<group>"; };
 		0F048599BBE18481A7BBBDB8 /* APIClientTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIClientTests.swift; sourceTree = "<group>"; };
+		0F10D57D4749B1DBDF4EEE55 /* SnapClubDetail.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapClubDetail.swift; sourceTree = "<group>"; };
 		0F4700CDFB893963DEB83BB1 /* ClubDetailView+SharedReadingLoading.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubDetailView+SharedReadingLoading.swift"; sourceTree = "<group>"; };
 		0F568814DCA40886B1ADC95A /* ClubPaceCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubPaceCard.swift; sourceTree = "<group>"; };
 		0F65009D333E8BBB7FA1B4CC /* InvitationTokenPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InvitationTokenPolicy.swift; sourceTree = "<group>"; };
@@ -795,7 +805,6 @@
 		15B143F7C1A85AB6D39B62FD /* BookclubTestCase+Library.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "BookclubTestCase+Library.swift"; sourceTree = "<group>"; };
 		167AE98CF6B1F11DF078AD37 /* MutationRequest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MutationRequest.swift; sourceTree = "<group>"; };
 		16E662DC710F7C9BC29C48B9 /* ClubOwnershipTransferCoordinator+Selection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubOwnershipTransferCoordinator+Selection.swift"; sourceTree = "<group>"; };
-		1746D43C4D2FE6A01160182C /* SnapFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapFixtures.swift; sourceTree = "<group>"; };
 		1787987ED7B5E296DCC603F5 /* CommunityNotesReviewSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunityNotesReviewSheet.swift; sourceTree = "<group>"; };
 		185AFC884E8EA88934B31049 /* LibraryStore+Sample.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "LibraryStore+Sample.swift"; sourceTree = "<group>"; };
 		1867AC248210A91BE8D2F7AE /* BookclubCopy+SharedReading.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "BookclubCopy+SharedReading.swift"; sourceTree = "<group>"; };
@@ -855,6 +864,7 @@
 		2BF23D886593B7FE23FF9631 /* ClubLifecycleCoordinator+Mutations.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubLifecycleCoordinator+Mutations.swift"; sourceTree = "<group>"; };
 		2C595C3830FD333B0E775259 /* UserBookRequests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UserBookRequests.swift; sourceTree = "<group>"; };
 		2C9371981168CA2142019EFC /* ClubRulePicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubRulePicker.swift; sourceTree = "<group>"; };
+		2CAD8FD3C0D950857DE2460D /* SnapClubVault.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapClubVault.swift; sourceTree = "<group>"; };
 		2CC4ABEB4F3AA916F2D856E6 /* SearchDetailAddButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SearchDetailAddButton.swift; sourceTree = "<group>"; };
 		2CDA8570828525F2E1CC71B7 /* DeleteAccountSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeleteAccountSheet.swift; sourceTree = "<group>"; };
 		2D0AD3C28BCAC2F0FE38A571 /* ClubLifecycleState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubLifecycleState.swift; sourceTree = "<group>"; };
@@ -865,7 +875,6 @@
 		2ECDD9FDA1D65769C4B60227 /* SharedReadingSetupEntryMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedReadingSetupEntryMode.swift; sourceTree = "<group>"; };
 		2ED3C37830B4919E76B15629 /* ClubRulesInfoBlock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubRulesInfoBlock.swift; sourceTree = "<group>"; };
 		2F462445F65D50744A20E558 /* ClubReadingsTests+Withdrawal2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubReadingsTests+Withdrawal2.swift"; sourceTree = "<group>"; };
-		2F592DB80243C5475C7ADC0B /* SnapClubVault.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapClubVault.swift; sourceTree = "<group>"; };
 		2FFAB6734B3F31D73A789F8B /* ClubMemberSheets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubMemberSheets.swift; sourceTree = "<group>"; };
 		307294E9736E2E7BBC2375A5 /* PersonalBookLoadingState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PersonalBookLoadingState.swift; sourceTree = "<group>"; };
 		313D7DF41864E7DA5A241DD0 /* LibraryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryTests.swift; sourceTree = "<group>"; };
@@ -919,6 +928,7 @@
 		40645EA0E43855F840A72BF9 /* ClubVaultLibraryRetry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubVaultLibraryRetry.swift; sourceTree = "<group>"; };
 		4083E76E39D648707A89BF7F /* APIEnvelopes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIEnvelopes.swift; sourceTree = "<group>"; };
 		409DF3A4463717422E589EC9 /* UserBookView+Overview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "UserBookView+Overview.swift"; sourceTree = "<group>"; };
+		40A43AADAD3A91C22F1A5168 /* SnapFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapFixtures.swift; sourceTree = "<group>"; };
 		40E5C13829D83597A85D6B04 /* AppLinkCoordinator+Acceptance.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "AppLinkCoordinator+Acceptance.swift"; sourceTree = "<group>"; };
 		414B49EC43812164D4336886 /* APIPagination.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIPagination.swift; sourceTree = "<group>"; };
 		425503B8D1EC736F1BDCE66D /* LibraryFilters.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryFilters.swift; sourceTree = "<group>"; };
@@ -1040,6 +1050,7 @@
 		6B50D588B824B82A8AD3F05A /* ClubSettingsToolbar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubSettingsToolbar.swift; sourceTree = "<group>"; };
 		6BEC309244019A893FE3D4E3 /* SharedReadingCompletionCelebration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedReadingCompletionCelebration.swift; sourceTree = "<group>"; };
 		6C666C017EF2C550F255277C /* APIClub.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIClub.swift; sourceTree = "<group>"; };
+		6D6456AD3A0B1C4BF9C3BBAD /* ClubBookPickerToolbar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubBookPickerToolbar.swift; sourceTree = "<group>"; };
 		6D676BEAF408670067499E9A /* ChangelogPresentation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChangelogPresentation.swift; sourceTree = "<group>"; };
 		6D8FE919E0CFBAEA2380FC92 /* ClubDetailView+SharedReadingActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubDetailView+SharedReadingActions.swift"; sourceTree = "<group>"; };
 		6DD51C168371F6FC67E5A803 /* ClubRulesFields.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubRulesFields.swift; sourceTree = "<group>"; };
@@ -1072,6 +1083,7 @@
 		78966961A7E6372BCA86E8EE /* APIReadingRecord.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIReadingRecord.swift; sourceTree = "<group>"; };
 		78C6F036852F32FFE0E37AB6 /* ReactionsRoute.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReactionsRoute.swift; sourceTree = "<group>"; };
 		791B0FBE628E499ACFE363EF /* ClubLeaveSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubLeaveSheet.swift; sourceTree = "<group>"; };
+		791D4843BC336052E708CDA5 /* ClubBookPickerSheets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubBookPickerSheets.swift; sourceTree = "<group>"; };
 		7938D42311EFC653F9B92A9A /* PendingMutationPhase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PendingMutationPhase.swift; sourceTree = "<group>"; };
 		79BF35F06F0BBDC7E9343032 /* UpdateAccountRequest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UpdateAccountRequest.swift; sourceTree = "<group>"; };
 		79D0A6B645954AB29450DE5B /* PageReactionPersonalizedClubPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PageReactionPersonalizedClubPicker.swift; sourceTree = "<group>"; };
@@ -1127,6 +1139,7 @@
 		8AA7FB1162155F069BB1C625 /* ClubDetailView+Actions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubDetailView+Actions.swift"; sourceTree = "<group>"; };
 		8AACBC6DBD2427CC43566987 /* CreateAccountView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CreateAccountView.swift; sourceTree = "<group>"; };
 		8BFC4440DA253892A0C5ED9D /* ClubBooksTests+Management3.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubBooksTests+Management3.swift"; sourceTree = "<group>"; };
+		8C6713BDDBC93E49BE5E06DF /* SnapClubSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapClubSettings.swift; sourceTree = "<group>"; };
 		8D1ACCF230F9888EED2C401F /* WhatIsNewPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WhatIsNewPage.swift; sourceTree = "<group>"; };
 		8D5A8AE63B336853CC4E5296 /* ClubInvitationsTests+Management2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubInvitationsTests+Management2.swift"; sourceTree = "<group>"; };
 		8D7F7C553C2808FCAB8CD85E /* SharedReadingSetupSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedReadingSetupSheet.swift; sourceTree = "<group>"; };
@@ -1164,9 +1177,11 @@
 		9C536681827DEC6C0BB37503 /* StreakDayLogMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StreakDayLogMode.swift; sourceTree = "<group>"; };
 		9CEF22BB29BB2EE3EC7B4FEF /* ClubBookCollectionDrawerContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubBookCollectionDrawerContent.swift; sourceTree = "<group>"; };
 		9D44213028B60F7F4D282A20 /* StreakService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StreakService.swift; sourceTree = "<group>"; };
+		9D87BCDF03672A1911A6E8A6 /* ClubBookPickerSearchSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubBookPickerSearchSection.swift; sourceTree = "<group>"; };
 		9DD77E7BD5135DD535F83195 /* PageReactionComposerSheet+Review.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "PageReactionComposerSheet+Review.swift"; sourceTree = "<group>"; };
 		9F27475F4222EC90CE61D80F /* UserBookAnnotationKind.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UserBookAnnotationKind.swift; sourceTree = "<group>"; };
 		9FBF5AC114FE10D7CBB5C537 /* SharedReadingDurationPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedReadingDurationPicker.swift; sourceTree = "<group>"; };
+		9FCB3541F3E0B1E7909DF84E /* ClubBookPickerView+Body.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubBookPickerView+Body.swift"; sourceTree = "<group>"; };
 		9FD4EE5E05BBEB70D85E3659 /* BookclubTestCase+Clubs.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "BookclubTestCase+Clubs.swift"; sourceTree = "<group>"; };
 		A053E3CD3714B25EC7F985A9 /* APIBook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIBook.swift; sourceTree = "<group>"; };
 		A0A64DD26D94785D07DE7574 /* ClubBookState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubBookState.swift; sourceTree = "<group>"; };
@@ -1217,8 +1232,8 @@
 		A5569F5CDF8570E5E30F7C6E /* ClubImageCache.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubImageCache.swift; sourceTree = "<group>"; };
 		A5F05750F2AA1F4280437174 /* ClubLeaveSheetModifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubLeaveSheetModifier.swift; sourceTree = "<group>"; };
 		A6371715A49EE0657F6D1398 /* ClubVaultLoadError.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubVaultLoadError.swift; sourceTree = "<group>"; };
+		A666D7F7841F2B4F78D667F5 /* SnapHarness.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapHarness.swift; sourceTree = "<group>"; };
 		A75656CEA6D1514A3C44B7D6 /* InMemoryPushCredentialStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InMemoryPushCredentialStore.swift; sourceTree = "<group>"; };
-		A796DF6C23987A81F6BE9A1E /* SnapClubDetail.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapClubDetail.swift; sourceTree = "<group>"; };
 		A7D1BAE32AC7CAE4E61798CD /* BadgesStore+Publishing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "BadgesStore+Publishing.swift"; sourceTree = "<group>"; };
 		A7EE8845A8316A17BF8B2AC3 /* SearchView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		A8A1CCD51A16A8C91D3E7F5B /* AppShellNavigationState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShellNavigationState.swift; sourceTree = "<group>"; };
@@ -1244,7 +1259,6 @@
 		AFCCE472D89C3D482CEF9165 /* NotificationPermissionRuntime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationPermissionRuntime.swift; sourceTree = "<group>"; };
 		B04DC8FC9BC3D9311EBE14A3 /* ClubLeaveCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubLeaveCoordinator.swift; sourceTree = "<group>"; };
 		B05CC8115F51D1899CE2B78B /* BookclubCopy+ClubManagement.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "BookclubCopy+ClubManagement.swift"; sourceTree = "<group>"; };
-		B0B4549A13BBA86A1A7B6D30 /* SnapHarness.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapHarness.swift; sourceTree = "<group>"; };
 		B0B828071F46A752300D7AE5 /* ClubManagementSheets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubManagementSheets.swift; sourceTree = "<group>"; };
 		B0FE6ADBE1724A41A2819D0A /* NotificationObserverToken.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationObserverToken.swift; sourceTree = "<group>"; };
 		B166254FEBC51262B0AA841C /* ClubReadingRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubReadingRow.swift; sourceTree = "<group>"; };
@@ -1297,7 +1311,6 @@
 		C131D297A5C1BA1E1B3FAC6D /* StreakDayLogModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StreakDayLogModel.swift; sourceTree = "<group>"; };
 		C15D560C56F3242989D4F5F9 /* ReactionKind.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReactionKind.swift; sourceTree = "<group>"; };
 		C1CB492874CD88F9F1DBCE16 /* LibraryLoadingState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryLoadingState.swift; sourceTree = "<group>"; };
-		C1D9D97B80F91BF6B304801B /* SnapClubSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapClubSettings.swift; sourceTree = "<group>"; };
 		C22DD3640BEDF4A7A37558E9 /* UserBookService+Annotations.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "UserBookService+Annotations.swift"; sourceTree = "<group>"; };
 		C287F10F2AF8344E420A35A3 /* AuthUserEnvelope.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuthUserEnvelope.swift; sourceTree = "<group>"; };
 		C28F23191A08754585F434C3 /* SharedReadingPollSetupSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedReadingPollSetupSheet.swift; sourceTree = "<group>"; };
@@ -1408,6 +1421,7 @@
 		E76DE598F102830CE7FE6E78 /* ClubMembersTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubMembersTests.swift; sourceTree = "<group>"; };
 		E843887210ED1D7A27C77EFE /* AppShellView+Tabs.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "AppShellView+Tabs.swift"; sourceTree = "<group>"; };
 		E9532C6CEF790FE142B92A9F /* LibraryQueryEmptyState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryQueryEmptyState.swift; sourceTree = "<group>"; };
+		E965C7F5E38067E352DC3D94 /* SnapBookPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapBookPicker.swift; sourceTree = "<group>"; };
 		E986B4C47C3706E2DCD06670 /* ClubStatistics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubStatistics.swift; sourceTree = "<group>"; };
 		E9BD1B343E22F978E565DF72 /* ClubSettingsRulesSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubSettingsRulesSection.swift; sourceTree = "<group>"; };
 		E9FE183CF2D2BBF78F69B28C /* SharedReadingChoiceTone.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedReadingChoiceTone.swift; sourceTree = "<group>"; };
@@ -1923,6 +1937,20 @@
 			path = Core;
 			sourceTree = "<group>";
 		};
+		31E3AF1ED254CDB5223B8818 /* Temp */ = {
+			isa = PBXGroup;
+			children = (
+				E965C7F5E38067E352DC3D94 /* SnapBookPicker.swift */,
+				0F10D57D4749B1DBDF4EEE55 /* SnapClubDetail.swift */,
+				8C6713BDDBC93E49BE5E06DF /* SnapClubSettings.swift */,
+				2CAD8FD3C0D950857DE2460D /* SnapClubVault.swift */,
+				40A43AADAD3A91C22F1A5168 /* SnapFixtures.swift */,
+				A666D7F7841F2B4F78D667F5 /* SnapHarness.swift */,
+			);
+			name = Temp;
+			path = Temp;
+			sourceTree = "<group>";
+		};
 		33391C0D8E28DBFCB3E90138 /* Components */ = {
 			isa = PBXGroup;
 			children = (
@@ -2184,6 +2212,9 @@
 				8135D3E27387690405A28AFC /* ClubBooksDrawer.swift */,
 				55CCBD370FC27ECF987837F4 /* PastReadReviewSheet.swift */,
 				4322F6C14C9395C3A198DA83 /* PastReadSetupSheet.swift */,
+				9D87BCDF03672A1911A6E8A6 /* ClubBookPickerSearchSection.swift */,
+				791D4843BC336052E708CDA5 /* ClubBookPickerSheets.swift */,
+				6D6456AD3A0B1C4BF9C3BBAD /* ClubBookPickerToolbar.swift */,
 			);
 			name = Components;
 			path = Components;
@@ -2728,7 +2759,7 @@
 				654D3602DE4C6AEB241428F6 /* SearchTests */,
 				1C78D5853F001439F732E42A /* SharedReadingTests */,
 				F91154DCA4E6EA6E72CF12A2 /* Support */,
-				DAAA839F0B8C3A6A2B017ABD /* Temp */,
+				31E3AF1ED254CDB5223B8818 /* Temp */,
 			);
 			path = BookclubTests;
 			sourceTree = "<group>";
@@ -3084,19 +3115,6 @@
 			path = Components;
 			sourceTree = "<group>";
 		};
-		DAAA839F0B8C3A6A2B017ABD /* Temp */ = {
-			isa = PBXGroup;
-			children = (
-				A796DF6C23987A81F6BE9A1E /* SnapClubDetail.swift */,
-				C1D9D97B80F91BF6B304801B /* SnapClubSettings.swift */,
-				2F592DB80243C5475C7ADC0B /* SnapClubVault.swift */,
-				1746D43C4D2FE6A01160182C /* SnapFixtures.swift */,
-				B0B4549A13BBA86A1A7B6D30 /* SnapHarness.swift */,
-			);
-			name = Temp;
-			path = Temp;
-			sourceTree = "<group>";
-		};
 		DB7F5626CD4029BA0A19F99A /* Books */ = {
 			isa = PBXGroup;
 			children = (
@@ -3105,6 +3123,9 @@
 				5D1486F76FC40021F1CB69EA /* Components */,
 				F97C32827567070A75C272E3 /* Management */,
 				B65F6B796FECAE325C72A0E2 /* Models */,
+				01E80274F8EDC8975E4B3403 /* ClubBookPickerView+Add.swift */,
+				9FCB3541F3E0B1E7909DF84E /* ClubBookPickerView+Body.swift */,
+				056E1E3489354352C87E40C4 /* ClubBookPickerView+Search.swift */,
 			);
 			name = Books;
 			path = Books;
@@ -4176,6 +4197,12 @@
 				64DD5A24AC9257B51531ED9C /* ClubSettingsRulesSection.swift in Sources */,
 				66BC11D1DBFA38A1F0DDE6D1 /* ClubSettingsSheets.swift in Sources */,
 				03190D22EF4DD68EA8349B33 /* ClubSettingsToolbar.swift in Sources */,
+				7381F614F5900E02A5278D75 /* ClubBookPickerView+Add.swift in Sources */,
+				A4C07D640959D46A3582B739 /* ClubBookPickerView+Body.swift in Sources */,
+				109E7D8502CFEC20241A9DB1 /* ClubBookPickerView+Search.swift in Sources */,
+				B404F2ED0925132A2DFFA955 /* ClubBookPickerSearchSection.swift in Sources */,
+				6AB2BFCCCC4C463C59C5B1B1 /* ClubBookPickerSheets.swift in Sources */,
+				96ED10901A303BDF5EE176A5 /* ClubBookPickerToolbar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4278,11 +4305,12 @@
 				C5DE7D1DF5CC1023BC72BA7C /* BookclubTestCase.swift in Sources */,
 				8C63F25CA566E2CC7350BB05 /* TestDoubles.swift in Sources */,
 				72CD2AE81E5DA307EFB38647 /* TestFixtures.swift in Sources */,
-				7A78DF6A586E0149C6D75091 /* SnapClubDetail.swift in Sources */,
-				C1C18E0E9201334E305AE267 /* SnapClubSettings.swift in Sources */,
-				E73F25971DA8219D7B6D425A /* SnapClubVault.swift in Sources */,
-				F2AC8D446069AD42D3A951A9 /* SnapFixtures.swift in Sources */,
-				8C2055388E2C64A86246B517 /* SnapHarness.swift in Sources */,
+				AC3FF39D7AA0BA0571EE4AA3 /* SnapBookPicker.swift in Sources */,
+				1E34FDFAFDA475335C12AE1C /* SnapClubDetail.swift in Sources */,
+				8EA52802808B17C21876F07E /* SnapClubSettings.swift in Sources */,
+				13DB6EC8550F45CBFD89A970 /* SnapClubVault.swift in Sources */,
+				2687AB044D85411AD82DD46B /* SnapFixtures.swift in Sources */,
+				7ECDD00334F779EFA8A7E8B3 /* SnapHarness.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
