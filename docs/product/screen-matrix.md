@@ -122,7 +122,7 @@ The `book.personal` completion overlay includes the completed book's centered jo
 | `sheet.book-management` | `ClubBookManagementSheet`; vault menu | Archive/unarchive/delete plus Free Choice finish and seven-day grace actions with exact capability. Past Read deletion explains that club history is removed while personal data remains and does not offer the current-book archive alternative. Accepted mutation is never reposted when refresh fails. |
 | `sheet.reading-withdrawal` | `ClubReadingWithdrawalSheet`; vault | Clarifies that Club removal does not abandon/delete personal reading. `withdrawClubReading`; cancel no request; conflict converges by refresh without repost. |
 | `sheet.invite-revoke` | `ClubInvitationRevokeSheet`; invitations row | Names invitation creation date; only exact `open`; cancel no request; returned row replaces only matching identity; race codes converge by refresh. |
-| `sheet.transfer-confirm` | `ClubOwnershipTransferConfirmationView`; transfer preview | Restates candidate, Club, role/policy consequence. Commit is enabled only for the still-selected eligible preview; duplicate confirm is ignored. |
+| `sheet.transfer-confirm` | `ClubOwnershipTransferConfirmationSheet`; transfer preview | Restates candidate, Club, role/policy consequence. Commit is enabled only for the still-selected eligible preview; duplicate confirm is ignored. |
 
 ## Native dialogs and menus
 

@@ -16,7 +16,7 @@ Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` fi
 | `Create/` | `CreateClubView` (state, save/image actions; composition in `+Body`) | none | `ClubCreateHeader`, `ClubCreateFields`, `ClubCreateRulesSection`, `ClubRulesFields` + `ClubRulePicker` (shared with Settings), `ClubImagePicker`, `ClubDurationField`, `ClubPhotoPickerLabel`, `ClubRuleChoiceGrid`, `ClubRulesInfoSheet`, `ClubRulesInfoBlock` |
 | `Lifecycle/` | `ClubLifecycleCoordinator` + `+Mutations`, `+Refresh`; `ClubDetailView+Lifecycle` (ownership/leave entry points) | `ClubLifecycleState`, `ClubCloseSheetPolicy` | `ClubCloseSheet` |
 | `Lifecycle/Leave/` | `ClubLeaveCoordinator` + `+Actions`, `+Convergence` | `ClubLeaveState` | `ClubLeaveSheet` |
-| `Lifecycle/OwnershipTransfer/` | `ClubOwnershipTransferView`, `ClubOwnershipTransferCoordinator` + `+Selection`, `+Commit`, `+Refresh` | candidate, resolver, state, failure | `OwnershipTransferCandidateRow`, `ClubOwnershipTransferConfirmationView` |
+| `Lifecycle/OwnershipTransfer/` | `ClubOwnershipTransferView`, `ClubOwnershipTransferCoordinator` + `+Selection`, `+Commit`, `+Refresh` | candidate, resolver, state, failure | `OwnershipTransferCandidateRow`, `ClubOwnershipTransferConfirmationSheet` |
 | `Lifecycle/Withdrawal/` | `ClubReadingWithdrawalCoordinator` + `+Actions`, `+Refresh` | `ClubReadingWithdrawalState` | `ClubReadingWithdrawalSheet` |
 
 Shared-reading logic extracted from `ClubDetailView` lives in `SharedReading/ClubDetailView+SharedReadingLoading.swift` and `+SharedReadingActions.swift`.
@@ -69,9 +69,14 @@ ClubBookManagementSheet <-> ClubBookManagementSheet
 ClubBookRow <-> ClubBookRow
 ClubBooks <-> ClubBooks
 ClubBooksDrawer <-> ClubBooksDrawer
+ClubCloseSheet <-> ClubCloseSheet
 ClubCompetition <-> ClubCompetition
 ClubCompetitionRow <-> ClubCompetitionRow
+ClubCreateFields <-> ClubCreateFields
+ClubCreateHeader <-> ClubCreateHeader
+ClubCreateRulesSection <-> ClubCreateRulesSection
 ClubCreationLimitSheet <-> ClubCreationLimitSheet
+ClubDeleteSheet <-> ClubDeleteSheet
 ClubDetailBooksSection <-> ClubDetailBooksSection
 ClubDetailEmptyRow <-> ClubDetailEmptyRow
 ClubDetailErrorState <-> ClubDetailErrorState
@@ -80,6 +85,7 @@ ClubDetailHeader <-> ClubDetailHeader
 ClubDetailLoadingState <-> ClubDetailLoadingState
 ClubDetailSection <-> ClubDetailSection
 ClubDetailTopBar <-> ClubDetailTopBar
+ClubDurationField <-> ClubDurationField
 ClubEntriesSheet <-> ClubEntriesSheet
 ClubIdentityHeader <-> ClubIdentityHeader
 ClubImagePicker <-> ClubImagePicker
@@ -89,6 +95,7 @@ ClubInvitationsEmptyState <-> ClubInvitationsEmptyState
 ClubInvitationsList <-> ClubInvitationsList
 ClubInvitationsLoadingState <-> ClubInvitationsLoadingState
 ClubInviteSheet <-> ClubInviteSheet
+ClubLeaveSheet <-> ClubLeaveSheet
 ClubLifecycleStatus <-> ClubLifecycleStatus
 ClubMemberActionRow <-> ClubMemberActionRow
 ClubMemberActionsSheet <-> ClubMemberActionsSheet
@@ -96,16 +103,26 @@ ClubMemberConfirmSheet <-> ClubMemberConfirmSheet
 ClubMemberRow <-> ClubMemberRow
 ClubMembersList <-> ClubMembersList
 ClubMembersSection <-> ClubMembersSection
+ClubOwnershipTransferConfirmationSheet <-> ClubOwnershipTransferConfirmationSheet
 ClubPastReadReviewBanner <-> ClubPastReadReviewBanner
 ClubPastReadReviewError <-> ClubPastReadReviewError
 ClubReadOnlyNotice <-> ClubReadOnlyNotice
 ClubReadingRow <-> ClubReadingRow
 ClubReadingSetupSheet <-> ClubReadingSetupSheet
+ClubReadingWithdrawalSheet <-> ClubReadingWithdrawalSheet
 ClubReadingsSection <-> ClubReadingsSection
 ClubRow <-> ClubRow
+ClubRuleChoice <-> ClubRuleChoice
 ClubRuleChoiceGrid <-> ClubRuleChoiceGrid
 ClubRulePicker <-> ClubRulePicker
+ClubRulesFields <-> ClubRulesFields
+ClubRulesInfoBlock <-> ClubRulesInfoBlock
 ClubRulesInfoSheet <-> ClubRulesInfoSheet
+ClubSettingsDeleteAction <-> ClubSettingsDeleteAction
+ClubSettingsFields <-> ClubSettingsFields
+ClubSettingsInvitationsLink <-> ClubSettingsInvitationsLink
+ClubSettingsNotices <-> ClubSettingsNotices
+ClubSettingsRulesSection <-> ClubSettingsRulesSection
 ClubSharedReadingSheets <-> ClubSharedReadingSheets
 ClubStatsStrip <-> ClubStatsStrip
 ClubVaultBookHeader <-> ClubVaultBookHeader
@@ -130,33 +147,17 @@ ios-only: ClubBookSearchLoading - TODO-REASON
 ios-only: ClubBookSearchRow - TODO-REASON
 ios-only: ClubBookSheets - TODO-REASON
 ios-only: ClubBookSignal - TODO-REASON
-ios-only: ClubCloseSheet - TODO-REASON
-ios-only: ClubCreateFields - TODO-REASON
-ios-only: ClubCreateHeader - TODO-REASON
-ios-only: ClubCreateRulesSection - TODO-REASON
-ios-only: ClubDeleteSheet - TODO-REASON
-ios-only: ClubDurationField - TODO-REASON
 ios-only: ClubEntriesPager - TODO-REASON
 ios-only: ClubInvitationsAccessLost - TODO-REASON
 ios-only: ClubInvitationsSheets - TODO-REASON
-ios-only: ClubLeaveSheet - TODO-REASON
 ios-only: ClubLeaveSheetModifier - TODO-REASON
 ios-only: ClubManagementSheets - TODO-REASON
 ios-only: ClubMark - TODO-REASON
 ios-only: ClubMemberSheets - TODO-REASON
 ios-only: ClubMembersSheets - TODO-REASON
 ios-only: ClubOpenedReviewSheet - TODO-REASON
-ios-only: ClubOwnershipTransferConfirmationView - TODO-REASON
 ios-only: ClubPhotoPickerLabel - TODO-REASON
 ios-only: ClubReactionsCard - TODO-REASON
-ios-only: ClubReadingWithdrawalSheet - TODO-REASON
-ios-only: ClubRulesFields - TODO-REASON
-ios-only: ClubRulesInfoBlock - TODO-REASON
-ios-only: ClubSettingsDeleteAction - TODO-REASON
-ios-only: ClubSettingsFields - TODO-REASON
-ios-only: ClubSettingsInvitationsLink - TODO-REASON
-ios-only: ClubSettingsNotices - TODO-REASON
-ios-only: ClubSettingsRulesSection - TODO-REASON
 ios-only: ClubSettingsSheets - TODO-REASON
 ios-only: ClubSettingsToolbar - TODO-REASON
 ios-only: ClubVaultAddToLibrary - TODO-REASON
@@ -170,13 +171,15 @@ ios-only: ClubVaultNotesHeader - TODO-REASON
 ios-only: ClubVaultPersonalSheets - TODO-REASON
 ios-only: ClubVaultSafetyReportSheet - TODO-REASON
 ios-only: ClubVaultToolbar - TODO-REASON
+android-only: CancelSheet - TODO-REASON
+android-only: ClubConfirmationDialog - TODO-REASON
 android-only: ClubDetailMissingState - TODO-REASON
 android-only: ClubDetailSharedReadingSetup - TODO-REASON
-android-only: ClubLifecycleSheets - TODO-REASON
-android-only: ClubRuleChoice - TODO-REASON
+android-only: ClubDialogAction - TODO-REASON
+android-only: ClubMutationNotice - TODO-REASON
 android-only: ClubRuleVisibility - TODO-REASON
 android-only: ClubSheet - TODO-REASON
-android-only: ClubSheetComponents - TODO-REASON
+android-only: ClubSheetColumn - TODO-REASON
 android-only: ClubVaultBookUnavailable - TODO-REASON
 android-only: ClubVaultLoadingRows - TODO-REASON
 android-only: ClubVaultProgressCard - TODO-REASON

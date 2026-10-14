@@ -52,8 +52,8 @@ import com.bookclub.app.feature.clubs.detail.ClubDetailScreen
 import com.bookclub.app.feature.clubs.members.ClubMembersScreen
 import com.bookclub.app.feature.clubs.invitations.ClubInvitationsScreen
 import com.bookclub.app.feature.clubs.list.ClubsScreen
-import com.bookclub.app.feature.clubs.overview.ClubConfirmationDialog
-import com.bookclub.app.feature.clubs.overview.ClubSheet
+import com.bookclub.app.feature.clubs.sheets.ClubConfirmationDialog
+import com.bookclub.app.feature.clubs.sheets.ClubSheet
 import com.bookclub.app.feature.clubs.ownership.OwnershipTransferScreen
 import com.bookclub.app.feature.clubs.vault.ClubVaultScreen
 import com.bookclub.app.feature.home.HomeScreen

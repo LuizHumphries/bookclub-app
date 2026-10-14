@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 
-struct ClubOwnershipTransferConfirmationView: View {
+struct ClubOwnershipTransferConfirmationSheet: View {
     let clubName: String
     let candidate: OwnershipTransferCandidate
     let policy: OwnershipTransferPolicy

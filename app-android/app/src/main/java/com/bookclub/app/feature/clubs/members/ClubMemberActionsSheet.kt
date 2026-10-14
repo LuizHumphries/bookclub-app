@@ -20,8 +20,8 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
-import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
+import com.bookclub.app.feature.clubs.sheets.ClubMutationNotice
+import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
 import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton

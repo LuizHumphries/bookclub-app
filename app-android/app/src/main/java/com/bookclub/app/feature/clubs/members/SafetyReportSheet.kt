@@ -26,8 +26,8 @@ import com.bookclub.app.core.product.communitynotes.CommunityNote
 import com.bookclub.app.core.product.safety.SafetyReportDraft
 import com.bookclub.app.core.product.safety.SafetyReportReason
 import com.bookclub.app.core.product.safety.SafetyReportTarget
-import com.bookclub.app.feature.clubs.overview.CancelSheet
-import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
+import com.bookclub.app.feature.clubs.sheets.CancelSheet
+import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize

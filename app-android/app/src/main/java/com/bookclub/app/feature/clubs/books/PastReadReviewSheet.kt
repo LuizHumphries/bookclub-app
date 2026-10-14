@@ -23,8 +23,8 @@ import com.bookclub.app.app.PastReadReviewsLoadState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.PastReadReview
-import com.bookclub.app.feature.clubs.overview.CancelSheet
-import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
+import com.bookclub.app.feature.clubs.sheets.CancelSheet
+import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize

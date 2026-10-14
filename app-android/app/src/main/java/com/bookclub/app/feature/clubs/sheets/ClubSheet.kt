@@ -1,4 +1,4 @@
-package com.bookclub.app.feature.clubs.overview
+package com.bookclub.app.feature.clubs.sheets
 
 import androidx.compose.runtime.Composable
 import com.bookclub.app.app.BookclubUiState
@@ -11,16 +11,18 @@ import com.bookclub.app.feature.clubs.books.PastReadReviewSheet
 import com.bookclub.app.feature.clubs.create.EnterClubContent
 import com.bookclub.app.feature.clubs.invitations.ClubInviteSheet
 import com.bookclub.app.feature.clubs.lifecycle.ClubLeaveSheet
-import com.bookclub.app.feature.clubs.lifecycle.ClubLifecycleSheet
-import com.bookclub.app.feature.clubs.lifecycle.TransferConfirmationSheet
+import com.bookclub.app.feature.clubs.lifecycle.ClubCloseSheet
+import com.bookclub.app.feature.clubs.ownership.ClubOwnershipTransferConfirmationSheet
 import com.bookclub.app.feature.clubs.members.ClubMemberActionsSheet
 import com.bookclub.app.feature.clubs.members.SafetyReportSheet
-import com.bookclub.app.feature.clubs.settings.ClubRulesInfoSheet
+import com.bookclub.app.feature.clubs.create.ClubRulesInfoSheet
 import com.bookclub.app.feature.clubs.settings.ClubSettingsSheet
 import com.bookclub.app.feature.clubs.settings.ClubReadingSetupSheet
-import com.bookclub.app.feature.clubs.settings.ClubReadingWithdrawalSheet
+import com.bookclub.app.feature.clubs.lifecycle.ClubReadingWithdrawalSheet
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.feature.clubs.list.ClubCreationLimitSheet
+import com.bookclub.app.feature.clubs.sheets.CancelSheet
+import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
 
 @Composable
 fun ClubSheet(
@@ -48,11 +50,11 @@ fun ClubSheet(
         is ProductSheet.ClubBookPicker -> ClubBookPickerSheet(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubInvite -> ClubInviteSheet(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubMemberActions -> ClubMemberActionsSheet(sheet, state, copy, actions)
-        is ProductSheet.ClubLifecycle -> ClubLifecycleSheet(sheet, state, copy, actions)
+        is ProductSheet.ClubLifecycle -> ClubCloseSheet(sheet, state, copy, actions)
         is ProductSheet.ClubLeave -> ClubLeaveSheet(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubBookManagement -> ClubBookManagementSheet(sheet, state, copy, actions)
         is ProductSheet.ClubReadingWithdrawal -> ClubReadingWithdrawalSheet(sheet, state, copy, actions)
-        is ProductSheet.TransferConfirmation -> TransferConfirmationSheet(sheet, state, copy, actions)
+        is ProductSheet.TransferConfirmation -> ClubOwnershipTransferConfirmationSheet(sheet, state, copy, actions)
         is ProductSheet.SafetyReport -> SafetyReportSheet(sheet, state, copy, actions)
         else -> Unit
     }

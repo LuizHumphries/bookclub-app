@@ -284,7 +284,7 @@ struct ClubOwnershipTransferView: View {
     @ViewBuilder
     private var confirmationSheet: some View {
         if case let .confirming(candidate, policy) = coordinator.state {
-            ClubOwnershipTransferConfirmationView(
+            ClubOwnershipTransferConfirmationSheet(
                 clubName: coordinator.club.name,
                 candidate: candidate,
                 policy: policy,

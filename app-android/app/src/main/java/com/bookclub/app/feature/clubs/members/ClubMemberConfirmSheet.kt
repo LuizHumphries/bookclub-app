@@ -11,8 +11,8 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.clubs.overview.ClubDialogAction
-import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
+import com.bookclub.app.feature.clubs.sheets.ClubDialogAction
+import com.bookclub.app.feature.clubs.sheets.ClubMutationNotice
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues

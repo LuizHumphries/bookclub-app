@@ -23,8 +23,8 @@ import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.clubs.PastReadImportDraft
 import com.bookclub.app.core.product.catalog.SearchBook
 import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.clubs.overview.ClubDialogAction
-import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
+import com.bookclub.app.feature.clubs.sheets.ClubDialogAction
+import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubChip

@@ -18,10 +18,8 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.core.product.userbook.ReadingStatus
-import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.clubs.overview.CancelSheet
-import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
-import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
+import com.bookclub.app.feature.clubs.sheets.ClubMutationNotice
+import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
 import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.feature.sharedreading.formatSharedDate
 import com.bookclub.app.app.BookclubActions
@@ -165,57 +163,4 @@ private fun clubImportStatusLabel(
     ReadingStatus.Completed -> copy.text("clubReadingFinished", language)
     ReadingStatus.Abandoned,
     ReadingStatus.Unknown -> copy.text("clubReadingUnavailable", language)
-}
-
-@Composable
-internal fun ClubReadingWithdrawalSheet(
-    sheet: ProductSheet.ClubReadingWithdrawal,
-    state: BookclubUiState,
-    copy: ProductCopy,
-    actions: BookclubActions,
-) {
-    val language = state.language
-    val snapshot = state.product.clubs.snapshots[sheet.clubId] ?: return
-    val reading = snapshot.readings.firstOrNull { it.id == sheet.readingId } ?: return
-    val book = snapshot.books.firstOrNull { it.id == reading.clubBookId } ?: return
-    ClubSheetColumn {
-        Text(
-            copy.text(
-                "clubRemoveReadingTitle",
-                language,
-                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)),
-            ),
-            style = BookclubThemeValues.type.headlineMedium,
-        )
-        Text(
-            copy.text(
-                "clubRemoveReadingBody",
-                language,
-                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)),
-            ),
-            style = BookclubThemeValues.type.bodyMedium,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            (1..2).forEach { variant ->
-                Text(
-                    copy.text(
-                        "clubRemoveReadingFacts",
-                        language,
-                        variant = variant,
-                        parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)),
-                    ),
-                    style = BookclubThemeValues.type.bodyMedium,
-                )
-            }
-        }
-        ClubMutationNotice(state, copy)
-        BookclubButton(
-            copy.text("clubRemoveReadingConfirm", language),
-            onClick = { actions.withdrawClubReading(sheet.clubId, sheet.readingId) },
-            variant = BookclubButtonVariant.Danger,
-            isLoading = state.product.clubs.isMutating,
-        )
-        CancelSheet(language, copy, actions, enabled = !state.product.clubs.isMutating)
-    }
 }
