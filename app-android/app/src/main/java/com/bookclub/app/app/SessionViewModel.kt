@@ -407,6 +407,7 @@ class SessionViewModel(
             get() = this@SessionViewModel.invitationAuthenticationHandoffs
     }
     private val navigation = NavigationController(store, productRepository, copy, mutationIntents, navigationHost)
+    private val safetyReport = SafetyReportController(store, productRepository, copy, navigationHost)
     private val productSyncHost = object : ProductSyncHost {
         override fun isMissingClubSnapshot(error: Throwable): Boolean =
             this@SessionViewModel.isMissingClubSnapshot(error)
@@ -613,11 +614,9 @@ class SessionViewModel(
 
     fun dismissSheet() = navigation.dismissSheet()
 
-    fun reportSafetyConcern(target: SafetyReportTarget) = navigation.reportSafetyConcern(target)
+    fun reportSafetyConcern(target: SafetyReportTarget) = safetyReport.reportSafetyConcern(target)
 
-    fun clearSafetyReportError() {
-        updateClubsState { it.copy(safetyReportError = null) }
-    }
+    fun clearSafetyReportError() = safetyReport.clearSafetyReportError()
 
     fun submitSafetyReport(
         target: SafetyReportTarget,
@@ -625,7 +624,7 @@ class SessionViewModel(
         reason: SafetyReportReason,
         explanation: String?,
         mutationId: String,
-    ) = navigation.submitSafetyReport(target, presentationId, reason, explanation, mutationId)
+    ) = safetyReport.submitSafetyReport(target, presentationId, reason, explanation, mutationId)
 
     fun dismissInvitationSheet(expectedIntentId: Long) {
         if (mutableState.value.product.clubs.invitationIntentId != expectedIntentId) return

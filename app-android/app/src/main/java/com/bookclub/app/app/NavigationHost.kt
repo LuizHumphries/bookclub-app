@@ -8,13 +8,12 @@ import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.userbook.*
 import kotlinx.coroutines.Job
 
-internal interface NavigationHost {
+internal interface NavigationHost : SafetyReportHost {
     fun loadBadges(force: Boolean = false): Unit
     fun abandonBookPickerMutation()
     fun loadClub(clubId: String, force: Boolean = false): Unit
     fun loadSharedReadingRounds(clubId: String, force: Boolean = false): Unit
     fun presentQueuedInvitationIfPossible()
-    fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState): Unit
     var authorSearchGeneration: Long
     fun hydrateUserBook(userBookId: String, allowWhenNotVisible: Boolean = false)
     fun loadClubBookReactions(clubId: String, clubBookId: String, force: Boolean = false)
