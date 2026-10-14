@@ -39,36 +39,7 @@ internal fun ClubReadingsSection(snapshot: ClubSnapshot, copy: ProductCopy, lang
         snapshot.readings.forEachIndexed { index, reading ->
             val book = snapshot.books.firstOrNull { it.id == reading.clubBookId }
             val member = snapshot.memberships.firstOrNull { it.id == reading.clubMembershipId }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(BookclubSpace.cardPadding),
-                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        book?.book?.title.orEmpty(),
-                        style = BookclubThemeValues.type.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    )
-                    Text(
-                        listOfNotNull(
-                            member?.user?.displayName(copy, language)?.takeIf(String::isNotBlank),
-                            reading.trackedPages?.let {
-                                copy.text("clubPages", language, parameters = mapOf("pages" to it.toString()))
-                            },
-                        ).joinToString(" · "),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                    )
-                }
-                if (reading.outcome != null) {
-                    Icon(
-                        Icons.Outlined.CheckCircle,
-                        contentDescription = clubReadingOutcome(copy, language, reading),
-                        tint = BookclubThemeValues.colors.tertiary,
-                        modifier = Modifier.size(BookclubIconSize.small),
-                    )
-                }
-            }
+            ClubReadingRow(reading, book, member?.user?.displayName(copy, language), copy, language)
             if (index != snapshot.readings.lastIndex) BookclubDivider()
         }
     }

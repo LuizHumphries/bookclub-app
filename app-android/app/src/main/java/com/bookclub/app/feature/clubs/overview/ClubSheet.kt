@@ -20,7 +20,7 @@ import com.bookclub.app.feature.clubs.settings.ClubSettingsSheet
 import com.bookclub.app.feature.clubs.settings.ClubReadingSetupSheet
 import com.bookclub.app.feature.clubs.settings.ClubReadingWithdrawalSheet
 import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.feature.clubs.overview.ClubCreationLimitSheet
+import com.bookclub.app.feature.clubs.list.ClubCreationLimitSheet
 
 @Composable
 fun ClubSheet(

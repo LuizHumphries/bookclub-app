@@ -34,7 +34,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.catalog.SearchBook
 import com.bookclub.app.feature.clubs.overview.CancelSheet
-import com.bookclub.app.feature.clubs.overview.ClubBookLimitExplanation
+import com.bookclub.app.feature.clubs.list.ClubBookLimitExplanation
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
 import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.app.BookclubActions

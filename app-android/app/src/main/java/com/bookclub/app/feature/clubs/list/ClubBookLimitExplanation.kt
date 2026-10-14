@@ -1,4 +1,4 @@
-package com.bookclub.app.feature.clubs.overview
+package com.bookclub.app.feature.clubs.list
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement

@@ -18,6 +18,7 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
+import com.bookclub.app.feature.clubs.models.hasPendingPastReadReview
 import com.bookclub.app.feature.clubs.models.isPastReadReviewsLoading
 import com.bookclub.app.feature.clubs.detail.ClubMembersSection
 import com.bookclub.app.feature.clubs.detail.ClubReadingsSection
@@ -97,24 +98,26 @@ fun ClubDetailScreen(
                 },
             )
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
-                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-                    ClubIdentityHeader(snapshot, copy, language)
-                    ClubLifecycleStatus(
-                        clubId, snapshot, clubsState, isLoading, isPastReadReviewLoading, copy, language, actions,
-                    )
-                    ClubStatsStrip(
-                        snapshot, copy, language,
-                        onOpenMembers = { actions.openDetail(AppRoute.ClubMembers(clubId)) },
-                        onOpenBooks = { actions.showSheet(ProductSheet.ClubBooks(clubId)) },
-                    )
-                }
+                ClubDetailHeader(
+                    snapshot, copy, language,
+                    hasPendingPastReadReviews = hasPendingPastReadReview(clubsState.pastReadReviews[clubId].orEmpty()),
+                    pastReadReviewError = clubsState.pastReadReviewErrors[clubId],
+                    isLoadingPastReadReviews = isPastReadReviewLoading,
+                    mutationMessage = clubsState.mutationMessage,
+                    mutationFailed = clubsState.mutationFailed,
+                    onReviewPastReads = { actions.showSheet(ProductSheet.PastReadReviews(clubId)) },
+                    onRetryPastReadReviews = { actions.loadPastReadReviews(clubId, true) },
+                    onOpenMembers = { actions.openDetail(AppRoute.ClubMembers(clubId)) },
+                    onOpenBooks = { actions.showSheet(ProductSheet.ClubBooks(clubId)) },
+                    status = { ClubLifecycleStatus(clubId, clubsState, isLoading, copy, language, actions) },
+                )
 
                 ClubDetailBooksSection(
                     clubId, snapshot, capabilities, state, isLoading, sharedReadingSetup, copy, language, actions,
                 )
 
                 ClubDetailSection(copy.text("clubCompetitionTitle", language)) {
-                    ClubLeaderboard(snapshot, copy, language)
+                    ClubCompetition(snapshot, copy, language)
                 }
 
                 ClubDetailSection(copy.text("clubMembersTitle", language)) {
@@ -146,7 +149,7 @@ fun ClubDetailScreen(
         )
     }
 
-    ClubDetailSharedReadingDialogs(
+    ClubSharedReadingSheets(
         clubId, snapshot, clubsState, state.product.library.entries,
         sharedReadingSetup, eligibleSharedBooks, copy, language, actions,
     )

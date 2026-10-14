@@ -46,7 +46,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun ClubLeaderboard(snapshot: ClubSnapshot, copy: ProductCopy, language: ProductLanguage) {
+internal fun ClubCompetition(snapshot: ClubSnapshot, copy: ProductCopy, language: ProductLanguage) {
     val allBooksProjection = clubLeaderboardProjection(
         snapshot.books,
         snapshot.readings,
@@ -84,72 +84,14 @@ internal fun ClubLeaderboard(snapshot: ClubSnapshot, copy: ProductCopy, language
         }
         pages.forEachIndexed { index, row ->
             val membership = snapshot.memberships.firstOrNull { it.id == row.membershipId }
-            val name = membership?.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
-            val highlightsLeader = projection.hasActiveReaders && index == 0
-            Box(modifier = Modifier.fillMaxWidth()) {
-                if (highlightsLeader) {
-                    Box(modifier = Modifier.matchParentSize()) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .width(BookclubSpace.clubArtworkWidth)
-                                .fillMaxHeight(),
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.club_reading_book),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                alpha = BookclubLayout.leaderboardFirstRankAlpha,
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            0f to BookclubThemeValues.colors.surfaceContainerLowest,
-                                            BookclubLayout.heroFadeStartFraction to Color.Transparent,
-                                            1f to Color.Transparent,
-                                        )
-                                    )
-                            )
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(
-                        horizontal = BookclubSpace.cardPaddingLg,
-                        vertical = BookclubSpace.stackSm,
-                    ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-                ) {
-                    Box(modifier = Modifier.size(BookclubSpace.avatarDefault), contentAlignment = Alignment.CenterStart) {
-                        Text(
-                            "${projection.displayedRank(index)}",
-                            modifier = Modifier.offset(x = -BookclubSpace.stackSm),
-                            style = BookclubThemeValues.type.headlineMedium,
-                            color = if (highlightsLeader) {
-                                BookclubThemeValues.colors.primary.copy(alpha = BookclubLayout.leaderboardFirstRankAlpha)
-                            } else {
-                                BookclubThemeValues.colors.onSurfaceVariant.copy(alpha = BookclubLayout.leaderboardRankAlpha)
-                            },
-                        )
-                        BookclubAvatar(name, null, membership?.user?.visibleImage, size = BookclubSpace.avatarDefault)
-                    }
-                    Text(
-                        name,
-                        modifier = Modifier.weight(1f),
-                        style = BookclubThemeValues.type.bodyMedium,
-                        color = if (highlightsLeader) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.onSurface,
-                    )
-                    Text(
-                        copy.text("clubPages", language, parameters = mapOf("pages" to row.pages.toString())),
-                        style = BookclubThemeValues.type.labelBold,
-                        color = if (highlightsLeader) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.onSurface,
-                    )
-                }
-            }
+            ClubCompetitionRow(
+                rank = projection.displayedRank(index),
+                pages = row.pages,
+                membership = membership,
+                highlightsLeader = projection.hasActiveReaders && index == 0,
+                copy = copy,
+                language = language,
+            )
             if (index != pages.lastIndex) BookclubDivider()
         }
     }

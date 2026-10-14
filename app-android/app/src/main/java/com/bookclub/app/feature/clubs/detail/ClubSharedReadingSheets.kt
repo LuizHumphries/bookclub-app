@@ -16,7 +16,7 @@ import java.time.Instant
 
 /** Round setup dialog, poll setup dialog and pending participant-selection sheet of the Club detail page. */
 @Composable
-internal fun ClubDetailSharedReadingDialogs(
+internal fun ClubSharedReadingSheets(
     clubId: String,
     snapshot: ClubSnapshot,
     clubsState: ClubsUiState,
