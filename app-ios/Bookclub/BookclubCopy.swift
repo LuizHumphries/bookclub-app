@@ -3543,9 +3543,11 @@ struct BookclubCopy {
             : localized("pages", "páginas")
         return (daysLabel, pagesLabel)
     }
-    /// Shown in place of "0 reading days · 0 pages" when the month has no reading yet.
-    func streakMonthEmpty() -> String {
-        localized("No reading logged this month yet", "Nenhuma leitura registrada neste mês")
+    /// Label under the flame and streak count in the month summary.
+    func streakStatLabel(days: Int) -> String {
+        days == 1
+            ? localized("day streak", "dia de sequência")
+            : localized("day streak", "dias de sequência")
     }
     func readingVolumeLabel(_ marker: BookclubReadingVolumeMarker) -> String {
         switch marker {
