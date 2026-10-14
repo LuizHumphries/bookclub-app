@@ -41,7 +41,7 @@ import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.feature.account.AccountControllers
 import com.bookclub.app.feature.account.AccountHost
-import com.bookclub.app.feature.clubs.ClubBooksController
+import com.bookclub.app.feature.clubs.ClubBooksControllers
 import com.bookclub.app.feature.clubs.ClubBooksHost
 import com.bookclub.app.feature.clubs.ClubMembersController
 import com.bookclub.app.feature.clubs.ClubMembersHost
@@ -349,7 +349,7 @@ class SessionViewModel(
         override fun replaceClubBook(clubId: String, clubBook: ClubBook, availableBookDelta: Int): Unit =
             this@SessionViewModel.replaceClubBook(clubId, clubBook, availableBookDelta)
     }
-    private val clubBooks = ClubBooksController(store, productRepository, copy, mutationIntents, helpers, clubBooksHost)
+    private val clubBooks = ClubBooksControllers(store, productRepository, copy, mutationIntents, helpers, clubBooksHost)
     private val navigationHost = object : NavigationHost {
         override fun loadBadges(force: Boolean): Unit =
             this@SessionViewModel.loadBadges(force)
@@ -961,44 +961,44 @@ class SessionViewModel(
 
     fun deleteClub(clubId: String) = clubs.lifecycle.deleteClub(clubId)
 
-    fun addClubBook(clubId: String, searchBookId: String) = clubBooks.addClubBook(clubId, searchBookId)
+    fun addClubBook(clubId: String, searchBookId: String) = clubBooks.books.addClubBook(clubId, searchBookId)
 
-    fun addPastReadClubBook(clubId: String, searchBookId: String) = clubBooks.addPastReadClubBook(clubId, searchBookId)
+    fun addPastReadClubBook(clubId: String, searchBookId: String) = clubBooks.pastRead.addPastReadClubBook(clubId, searchBookId)
 
     fun addPastReadClubBookWithDraft(
         clubId: String,
         searchBookId: String,
         draft: PastReadImportDraft,
-    ) = clubBooks.addPastReadClubBookWithDraft(clubId, searchBookId, draft)
+    ) = clubBooks.pastRead.addPastReadClubBookWithDraft(clubId, searchBookId, draft)
 
     fun resolvePastReadReview(
         clubId: String,
         clubBookId: String,
         outcome: String,
-    ) = clubBooks.resolvePastReadReview(clubId, clubBookId, outcome)
+    ) = clubBooks.pastRead.resolvePastReadReview(clubId, clubBookId, outcome)
 
     fun confirmPastReadImport(
         clubId: String,
         readingRecordId: String,
-    ) = clubBooks.confirmPastReadImport(clubId, readingRecordId)
+    ) = clubBooks.pastRead.confirmPastReadImport(clubId, readingRecordId)
 
-    fun confirmImportedReadingRecord(readingRecordId: String) = clubBooks.confirmImportedReadingRecord(readingRecordId)
+    fun confirmImportedReadingRecord(readingRecordId: String) = clubBooks.pastRead.confirmImportedReadingRecord(readingRecordId)
 
-    fun updateClubBookSearchTerm(value: String) = clubBooks.updateClubBookSearchTerm(value)
+    fun updateClubBookSearchTerm(value: String) = clubBooks.books.updateClubBookSearchTerm(value)
 
-    fun submitClubBookSearch() = clubBooks.submitClubBookSearch()
+    fun submitClubBookSearch() = clubBooks.books.submitClubBookSearch()
 
     fun mutateClubBook(
         clubId: String,
         clubBookId: String,
         mutation: ClubBookMutation,
-    ) = clubBooks.mutateClubBook(clubId, clubBookId, mutation)
+    ) = clubBooks.books.mutateClubBook(clubId, clubBookId, mutation)
 
-    fun finishClubBook(clubId: String, clubBookId: String) = clubBooks.finishClubBook(clubId, clubBookId)
+    fun finishClubBook(clubId: String, clubBookId: String) = clubBooks.books.finishClubBook(clubId, clubBookId)
 
-    fun extendClubBookGrace(clubId: String, clubBookId: String) = clubBooks.extendClubBookGrace(clubId, clubBookId)
+    fun extendClubBookGrace(clubId: String, clubBookId: String) = clubBooks.books.extendClubBookGrace(clubId, clubBookId)
 
-    fun deleteClubBook(clubId: String, clubBookId: String) = clubBooks.deleteClubBook(clubId, clubBookId)
+    fun deleteClubBook(clubId: String, clubBookId: String) = clubBooks.books.deleteClubBook(clubId, clubBookId)
 
     fun previewOwnershipTransfer(
         clubId: String,

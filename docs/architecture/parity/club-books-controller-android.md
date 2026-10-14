@@ -1,8 +1,13 @@
-# Club books controller (Android)
+# Club books controllers (Android)
 
-`SessionViewModel` delegates adding club books, past-read import and review resolution, the club book picker search, `mutateClubBook`, finish, extend-grace and delete to `feature/clubs/ClubBooksController`.
+`SessionViewModel` stays a facade; the former 554-line `ClubBooksController` is split in `feature/clubs`. `ClubBooksControllers` is the composition root the ViewModel builds once.
 
-- Moved verbatim with the same private member names; `clubBookSearchJob`, `clubBookSearchGeneration`, `bookPickerMutationGeneration`, `bookPickerMutationIntent` and `clubBookSearchGate` moved with it. The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
-- Sheet, product, club, badge and past-read loading, club state, mutation and failure helpers, the accepted-mutation refresh and `replaceClubBook` reach the controller through `ClubBooksHost`.
-- Three ViewModel delegates gained explicit `Unit` return types to break Kotlin type-inference cycles. No behavior effect.
-- verify_split against `HEAD` (`--ignore-visibility`): 3 removed (those retyped delegate lines); added lines are only constructor, delegate and wiring declarations.
+| Type | Owns |
+| --- | --- |
+| `ClubBooksController` | add Club book, picker search term and submit, `mutateClubBook`, finish, extend grace, delete, search job, generation and gate |
+| `ClubPastReadController` | past-read add (with draft), review resolution, past-read import confirmation, imported reading record confirmation |
+| `ClubBookPickerFence` | the in-flight picker mutation generation and intent shared by both add flows (not a controller; injected) |
+
+- Members moved verbatim with the same names; the only text changes are the `pickerFence.` qualification and `private` to `internal` on the fence members.
+- Sheet, product, club, badge and past-read loading, club state, mutation and failure helpers, the accepted-mutation refresh and `replaceClubBook` reach the controllers through `ClubBooksHost`.
+- The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
