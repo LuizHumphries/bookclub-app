@@ -7,8 +7,8 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.feature.clubs.books.ClubBooksSection
-import com.bookclub.app.feature.clubs.ClubCapabilities
+import com.bookclub.app.feature.clubs.books.ClubBooks
+import com.bookclub.app.feature.clubs.models.ClubCapabilities
 import com.bookclub.app.feature.sharedreading.SharedReadingClubBooksSection
 import com.bookclub.app.feature.sharedreading.sharedReadingRoundNeedsParticipantSelection
 
@@ -59,7 +59,7 @@ internal fun ClubDetailBooksSection(
                 },
             )
         } else {
-            ClubBooksSection(
+            ClubBooks(
                 snapshot = snapshot,
                 library = state.product.library.entries,
                 capabilities = capabilities,

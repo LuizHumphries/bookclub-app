@@ -21,7 +21,9 @@ Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` fi
 
 Shared-reading logic extracted from `ClubDetailView` lives in `SharedReading/ClubDetailView+SharedReadingLoading.swift` and `+SharedReadingActions.swift`.
 
-`Models/` holds the former `ClubModels.swift` (one file per API type group: `ClubState`, `ClubAccess`, `ClubServiceError`, `APIClub`, memberships, books, shared, annotations, readings, `ClubImageCache`). `Service/` holds `ClubService` (stored state, init) with extensions by concern: `+Commands`, `+Snapshots`, `+Overlays`, `+Lifecycle`, `+Books`, `+Reactions`, `+Invitations`, `+Members`, plus `ClubReadingRequests`. Service/model moves rely on the existing unit tests (no UI to snapshot). `private(set)` state on `ClubService` is internally settable so the extensions can mutate it.
+`Models/` holds the former `ClubModels.swift` (one file per API type group: `ClubState`, `ClubAccess`, `ClubServiceError`, `APIClub`, memberships, books, shared, annotations, readings, `ClubImageCache`). `Services/` (with `Services/Contract`) holds `ClubService` (stored state, init) with extensions by concern: `+Commands`, `+Snapshots`, `+Overlays`, `+Lifecycle`, `+Books`, `+Reactions`, `+Invitations`, `+Members`, plus `ClubReadingRequests`. Service/model moves rely on the existing unit tests (no UI to snapshot). `private(set)` state on `ClubService` is internally settable so the extensions can mutate it.
+
+Parity pass layout: iOS `Services/`, `Models/` (join feedback, reading, summary) and `State/` subfolders (coordinators) are non-component folders. Android mirrors them with `feature/clubs/state/` (controllers, hosts, projection writers) and `models/` subpackages (presentation and projection types). Android Overview/list/leaderboard/readings/members composables were regrouped into `detail/`, with `ClubReadingSetupSheet` under `settings/`.
 
 ## Large types split by extension
 
@@ -40,3 +42,154 @@ Leaves take value inputs plus closures (rows: model value plus `onTap`/action cl
 ## iOS and Android differences
 
 Unchanged by this work. Android keeps its own club screens under `feature/clubs`; the parity script now reads the backdrop evidence from `Features/Clubs/**`.
+
+## Component parity
+
+```parity
+ios: Features/Clubs
+android: feature/clubs
+skip: SharedReading - iOS Clubs/SharedReading is documented in shared-reading.md; Android feature/sharedreading is a separate pending feature
+BookclubMemberLoadingRows <-> BookclubMemberLoadingRows
+ClubBookDeckArtwork <-> ClubBookDeckArtwork
+ClubBookDeckCard <-> ClubBookDeckCard
+ClubBookLimitExplanation <-> ClubBookLimitExplanation
+ClubBookManagementSheet <-> ClubBookManagementSheet
+ClubBookRow <-> ClubBookRow
+ClubBooks <-> ClubBooks
+ClubBooksDrawer <-> ClubBooksDrawer
+ClubCompetition <-> ClubCompetition
+ClubCreationLimitSheet <-> ClubCreationLimitSheet
+ClubDetailEmptyRow <-> ClubDetailEmptyRow
+ClubDetailFloatingActions <-> ClubDetailFloatingActions
+ClubDetailLoadingState <-> ClubDetailLoadingState
+ClubDetailSection <-> ClubDetailSection
+ClubDetailTopBar <-> ClubDetailTopBar
+ClubEntriesSheet <-> ClubEntriesSheet
+ClubIdentityHeader <-> ClubIdentityHeader
+ClubImagePicker <-> ClubImagePicker
+ClubInvitationRow <-> ClubInvitationRow
+ClubInvitationsLoadingState <-> ClubInvitationsLoadingState
+ClubInviteSheet <-> ClubInviteSheet
+ClubLifecycleStatus <-> ClubLifecycleStatus
+ClubMemberActionsSheet <-> ClubMemberActionsSheet
+ClubMembersSection <-> ClubMembersSection
+ClubReadingSetupSheet <-> ClubReadingSetupSheet
+ClubReadingsSection <-> ClubReadingsSection
+ClubRow <-> ClubRow
+ClubRuleChoiceGrid <-> ClubRuleChoiceGrid
+ClubRulePicker <-> ClubRulePicker
+ClubRulesInfoSheet <-> ClubRulesInfoSheet
+ClubStatsStrip <-> ClubStatsStrip
+ClubVaultBookHeader <-> ClubVaultBookHeader
+ClubVaultLibraryRetry <-> ClubVaultLibraryRetry
+ClubVaultManageMenu <-> ClubVaultManageMenu
+ClubVaultNotesSection <-> ClubVaultNotesSection
+ClubVaultPersonalRating <-> ClubVaultPersonalRating
+ClubVaultReactionsLink <-> ClubVaultReactionsLink
+ClubVaultReaderActions <-> ClubVaultReaderActions
+ClubVaultVerdictSection <-> ClubVaultVerdictSection
+ClubsLoadingState <-> ClubsLoadingState
+OwnershipTransferCandidateRow <-> OwnershipTransferCandidateRow
+PastReadReviewSheet <-> PastReadReviewSheet
+SafetyReportSheet <-> SafetyReportSheet
+ClubsView <-> ClubsScreen
+EnterClubView <-> EnterClubScreen
+ClubDetailView <-> ClubDetailScreen
+ClubMembersView <-> ClubMembersScreen
+ClubInvitationsView <-> ClubInvitationsScreen
+ClubVaultView <-> ClubVaultScreen
+CreateClubView <-> CreateClubScreen
+ClubOwnershipTransferView <-> OwnershipTransferScreen
+ClubSettingsView <-> ClubSettingsSheet
+ClubBookPickerView <-> ClubBookPickerSheet
+PastReadSetupSheet <-> ClubPastReadSetupPane
+ClubVaultLoadingViews <-> ClubVaultLoadingState
+ios-only: ClubAvatarSlot - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookCollectionDrawerContent - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookCollectionTabs - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookPickerSearchSection - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookPickerSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookPickerToolbar - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookSearchLoading - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookSearchRow - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubBookSignal - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubCloseSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubCompetitionRow - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubCreateFields - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubCreateHeader - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubCreateRulesSection - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubDeleteSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubDetailErrorState - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubDetailHeader - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubDurationField - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubEntriesPager - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubInvitationRevokeSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubInvitationsAccessLost - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubInvitationsEmptyState - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubInvitationsList - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubInvitationsSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubLeaveSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubLeaveSheetModifier - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubManagementSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubMark - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubMemberActionRow - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubMemberConfirmSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubMemberRow - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubMemberSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubMembersList - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubMembersSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubOpenedReviewSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubOwnershipTransferConfirmationView - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubPastReadReviewBanner - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubPastReadReviewError - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubPhotoPickerLabel - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubReactionsCard - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubReadOnlyNotice - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubReadingRow - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubReadingWithdrawalSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubRulesFields - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubRulesInfoBlock - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubSettingsDeleteAction - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubSettingsFields - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubSettingsInvitationsLink - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubSettingsNotices - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubSettingsRulesSection - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubSettingsSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubSettingsToolbar - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubSharedReadingSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultAddToLibrary - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultConfirmations - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultCoordinatorSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultEntryList - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultEntrySheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultLoadError - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultNoteSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultNotesHeader - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultPersonalSheets - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultSafetyReportSheet - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+ios-only: ClubVaultToolbar - iOS keeps this as its own file (SwiftUI sheet modifier, sub-view or toolbar split); Android renders it inline inside its paired screen
+android-only: ClubDetailBooksSection - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubDetailMissingState - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubDetailSharedReadingDialogs - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubDetailSharedReadingSetup - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubLifecycleSheets - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubRuleChoice - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubRuleVisibility - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubSheet - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubSheetComponents - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubVaultBookUnavailable - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubVaultLoadingRows - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubVaultProgressCard - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubVaultSharedEntries - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubVaultVerdictLoading - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubVerdict - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: ClubsFloatingActions - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: EnterClubContent - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: NotesOnlyMark - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: OwnershipPolicyLine - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: OwnershipTransferLoadingState - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: RatingMark - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: SharedVaultCard - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+android-only: VaultNote - Android keeps this inline or in a multi-composable file (Compose dialog/sheet scaffold or loading helper); iOS expresses it through the paired SwiftUI view
+```

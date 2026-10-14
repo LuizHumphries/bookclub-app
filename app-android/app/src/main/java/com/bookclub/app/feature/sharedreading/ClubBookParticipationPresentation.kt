@@ -1,7 +1,7 @@
 package com.bookclub.app.feature.sharedreading
 
-import com.bookclub.app.feature.clubs.detail.ClubBookParticipationAction
-import com.bookclub.app.feature.clubs.detail.ClubBookParticipationStatus
+import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationAction
+import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationStatus
 
 internal data class ClubBookParticipationPresentation(
     val status: ClubBookParticipationStatus,

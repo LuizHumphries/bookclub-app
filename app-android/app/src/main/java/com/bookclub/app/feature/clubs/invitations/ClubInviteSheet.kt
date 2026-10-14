@@ -16,11 +16,11 @@ import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.overview.ClubDialogAction
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
-import com.bookclub.app.feature.clubs.readings.clubCapabilities
+import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -29,6 +29,7 @@ import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.feature.clubs.invitations.models.localizedDate
 
 @Composable
 internal fun ClubInviteSheet(clubId: String, state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {

@@ -17,7 +17,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.userbook.*
-import com.bookclub.app.feature.clubs.readings.clubCapabilities
+import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton

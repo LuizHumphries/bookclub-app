@@ -17,7 +17,7 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubSettingsGroup
 import com.bookclub.app.ui.components.BookclubSettingsRow

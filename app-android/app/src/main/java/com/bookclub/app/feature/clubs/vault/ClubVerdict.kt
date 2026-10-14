@@ -17,13 +17,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.clubs.invitations.formatClubRating
+import com.bookclub.app.feature.clubs.invitations.models.formatClubRating
 import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import kotlin.math.roundToInt
+import com.bookclub.app.feature.clubs.vault.models.vaultGradeColor
 
 @Composable
 internal fun ClubVerdict(ratings: List<Double>, copy: ProductCopy, language: ProductLanguage) {

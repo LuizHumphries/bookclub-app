@@ -19,7 +19,7 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.isClubMembershipLimitReachedForFreeTier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.clubs.Club
-import com.bookclub.app.feature.clubs.isClubCreationBlockedByFreeLimit
+import com.bookclub.app.feature.clubs.models.isClubCreationBlockedByFreeLimit
 import com.bookclub.app.feature.clubs.list.ClubsLoadingState
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.app.BookclubActions
@@ -66,7 +66,7 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
                     library.clubs.forEach { club ->
                         val joinAnimationToken = clubsState.acceptedFeedbackToken
                             .takeIf { it > 0L && clubsState.acceptedFeedbackClubId == club.id }
-                        ClubListRow(
+                        ClubRow(
                             club,
                             clubsState.summaries[club.id],
                             clubsState.snapshots[club.id],

@@ -21,7 +21,7 @@ import androidx.compose.ui.text.input.ImeAction
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.feature.clubs.CREATE_IMAGE_KEY
+import com.bookclub.app.feature.clubs.models.CREATE_IMAGE_KEY
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubBackHeader
@@ -116,7 +116,7 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) {
-                ClubPolicyPicker(
+                ClubRulePicker(
                     copy.text("sharedReadingModeLabel", language),
                     listOf(
                         "free_choice" to copy.text("sharedReadingModeFree", language),
@@ -138,7 +138,7 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                                 )
                             },
                         )
-                        ClubPolicyPicker(
+                        ClubRulePicker(
                             copy.text("sharedReadingLateJoinLabel", language),
                             listOf(
                                 "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
@@ -148,7 +148,7 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                         ) { actions.setCreateClubReadingRules(clubs.createReadingMode, clubs.createSharedReadingDurationDays, it) }
                     }
                 }
-                ClubPolicyPicker(
+                ClubRulePicker(
                     copy.text("clubRuleImportLabel", language),
                     listOf(
                         "yes" to copy.text("clubRuleImportAllowed", language),

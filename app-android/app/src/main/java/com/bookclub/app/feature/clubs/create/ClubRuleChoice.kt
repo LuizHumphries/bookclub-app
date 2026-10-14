@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import com.bookclub.app.feature.clubs.shouldAnimateClubRuleChanges
+import com.bookclub.app.feature.clubs.models.shouldAnimateClubRuleChanges
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.theme.BookclubIconSize

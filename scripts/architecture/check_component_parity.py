@@ -13,6 +13,9 @@ fenced `parity` block:
     android-only: WhatIsNewEntrance - Compose has no implicit animations
     ```
 
+A feature whose subtree belongs to another feature's own block carries `skip: <FolderName> - reason`.
+Folders with that name (compared case-insensitively) are left out of this block on both sides.
+
 Names are file stems (`Foo.swift` <-> `Foo.kt`), looked up recursively under the feature folder.
 The check fails when
 
@@ -40,7 +43,6 @@ from pathlib import Path
 # Features whose iOS and Android trees have not been aligned yet. Remove a feature from this list
 # in the same change that adds its `parity` block.
 PENDING_FEATURES = [
-    "clubs",
     "userbook",
     "reactions",
     "sharedreading",
@@ -63,6 +65,7 @@ class Block:
         self.path = path
         self.ios_dir: str | None = None
         self.android_dir: str | None = None
+        self.skip_dirs: set[str] = set()
         self.pairs: list[tuple[str, str]] = []
         self.ios_only: dict[str, str] = {}
         self.android_only: dict[str, str] = {}
@@ -82,6 +85,12 @@ def parse(path: Path) -> Block | None:
             block.ios_dir = line[4:].strip()
         elif line.startswith("android:"):
             block.android_dir = line[8:].strip()
+        elif line.startswith("skip:"):
+            name, sep, reason = line[5:].partition(" - ")
+            if not sep or not reason.strip():
+                block.errors.append(f"line {number}: `skip` needs `Folder - reason`: {line}")
+                continue
+            block.skip_dirs.add(name.strip().lower())
         elif line.startswith(("ios-only:", "android-only:")):
             side, _, rest = line.partition(":")
             name, sep, reason = rest.partition(" - ")
@@ -103,10 +112,12 @@ def parse(path: Path) -> Block | None:
     return block
 
 
-def files_by_stem(base: Path, suffix: str) -> tuple[dict[str, Path], list[str]]:
+def files_by_stem(base: Path, suffix: str, skip: set[str]) -> tuple[dict[str, Path], list[str]]:
     found: dict[str, Path] = {}
     errors: list[str] = []
     for path in sorted(base.rglob(f"*{suffix}")):
+        if {part.lower() for part in path.relative_to(base).parts[:-1]} & skip:
+            continue
         if path.stem in found:
             errors.append(
                 f"duplicate file name `{path.stem}`: {found[path.stem].relative_to(ROOT)} and "
@@ -134,8 +145,8 @@ def check(block: Block) -> list[str]:
             errors.append(f"{block.path.name}: folder does not exist: {base.relative_to(ROOT)}")
     if errors:
         return errors
-    ios_files, ios_errors = files_by_stem(ios_base, ".swift")
-    android_files, android_errors = files_by_stem(android_base, ".kt")
+    ios_files, ios_errors = files_by_stem(ios_base, ".swift", block.skip_dirs)
+    android_files, android_errors = files_by_stem(android_base, ".kt", block.skip_dirs)
     errors += [f"{block.feature}: {message}" for message in ios_errors + android_errors]
 
     seen_ios: set[str] = set()

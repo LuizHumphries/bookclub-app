@@ -16,6 +16,7 @@ import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.feature.clubs.vault.models.vaultGradeColor
 
 @Composable
 internal fun RatingMark(rating: Double, accessibilityLabel: String) {

@@ -26,9 +26,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.clubs.clubNoBookCopyKey
-import com.bookclub.app.feature.clubs.displayName
-import com.bookclub.app.feature.clubs.invitations.memberCount
+import com.bookclub.app.feature.clubs.models.clubNoBookCopyKey
+import com.bookclub.app.feature.clubs.models.displayName
+import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

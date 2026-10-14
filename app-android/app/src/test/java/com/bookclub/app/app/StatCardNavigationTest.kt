@@ -11,7 +11,7 @@ import com.bookclub.app.core.product.library.LibraryQuery
 import com.bookclub.app.core.product.library.matches
 import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.core.product.userbook.UserBook
-import com.bookclub.app.feature.clubs.invitations.memberCount
+import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

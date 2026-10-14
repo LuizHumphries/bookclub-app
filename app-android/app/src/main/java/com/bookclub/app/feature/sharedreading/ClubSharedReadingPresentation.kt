@@ -6,8 +6,8 @@ import com.bookclub.app.core.product.clubs.ClubReading
 import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.feature.clubs.detail.ClubBookParticipationAction
-import com.bookclub.app.feature.clubs.detail.ClubBookParticipationStatus
+import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationAction
+import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationStatus
 
 internal fun currentSharedReadingRound(rounds: List<SharedReadingRound>): SharedReadingRound? =
     rounds.firstOrNull { it.state == "active" }

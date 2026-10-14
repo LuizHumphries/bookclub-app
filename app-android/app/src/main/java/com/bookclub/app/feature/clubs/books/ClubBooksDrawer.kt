@@ -33,8 +33,8 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
-import com.bookclub.app.feature.clubs.readings.clubCapabilities
-import com.bookclub.app.feature.clubs.readings.latestOpenReadings
+import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
+import com.bookclub.app.feature.clubs.detail.models.latestOpenReadings
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubIconButton
@@ -143,7 +143,7 @@ internal fun ClubBooksDrawer(
                                 verticalAlignment = Alignment.Top,
                             ) {
                                 rowBooks.forEach { book ->
-                                    ClubBookRowCard(
+                                    ClubBookRow(
                                         modifier = Modifier.weight(1f),
                                         isGrid = true,
                                         snapshot = snapshot, book = book, library = state.product.library.entries,
@@ -165,7 +165,7 @@ internal fun ClubBooksDrawer(
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                         visibleBooks.forEach { book ->
-                            ClubBookRowCard(
+                            ClubBookRow(
                                 isGrid = false,
                                 snapshot = snapshot, book = book, library = state.product.library.entries,
                                 capabilities = capabilities, isMutating = state.product.clubs.isMutating,

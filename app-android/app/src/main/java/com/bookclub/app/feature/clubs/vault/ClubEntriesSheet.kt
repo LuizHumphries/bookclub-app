@@ -34,6 +34,7 @@ import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.feature.clubs.vault.models.CLUB_ENTRIES_PAGE_SIZE
 
 /** Every member's entry for the selected tab, five per page; the club page itself shows one. */
 @OptIn(ExperimentalMaterial3Api::class)

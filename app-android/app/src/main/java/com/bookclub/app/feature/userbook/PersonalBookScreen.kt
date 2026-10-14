@@ -19,7 +19,7 @@ import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.userbook.BookNoteDeletion
 import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
-import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.ui.ProgressHistorySection
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton

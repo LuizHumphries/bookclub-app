@@ -9,8 +9,8 @@ import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.ProfileImageStore
-import com.bookclub.app.feature.clubs.displayName
-import com.bookclub.app.feature.clubs.invitations.memberCount
+import com.bookclub.app.feature.clubs.models.displayName
+import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int

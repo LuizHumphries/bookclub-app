@@ -29,7 +29,7 @@ import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
 import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.reactions.takeCodePoints
-import com.bookclub.app.feature.clubs.readings.defaultClubVaultNoteAudience
+import com.bookclub.app.feature.clubs.detail.models.defaultClubVaultNoteAudience
 import com.bookclub.app.feature.communitynotes.ShareWithCommunityToggle
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton

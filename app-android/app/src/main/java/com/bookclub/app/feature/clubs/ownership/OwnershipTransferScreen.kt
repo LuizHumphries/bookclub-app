@@ -99,7 +99,7 @@ fun OwnershipTransferScreen(
                     pressInteractionSource = pressInteractionSource,
                 ) {
                     candidates.forEachIndexed { index, membership ->
-                        OwnershipCandidateRow(
+                        OwnershipTransferCandidateRow(
                             membership,
                             membership.id == selected,
                             selected == membership.id && preview == null && !state.product.clubs.mutationFailed,

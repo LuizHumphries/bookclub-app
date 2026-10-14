@@ -8,7 +8,7 @@ import com.bookclub.app.core.product.userbook.UserBook
 import com.bookclub.app.core.product.userbook.UserBookAnnotation
 import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
 import com.bookclub.app.core.product.userbook.UserBookNotePrivacyMode
-import com.bookclub.app.feature.clubs.readings.defaultClubVaultNoteAudience
+import com.bookclub.app.feature.clubs.detail.models.defaultClubVaultNoteAudience
 import com.bookclub.app.feature.userbook.BookMenuAction
 import com.bookclub.app.feature.userbook.bookMenuActions
 import com.bookclub.app.feature.userbook.bookMenuShowsRemoveSeparator

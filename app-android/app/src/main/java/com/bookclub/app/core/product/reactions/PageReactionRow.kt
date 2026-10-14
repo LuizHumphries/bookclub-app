@@ -1,6 +1,6 @@
 package com.bookclub.app.core.product.reactions
 
-import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.clubs.models.displayName
 
 /** A lossless, restriction-safe row for the merged Android feed. */
 data class PageReactionRow(

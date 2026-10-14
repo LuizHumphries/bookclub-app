@@ -6,7 +6,7 @@ import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.sharedreading.*
 import com.bookclub.app.core.product.userbook.*
 import com.bookclub.app.core.security.CredentialKey
-import com.bookclub.app.feature.clubs.invitations.memberCount
+import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import java.time.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*

@@ -15,8 +15,8 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.core.product.clubs.SharedClubBookEntry
-import com.bookclub.app.feature.clubs.displayName
-import com.bookclub.app.feature.clubs.invitations.formatClubRating
+import com.bookclub.app.feature.clubs.models.displayName
+import com.bookclub.app.feature.clubs.invitations.models.formatClubRating
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.components.BookclubAvatar

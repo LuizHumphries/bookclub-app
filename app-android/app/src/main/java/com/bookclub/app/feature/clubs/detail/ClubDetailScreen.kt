@@ -18,11 +18,10 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.feature.clubs.isPastReadReviewsLoading
-import com.bookclub.app.feature.clubs.leaderboard.ClubLeaderboard
-import com.bookclub.app.feature.clubs.members.ClubMembersSection
-import com.bookclub.app.feature.clubs.readings.ClubReadingsSection
-import com.bookclub.app.feature.clubs.readings.clubCapabilities
+import com.bookclub.app.feature.clubs.models.isPastReadReviewsLoading
+import com.bookclub.app.feature.clubs.detail.ClubMembersSection
+import com.bookclub.app.feature.clubs.detail.ClubReadingsSection
+import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.feature.sharedreading.currentSharedReadingRound
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.theme.BookclubPageFlow
@@ -99,11 +98,11 @@ fun ClubDetailScreen(
             )
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-                    ClubIdentity(snapshot, copy, language)
-                    ClubDetailStatusNotices(
+                    ClubIdentityHeader(snapshot, copy, language)
+                    ClubLifecycleStatus(
                         clubId, snapshot, clubsState, isLoading, isPastReadReviewLoading, copy, language, actions,
                     )
-                    ClubStats(
+                    ClubStatsStrip(
                         snapshot, copy, language,
                         onOpenMembers = { actions.openDetail(AppRoute.ClubMembers(clubId)) },
                         onOpenBooks = { actions.showSheet(ProductSheet.ClubBooks(clubId)) },

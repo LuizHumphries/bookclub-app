@@ -29,13 +29,13 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.feature.clubs.create.ClubImagePicker
-import com.bookclub.app.feature.clubs.create.ClubPolicyPicker
+import com.bookclub.app.feature.clubs.create.ClubRulePicker
 import com.bookclub.app.feature.clubs.create.ClubRuleVisibility
-import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.overview.CancelSheet
 import com.bookclub.app.feature.clubs.overview.ClubMutationNotice
 import com.bookclub.app.feature.clubs.overview.ClubSheetColumn
-import com.bookclub.app.feature.clubs.readings.clubCapabilities
+import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.feature.sharedreading.SharedReadingDurationControl
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
@@ -153,7 +153,7 @@ internal fun ClubSettingsSheet(
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) {
-                    ClubPolicyPicker(
+                    ClubRulePicker(
                         copy.text("sharedReadingModeLabel", language),
                         listOf(
                             "free_choice" to copy.text("sharedReadingModeFree", language),
@@ -175,7 +175,7 @@ internal fun ClubSettingsSheet(
                                     )
                                 },
                             )
-                            ClubPolicyPicker(
+                            ClubRulePicker(
                                 copy.text("sharedReadingLateJoinLabel", language),
                                 listOf(
                                     "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
@@ -187,7 +187,7 @@ internal fun ClubSettingsSheet(
                             }
                         }
                     }
-                    ClubPolicyPicker(
+                    ClubRulePicker(
                         copy.text("clubRuleImportLabel", language),
                         listOf(
                             "yes" to copy.text("clubRuleImportAllowed", language),

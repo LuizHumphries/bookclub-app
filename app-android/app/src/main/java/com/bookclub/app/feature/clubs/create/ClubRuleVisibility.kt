@@ -7,7 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
-import com.bookclub.app.feature.clubs.shouldAnimateClubRuleChanges
+import com.bookclub.app.feature.clubs.models.shouldAnimateClubRuleChanges
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.theme.BookclubMotion
 

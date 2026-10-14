@@ -16,7 +16,7 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.clubs.ClubCapabilities
+import com.bookclub.app.feature.clubs.models.ClubCapabilities
 import com.bookclub.app.ui.components.BookclubFloatingActionButton
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubSpace
