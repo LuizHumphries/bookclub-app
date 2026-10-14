@@ -17,52 +17,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** A result is deliberately small: no installation identifier ever crosses this boundary. */
-sealed interface PushTokenSyncResult {
-    data object NothingToDo : PushTokenSyncResult
-    data object Registered : PushTokenSyncResult
-    data object Removed : PushTokenSyncResult
-    data object PermissionRequired : PushTokenSyncResult
-    data object ConfigurationUnavailable : PushTokenSyncResult
-    data object RetryableFailure : PushTokenSyncResult
-}
-
-interface InstallationIdProvider {
-    val isConfigured: Boolean
-    suspend fun installationId(): String
-}
-
-/**
- * Opaque session identity supplied by the session owner. The callback must only answer whether
- * this generation is still current; it must never expose a bearer or other credential here.
- */
-data class PushSessionBinding(
-    val accountId: String,
-    val generation: Long,
-    val isCurrent: () -> Boolean,
-)
-
-/** Firebase's FID, which is the identifier expected by PUT /v1/push-installations/current. */
-class FirebaseInstallationIdProvider(context: Context) : InstallationIdProvider {
-    private val appContext = context.applicationContext
-
-    override val isConfigured: Boolean
-        get() = FirebaseApp.getApps(appContext).isNotEmpty()
-
-    override suspend fun installationId(): String = suspendCancellableCoroutine { continuation ->
-        FirebaseInstallations.getInstance().id.addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                val id = task.result?.trim().orEmpty()
-                if (id.isNotEmpty()) continuation.resume(id)
-                else continuation.resumeWith(Result.failure(IllegalStateException("Firebase installation ID was empty")))
-            } else {
-                continuation.resumeWith(
-                    Result.failure(task.exception ?: IllegalStateException("Firebase installation ID unavailable"))
-                )
-            }
-        }
-    }
-}
 
 /**
  * Owns consent, encrypted registration state, and the typed API boundary for one account.
