@@ -1,6 +1,6 @@
 package com.bookclub.app.app
 
-import com.bookclub.app.core.push.PushDestination
+import com.bookclub.app.feature.push.models.PushDestination
 
 /**
  * Link and push destinations waiting for an authenticated session, shared by

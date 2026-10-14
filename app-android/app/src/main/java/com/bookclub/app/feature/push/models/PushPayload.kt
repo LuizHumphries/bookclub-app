@@ -1,4 +1,4 @@
-package com.bookclub.app.core.push
+package com.bookclub.app.feature.push.models
 
 import android.content.Intent
 import com.bookclub.app.core.product.clubs.Club
@@ -7,13 +7,6 @@ import com.bookclub.app.core.product.userbook.UserBook
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.util.UUID
-
-sealed interface PushDestination {
-    data object Home : PushDestination
-    data class Club(val clubId: String) : PushDestination
-    data class ClubBook(val clubId: String, val clubBookId: String) : PushDestination
-    data class UserBook(val userBookId: String) : PushDestination
-}
 
 data class PushPayload(
     val schemaVersion: Int,

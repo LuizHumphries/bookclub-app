@@ -1700,7 +1700,7 @@ def check_push(spec: dict[str, object]) -> None:
     if not expected_registration <= operation_names:
         fail("versioned push-installation operations are missing from OpenAPI")
     kotlin = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/core/push/PushPayload.kt"
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/push/models/PushPayload.kt"
     ).read_text(encoding="utf-8")
     for route in push["routes"]:
         if f'"{route["type"]}"' not in kotlin:

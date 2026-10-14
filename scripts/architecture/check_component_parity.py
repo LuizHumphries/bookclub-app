@@ -40,7 +40,6 @@ from pathlib import Path
 # Features whose iOS and Android trees have not been aligned yet. Remove a feature from this list
 # in the same change that adds its `parity` block.
 PENDING_FEATURES = [
-    "push",
     "clubs",
     "userbook",
     "reactions",

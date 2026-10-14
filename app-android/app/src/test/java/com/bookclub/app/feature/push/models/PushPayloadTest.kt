@@ -1,4 +1,4 @@
-package com.bookclub.app.core.push
+package com.bookclub.app.feature.push.models
 
 import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubBook

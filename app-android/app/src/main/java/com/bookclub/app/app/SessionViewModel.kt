@@ -29,9 +29,9 @@ import com.bookclub.app.core.product.ProgressHistory
 import com.bookclub.app.core.product.ReadingTransition
 import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.core.push.PushDestination
-import com.bookclub.app.core.push.PushPayload
-import com.bookclub.app.core.push.PushTokenSynchronizer
+import com.bookclub.app.feature.push.models.PushDestination
+import com.bookclub.app.feature.push.models.PushPayload
+import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.BookclubAppIcon
@@ -58,7 +58,7 @@ import com.bookclub.app.feature.library.LibraryHost
 import com.bookclub.app.feature.userbook.UserBookControllers
 import com.bookclub.app.feature.badges.BadgesController
 import com.bookclub.app.feature.communitynotes.CommunityNotesController
-import com.bookclub.app.feature.push.PushController
+import com.bookclub.app.feature.push.state.PushController
 import com.bookclub.app.feature.reactions.PageReactionsControllers
 import com.bookclub.app.feature.reactions.ReactionsController
 import com.bookclub.app.feature.search.SearchController
@@ -85,7 +85,7 @@ class SessionViewModel(
     private val appIconManager: AppIconManager,
     private val profileImages: ProfileImageStore,
     private val mutationIntents: MutationIntentStore = MutationIntentStore(),
-    private val pushTokenSynchronizer: PushTokenSynchronizer? = null,
+    private val pushTokenSynchronizer: PushInstallationSynchronizer? = null,
 ) : ViewModel() {
     private val initialPreferences = preferences.load()
     private val mutableState = MutableStateFlow(
@@ -1187,7 +1187,7 @@ class SessionViewModel(
         private val appIconManager: AppIconManager,
         private val profileImages: ProfileImageStore,
         private val mutationIntents: MutationIntentStore,
-        private val pushTokenSynchronizer: PushTokenSynchronizer? = null,
+        private val pushTokenSynchronizer: PushInstallationSynchronizer? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

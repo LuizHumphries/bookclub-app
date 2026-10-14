@@ -1,4 +1,4 @@
-package com.bookclub.app.core.push
+package com.bookclub.app.feature.push.services
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
@@ -6,13 +6,8 @@ import com.google.firebase.installations.FirebaseInstallations
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-interface InstallationIdProvider {
-    val isConfigured: Boolean
-    suspend fun installationId(): String
-}
-
 /** Firebase's FID, which is the identifier expected by PUT /v1/push-installations/current. */
-class FirebaseInstallationIdProvider(context: Context) : InstallationIdProvider {
+class FirebasePushInstallationIDProvider(context: Context) : PushInstallationIDProviding {
     private val appContext = context.applicationContext
 
     override val isConfigured: Boolean

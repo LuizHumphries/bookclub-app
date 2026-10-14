@@ -1,8 +1,8 @@
 package com.bookclub.app.app
 
 import android.content.Intent
-import com.bookclub.app.core.push.PushDestination
-import com.bookclub.app.core.push.PushPayload
+import com.bookclub.app.feature.push.models.PushDestination
+import com.bookclub.app.feature.push.models.PushPayload
 import kotlinx.coroutines.flow.update
 
 /**

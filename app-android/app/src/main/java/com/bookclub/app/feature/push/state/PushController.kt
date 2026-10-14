@@ -1,4 +1,4 @@
-package com.bookclub.app.feature.push
+package com.bookclub.app.feature.push.state
 
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.app.SessionStore
@@ -8,9 +8,9 @@ import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.product.changelog.ChangelogPresentation
 import com.bookclub.app.core.product.changelog.ChangelogPresentationState
 import com.bookclub.app.core.product.changelog.EngagementSettings
-import com.bookclub.app.core.push.PushSessionBinding
-import com.bookclub.app.core.push.PushTokenSyncResult
-import com.bookclub.app.core.push.PushTokenSynchronizer
+import com.bookclub.app.feature.push.models.PushSessionBinding
+import com.bookclub.app.feature.push.models.PushSyncResult
+import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
 import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -19,7 +19,7 @@ internal class PushController(
     private val store: SessionStore,
     private val productRepository: ProductRepository,
     private val copy: ProductCopy,
-    private val pushTokenSynchronizer: PushTokenSynchronizer?,
+    private val pushTokenSynchronizer: PushInstallationSynchronizer?,
 ) {
     private val mutableState = store.mutableState
     private val viewModelScope = store.scope
@@ -71,38 +71,38 @@ internal class PushController(
                 notificationPermissionGranted,
                 sessionBinding,
             )
-                ?: PushTokenSyncResult.ConfigurationUnavailable
+                ?: PushSyncResult.ConfigurationUnavailable
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
             when (result) {
-                PushTokenSyncResult.Registered -> updateAccountState {
+                PushSyncResult.Registered -> updateAccountState {
                     it.copy(
                         isUpdatingEngagementSettings = false,
                         notificationsEnabled = true,
                         notificationError = null,
                     )
                 }
-                PushTokenSyncResult.PermissionRequired -> updateAccountState {
+                PushSyncResult.PermissionRequired -> updateAccountState {
                     it.copy(
                         isUpdatingEngagementSettings = false,
                         notificationsEnabled = false,
                         notificationError = copy.text("notificationsPermissionRequired", itLanguage()),
                     )
                 }
-                PushTokenSyncResult.ConfigurationUnavailable -> updateAccountState {
+                PushSyncResult.ConfigurationUnavailable -> updateAccountState {
                     it.copy(
                         isUpdatingEngagementSettings = false,
                         notificationsEnabled = true,
                         notificationError = copy.text("notificationsUnavailable", itLanguage()),
                     )
                 }
-                PushTokenSyncResult.RetryableFailure -> updateAccountState {
+                PushSyncResult.RetryableFailure -> updateAccountState {
                     it.copy(
                         isUpdatingEngagementSettings = false,
                         notificationsEnabled = true,
                         notificationError = copy.text("notificationsRetry", itLanguage()),
                     )
                 }
-                PushTokenSyncResult.NothingToDo, PushTokenSyncResult.Removed -> updateAccountState {
+                PushSyncResult.NothingToDo, PushSyncResult.Removed -> updateAccountState {
                     it.copy(
                         isUpdatingEngagementSettings = false,
                         notificationsEnabled = true,
@@ -134,12 +134,12 @@ internal class PushController(
             )
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
             val failureCopyKey: String? = when (result) {
-                PushTokenSyncResult.RetryableFailure -> "notificationsRetry"
-                PushTokenSyncResult.ConfigurationUnavailable,
-                PushTokenSyncResult.NothingToDo,
-                PushTokenSyncResult.Registered,
-                PushTokenSyncResult.Removed,
-                PushTokenSyncResult.PermissionRequired,
+                PushSyncResult.RetryableFailure -> "notificationsRetry"
+                PushSyncResult.ConfigurationUnavailable,
+                PushSyncResult.NothingToDo,
+                PushSyncResult.Registered,
+                PushSyncResult.Removed,
+                PushSyncResult.PermissionRequired,
                 null -> null
             }
             updateAccountState {
@@ -197,11 +197,11 @@ internal class PushController(
                 permissionGranted,
                 sessionBinding,
             )
-                ?: PushTokenSyncResult.ConfigurationUnavailable
+                ?: PushSyncResult.ConfigurationUnavailable
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            if (result == PushTokenSyncResult.PermissionRequired) {
+            if (result == PushSyncResult.PermissionRequired) {
                 updateAccountState { it.copy(notificationsEnabled = false) }
-            } else if (result == PushTokenSyncResult.RetryableFailure) {
+            } else if (result == PushSyncResult.RetryableFailure) {
                 updateAccountState { it.copy(notificationError = copy.text("notificationsRetry", itLanguage())) }
             }
         }

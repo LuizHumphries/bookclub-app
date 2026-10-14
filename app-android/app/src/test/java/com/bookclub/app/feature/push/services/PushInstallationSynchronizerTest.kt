@@ -1,8 +1,10 @@
-package com.bookclub.app.core.push
+package com.bookclub.app.feature.push.services
 
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
+import com.bookclub.app.feature.push.models.PushSessionBinding
+import com.bookclub.app.feature.push.models.PushSyncResult
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -18,7 +20,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 
-class PushTokenSynchronizerTest {
+class PushInstallationSynchronizerTest {
     private lateinit var server: MockWebServer
     private lateinit var credentials: InMemoryCredentialStore
 
@@ -38,16 +40,16 @@ class PushTokenSynchronizerTest {
     fun sameAccountNewSessionGenerationForcesFreshRegistration() = runBlocking {
         server.enqueue(MockResponse.Builder().code(204).build())
         server.enqueue(MockResponse.Builder().code(204).build())
-        val synchronizer = synchronizer(FakeInstallationIdProvider("fid-a"))
+        val synchronizer = synchronizer(FakePushInstallationIDProvider("fid-a"))
         val firstBinding = PushSessionBinding("account-a", 1L) { true }
         val secondBinding = PushSessionBinding("account-a", 2L) { true }
 
         assertEquals(
-            PushTokenSyncResult.Registered,
+            PushSyncResult.Registered,
             synchronizer.enable("account-a", permissionGranted = true, sessionBinding = firstBinding),
         )
         assertEquals(
-            PushTokenSyncResult.Registered,
+            PushSyncResult.Registered,
             synchronizer.synchronize("account-a", permissionGranted = true, sessionBinding = secondBinding),
         )
         assertEquals(2, server.requestCount)
@@ -66,7 +68,7 @@ class PushTokenSynchronizerTest {
 
     @Test
     fun accountSwitchDuringSuspendedFidLookupDoesNotSendOldRegistration() = runBlocking {
-        val provider = FakeInstallationIdProvider("fid-a")
+        val provider = FakePushInstallationIDProvider("fid-a")
         val gate = CompletableDeferred<Unit>()
         provider.gate = gate
         val synchronizer = synchronizer(provider)
@@ -83,7 +85,7 @@ class PushTokenSynchronizerTest {
         currentGeneration = 2L
         gate.complete(Unit)
 
-        assertEquals(PushTokenSyncResult.NothingToDo, request.await())
+        assertEquals(PushSyncResult.NothingToDo, request.await())
         assertEquals(0, server.requestCount)
     }
 
@@ -91,20 +93,20 @@ class PushTokenSynchronizerTest {
     fun changedFidGetsNewMutationIdAfterRetry() = runBlocking {
         server.enqueue(MockResponse.Builder().code(500).body("failure").build())
         server.enqueue(MockResponse.Builder().code(204).build())
-        val provider = FakeInstallationIdProvider("fid-a")
+        val provider = FakePushInstallationIDProvider("fid-a")
         val synchronizer = synchronizer(provider)
         val binding = PushSessionBinding("account-a", 1L) { true }
 
         synchronizer.setConsent("account-a", enabled = true)
         assertEquals(
-            PushTokenSyncResult.RetryableFailure,
+            PushSyncResult.RetryableFailure,
             synchronizer.synchronize("account-a", permissionGranted = true, sessionBinding = binding),
         )
         val firstMutationId = extractMutationId(takeBody())
 
         provider.current = "fid-b"
         assertEquals(
-            PushTokenSyncResult.Registered,
+            PushSyncResult.Registered,
             synchronizer.synchronize("account-a", permissionGranted = true, sessionBinding = binding),
         )
         val secondBody = takeBody()
@@ -116,7 +118,7 @@ class PushTokenSynchronizerTest {
     fun pendingMutationIdExpiresAfterThreeDays() = runBlocking {
         server.enqueue(MockResponse.Builder().code(500).body("failure").build())
         server.enqueue(MockResponse.Builder().code(204).build())
-        val provider = FakeInstallationIdProvider("fid-a")
+        val provider = FakePushInstallationIDProvider("fid-a")
         var now = 1_000L
         val synchronizer = synchronizer(provider) { now }
         val binding = PushSessionBinding("account-a", 1L) { true }
@@ -134,7 +136,7 @@ class PushTokenSynchronizerTest {
     @Test
     fun cancellationFromFidProviderIsNotConvertedToRetryableFailure() {
         val synchronizer = synchronizer(
-            object : InstallationIdProvider {
+            object : PushInstallationIDProviding {
                 override val isConfigured = true
                 override suspend fun installationId(): String {
                     throw CancellationException("test cancellation")
@@ -153,11 +155,11 @@ class PushTokenSynchronizerTest {
     }
 
     private fun synchronizer(
-        provider: InstallationIdProvider,
+        provider: PushInstallationIDProviding,
         nowMillis: () -> Long = { System.currentTimeMillis() },
-    ): PushTokenSynchronizer {
+    ): PushInstallationSynchronizer {
         credentials.write(CredentialKey.SessionToken, "test-session")
-        return PushTokenSynchronizer(
+        return PushInstallationSynchronizer(
             credentials = credentials,
             client = ApiClient(server.url("/"), OkHttpClient(), credentials),
             installationIdProvider = provider,
@@ -183,9 +185,9 @@ class PushTokenSynchronizerTest {
         error("Expected cancellation")
     }
 
-    private class FakeInstallationIdProvider(
+    private class FakePushInstallationIDProvider(
         var current: String,
-    ) : InstallationIdProvider {
+    ) : PushInstallationIDProviding {
         var gate: CompletableDeferred<Unit>? = null
         override val isConfigured: Boolean = true
 

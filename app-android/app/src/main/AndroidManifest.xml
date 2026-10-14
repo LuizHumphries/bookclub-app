@@ -130,7 +130,7 @@
         </activity-alias>
 
         <service
-            android:name=".core.push.BookclubMessagingService"
+            android:name=".feature.push.BookclubMessagingService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />

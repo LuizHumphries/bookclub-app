@@ -4,7 +4,7 @@ import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.core.auth.AuthResult
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.push.PushTokenSynchronizer
+import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
 import com.bookclub.app.core.product.changelog.ChangelogPresentationState
 import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.feature.account.AuthMessages
@@ -23,7 +23,7 @@ internal class AuthSessionLifecycle(
     private val copy: ProductCopy,
     private val profileImages: ProfileImageStore,
     private val mutationIntents: MutationIntentStore,
-    private val pushTokenSynchronizer: PushTokenSynchronizer?,
+    private val pushTokenSynchronizer: PushInstallationSynchronizer?,
     private val authMessages: AuthMessages,
     private val linkState: AppLinkState,
     host: AuthSessionHost,

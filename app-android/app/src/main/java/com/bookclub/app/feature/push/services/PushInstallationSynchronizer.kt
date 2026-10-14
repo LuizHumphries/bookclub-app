@@ -1,4 +1,4 @@
-package com.bookclub.app.core.push
+package com.bookclub.app.feature.push.services
 
 import android.content.Context
 import com.bookclub.app.core.network.ApiClient
@@ -6,6 +6,8 @@ import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeEmpty
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.CredentialStore
+import com.bookclub.app.feature.push.models.PushSessionBinding
+import com.bookclub.app.feature.push.models.PushSyncResult
 import com.google.firebase.FirebaseApp
 import com.google.firebase.installations.FirebaseInstallations
 import java.util.UUID
@@ -28,10 +30,10 @@ import kotlinx.serialization.json.put
  * cannot suspend ([tokenDidChange]): an older in-flight request must not clear a journal entry
  * created after that request started.
  */
-class PushTokenSynchronizer(
+class PushInstallationSynchronizer(
     private val credentials: CredentialStore,
     private val client: ApiClient? = null,
-    private val installationIdProvider: InstallationIdProvider? = null,
+    private val installationIdProvider: PushInstallationIDProviding? = null,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     private val operationMutex = Mutex()
@@ -122,10 +124,10 @@ class PushTokenSynchronizer(
         accountId: String,
         permissionGranted: Boolean,
         sessionBinding: PushSessionBinding,
-    ): PushTokenSyncResult {
-        if (!permissionGranted) return PushTokenSyncResult.PermissionRequired
+    ): PushSyncResult {
+        if (!permissionGranted) return PushSyncResult.PermissionRequired
         return operationMutex.withLock {
-            if (!sessionIsCurrent(accountId, sessionBinding)) return@withLock PushTokenSyncResult.NothingToDo
+            if (!sessionIsCurrent(accountId, sessionBinding)) return@withLock PushSyncResult.NothingToDo
             setConsent(accountId, enabled = true)
             synchronizeLocked(accountId, permissionGranted = true, sessionBinding = sessionBinding)
         }
@@ -138,8 +140,8 @@ class PushTokenSynchronizer(
     suspend fun disable(
         accountId: String,
         sessionBinding: PushSessionBinding,
-    ): PushTokenSyncResult = operationMutex.withLock {
-        if (!sessionIsCurrent(accountId, sessionBinding)) return@withLock PushTokenSyncResult.NothingToDo
+    ): PushSyncResult = operationMutex.withLock {
+        if (!sessionIsCurrent(accountId, sessionBinding)) return@withLock PushSyncResult.NothingToDo
         setConsent(accountId, enabled = false)
         removeLocked(accountId, sessionBinding)
     }
@@ -148,7 +150,7 @@ class PushTokenSynchronizer(
         accountId: String,
         permissionGranted: Boolean,
         sessionBinding: PushSessionBinding,
-    ): PushTokenSyncResult =
+    ): PushSyncResult =
         operationMutex.withLock {
             synchronizeLocked(accountId, permissionGranted, sessionBinding)
         }
@@ -157,34 +159,34 @@ class PushTokenSynchronizer(
         accountId: String,
         permissionGranted: Boolean,
         sessionBinding: PushSessionBinding,
-    ): PushTokenSyncResult {
-        if (!sessionIsCurrent(accountId, sessionBinding)) return PushTokenSyncResult.NothingToDo
+    ): PushSyncResult {
+        if (!sessionIsCurrent(accountId, sessionBinding)) return PushSyncResult.NothingToDo
         val hasConsent = synchronized(stateLock) { hasConsentLocked(accountId) }
         if (!hasConsent) {
             val deletePending = synchronized(stateLock) {
                 pendingOperationLocked(accountId) == RegistrationOperation.Delete
             }
-            return if (deletePending) removeLocked(accountId, sessionBinding) else PushTokenSyncResult.NothingToDo
+            return if (deletePending) removeLocked(accountId, sessionBinding) else PushSyncResult.NothingToDo
         }
         if (!permissionGranted) {
             removeLocked(accountId, sessionBinding)
-            return PushTokenSyncResult.PermissionRequired
+            return PushSyncResult.PermissionRequired
         }
 
         val provider = installationIdProvider
-            ?: return PushTokenSyncResult.ConfigurationUnavailable
-        if (!provider.isConfigured) return PushTokenSyncResult.ConfigurationUnavailable
+            ?: return PushSyncResult.ConfigurationUnavailable
+        if (!provider.isConfigured) return PushSyncResult.ConfigurationUnavailable
         val api = client
-            ?: return PushTokenSyncResult.ConfigurationUnavailable
+            ?: return PushSyncResult.ConfigurationUnavailable
 
         val installationId = try {
             provider.installationId()
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
-            return PushTokenSyncResult.RetryableFailure
+            return PushSyncResult.RetryableFailure
         }
 
-        if (!sessionIsCurrent(accountId, sessionBinding)) return PushTokenSyncResult.NothingToDo
+        if (!sessionIsCurrent(accountId, sessionBinding)) return PushSyncResult.NothingToDo
 
         val attempt = synchronized(stateLock) {
             if (!hasConsentLocked(accountId) || !sessionBindingMatches(accountId, sessionBinding)) {
@@ -231,9 +233,9 @@ class PushTokenSynchronizer(
                 lastAttemptedSessionGeneration = it.generation
             }
             UpsertAttempt(mutationId = mutationId, revision = stateRevision)
-        } ?: return PushTokenSyncResult.NothingToDo
+        } ?: return PushSyncResult.NothingToDo
 
-        if (!sessionIsCurrent(accountId, sessionBinding)) return PushTokenSyncResult.NothingToDo
+        if (!sessionIsCurrent(accountId, sessionBinding)) return PushSyncResult.NothingToDo
 
         return try {
             api.executeEmpty(
@@ -245,19 +247,19 @@ class PushTokenSynchronizer(
                 }.toString(),
             )
             if (!sessionIsCurrent(accountId, sessionBinding)) {
-                PushTokenSyncResult.NothingToDo
+                PushSyncResult.NothingToDo
             } else {
                 synchronized(stateLock) {
                     if (stateRevision != attempt.revision || !hasConsentLocked(accountId)) {
                         // A newer consent/token callback owns the journal now. Do not let an older
                         // request clear its pending work or cache the wrong account/FID.
-                        PushTokenSyncResult.NothingToDo
+                        PushSyncResult.NothingToDo
                     } else {
                         credentials.write(CredentialKey.FirebaseInstallationId, installationId)
                         credentials.write(CredentialKey.PushRegistrationSyncedAccount, accountId)
                         credentials.write(CredentialKey.PushRegistrationTimestamp, nowMillis().toString())
                         clearRegistrationJournalLocked()
-                        PushTokenSyncResult.Registered
+                        PushSyncResult.Registered
                     }
                 }
             }
@@ -265,14 +267,14 @@ class PushTokenSynchronizer(
             if (error is CancellationException) throw error
             // The attempted FID and mutation ID are already journaled. Keep them for a retry
             // unless a newer callback has replaced the journal while the request was in flight.
-            PushTokenSyncResult.RetryableFailure
+            PushSyncResult.RetryableFailure
         }
     }
 
     private suspend fun removeLocked(
         accountId: String,
         sessionBinding: PushSessionBinding,
-    ): PushTokenSyncResult {
+    ): PushSyncResult {
         val attempt = synchronized(stateLock) {
             val mutationId = pendingMutationLocked(
                 accountId = accountId,
@@ -287,9 +289,9 @@ class PushTokenSynchronizer(
             )
             DeleteAttempt(mutationId = mutationId, revision = stateRevision)
         }
-        val api = client ?: return PushTokenSyncResult.ConfigurationUnavailable
+        val api = client ?: return PushSyncResult.ConfigurationUnavailable
 
-        if (!sessionIsCurrent(accountId, sessionBinding)) return PushTokenSyncResult.NothingToDo
+        if (!sessionIsCurrent(accountId, sessionBinding)) return PushSyncResult.NothingToDo
 
         return try {
             api.executeEmpty(
@@ -297,11 +299,11 @@ class PushTokenSynchronizer(
                 jsonBody = buildJsonObject { put("clientMutationId", attempt.mutationId) }.toString(),
             )
             if (!sessionIsCurrent(accountId, sessionBinding)) {
-                PushTokenSyncResult.NothingToDo
+                PushSyncResult.NothingToDo
             } else {
                 synchronized(stateLock) {
                     if (stateRevision != attempt.revision) {
-                        PushTokenSyncResult.NothingToDo
+                        PushSyncResult.NothingToDo
                     } else {
                         clearSyncedRegistrationLocked()
                         clearRegistrationJournalLocked()
@@ -309,13 +311,13 @@ class PushTokenSynchronizer(
                             lastAttemptedSessionAccount = null
                             lastAttemptedSessionGeneration = null
                         }
-                        PushTokenSyncResult.Removed
+                        PushSyncResult.Removed
                     }
                 }
             }
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
-            PushTokenSyncResult.RetryableFailure
+            PushSyncResult.RetryableFailure
         }
     }
 

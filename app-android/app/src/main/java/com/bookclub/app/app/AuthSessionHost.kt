@@ -1,7 +1,7 @@
 package com.bookclub.app.app
 
-import com.bookclub.app.core.push.PushDestination
-import com.bookclub.app.core.push.PushSessionBinding
+import com.bookclub.app.feature.push.models.PushDestination
+import com.bookclub.app.feature.push.models.PushSessionBinding
 
 /** Cross-feature calls [AuthSessionLifecycle] needs, wired by the composition root. */
 internal interface AuthSessionHost {

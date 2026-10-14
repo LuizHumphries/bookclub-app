@@ -27,9 +27,48 @@ There is no UI in this feature, so verification relies on the unit tests.
 | `FirstLaunchNotificationPermissionCoordinator`, `NotificationPermissionPromptEnvironment`, `NotificationObserverToken` | `State/<Type>.swift` |
 | `ChangelogPresentationState`, `ChangelogPresentationGate`, `ChangelogPresentation` | `Features/WhatsNew/State/` and `Models/` (they belong to the release-note modal) |
 
-## iOS and Android differences noticed (not fixed)
+## Android layout
 
-- Android mirrors this under `core/push` and `core/settings`; the two were not compared line by
-  line in this pass.
+Android push lives in `app-android/app/src/main/java/com/bookclub/app/feature/push/`, moved from
+`core/push` and `feature/push/PushController.kt` with only package, import and manifest/ProGuard
+wiring edits. Folder slots match iOS (`models/`, `services/`, `state/`). Renames to mirror iOS:
+`PushTokenSynchronizer` -> `PushInstallationSynchronizer`, `PushTokenSyncResult` -> `PushSyncResult`,
+`InstallationIdProvider` -> `PushInstallationIDProviding`, `FirebaseInstallationIdProvider` ->
+`FirebasePushInstallationIDProvider`. `PushDestination`, `PushSessionBinding` and the ID-provider
+interface were split into their own files (one type per file). Tests moved to
+`src/test/.../feature/push/{models,services}`. The Android `PushController` (iOS
+`PushSettingsModel`) carries the engagement settings, consent and changelog-acknowledge logic;
+`EngagementSettings` lives in `core/product/changelog` on Android and is not part of this package.
+There is no push UI on either platform.
+
+## iOS and Android differences (recorded, not fixed)
+
+- iOS `PushInstallationSynchronizer` is split into `+Synchronize/+Remove/+Journal/+OperationGate`
+  extensions; Android keeps it in one file (429 lines).
+- iOS `PushSettingsModel` is split into `+Load/+Changelog/+Preferences/+Updates`; Android
+  `PushController` stays one file.
+- iOS request/error models (`PushInstallationRequest`, `EngagementSettingsRequest`, errors) and the
+  `PushCredentialStore` family have no Android file: Android builds the JSON inline in the
+  synchronizer and uses `core/security` `CredentialStore`.
 - The release-note presentation state is owned by `PushSettingsModel` on iOS (it shares the
   signed-in session gate), so its types sit in `Features/WhatsNew` while the model stays here.
+
+## Component pairing (iOS <-> Android)
+
+Machine-readable pairing checked by `scripts/architecture/check_component_parity.py`. Names are
+file stems.
+
+```parity
+ios: Features/Push
+android: feature/push
+PushNotificationCoordinator <-> BookclubMessagingService
+PushSettingsModel <-> PushController
+PushPayload <-> PushPayload
+PushDestination <-> PushDestination
+PushSyncResult <-> PushSyncResult
+PushInstallationSynchronizer <-> PushInstallationSynchronizer
+PushInstallationIDProviding <-> PushInstallationIDProviding
+FirebasePushInstallationIDProvider <-> FirebasePushInstallationIDProvider
+ios-only: BookclubAppDelegate - UIKit delegate hook for APNs registration; Android registers BookclubMessagingService through the manifest
+android-only: PushSessionBinding - Android passes the session identity to the synchronizer as a value; iOS reads it from the session gate
+```

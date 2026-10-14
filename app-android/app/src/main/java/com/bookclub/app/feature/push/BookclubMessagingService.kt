@@ -1,4 +1,4 @@
-package com.bookclub.app.core.push
+package com.bookclub.app.feature.push
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,6 +10,7 @@ import com.bookclub.app.BookclubApplication
 import com.bookclub.app.BookclubDependencies
 import com.bookclub.app.MainActivity
 import com.bookclub.app.R
+import com.bookclub.app.feature.push.models.PushPayload
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
