@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
-import com.bookclub.app.feature.streak.StreakMedallionArt
+import com.bookclub.app.feature.streak.StreakBadgeArt
 import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -63,7 +63,7 @@ internal fun BadgeMedallionArt(
             // Unknown definitions stay as a quiet coin until the asset catalog catches up.
             val streakDays = streakBadgeDays(itemId)
             if (streakDays != null) {
-                StreakMedallionArt(streakDays, size, 1f)
+                StreakBadgeArt(streakDays, size, 1f)
             }
         }
     }

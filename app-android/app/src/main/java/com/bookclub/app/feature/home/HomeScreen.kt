@@ -15,6 +15,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.feature.clubs.displayName
+import com.bookclub.app.feature.streak.StreakCalendarSection
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.RecompositionProbe
 import com.bookclub.app.ui.components.BookclubIdentityName
@@ -71,7 +72,7 @@ fun HomeScreen(
         } else {
             HomeStats(library.entries, copy, language, actions)
 
-            HomeStreakSection(state.product.streak, copy, language, actions, library.entries)
+            StreakCalendarSection(state.product.streak, copy, language, actions, library.entries)
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 HomeReadingCarousel(

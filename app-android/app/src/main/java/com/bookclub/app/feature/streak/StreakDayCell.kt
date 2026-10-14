@@ -95,11 +95,7 @@ internal fun StreakDayCell(
             // The marker slot is always reserved so a day gaining its marker (data arriving) never
             // grows the cell or its row.
             if (marker != null) {
-                Image(
-                    painter = painterResource(streakMarkerDrawable(marker, BookclubThemeValues.isDarkTheme)),
-                    contentDescription = null,
-                    modifier = Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp),
-                )
+                ReadingVolumeMarkerImage(marker)
             } else {
                 Spacer(Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp))
             }

@@ -1,4 +1,4 @@
-package com.bookclub.app.feature.home
+package com.bookclub.app.feature.streak
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,10 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.streak.HomeStreakCalendar
-import com.bookclub.app.feature.streak.StreakDayLogSheet
-import com.bookclub.app.feature.streak.StreakInfoSheet
-import com.bookclub.app.feature.streak.streakProfileZone
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -38,7 +34,7 @@ import com.bookclub.app.core.product.library.LibraryEntry
 
 /** Home's own streak section: the flame header, then the calendar in its tier frame. */
 @Composable
-internal fun HomeStreakSection(
+internal fun StreakCalendarSection(
     streak: StreakUiState,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -77,7 +73,7 @@ internal fun HomeStreakSection(
                 )
             }
         }
-        HomeStreakCalendar(streak, copy, language, actions, onSelectDay = { dayLog = it })
+        StreakCalendarCard(streak, copy, language, actions, onSelectDay = { dayLog = it })
     }
     dayLog?.let { day ->
         StreakDayLogSheet(

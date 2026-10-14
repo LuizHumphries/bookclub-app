@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 
 /** Pages-read value, slider, jump buttons and validation error for the selected book. */
 @Composable
-internal fun StreakDayLogPagesPicker(
+internal fun StreakDayLogPagesStepper(
     selected: LibraryEntry,
     input: String,
     validation: StreakDayLogValidation,

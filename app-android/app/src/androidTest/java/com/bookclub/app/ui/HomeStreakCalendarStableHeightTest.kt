@@ -13,7 +13,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.streak.ReadingCalendarDay
 import com.bookclub.app.core.product.streak.ReadingStats
-import com.bookclub.app.feature.streak.HomeStreakCalendar
+import com.bookclub.app.feature.streak.StreakCalendarCard
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -43,7 +43,7 @@ class HomeStreakCalendarStableHeightTest {
         var streak by mutableStateOf(StreakUiState(stats = stats, visibleMonth = july))
         rule.setContent {
             BookclubTheme(darkTheme = false) {
-                HomeStreakCalendar(streak, copy, ProductLanguage.EnglishUS, BookclubActions())
+                StreakCalendarCard(streak, copy, ProductLanguage.EnglishUS, BookclubActions())
             }
         }
         rule.waitForIdle()

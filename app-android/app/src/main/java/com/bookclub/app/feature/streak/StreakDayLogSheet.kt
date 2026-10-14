@@ -152,7 +152,7 @@ internal fun StreakDayLogSheet(
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.testTag("home.streak.daylog.current"),
                         )
-                        StreakDayLogPagesPicker(
+                        StreakDayLogPagesStepper(
                             selected = selected,
                             input = input,
                             validation = validation,

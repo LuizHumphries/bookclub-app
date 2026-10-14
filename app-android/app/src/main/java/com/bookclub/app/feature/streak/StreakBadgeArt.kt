@@ -27,7 +27,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
  * a tier-coloured ring, a flame that grows with the milestone, and the day count.
  */
 @Composable
-internal fun StreakMedallionArt(days: Int, size: Dp, alpha: Float) {
+internal fun StreakBadgeArt(days: Int, size: Dp, alpha: Float) {
     val c = BookclubFlameTierColor
     val tint = BookclubFlameTiers.style(BookclubFlameTiers.tierForMilestone(days), BookclubThemeValues.isDarkTheme).color
         ?: BookclubThemeValues.colors.primary

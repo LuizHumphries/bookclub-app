@@ -1,7 +1,5 @@
 package com.bookclub.app.feature.streak
 
-internal enum class StreakDayLogMode { NewPage, PagesRead }
-
 internal sealed interface StreakDayLogValidation {
     data object Empty : StreakDayLogValidation
     data object Invalid : StreakDayLogValidation

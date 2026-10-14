@@ -16,7 +16,7 @@ import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.streak.ReadingStats
 import com.bookclub.app.feature.home.HomeScreen
-import com.bookclub.app.feature.streak.HomeStreakCalendar
+import com.bookclub.app.feature.streak.StreakCalendarCard
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -63,7 +63,7 @@ class HomeStreakPagingRecompositionTest {
             }
         }
         rule.waitForIdle()
-        assertTrue("first composition renders the calendar", (counts["HomeStreakCalendar"] ?: 0) >= 1)
+        assertTrue("first composition renders the calendar", (counts["StreakCalendarCard"] ?: 0) >= 1)
         println("RECOMPOSITION initial: $counts")
         counts.clear()
         // Page back one month exactly as the ViewModel does for a cache miss: loading on, then result.
@@ -87,7 +87,7 @@ class HomeStreakPagingRecompositionTest {
             "HomeClubCarousel", "HomeBadgesPreview",
         )
         outsideStreak.forEach { assertEquals("$it must not recompose on month paging", 0, result[it] ?: 0) }
-        assertTrue("the calendar itself updates", (result["HomeStreakCalendar"] ?: 0) >= 3)
+        assertTrue("the calendar itself updates", (result["StreakCalendarCard"] ?: 0) >= 3)
     }
 
     @Test
