@@ -3,8 +3,8 @@ package com.bookclub.app.ui
 import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
 import com.bookclub.app.core.product.sharedreading.SharedReadingPollOption
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.feature.sharedreading.SharedReadingClubBooksPresentation
-import com.bookclub.app.feature.sharedreading.sharedReadingClubBooksPresentation
+import com.bookclub.app.feature.sharedreading.models.SharedReadingClubBooksPresentation
+import com.bookclub.app.feature.sharedreading.models.sharedReadingClubBooksPresentation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

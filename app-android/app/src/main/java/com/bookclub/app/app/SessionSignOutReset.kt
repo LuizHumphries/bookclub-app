@@ -9,7 +9,7 @@ import com.bookclub.app.feature.clubs.state.ClubsControllers
 import com.bookclub.app.feature.clubs.state.InvitationsController
 import com.bookclub.app.feature.reactions.state.ReactionsController
 import com.bookclub.app.feature.search.SearchController
-import com.bookclub.app.feature.sharedreading.SharedReadingController
+import com.bookclub.app.feature.sharedreading.state.SharedReadingController
 import com.bookclub.app.feature.streak.StreakController
 import com.bookclub.app.feature.userbook.state.UserBookControllers
 import kotlinx.coroutines.Job

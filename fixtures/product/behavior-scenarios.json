@@ -631,8 +631,8 @@
       "given": ["the Club is in Shared Reading mode", "no active or scheduled round exists"],
       "action": "render and use the next-book decision state",
       "expect": ["when no eligible available ClubBooks exist, show Owner and Admin a Select a book card with a direct Add book action that opens the Club book picker", "do not show disabled manual, random, or poll rows while the eligible pool is empty", "when an eligible book exists, show three spacious inset method rows with light icons, a short hint, and an arrow well", "open separate manual, random, and poll setup sheets", "show an active Member the 2–4 single-choice poll options when voting is open", "allow the Member to replace one vote while the poll remains open and keep only one selected indicator", "put owner poll override and cancel actions in the poll overflow menu", "show an animated Next book still not selected waiting card when no poll exists", "stop waiting motion under reduced-motion or disabled system animation settings", "never expose manager controls to a Member"],
-      "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectBookCard", "SharedReadingManagerActionButtons", "SharedReadingPollCard", "SharedReadingWaitingCard", "BookclubTests.testSharedReadingClubBooksShowsRoleAppropriateEmptySelectionStates"],
-      "androidEvidence": ["SharedReadingClubBooksSection", "SharedReadingSelectBookCard", "SharedReadingManagerSelectionCard", "SharedReadingPollCard", "SharedReadingWaitingCard"]
+      "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectBookCard", "SharedReadingManagerSelectionCard", "SharedReadingPollCard", "SharedReadingWaitingCard", "BookclubTests.testSharedReadingClubBooksShowsRoleAppropriateEmptySelectionStates"],
+      "androidEvidence": ["SharedReadingClubBooks", "SharedReadingSelectBookCard", "SharedReadingManagerSelectionCard", "SharedReadingPollCard", "SharedReadingWaitingCard"]
     },
     {
       "id": "club.shared-reading-poll-contract",
@@ -713,7 +713,7 @@
       "action": "show and dismiss the shared completion",
       "expect": ["show one completion burst per round transition", "present a short recap card with the Club name, book title, and localized finish date", "retain the finalized round in history after dismissal", "keep the recap visible but skip entrance and burst motion under Reduce Motion or disabled system animations"],
       "iosEvidence": ["SharedReadingView", "SharedReadingCompletionCelebration", "BookclubCompletionBurst", "BookclubTests.testSharedReadingCompletionCopyAndTransitionAreLocalized"],
-      "androidEvidence": ["SharedReadingScreen", "SharedReadingCompletionDialog", "BookclubCompletionBurst", "SharedReadingSelectionTest.sharedReadingCompletionOnlyAppearsForTheFinalizationTransition"]
+      "androidEvidence": ["SharedReadingScreen", "SharedReadingCompletionCelebration", "BookclubCompletionBurst", "SharedReadingSelectionTest.sharedReadingCompletionOnlyAppearsForTheFinalizationTransition"]
     },
     {
       "id": "club.shared-reading-scheduled-start-eligibility",
@@ -731,7 +731,7 @@
       "action": "join the round or inspect a suspended reading",
       "expect": ["never show another member's action controls", "after an immediate round is created, guide the viewer with a pending participation to the personal-reading choice", "when the Club allows imports, prominently offer Use my reading with the current pages and book total when eligible", "keep other eligible Reading/Paused/Completed cycles as explicit choices", "make Start a new reading a full-width outlined secondary alternative and explain that it begins a separate reading from the beginning while existing records stay unchanged", "after the deadline offer only a matching Completed import when imports are allowed", "otherwise offer Start a new reading only", "distinguish pending participation from a real zero-page reading", "show suspended guidance without an invalid Shared Reading activation action", "offer Resume through activateClubReading only after the Club returns to Free Choice", "exclude both lifecycle states from Home, counts, most-active, and leaderboard until active"],
       "iosEvidence": ["SharedReadingView", "SharedReadingParticipantSelectionSheet", "SharedReadingParticipantSelectionOptions", "APIClubReading.isLifecycleActive", "latestOpenClubReadingsByMembership"],
-      "androidEvidence": ["SharedReadingScreen", "SharedReadingParticipantSelectionSheet", "PendingReadingSelection"]
+      "androidEvidence": ["SharedReadingScreen", "SharedReadingParticipantSelectionSheet", "SharedReadingParticipantSelectionOptions"]
     },
     {
       "id": "club.shared-reading-selection-converges",

@@ -56,8 +56,8 @@ import com.bookclub.app.feature.push.state.PushController
 import com.bookclub.app.feature.reactions.state.PageReactionsControllers
 import com.bookclub.app.feature.reactions.state.ReactionsController
 import com.bookclub.app.feature.search.SearchController
-import com.bookclub.app.feature.sharedreading.SharedReadingController
-import com.bookclub.app.feature.sharedreading.SharedReadingHost
+import com.bookclub.app.feature.sharedreading.state.SharedReadingController
+import com.bookclub.app.feature.sharedreading.state.SharedReadingHost
 import com.bookclub.app.feature.streak.StreakController
 import com.bookclub.app.feature.userbook.state.UserBookControllers
 import kotlinx.coroutines.Job

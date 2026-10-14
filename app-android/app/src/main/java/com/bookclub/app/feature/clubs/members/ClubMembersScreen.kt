@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
@@ -15,7 +16,6 @@ import com.bookclub.app.feature.clubs.detail.ClubDetailLoadingState
 import com.bookclub.app.feature.clubs.detail.ClubMembersSection
 import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.feature.sharedreading.*
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant

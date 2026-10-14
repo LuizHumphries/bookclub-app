@@ -9,8 +9,8 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.feature.clubs.books.ClubBooks
 import com.bookclub.app.feature.clubs.models.ClubCapabilities
-import com.bookclub.app.feature.sharedreading.SharedReadingClubBooksSection
-import com.bookclub.app.feature.sharedreading.sharedReadingRoundNeedsParticipantSelection
+import com.bookclub.app.feature.sharedreading.components.SharedReadingClubBooks
+import com.bookclub.app.feature.sharedreading.models.sharedReadingRoundNeedsParticipantSelection
 
 /** Books block of the Club detail page: the Shared Reading board or the free-choice book list. */
 @Composable
@@ -28,7 +28,7 @@ internal fun ClubDetailBooksSection(
     val clubsState = state.product.clubs
     ClubDetailSection(copy.text("clubBooksTitle", language)) {
         if (snapshot.club.readingMode == "shared_reading") {
-            SharedReadingClubBooksSection(
+            SharedReadingClubBooks(
                 snapshot = snapshot,
                 rounds = clubsState.sharedReadingRounds[clubId].orEmpty(),
                 polls = clubsState.sharedReadingPolls[clubId].orEmpty(),

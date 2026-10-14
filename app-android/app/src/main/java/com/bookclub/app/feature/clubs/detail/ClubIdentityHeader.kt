@@ -16,8 +16,8 @@ import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
+import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.BookclubClubMark
 import com.bookclub.app.ui.components.BookclubNotice

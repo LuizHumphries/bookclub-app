@@ -8,10 +8,10 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.library.LibraryEntry
-import com.bookclub.app.feature.sharedreading.SharedReadingParticipantSelectionSheet
-import com.bookclub.app.feature.sharedreading.SharedReadingPollSetupDialog
-import com.bookclub.app.feature.sharedreading.SharedReadingSetupDialog
-import com.bookclub.app.feature.sharedreading.sharedReadingRoundNeedsParticipantSelection
+import com.bookclub.app.feature.sharedreading.components.SharedReadingParticipantSelectionSheet
+import com.bookclub.app.feature.sharedreading.components.SharedReadingPollSetupSheet
+import com.bookclub.app.feature.sharedreading.components.SharedReadingSetupSheet
+import com.bookclub.app.feature.sharedreading.models.sharedReadingRoundNeedsParticipantSelection
 import java.time.Instant
 
 /** Round setup dialog, poll setup dialog and pending participant-selection sheet of the Club detail page. */
@@ -28,7 +28,7 @@ internal fun ClubSharedReadingSheets(
     actions: BookclubActions,
 ) {
     setup.isRandom?.let { startsRandom ->
-        SharedReadingSetupDialog(
+        SharedReadingSetupSheet(
             books = eligibleSharedBooks,
             defaultDuration = snapshot.club.sharedReadingDurationDays,
             isMutating = clubsState.isMutating,
@@ -45,7 +45,7 @@ internal fun ClubSharedReadingSheets(
     }
 
     if (setup.isShowingPollSetup) {
-        SharedReadingPollSetupDialog(
+        SharedReadingPollSetupSheet(
             books = eligibleSharedBooks,
             isMutating = clubsState.isMutating,
             copy = copy,

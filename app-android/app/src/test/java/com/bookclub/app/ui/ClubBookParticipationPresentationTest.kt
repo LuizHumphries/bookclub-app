@@ -10,9 +10,9 @@ import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationStatus
 import com.bookclub.app.feature.clubs.detail.models.ClubLeaderboardRow
 import com.bookclub.app.feature.clubs.detail.models.clubLeaderboardProjection
 import com.bookclub.app.feature.clubs.detail.models.latestOpenReadings
-import com.bookclub.app.feature.sharedreading.ClubBookCollectionPresentation
-import com.bookclub.app.feature.sharedreading.clubBookCollectionPresentation
-import com.bookclub.app.feature.sharedreading.clubBookParticipationPresentation
+import com.bookclub.app.feature.sharedreading.models.ClubBookCollectionPresentation
+import com.bookclub.app.feature.sharedreading.models.clubBookCollectionPresentation
+import com.bookclub.app.feature.sharedreading.models.clubBookParticipationPresentation
 import com.bookclub.app.ui.theme.BookclubBookDeck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

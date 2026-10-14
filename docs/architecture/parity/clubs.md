@@ -19,7 +19,7 @@ Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` fi
 | `Lifecycle/OwnershipTransfer/` | `ClubOwnershipTransferView`, `ClubOwnershipTransferCoordinator` + `+Selection`, `+Commit`, `+Refresh` | candidate, resolver, state, failure | `OwnershipTransferCandidateRow`, `ClubOwnershipTransferConfirmationSheet` |
 | `Lifecycle/Withdrawal/` | `ClubReadingWithdrawalCoordinator` + `+Actions`, `+Refresh` | `ClubReadingWithdrawalState` | `ClubReadingWithdrawalSheet` |
 
-Shared-reading logic extracted from `ClubDetailView` lives in `SharedReading/ClubDetailView+SharedReadingLoading.swift` and `+SharedReadingActions.swift`.
+Shared-reading logic extracted from `ClubDetailView` lives in `Detail/ClubDetailView+SharedReadingLoading.swift` and `+SharedReadingActions.swift`.
 
 `Models/` holds the former `ClubModels.swift` (one file per API type group: `ClubState`, `ClubAccess`, `ClubServiceError`, `APIClub`, memberships, books, shared, annotations, readings, `ClubImageCache`). `Services/` (with `Services/Contract`) holds `ClubService` (stored state, init) with extensions by concern: `+Commands`, `+Snapshots`, `+Overlays`, `+Lifecycle`, `+Books`, `+Reactions`, `+Invitations`, `+Members`, plus `ClubReadingRequests`. Service/model moves rely on the existing unit tests (no UI to snapshot). `private(set)` state on `ClubService` is internally settable so the extensions can mutate it.
 
@@ -48,7 +48,6 @@ Unchanged by this work. Android keeps its own club screens under `feature/clubs`
 ```parity
 ios: Features/Clubs
 android: feature/clubs
-skip: SharedReading - iOS Clubs/SharedReading is documented in shared-reading.md; Android feature/sharedreading is a separate pending feature
 ClubsView <-> ClubsScreen
 EnterClubView <-> EnterClubScreen
 ClubDetailView <-> ClubDetailScreen

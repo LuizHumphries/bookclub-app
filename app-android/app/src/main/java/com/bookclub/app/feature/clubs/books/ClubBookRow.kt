@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.app.AppRoute
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -23,11 +24,10 @@ import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.core.product.clubs.ClubReading
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.library.LibraryEntry
-import com.bookclub.app.feature.clubs.models.ClubCapabilities
 import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationAction
 import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationStatus
-import com.bookclub.app.feature.sharedreading.clubBookParticipationPresentation
-import com.bookclub.app.app.BookclubActions
+import com.bookclub.app.feature.clubs.models.ClubCapabilities
+import com.bookclub.app.feature.sharedreading.models.clubBookParticipationPresentation
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

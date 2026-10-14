@@ -11,7 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import com.bookclub.app.feature.sharedreading.SharedReadingBooksLoadingCard
+import com.bookclub.app.feature.sharedreading.components.SharedReadingBooksLoadingCard
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubSkeletonCircle
 import com.bookclub.app.ui.components.BookclubSkeletonLine

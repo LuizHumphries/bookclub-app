@@ -23,10 +23,10 @@ import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.clubs.ClubSummary
 import com.bookclub.app.core.product.clubs.ClubViewerReadingSummary
+import com.bookclub.app.feature.clubs.detail.models.latestViewerReading
+import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import com.bookclub.app.feature.clubs.models.clubNoBookCopyKey
 import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.clubs.invitations.models.memberCount
-import com.bookclub.app.feature.clubs.detail.models.latestViewerReading
 import com.bookclub.app.feature.clubs.models.shouldAnimateClubJoin
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.BookclubCard

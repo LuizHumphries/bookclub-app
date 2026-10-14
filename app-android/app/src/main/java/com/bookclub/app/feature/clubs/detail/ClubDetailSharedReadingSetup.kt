@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.feature.sharedreading.sharedReadingRoundNeedsParticipantSelection
+import com.bookclub.app.feature.sharedreading.models.sharedReadingRoundNeedsParticipantSelection
 
 /** Transient Shared Reading setup state of one Club detail page (dialogs and the pending-selection sheet). */
 @Stable

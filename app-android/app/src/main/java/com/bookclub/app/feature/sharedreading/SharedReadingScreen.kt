@@ -2,34 +2,40 @@ package com.bookclub.app.feature.sharedreading
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.app.AppRoute
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
-import com.bookclub.app.app.BookclubActions
+import com.bookclub.app.feature.sharedreading.components.SharedReadingChooseAction
+import com.bookclub.app.feature.sharedreading.components.SharedReadingCompletionCelebration
+import com.bookclub.app.feature.sharedreading.components.SharedReadingCurrentRound
+import com.bookclub.app.feature.sharedreading.components.SharedReadingHeader
+import com.bookclub.app.feature.sharedreading.components.SharedReadingHistoryRow
+import com.bookclub.app.feature.sharedreading.components.SharedReadingLoadingState
+import com.bookclub.app.feature.sharedreading.components.SharedReadingNoRoundCard
+import com.bookclub.app.feature.sharedreading.components.SharedReadingParticipantSelectionSheet
+import com.bookclub.app.feature.sharedreading.components.SharedReadingScheduleSheet
+import com.bookclub.app.feature.sharedreading.components.SharedReadingSetupSheet
+import com.bookclub.app.feature.sharedreading.components.SharedReadingToolbar
+import com.bookclub.app.feature.sharedreading.models.SharedReadingCompletion
+import com.bookclub.app.feature.sharedreading.models.formatSharedDate
+import com.bookclub.app.feature.sharedreading.models.parseInstant
+import com.bookclub.app.feature.sharedreading.models.sharedReadingDidFinalize
+import com.bookclub.app.feature.sharedreading.models.sharedReadingRoundNeedsParticipantSelection
 import com.bookclub.app.ui.components.BookclubBackHeader
-import com.bookclub.app.ui.components.BookclubCard
-import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubSpace
-import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 import java.time.Instant
 
@@ -155,15 +161,14 @@ fun SharedReadingScreen(
             actions.closeDetail,
             trailing = if (canOpenLibrary) {
                 {
-                    BookclubIconButton(
-                        icon = Icons.AutoMirrored.Outlined.LibraryBooks,
-                        contentDescription = copy.text("clubVaultOpenLibrary", language),
-                        onClick = {
+                    SharedReadingToolbar(
+                        label = copy.text("clubVaultOpenLibrary", language),
+                        enabled = !isMutating,
+                        onOpenLibrary = {
                             linkedLibraryBook?.let { entry ->
                                 actions.openDetail(AppRoute.PersonalBook(entry.id))
                             }
                         },
-                        enabled = !isMutating,
                     )
                 }
             } else {
@@ -171,17 +176,10 @@ fun SharedReadingScreen(
             },
         )
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                Text(
-                    copy.text("sharedReadingTitle", language),
-                    style = BookclubThemeValues.type.headlineMedium,
-                )
-                Text(
-                    copy.text("sharedReadingSubtitle", language),
-                    style = BookclubThemeValues.type.bodyMedium,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                )
-            }
+            SharedReadingHeader(
+                title = copy.text("sharedReadingTitle", language),
+                subtitle = copy.text("sharedReadingSubtitle", language),
+            )
 
             if (isInitialLoading) {
                 SharedReadingLoadingState(copy.text("sharedReadingLoading", language), canManage)
@@ -191,7 +189,7 @@ fun SharedReadingScreen(
                 }
 
                 if (currentRound != null) {
-                    SharedRoundCard(
+                    SharedReadingCurrentRound(
                         round = currentRound,
                         books = snapshot?.books.orEmpty(),
                         library = state.product.library.entries,
@@ -207,25 +205,18 @@ fun SharedReadingScreen(
                         onEdit = { editingRound = it },
                     )
                 } else if (clubs.sharedReadingErrors[clubId] == null) {
-                    BookclubCard {
-                        Text(
-                            copy.text("sharedReadingNoRound", language),
-                            color = BookclubThemeValues.colors.onSurfaceVariant,
-                        )
-                    }
+                    SharedReadingNoRoundCard(copy.text("sharedReadingNoRound", language))
                 }
 
                 if (canManage && currentRound == null) {
                     if (eligibleBooks.isEmpty()) {
                         BookclubNotice(copy.text("sharedReadingNoEligibleBooks", language), false)
                     } else {
-                        Button(
-                            onClick = { showingSetup = true },
-                            enabled = !isMutating,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(copy.text("sharedReadingChoose", language))
-                        }
+                        SharedReadingChooseAction(
+                            label = copy.text("sharedReadingChoose", language),
+                            isSubmitting = isMutating,
+                            onChoose = { showingSetup = true },
+                        )
                     }
                 }
 
@@ -245,7 +236,7 @@ fun SharedReadingScreen(
     }
 
     if (showingSetup) {
-        SharedReadingSetupDialog(
+        SharedReadingSetupSheet(
             books = eligibleBooks,
             defaultDuration = snapshot?.club?.sharedReadingDurationDays ?: 30,
             isMutating = isMutating,
@@ -261,7 +252,7 @@ fun SharedReadingScreen(
     }
 
     editingRound?.let { round ->
-        SharedReadingScheduleDialog(
+        SharedReadingScheduleSheet(
             round = round,
             isMutating = isMutating,
             copy = copy,
@@ -302,7 +293,7 @@ fun SharedReadingScreen(
     }
 
     completion?.let { recap ->
-        SharedReadingCompletionDialog(
+        SharedReadingCompletionCelebration(
             completion = recap,
             copy = copy,
             language = language,
