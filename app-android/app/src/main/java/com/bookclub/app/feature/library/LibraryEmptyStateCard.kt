@@ -25,7 +25,7 @@ import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
-/** Icon-beside-text empty card shared by the Library filter and query empty states. */
+/** Icon-over-text empty card shared by the Library filter and query empty states. */
 @Composable
 internal fun LibraryEmptyStateCard(
     icon: ImageVector,
@@ -37,47 +37,41 @@ internal fun LibraryEmptyStateCard(
 ) {
     val cobalt = BookclubThemeValues.accents.cobalt
     BookclubCard(contentSpacing = BookclubSpace.stackMd) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-            verticalAlignment = Alignment.Top,
+        Box(
+            modifier = Modifier
+                .width(BookclubSpace.controlHeightSm)
+                .height(BookclubSpace.controlHeightSm + BookclubSpace.s1)
+                .background(cobalt.fill, RoundedCornerShape(BookclubRadius.small)),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(BookclubSpace.controlHeightSm)
-                    .height(BookclubSpace.controlHeightSm + BookclubSpace.s1)
-                    .background(cobalt.fill, RoundedCornerShape(BookclubRadius.small)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(BookclubIconSize.large),
-                    tint = cobalt.ink,
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-            ) {
-                Text(
-                    title,
-                    style = BookclubThemeValues.type.headlineSmall,
-                    color = BookclubThemeValues.colors.onSurface,
-                )
-                Text(
-                    message,
-                    style = BookclubThemeValues.type.bodyMedium,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.large),
+                tint = cobalt.ink,
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+        ) {
+            Text(
+                title,
+                style = BookclubThemeValues.type.headlineSmall,
+                color = BookclubThemeValues.colors.onSurface,
+            )
+            Text(
+                message,
+                style = BookclubThemeValues.type.bodyMedium,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
         }
         BookclubButton(
             label = actionTitle,
             onClick = onAction,
             variant = BookclubButtonVariant.Tonal,
             size = BookclubButtonSize.Medium,
-            fullWidth = false,
+            fullWidth = true,
             leadingIcon = actionIcon,
         )
     }
