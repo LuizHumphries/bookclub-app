@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.ui.components.BookclubCover
+import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubProgressBar
 import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.components.BookclubStatusBadgeTone
@@ -58,12 +58,7 @@ internal fun LibraryListRow(
             )
             LibraryListStatus(entry, copy, language)
         }
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(BookclubIconSize.small),
-            tint = BookclubThemeValues.colors.outline,
-        )
+        BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.outline)
     }
 }
 

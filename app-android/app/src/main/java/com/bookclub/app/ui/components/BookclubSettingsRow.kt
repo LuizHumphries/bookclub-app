@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,12 +76,7 @@ fun BookclubSettingsRow(
     @Composable
     fun Chevron() {
         if (showsChevron && onClick != null) {
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.small),
-                tint = BookclubThemeValues.colors.outline,
-            )
+            BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.outline)
         }
     }
 

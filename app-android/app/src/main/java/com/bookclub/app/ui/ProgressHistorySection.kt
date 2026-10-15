@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -47,6 +46,7 @@ import com.bookclub.app.core.product.ProgressHistoryPages
 import com.bookclub.app.core.product.locale
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
@@ -128,12 +128,7 @@ fun ProgressHistorySection(
             style = BookclubThemeValues.type.labelBold,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            tint = BookclubThemeValues.colors.onSurfaceVariant,
-            modifier = Modifier.size(BookclubIconSize.medium),
-        )
+        BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.onSurfaceVariant)
     }
     if (!isOpen) return
 

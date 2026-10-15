@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.Icon
@@ -30,6 +29,7 @@ import com.bookclub.app.feature.clubs.models.clubNoBookCopyKey
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
@@ -98,12 +98,7 @@ internal fun ClubPaceCard(
                     )
                 }
             }
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.small),
-                tint = BookclubThemeValues.colors.outline,
-            )
+            BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.outline)
         }
 
         when (presentation.content) {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import com.bookclub.app.feature.badges.badgeAccessibilityLabel
 import com.bookclub.app.feature.badges.badgeTitle
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubCard
+import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubSkeletonLine
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
@@ -143,12 +143,7 @@ internal fun HomeBadgeCopy(
 
 @Composable
 internal fun HomeBadgeArrow() {
-    Icon(
-        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-        contentDescription = null,
-        modifier = Modifier.size(BookclubIconSize.small),
-        tint = BookclubThemeValues.colors.onSurfaceVariant,
-    )
+    BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.onSurfaceVariant)
 }
 
 @Composable
