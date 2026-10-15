@@ -13,6 +13,7 @@ struct ProgressHistorySection: View {
     @State private var pages = ProgressHistoryPages()
     @State private var phase = Phase.loading
     @State private var isShowingSheet = false
+    @State private var contentHeight: CGFloat = 0
 
     private var entries: [APIProgressEntry] { pages.entries }
     private var hasMore: Bool { pages.hasMore }
@@ -66,7 +67,16 @@ struct ProgressHistorySection: View {
                         list
                     }
                 }
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: ProgressHistorySheetHeightKey.self,
+                            value: proxy.size.height
+                        )
+                    }
+                }
             }
+            .onPreferenceChange(ProgressHistorySheetHeightKey.self) { contentHeight = $0 }
             .navigationTitle(copy.bookProgressHistoryTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -78,7 +88,14 @@ struct ProgressHistorySection: View {
                 await load(reset: true)
             }
         }
-        .bookclubSheet([.medium, .large])
+        .bookclubSheet([.height(sheetHeight), .large])
+    }
+
+    /// Opens at what the list needs (a short history is not stretched to half the
+    /// screen) and caps at the medium height; the large detent takes over beyond that.
+    private var sheetHeight: CGFloat {
+        let needed = contentHeight + BookclubSheetMetric.historyChromeHeight
+        return min(max(needed, BookclubSheetMetric.historyMinimumHeight), BookclubWindow.height * 0.5)
     }
 
     private var list: some View {
@@ -154,6 +171,11 @@ struct ProgressHistorySection: View {
             phase = .failed
         }
     }
+}
+
+private struct ProgressHistorySheetHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 /// What a progress-history request was made for. A response is stale unless
