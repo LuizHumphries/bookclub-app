@@ -36,6 +36,7 @@ fun BookclubSettingsRow(
     modifier: Modifier = Modifier,
     note: String? = null,
     value: String? = null,
+    singleLineValue: Boolean = false,
     actionTone: Boolean = false,
     destructive: Boolean = false,
     showsChevron: Boolean = false,
@@ -120,13 +121,13 @@ fun BookclubSettingsRow(
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Like iOS, the label takes what it needs and the value gets the rest on
-            // one line; an address that still does not fit dissolves at its end.
-            TitleContent(if (value != null) Modifier else Modifier.weight(1f))
-            value?.let {
-                var overflows by remember(it) { mutableStateOf(false) }
+            if (value != null && singleLineValue) {
+                // The label takes what it needs and the value gets the rest on one
+                // line; an address that still does not fit dissolves at its end.
+                TitleContent(Modifier)
+                var overflows by remember(value) { mutableStateOf(false) }
                 Text(
-                    text = it,
+                    text = value,
                     modifier = Modifier.weight(1f).then(
                         if (overflows) Modifier.bookclubTrailingFade(BookclubSpace.s3) else Modifier,
                     ),
@@ -138,6 +139,20 @@ fun BookclubSettingsRow(
                     softWrap = false,
                     overflow = TextOverflow.Clip,
                 )
+            } else {
+                TitleContent(Modifier.weight(1f))
+                value?.let {
+                    Text(
+                        text = it,
+                        // Account facts need more room than their short labels. The
+                        // 1:2 relationship is the standard row contract; accessibility
+                        // sizes move the value below instead of compressing either side.
+                        modifier = Modifier.weight(2f),
+                        style = BookclubThemeValues.type.bodyMedium.copy(lineBreak = LineBreak.Paragraph),
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                    )
+                }
             }
             trailing?.invoke()
             Chevron()
