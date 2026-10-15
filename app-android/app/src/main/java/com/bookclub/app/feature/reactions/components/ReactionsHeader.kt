@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Text
@@ -38,7 +39,6 @@ internal fun ReactionsHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
     ) {
         Box(
             Modifier
@@ -58,21 +58,28 @@ internal fun ReactionsHeader(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
-        Text(
-            bookTitle,
-            modifier = Modifier.fillMaxWidth(),
-            style = BookclubThemeValues.type.bodyLarge,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        if (clubIdentity != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = BookclubSpace.s1),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap),
+        ) {
             Text(
-                clubIdentity,
+                bookTitle,
                 modifier = Modifier.fillMaxWidth(),
-                style = BookclubThemeValues.type.labelBold,
+                style = BookclubThemeValues.type.bodyLarge,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+            if (clubIdentity != null) {
+                Text(
+                    clubIdentity,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         }
         if (hasBothScopes) {
             ReactionsScopeSelector(

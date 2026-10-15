@@ -3,6 +3,7 @@ package com.bookclub.app.feature.account
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubSettingsGroup
 import com.bookclub.app.ui.components.BookclubSettingsRow
 import com.bookclub.app.ui.components.BookclubTextButton
+import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,12 +54,16 @@ internal fun ProfileGroup(
             title = copy.text("photoLabel", language),
             note = account.profileError,
             trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     if (!user.image.isNullOrBlank() || account.localImagePath != null) {
                         BookclubTextButton(
                             label = copy.text("photoRemove", language),
                             onClick = actions.removeProfileImage,
                             enabled = !account.isUpdatingProfile,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
                         )
                     }
                     BookclubTextButton(

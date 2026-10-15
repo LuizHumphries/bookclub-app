@@ -1,5 +1,6 @@
 package com.bookclub.app.feature.streak
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +80,7 @@ internal fun StreakDayLogSheet(
                 .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = BookclubSpace.containerMargin),
+                .padding(BookclubSpace.containerMargin),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
         ) {
             Text(
@@ -181,7 +182,8 @@ internal fun StreakDayLogSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = BookclubSpace.containerMargin, vertical = BookclubSpace.stackMd),
+                    .background(colors.surface)
+                    .padding(horizontal = BookclubSpace.containerMargin, vertical = BookclubSpace.s1),
             ) {
                 if (phase == DayLogPhase.Done) {
                     BookclubButton(

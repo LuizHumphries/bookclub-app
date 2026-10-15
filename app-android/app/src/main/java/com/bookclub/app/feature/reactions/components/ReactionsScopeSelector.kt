@@ -18,6 +18,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.reactions.ReactionsScope
+import androidx.compose.ui.unit.dp
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -49,7 +50,7 @@ internal fun ReactionsScopeSelector(
             Row(
                 modifier = Modifier
                     .padding(BookclubSpace.micro),
-                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 ReactionScopeTab(
                     label = copy.text("reactionsYours", language),

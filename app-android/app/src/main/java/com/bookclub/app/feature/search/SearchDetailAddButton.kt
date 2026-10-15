@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.search
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.runtime.Composable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -24,5 +26,6 @@ internal fun SearchDetailAddButton(
         onClick = onAdd,
         enabled = !isDisabled,
         isLoading = isAdding,
+        leadingIcon = if (isAdded) Icons.Filled.CheckCircle else null,
     )
 }

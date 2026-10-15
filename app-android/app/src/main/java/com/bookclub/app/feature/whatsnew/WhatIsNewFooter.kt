@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,7 @@ internal fun WhatIsNewFooter(
     copy: ProductCopy,
     language: ProductLanguage,
     isAcknowledging: Boolean,
+    errorMessage: String?,
     stage: Float,
     onRetreat: () -> Unit,
     onAdvance: () -> Unit,
@@ -53,6 +55,7 @@ internal fun WhatIsNewFooter(
             .padding(
                 start = BookclubSpace.cardPaddingLg,
                 end = BookclubSpace.cardPaddingLg,
+                top = BookclubSpace.s1,
                 bottom = BookclubSpace.cardPaddingLg,
             ),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings),
@@ -75,6 +78,15 @@ internal fun WhatIsNewFooter(
                         ),
                 )
             }
+        }
+
+        if (errorMessage != null) {
+            Text(
+                errorMessage,
+                style = BookclubThemeValues.type.bodyMedium,
+                color = colors.error,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubChangelogMetric.footerGap)) {

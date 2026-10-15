@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -25,14 +24,13 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 /**
  * One tour page: the artwork and the scrolling copy. `stage` maps an entrance step to its
- * progress; Android keeps the error line in the copy column where iOS puts it in the footer.
+ * progress.
  */
 @Composable
 internal fun WhatIsNewPage(
     step: WhatIsNewStep,
     copy: ProductCopy,
     language: ProductLanguage,
-    errorMessage: String?,
     stage: (Int) -> Float,
     modifier: Modifier = Modifier,
 ) {
@@ -72,6 +70,7 @@ internal fun WhatIsNewPage(
                 .padding(
                     start = BookclubSpace.cardPaddingLg,
                     end = BookclubSpace.cardPaddingLg,
+                    top = BookclubSpace.relatedSiblings,
                     bottom = BookclubSpace.relatedSiblings,
                 ),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.sectionContent),
@@ -101,13 +100,6 @@ internal fun WhatIsNewPage(
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.entranceRise(stage(BookclubChangelogMetric.entranceCopyStep + 2)),
             )
-            if (errorMessage != null) {
-                Text(
-                    errorMessage,
-                    style = BookclubThemeValues.type.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = colors.error,
-                )
-            }
         }
     }
 }

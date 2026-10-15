@@ -3,6 +3,7 @@ package com.bookclub.app.feature.clubs.invitations
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -66,8 +67,9 @@ internal fun ClubInvitationRow(
                 copy.text("clubInvitationRevokeAction", language),
                 onClick = onRevoke,
                 variant = BookclubButtonVariant.Text,
-                size = BookclubButtonSize.Medium,
+                size = BookclubButtonSize.Small,
                 fullWidth = false,
+                modifier = Modifier.heightIn(min = BookclubSpace.avatarDefault),
             )
         }
     }

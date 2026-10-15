@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -29,37 +31,32 @@ internal fun HomeCarouselHeader(
     pageCount: Int?,
     pageAccessibility: String?,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().semantics { heading() },
-        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-    ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-        ) {
-            Text(
-                title,
-                modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
-                style = BookclubThemeValues.type.headlineLarge,
-                color = BookclubThemeValues.colors.onSurface,
-            )
-            if (pageCount == null) {
-                count?.let {
-                    Text(
-                        it.toString(),
-                        modifier = Modifier.alignByBaseline(),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurface.copy(alpha = BookclubEmphasis.sectionHeaderCountOpacity),
-                    )
-                }
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline().semantics { heading() },
+            style = BookclubThemeValues.type.headlineLarge,
+            color = BookclubThemeValues.colors.onSurface,
+        )
+        if (pageCount == null) {
+            count?.let {
+                Text(
+                    it.toString(),
+                    modifier = Modifier.padding(start = BookclubSpace.s1).alignByBaseline(),
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurface.copy(alpha = BookclubEmphasis.sectionHeaderCountOpacity),
+                )
             }
         }
+        Spacer(Modifier.weight(1f))
         pageCount?.takeIf { it > 1 }?.let { total ->
             Row(
-                modifier = Modifier.clearAndSetSemantics {
-                    contentDescription = pageAccessibility ?: ""
-                },
+                modifier = Modifier
+                    .padding(start = BookclubSpace.stackSm)
+                    .alignBy { it.measuredHeight }
+                    .clearAndSetSemantics {
+                        contentDescription = pageAccessibility ?: ""
+                    },
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

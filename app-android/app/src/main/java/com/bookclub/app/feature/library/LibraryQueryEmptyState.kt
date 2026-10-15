@@ -1,11 +1,10 @@
 package com.bookclub.app.feature.library
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.runtime.Composable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.ui.components.BookclubEmptyState
 
 @Composable
 internal fun LibraryQueryEmptyState(
@@ -13,11 +12,12 @@ internal fun LibraryQueryEmptyState(
     language: ProductLanguage,
     onClearFilters: () -> Unit,
 ) {
-    BookclubEmptyState(
+    LibraryEmptyStateCard(
+        icon = Icons.Outlined.FilterList,
         title = copy.text("libraryQueryEmptyTitle", language),
-        body = copy.text("libraryQueryEmptyBody", language),
-        icon = Icons.Outlined.Clear,
-        action = copy.text("libraryQueryClearFilters", language),
+        message = copy.text("libraryQueryEmptyBody", language),
+        actionTitle = copy.text("libraryQueryClearFilters", language),
+        actionIcon = Icons.Outlined.FilterList,
         onAction = onClearFilters,
     )
 }

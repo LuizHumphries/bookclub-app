@@ -24,7 +24,7 @@ internal fun <T> HomeCarouselPager(
         // into the gutter instead of being clipped square at the page boundary or
         // covered by the next card's edge.
         contentPadding = PaddingValues(horizontal = BookclubSpace.gutter),
-        pageSpacing = BookclubSpace.gutter,
+        pageSpacing = BookclubSpace.gutter * 2,
         verticalAlignment = Alignment.Top,
         key = { page -> key(items[page]) },
     ) { page -> content(items[page]) }

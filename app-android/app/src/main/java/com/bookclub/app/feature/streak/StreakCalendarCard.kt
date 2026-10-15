@@ -206,7 +206,7 @@ private fun StreakDivider(modifier: Modifier = Modifier) {
 private fun StreakHistoryUnavailable(copy: ProductCopy, language: ProductLanguage, actions: BookclubActions) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
     ) {
         Text(
@@ -214,13 +214,13 @@ private fun StreakHistoryUnavailable(copy: ProductCopy, language: ProductLanguag
             modifier = Modifier.testTag("home.streak.unavailable"),
             style = BookclubThemeValues.type.labelBold,
             color = BookclubThemeValues.colors.onSurface,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
         )
         Text(
             copy.text("streakHistoryUnavailableBody", language),
             style = BookclubThemeValues.type.labelSmall,
             color = BookclubThemeValues.colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
         )
         Box(
             Modifier
@@ -228,7 +228,7 @@ private fun StreakHistoryUnavailable(copy: ProductCopy, language: ProductLanguag
                 .testTag("home.streak.retry")
                 .semantics { role = Role.Button }
                 .clickable { actions.retryStreak() },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.CenterStart,
         ) {
             Text(
                 copy.text("streakCalendarRetry", language),

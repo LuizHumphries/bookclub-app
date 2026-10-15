@@ -2,11 +2,11 @@ package com.bookclub.app.feature.library
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.Composable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.library.LibraryFilter
-import com.bookclub.app.ui.components.BookclubEmptyState
 
 @Composable
 internal fun LibraryFilterEmptyState(
@@ -23,11 +23,12 @@ internal fun LibraryFilterEmptyState(
         LibraryFilter.Finished -> "libraryFinishedEmptyTitle"
         LibraryFilter.All -> "libraryEmptyTitle"
     }
-    BookclubEmptyState(
-        title = copy.text(titleKey, language),
-        body = copy.text("libraryFilterEmptyBody", language),
+    LibraryEmptyStateCard(
         icon = Icons.AutoMirrored.Outlined.LibraryBooks,
-        action = copy.text("libraryFilterSearchAction", language),
+        title = copy.text(titleKey, language),
+        message = copy.text("libraryFilterEmptyBody", language),
+        actionTitle = copy.text("libraryFilterSearchAction", language),
+        actionIcon = Icons.Outlined.Search,
         onAction = onSearch,
     )
 }

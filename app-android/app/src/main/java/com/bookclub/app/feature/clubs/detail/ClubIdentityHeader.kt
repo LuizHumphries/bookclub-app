@@ -3,6 +3,7 @@ package com.bookclub.app.feature.clubs.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
@@ -38,7 +39,7 @@ internal fun ClubIdentityHeader(snapshot: ClubSnapshot, copy: ProductCopy, langu
             Icon(
                 if (club.state == "open") Icons.Outlined.LockOpen else Icons.Outlined.Lock,
                 contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.small),
+                modifier = Modifier.size(BookclubIconSize.extraSmall),
             )
             if (club.state == "closed") BookclubStatusBadge(copy.text("clubClosed", language))
             else Text(
@@ -51,7 +52,7 @@ internal fun ClubIdentityHeader(snapshot: ClubSnapshot, copy: ProductCopy, langu
         if (club.isRestricted) {
             BookclubNotice(copy.text("clubRestrictedNotice", language), false)
         } else club.visibleDescription?.takeIf(String::isNotBlank)?.let {
-            Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
+            Text(it, modifier = Modifier.padding(top = BookclubSpace.s1), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
         }
     }
 }

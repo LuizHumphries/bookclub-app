@@ -21,7 +21,7 @@ internal fun EditNameSheet(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
-    Text(copy.text("editName", language), style = BookclubThemeValues.type.headlineMedium)
+    Text(copy.text("editName", language), style = BookclubThemeValues.type.headlineMedium, color = BookclubThemeValues.colors.onSurface)
     BookclubField(
         label = copy.text("nameLabel", language),
         placeholder = copy.text("namePlaceholder", language),
@@ -30,9 +30,11 @@ internal fun EditNameSheet(
         errorMessage = account.profileError,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
     )
-    BookclubButton(
-        copy.text("saveChanges", language),
-        actions.saveName,
-        isLoading = account.isUpdatingProfile,
-    )
+    AccountSheetActions(copy, language, actions, "account.sheet.cancel") {
+        BookclubButton(
+            copy.text("saveChanges", language),
+            actions.saveName,
+            isLoading = account.isUpdatingProfile,
+        )
+    }
 }

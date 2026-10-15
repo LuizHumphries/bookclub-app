@@ -28,6 +28,7 @@ on iOS, `AuthController` in `feature/account` on Android) is paired in `account.
 - Android `AuthPageWithBack`: iOS uses the navigation bar back button.
 - Android `AuthPresentation`: iOS `AccountViewModel` maps errors itself.
 - Android `FormNotice`: iOS uses `BookclubNotice` inline.
+- Android `ResendingIndicator`: iOS renders the spinner and pending text inline in the view.
 - Android `BookclubHeroArtwork`: iOS shares it through `BookclubTheme`.
 
 ## Differences not aligned
@@ -54,5 +55,6 @@ ios-only: AccountInlineLink - Android uses the shared ui/components BookclubInli
 android-only: AuthPageWithBack - iOS uses the navigation bar back button
 android-only: AuthPresentation - iOS AccountViewModel maps field errors itself
 android-only: FormNotice - iOS renders BookclubNotice inline
+android-only: ResendingIndicator - iOS renders the spinner and pending text inline
 android-only: BookclubHeroArtwork - iOS shares the artwork through BookclubTheme
 ```

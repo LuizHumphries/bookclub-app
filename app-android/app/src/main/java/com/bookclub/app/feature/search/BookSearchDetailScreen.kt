@@ -84,6 +84,7 @@ internal fun ColumnScope.BookSearchDetailScreen(
                 }
             }
         }
+        item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
         item.averageRatingValue?.let { rating ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 BookclubRatingBadge(rating)
@@ -101,7 +102,10 @@ internal fun ColumnScope.BookSearchDetailScreen(
                 }
             }
         }
-        item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
+        // Only a row the API already stores has a book id to ask about.
+        if (item.existsLocally == true && item.bookId != null) {
+            CommunityNotesSection(item.bookId, state, copy, actions, allowsReport = showsAddAction)
+        }
         if (showsAddAction) {
             SearchDetailAddButton(
                 copy = copy,
@@ -111,10 +115,6 @@ internal fun ColumnScope.BookSearchDetailScreen(
                 isDisabled = owned || adding || state.product.search.addingId != null || !item.isAddable,
                 onAdd = { actions.addSearchBook(item.id) },
             )
-        }
-        // Only a row the API already stores has a book id to ask about.
-        if (item.existsLocally == true && item.bookId != null) {
-            CommunityNotesSection(item.bookId, state, copy, actions, allowsReport = showsAddAction)
         }
     }
 }

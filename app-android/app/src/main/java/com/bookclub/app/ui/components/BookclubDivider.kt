@@ -17,6 +17,6 @@ fun BookclubDivider() {
             .fillMaxWidth()
             .padding(start = BookclubSpace.cardPadding)
             .height(BookclubSpace.dividerHeight)
-            .background(BookclubThemeValues.colors.outlineVariant)
+            .background(BookclubThemeValues.colors.outlineVariant.copy(alpha = 0.6f))
     )
 }

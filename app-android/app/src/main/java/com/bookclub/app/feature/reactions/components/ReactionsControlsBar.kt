@@ -54,6 +54,7 @@ internal fun ReactionsControlsBar(
                 language = language,
                 filter = if (scope == ReactionsScope.Club) ReactionsPrivacyFilter.Shared else privacyFilter,
                 enabled = scope == ReactionsScope.Yours && hasPersonalScope,
+                showsDisclosure = scope == ReactionsScope.Yours,
                 menuOpen = filterMenuOpen,
                 onMenuChange = onFilterMenuChange,
                 onFilter = onFilter,

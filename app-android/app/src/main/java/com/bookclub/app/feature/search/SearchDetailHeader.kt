@@ -49,26 +49,27 @@ internal fun SearchDetailHeader(
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
             } else {
-                item.authors.forEach { author ->
-                    Text(
-                        author,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = BookclubSpace.minimumTouchTarget)
-                            .bookclubPress(role = Role.Button) {
-                                onSelectAuthor(author)
-                            }
-                            .padding(vertical = BookclubSpace.s1)
-                            .semantics {
-                                contentDescription = copy.text(
-                                    "searchAuthorAction",
-                                    language,
-                                    parameters = mapOf("author" to author),
-                                )
-                            },
-                        style = BookclubThemeValues.type.labelBold,
-                        color = BookclubThemeValues.colors.primary,
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
+                    item.authors.forEach { author ->
+                        Text(
+                            author,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = BookclubSpace.minimumTouchTarget)
+                                .bookclubPress(role = Role.Button) {
+                                    onSelectAuthor(author)
+                                }
+                                .semantics {
+                                    contentDescription = copy.text(
+                                        "searchAuthorAction",
+                                        language,
+                                        parameters = mapOf("author" to author),
+                                    )
+                                },
+                            style = BookclubThemeValues.type.labelBold,
+                            color = BookclubThemeValues.colors.primary,
+                        )
+                    }
                 }
             }
         }

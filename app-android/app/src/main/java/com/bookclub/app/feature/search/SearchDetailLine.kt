@@ -13,7 +13,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun SearchDetailLine(title: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        Text(title, style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.onSurfaceVariant)
-        Text(value, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
+        Text(title, modifier = Modifier.alignByBaseline(), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.onSurfaceVariant)
+        Text(value, modifier = Modifier.weight(1f).alignByBaseline(), style = BookclubThemeValues.type.bodyMedium)
     }
 }

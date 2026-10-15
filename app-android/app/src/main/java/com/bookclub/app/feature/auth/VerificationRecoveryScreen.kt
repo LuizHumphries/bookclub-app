@@ -16,6 +16,7 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubNotice
@@ -83,6 +84,7 @@ internal fun VerificationRecoveryScreen(
             onClick = { actions.navigate(AppRoute.SignIn) },
             modifier = Modifier.testTag("auth.verification-recovery.return-to-sign-in"),
             variant = BookclubButtonVariant.Text,
+            size = BookclubButtonSize.Medium,
         )
     }
 }

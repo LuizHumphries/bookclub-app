@@ -111,7 +111,7 @@ internal fun ClubBookSearchRow(
                         )
                     }
                     adding -> CircularProgressIndicator(
-                        Modifier.padding(top = BookclubSpace.s1).size(BookclubIconSize.extraLarge),
+                        Modifier.padding(top = BookclubSpace.s1).size(BookclubIconSize.large),
                         color = BookclubThemeValues.colors.primary,
                     )
                     !item.isAddable -> Text(

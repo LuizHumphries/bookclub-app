@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -32,10 +30,10 @@ import com.bookclub.app.feature.badges.badgeAccessibilityLabel
 import com.bookclub.app.feature.badges.badgeTitle
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubCard
+import com.bookclub.app.ui.components.BookclubSkeletonLine
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
-import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -148,7 +146,7 @@ internal fun HomeBadgeArrow() {
     Icon(
         imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
         contentDescription = null,
-        modifier = Modifier.size(BookclubIconSize.medium),
+        modifier = Modifier.size(BookclubIconSize.small),
         tint = BookclubThemeValues.colors.onSurfaceVariant,
     )
 }
@@ -175,18 +173,8 @@ internal fun HomeBadgeLoadingState(label: String) {
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
             ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(0.72f)
-                        .heightIn(min = BookclubSpace.s2)
-                        .background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.small))
-                )
-                Box(
-                    Modifier
-                        .fillMaxWidth(0.92f)
-                        .heightIn(min = BookclubSpace.s1)
-                        .background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.small))
-                )
+                BookclubSkeletonLine(BookclubThemeValues.type.headlineSmall)
+                BookclubSkeletonLine(BookclubThemeValues.type.labelSmall, width = 150.dp)
             }
         }
     }

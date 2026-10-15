@@ -18,6 +18,7 @@ import com.bookclub.app.ui.components.BookclubSettingsRow
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubRadius
+import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 
 @Composable
@@ -59,6 +60,7 @@ fun AccountScreen(
                     CircularProgressIndicator(
                         Modifier.size(BookclubIconSize.large),
                         strokeWidth = BookclubRadius.ghostBorder,
+                        color = BookclubThemeValues.colors.primary,
                     )
                 }) else null,
                 modifier = Modifier.testTag("account.sign-out"),

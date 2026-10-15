@@ -22,17 +22,17 @@ internal fun BadgeCollectionCounter(earned: Int, total: Int, accessibilityLabel:
     ) {
         Text(
             padded(earned),
-            style = BookclubThemeValues.type.headlineSmall,
+            style = BookclubThemeValues.type.headlineSmall.copy(fontFeatureSettings = "tnum"),
             color = BookclubThemeValues.colors.primary,
         )
         Text(
             "/",
-            style = BookclubThemeValues.type.headlineSmall,
+            style = BookclubThemeValues.type.headlineSmall.copy(fontFeatureSettings = "tnum"),
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         Text(
             padded(total),
-            style = BookclubThemeValues.type.headlineSmall,
+            style = BookclubThemeValues.type.headlineSmall.copy(fontFeatureSettings = "tnum"),
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
     }

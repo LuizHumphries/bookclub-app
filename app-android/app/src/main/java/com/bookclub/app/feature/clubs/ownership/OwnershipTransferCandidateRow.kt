@@ -65,10 +65,11 @@ internal fun OwnershipTransferCandidateRow(
                 color = BookclubThemeValues.colors.onSurfaceVariant,
             )
         }
-        if (previewing) CircularProgressIndicator(Modifier.size(BookclubIconSize.extraLarge), color = BookclubThemeValues.colors.primary)
+        if (previewing) CircularProgressIndicator(Modifier.size(BookclubIconSize.large), color = BookclubThemeValues.colors.primary)
         else Icon(
-            if (selected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+            if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
             contentDescription = null,
+            modifier = Modifier.size(BookclubIconSize.medium),
             tint = if (selected) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.onSurfaceVariant,
         )
     }

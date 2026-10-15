@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -90,11 +90,6 @@ internal fun PageReactionRowView(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = if (scope == ReactionsScope.Club) {
-                BookclubReactionsPageMetric.clubRowMinHeight
-            } else {
-                BookclubReactionsPageMetric.yoursRowMinHeight
-            })
             .padding(vertical = BookclubSpace.s1)
             .then(if (canManage) Modifier.clickable { menuOpen = true } else Modifier)
             .semantics(mergeDescendants = true) {
@@ -105,10 +100,11 @@ internal fun PageReactionRowView(
                     else -> pageLabel
                 }
             },
+        contentAlignment = if (isOwned) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .widthIn(max = BookclubSpace.s6 * 12)
                 .background(accent.messageFill, RoundedCornerShape(BookclubRadius.reactionMessage))
                 .padding(BookclubReactionsPageMetric.messageCardInset),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
@@ -122,8 +118,7 @@ internal fun PageReactionRowView(
                     Spacer(Modifier.weight(1f))
                     Text(
                         authorName,
-                        modifier = Modifier.weight(1f),
-                        style = BookclubThemeValues.type.bodyMedium,
+                        style = BookclubThemeValues.type.labelBold,
                         color = accent.ink,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     )
@@ -145,7 +140,7 @@ internal fun PageReactionRowView(
                     Text(
                         authorName,
                         modifier = Modifier.weight(1f).padding(start = BookclubSpace.stackSm),
-                        style = BookclubThemeValues.type.bodyMedium,
+                        style = BookclubThemeValues.type.labelBold,
                         color = accent.ink,
                     )
                     if (viewerIdentityKnown && row.membershipId != null && !row.profileRestricted && !row.contentRestricted && row.content != null) {
@@ -154,15 +149,13 @@ internal fun PageReactionRowView(
                             contentDescription = copy.text("reactionsReport", language),
                             onClick = onReport,
                             tint = accent.ink,
-                            background = accent.messageFill,
+                            background = androidx.compose.ui.graphics.Color.Transparent,
                         )
                     }
                 }
             }
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BookclubReactionsPageMetric.reactionGlyphBox),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
             ) {

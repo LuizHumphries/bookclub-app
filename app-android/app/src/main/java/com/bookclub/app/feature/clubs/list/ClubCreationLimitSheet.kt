@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -53,21 +51,17 @@ internal fun ClubCreationLimitSheet(
             .imePadding()
             .padding(
                 horizontal = BookclubSpace.containerMargin,
-                vertical = BookclubSpace.stackMd,
-            ),
-        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+            )
+            .padding(top = BookclubSpace.stackMd, bottom = BookclubSpace.stackLg),
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.5f),
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Image(
                 painter = painterResource(R.drawable.club_limit_coming_soon),
                 contentDescription = null,
-                contentScale = ContentScale.FillWidth,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .clearAndSetSemantics { },
             )
             Surface(

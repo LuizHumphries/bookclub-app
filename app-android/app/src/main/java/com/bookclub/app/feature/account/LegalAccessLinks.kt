@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.legal.LegalAccessConfiguration
-import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubSpace
 
 @Composable
@@ -93,6 +92,12 @@ internal fun LegalAccessLinks(
                 ),
             ) { links() }
         }
-        feedback?.let { BookclubNotice(it, isError = true) }
+        feedback?.let {
+            androidx.compose.material3.Text(
+                text = it,
+                style = com.bookclub.app.ui.theme.BookclubThemeValues.type.labelSmall,
+                color = com.bookclub.app.ui.theme.BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
     }
 }

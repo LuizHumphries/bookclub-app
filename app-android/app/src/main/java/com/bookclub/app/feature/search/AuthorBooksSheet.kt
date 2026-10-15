@@ -72,7 +72,7 @@ fun AuthorBooksSheet(
         when {
             search.errorMessage != null && search.results.isEmpty() ->
                 BookclubNotice(search.errorMessage, true)
-            search.isSearching -> SearchLoadingState(copy.text("searchLoading", language))
+            search.isSearching && search.results.isEmpty() -> SearchLoadingState(copy.text("searchLoading", language))
             results.isNotEmpty() -> Column(
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)
             ) {

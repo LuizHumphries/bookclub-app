@@ -744,6 +744,7 @@
 		DF625086B9C3EB805E4D83AA /* ClubInvitationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA92155B7B5324D27BBE0262 /* ClubInvitationsView.swift */; };
 		DF79CA9B34CE03D0681CA8E4 /* VerificationRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1535693AB063EB6A62D3855F /* VerificationRecoveryView.swift */; };
 		DF95CBB881F97B9AA274FDCD /* LibraryQueryEmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9532C6CEF790FE142B92A9F /* LibraryQueryEmptyState.swift */; };
+		B2C3D4E5F60718293A4B5C6D /* LibraryEmptyStateCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* LibraryEmptyStateCard.swift */; };
 		DFBDA5819C31FC0E8D500480 /* PageReactionComposerMediaKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 321D48F799308F09275FC9EB /* PageReactionComposerMediaKind.swift */; };
 		E00D6FA2BA45B369F9F07A28 /* ClubContractService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AC15F6EA2798094F9DAB3F0 /* ClubContractService.swift */; };
 		E030594C5C73BA8485FBC64E /* MutationRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 167AE98CF6B1F11DF078AD37 /* MutationRequest.swift */; };
@@ -1614,6 +1615,7 @@
 		E843887210ED1D7A27C77EFE /* AppShellView+Tabs.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "AppShellView+Tabs.swift"; sourceTree = "<group>"; };
 		E8D5B165CD5CE2E90F78A7C0 /* ClubService+Reactions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubService+Reactions.swift"; sourceTree = "<group>"; };
 		E9532C6CEF790FE142B92A9F /* LibraryQueryEmptyState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryQueryEmptyState.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* LibraryEmptyStateCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryEmptyStateCard.swift; sourceTree = "<group>"; };
 		E9B05F4DEAE2E0B12678F017 /* BookHistory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BookHistory.swift; sourceTree = "<group>"; };
 		E9BD1B343E22F978E565DF72 /* ClubSettingsRulesSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubSettingsRulesSection.swift; sourceTree = "<group>"; };
 		EA27B6C0F698CA02B5E1FF45 /* ClubReactionsCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubReactionsCard.swift; sourceTree = "<group>"; };
@@ -2991,6 +2993,7 @@
 				B6BC72FA169C9CE9D9195EC5 /* LibraryMetadataSlot.swift */,
 				50194F96A4F607E5367D3ACD /* LibraryQueryControls.swift */,
 				E9532C6CEF790FE142B92A9F /* LibraryQueryEmptyState.swift */,
+				A1B2C3D4E5F60718293A4B5C /* LibraryEmptyStateCard.swift */,
 				DFCF484A41AB7AA203022500 /* LibraryStatusSlot.swift */,
 				8E6D0F8695A8B5AC58F4DF60 /* LibraryTile.swift */,
 			);
@@ -4156,6 +4159,7 @@
 				7C96A33352E50AC3EEEE02E0 /* LibraryMetadataSlot.swift in Sources */,
 				07169EE2382CFD9682D5AAAB /* LibraryQueryControls.swift in Sources */,
 				DF95CBB881F97B9AA274FDCD /* LibraryQueryEmptyState.swift in Sources */,
+				B2C3D4E5F60718293A4B5C6D /* LibraryEmptyStateCard.swift in Sources */,
 				102F8624D99AA1E3EF263EE7 /* LibraryStatusSlot.swift in Sources */,
 				61D5EDFB91F88DF8115FD3E5 /* LibraryTile.swift in Sources */,
 				994416627C8187283FE3561B /* LibraryView.swift in Sources */,

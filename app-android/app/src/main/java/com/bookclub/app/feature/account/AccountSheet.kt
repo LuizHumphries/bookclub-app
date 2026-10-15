@@ -2,7 +2,6 @@ package com.bookclub.app.feature.account
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -16,6 +15,7 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.app.BookclubActions
+import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -35,7 +35,11 @@ fun AccountSheet(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .imePadding()
-            .padding(BookclubSpace.containerMargin),
+            .padding(horizontal = BookclubSpace.containerMargin)
+            .padding(
+                top = BookclubSpace.stackMd,
+                bottom = if (sheet == ProductSheet.DeleteAccount) BookclubSpace.stackLg else BookclubSpace.stackMd,
+            ),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
     ) {
         when (sheet) {
@@ -44,18 +48,28 @@ fun AccountSheet(
             ProductSheet.DeleteAccount -> DeleteAccountSheet(account, copy, language, actions)
             else -> Unit
         }
+    }
+}
+
+/** Primary action plus Cancel, grouped at stackSm like the iOS sheets. */
+@Composable
+internal fun AccountSheetActions(
+    copy: ProductCopy,
+    language: ProductLanguage,
+    actions: BookclubActions,
+    cancelTag: String,
+    primary: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+    ) {
+        primary()
         BookclubButton(
             copy.text("cancelAction", language),
             actions.dismissSheet,
             variant = BookclubButtonVariant.Text,
-            modifier = Modifier.testTag(
-                when (sheet) {
-                    ProductSheet.ChangePassword -> "account.change-password.cancel"
-                    ProductSheet.DeleteAccount -> "account.delete.cancel"
-                    else -> "account.sheet.cancel"
-                }
-            ),
+            modifier = Modifier.testTag(cancelTag),
         )
-        Spacer(Modifier.padding(bottom = BookclubSpace.s2))
     }
 }

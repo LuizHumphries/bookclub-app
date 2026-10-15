@@ -31,12 +31,13 @@ internal fun ReactionsUtilityControl(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     accent: BookclubAccent? = null,
+    showsDisclosure: Boolean = true,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val containerColor = accent?.fill ?: BookclubThemeValues.colors.surfaceContainerLow
-    val contentColor = accent?.ink ?: BookclubThemeValues.colors.onSurfaceVariant
+    val containerColor = accent?.fill ?: BookclubThemeValues.colors.surfaceContainerLowest
+    val contentColor = accent?.ink ?: BookclubThemeValues.colors.onSurface
     val outlineColor = accent?.ink ?: BookclubThemeValues.colors.outlineVariant
     OutlinedButton(
         onClick = { if (!readOnly) onClick() },
@@ -67,7 +68,7 @@ internal fun ReactionsUtilityControl(
             overflow = TextOverflow.Clip,
             style = BookclubThemeValues.type.labelSmall,
         )
-        if (!readOnly) {
+        if (showsDisclosure) {
             Icon(
                 Icons.Outlined.KeyboardArrowDown,
                 contentDescription = null,

@@ -9,8 +9,10 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.feature.auth.components.AuthEmailChip
+import com.bookclub.app.feature.auth.components.ResendingIndicator
 import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -32,7 +34,9 @@ internal fun EmailNotVerifiedScreen(
         if (state.form.email.isNotBlank()) {
             AuthEmailChip(state.form.email)
         }
-        if (state.form.resendCooldownSeconds > 0) {
+        if (state.form.isResendingVerification) {
+            ResendingIndicator(copy.text("resendVerificationPending", state.language))
+        } else if (state.form.resendCooldownSeconds > 0) {
             Text(
                 copy.text(
                     "resendVerificationCooldown",
@@ -44,18 +48,10 @@ internal fun EmailNotVerifiedScreen(
             )
         } else {
             BookclubButton(
-                label = copy.text(
-                    if (state.form.isResendingVerification) {
-                        "resendVerificationPending"
-                    } else {
-                        "resendVerificationAction"
-                    },
-                    state.language,
-                ),
+                label = copy.text("resendVerificationAction", state.language),
                 onClick = actions.resendEmailVerification,
                 modifier = Modifier.testTag("auth.email-not-verified.resend"),
-                isLoading = state.form.isResendingVerification,
-                enabled = !state.form.isResendingVerification && state.form.email.isNotBlank(),
+                enabled = state.form.email.isNotBlank(),
             )
         }
         state.form.resendMessage?.let { message ->
@@ -70,6 +66,7 @@ internal fun EmailNotVerifiedScreen(
             onClick = { actions.navigate(AppRoute.SignIn) },
             modifier = Modifier.testTag("auth.email-not-verified.return-to-sign-in"),
             variant = BookclubButtonVariant.Text,
+            size = BookclubButtonSize.Medium,
         )
     }
 }

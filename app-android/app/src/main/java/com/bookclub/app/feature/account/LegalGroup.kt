@@ -46,7 +46,7 @@ internal fun LegalGroup(
             } ?: run { feedback = copy.text("supportUnavailable", language) } },
         )
         feedback?.let {
-            BookclubNotice(it, isError = true, modifier = Modifier.padding(BookclubSpace.cardPadding))
+            BookclubNotice(it, isError = true, modifier = Modifier.padding(horizontal = BookclubSpace.cardPadding).padding(bottom = BookclubSpace.stackSm))
         }
     }
 }

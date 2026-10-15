@@ -1,5 +1,6 @@
 package com.bookclub.app.feature.streak
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ internal fun StreakBadgeArt(days: Int, size: Dp, alpha: Float) {
     Box(
         Modifier
             .size(size)
+            .background(BookclubThemeValues.colors.primaryFixed, androidx.compose.foundation.shape.CircleShape)
             .border(ringWidth, tint.copy(alpha = alpha), androidx.compose.foundation.shape.CircleShape),
         contentAlignment = Alignment.Center,
     ) {

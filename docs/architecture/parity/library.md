@@ -16,6 +16,7 @@ there are now internal because they live in their own files. Closure props end i
 | `LibraryLoadingState` | `Components/LibraryLoadingState.swift` | `label`, `viewMode` |
 | `LibraryFilterEmptyState` | `Components/LibraryFilterEmptyState.swift` | `copy`, `filter`, `onSearch()` |
 | `LibraryQueryEmptyState` | `Components/LibraryQueryEmptyState.swift` | `copy`, `onClearFilters()` |
+| `LibraryEmptyStateCard` (new) | `Components/LibraryEmptyStateCard.swift` | `glyph`, `title`, `message`, `actionTitle`, `actionGlyph`, `onAction()` |
 | `LibraryList`, `LibraryListRow` | `Components/` | `entries`, `copy`, `namespace`, `onOpenBook()` / row props |
 | `LibraryTile` | `Components/LibraryTile.swift` | `entry`, `copy`, `namespace`, `onOpen()` |
 | `LibraryMetadataSlot`, `LibraryStatusSlot` | `Components/` | `@ViewBuilder` slots |
@@ -45,6 +46,7 @@ LibraryDateRangeSheet <-> LibraryDateRangeSheet
 LibraryLoadingState <-> LibraryLoadingState
 LibraryFilterEmptyState <-> LibraryFilterEmptyState
 LibraryQueryEmptyState <-> LibraryQueryEmptyState
+LibraryEmptyStateCard <-> LibraryEmptyStateCard
 LibraryList <-> LibraryList
 LibraryListRow <-> LibraryListRow
 LibraryTile <-> LibraryTile

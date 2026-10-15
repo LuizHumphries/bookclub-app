@@ -2,7 +2,7 @@ package com.bookclub.app.feature.reactions.components
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.bookclub.app.core.copy.ProductCopy
@@ -29,7 +29,7 @@ internal fun ReactionsExactPageEmptyState(
             language,
             parameters = mapOf("page" to page.toString()),
         ),
-        icon = Icons.Outlined.Groups,
+        icon = Icons.Outlined.SentimentSatisfied,
         modifier = Modifier.padding(top = BookclubSpace.pageSection),
         accent = BookclubThemeValues.accents.amber,
         action = copy.text("reactionsShowAll", language),

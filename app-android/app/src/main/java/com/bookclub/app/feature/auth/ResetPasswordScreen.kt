@@ -21,10 +21,12 @@ import com.bookclub.app.app.authLinkRetryIsAvailable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.theme.BookclubPageFlow
+import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.PageBackdrop
 
 @Composable
@@ -39,7 +41,7 @@ internal fun ResetPasswordScreen(
     val succeeded = resultState == AuthLinkResultState.Succeeded
     val terminal = resultState == AuthLinkResultState.TerminalExpiredOrUsed ||
         resultState == AuthLinkResultState.TerminalMalformed
-    BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
+    BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None, topPadding = BookclubSpace.s2) {
         BookclubAuthHeader(
             copy.text(
                 when (resultState) {
@@ -130,6 +132,7 @@ internal fun ResetPasswordScreen(
                 onClick = { actions.navigate(authLinkRecoveryRoute(verification = false)) },
                 modifier = Modifier.testTag("auth.reset-link.recovery"),
                 variant = BookclubButtonVariant.Text,
+                size = BookclubButtonSize.Medium,
             )
         }
     }

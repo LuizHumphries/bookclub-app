@@ -113,7 +113,6 @@ fun WhatIsNewModalScreen(
                     step = page,
                     copy = copy,
                     language = language,
-                    errorMessage = errorMessage,
                     stage = ::stage,
                     modifier = Modifier.weight(1f),
                 )
@@ -122,6 +121,7 @@ fun WhatIsNewModalScreen(
                     copy = copy,
                     language = language,
                     isAcknowledging = isAcknowledging,
+                    errorMessage = errorMessage,
                     stage = stage(BookclubChangelogMetric.entranceFooterStep),
                     // Dismiss is an answer, not an escape: it writes the same
                     // acknowledgement as finishing, so this release never returns.

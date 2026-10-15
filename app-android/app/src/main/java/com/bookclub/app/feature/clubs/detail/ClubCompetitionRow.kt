@@ -96,12 +96,12 @@ internal fun ClubCompetitionRow(
                 name,
                 modifier = Modifier.weight(1f),
                 style = BookclubThemeValues.type.bodyMedium,
-                color = if (highlightsLeader) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.onSurface,
+                color = if (highlightsLeader && rank == 1) BookclubThemeValues.grades.goldDeep else BookclubThemeValues.colors.onSurface,
             )
             Text(
                 copy.text("clubPages", language, parameters = mapOf("pages" to pages.toString())),
-                style = BookclubThemeValues.type.labelBold,
-                color = if (highlightsLeader) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.onSurface,
+                style = BookclubThemeValues.type.labelBold.copy(fontFeatureSettings = "tnum"),
+                color = if (highlightsLeader && rank == 1) BookclubThemeValues.grades.goldDeep else BookclubThemeValues.colors.onSurface,
             )
         }
     }

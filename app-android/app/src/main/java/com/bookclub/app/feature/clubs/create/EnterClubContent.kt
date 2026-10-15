@@ -12,6 +12,7 @@ import com.bookclub.app.app.InvitationTokenPolicy
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -45,5 +46,6 @@ internal fun EnterClubContent(
         onClick = { actions.acceptInvitation(null) },
         enabled = InvitationTokenPolicy.isValid(clubs.invitationToken.trim()) && !clubs.isAcceptingInvitation,
         isLoading = clubs.isAcceptingInvitation,
+        size = BookclubButtonSize.Medium,
     )
 }

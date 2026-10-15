@@ -1,5 +1,6 @@
 package com.bookclub.app.feature.reactions.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,7 +69,7 @@ internal fun MergedReactionSectionHeader(
                 .padding(vertical = BookclubSpace.stackSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap)) {
                 Text(
                     title,
                     modifier = Modifier.semantics { heading() },

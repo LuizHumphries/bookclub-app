@@ -79,7 +79,9 @@ internal fun CommunityNoteRow(
             )
         } else {
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .then(if (isCut) Modifier.clickable { onOpenReview(note) } else Modifier),
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
             ) {
                 if (note.kind == AnnotationKind.REVIEW) {
@@ -93,7 +95,7 @@ internal fun CommunityNoteRow(
                     if (isCut) text.take(BookclubReviewMetric.clubPreviewCharacters).trimEnd() else text,
                     modifier = Modifier
                         .testTag("community-note.${note.noteId}")
-                        .then(if (isCut) Modifier.bottomFade(BookclubReviewMetric.previewFadeHeight).clickable { onOpenReview(note) } else Modifier),
+                        .then(if (isCut) Modifier.bottomFade(BookclubReviewMetric.previewFadeHeight) else Modifier),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurface,
                 )
@@ -103,7 +105,7 @@ internal fun CommunityNoteRow(
                         onClick = { onOpenReview(note) },
                         modifier = Modifier.testTag("community-note.view-more.${note.noteId}"),
                         variant = BookclubButtonVariant.Text,
-                        size = BookclubButtonSize.Medium,
+                        size = BookclubButtonSize.Small,
                         fullWidth = false,
                     )
                 }

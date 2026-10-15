@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.bookclub.app.app.BadgesLoadState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
@@ -25,7 +26,6 @@ import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubBadgeMetric
-import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -42,7 +42,7 @@ internal fun BadgeCollection(
     val compactItems = badges.items.groupedByFamily()
 
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.pageSection)) {
-        if (badges.state == BadgesLoadState.Failed) {
+        if (badges.state == BadgesLoadState.Failed && badges.items.isNotEmpty()) {
             BadgeCollectionFailedBanner(
                 message = badges.errorMessage ?: copy.text("badgesFailedBody", language),
                 retryLabel = copy.text("clubRetry", language),
@@ -51,7 +51,7 @@ internal fun BadgeCollection(
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
         ) {
             BadgeCollectionCounter(
                 earned = badges.items.earned().size,
@@ -61,7 +61,7 @@ internal fun BadgeCollection(
             Spacer(Modifier.weight(1f))
             if (badges.state == BadgesLoadState.Refreshing) {
                 androidx.compose.material3.CircularProgressIndicator(
-                    modifier = Modifier.size(BookclubIconSize.medium),
+                    modifier = Modifier.size(20.dp),
                     strokeWidth = BookclubBadgeMetric.progressStroke,
                     color = BookclubThemeValues.colors.primary,
                 )

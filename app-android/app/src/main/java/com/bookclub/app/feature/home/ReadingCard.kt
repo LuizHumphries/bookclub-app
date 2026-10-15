@@ -28,6 +28,7 @@ import com.bookclub.app.ui.components.BookclubProgressDial
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubRadius
+import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -44,6 +45,7 @@ internal fun ReadingCard(
     BookclubCard(
         contentPadding = BookclubSpace.zero,
         contentSpacing = BookclubSpace.zero,
+        restingShadow = BookclubShadows.level2(),
         pressInteractionSource = pressInteractionSource,
     ) {
         Row(
@@ -93,7 +95,7 @@ internal fun ReadingCard(
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                 Text(
                     copy.text(if (entry.currentRecord != null) "bookUpdatePrompt" else "bookStartPrompt", language),
                     style = BookclubThemeValues.type.headlineSmall,

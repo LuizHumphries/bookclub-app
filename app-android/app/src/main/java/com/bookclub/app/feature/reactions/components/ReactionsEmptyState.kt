@@ -2,7 +2,7 @@ package com.bookclub.app.feature.reactions.components
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.bookclub.app.core.copy.ProductCopy
@@ -25,8 +25,8 @@ internal fun ReactionsEmptyState(
             if (scope == ReactionsScope.Club) "reactionsClubEmptyBody" else "reactionsYoursEmptyBody",
             language,
         ),
-        icon = Icons.Outlined.Groups,
-        modifier = Modifier.padding(top = BookclubSpace.pageSection),
+        icon = Icons.Outlined.SentimentSatisfied,
+        modifier = Modifier.padding(top = BookclubSpace.fieldGroup),
         accent = BookclubThemeValues.accents.amber,
     )
 }

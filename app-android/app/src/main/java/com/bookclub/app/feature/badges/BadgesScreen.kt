@@ -1,5 +1,8 @@
 package com.bookclub.app.feature.badges
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import com.bookclub.app.ui.theme.BookclubIconSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,24 +49,29 @@ fun BadgesScreen(
         isRefreshing = badges.state == BadgesLoadState.Refreshing,
         onRefresh = { actions.loadBadges(true) },
     ) {
-        com.bookclub.app.ui.components.BookclubIconButton(
-            icon = Icons.AutoMirrored.Outlined.ArrowBack,
-            contentDescription = copy.text("backAction", language),
-            onClick = actions.closeDetail,
-            modifier = Modifier.background(BookclubThemeValues.colors.primaryFixed, CircleShape),
-            tint = BookclubThemeValues.colors.onSurface,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.inlineIconLabel)) {
-            Text(
-                copy.text("badgesTitle", language),
-                style = BookclubThemeValues.type.headlineLarge,
-                color = BookclubThemeValues.colors.primary,
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            com.bookclub.app.ui.components.BookclubIconButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = copy.text("backAction", language),
+                onClick = actions.closeDetail,
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(BookclubThemeValues.colors.primaryFixed, CircleShape),
+                tint = BookclubThemeValues.colors.onSurface,
+                iconSize = BookclubIconSize.small,
             )
-            Text(
-                copy.text("badgesSubtitle", language),
-                style = BookclubThemeValues.type.bodyMedium,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.inlineIconLabel)) {
+                Text(
+                    copy.text("badgesTitle", language),
+                    style = BookclubThemeValues.type.headlineLarge,
+                    color = BookclubThemeValues.colors.primary,
+                )
+                Text(
+                    copy.text("badgesSubtitle", language),
+                    style = BookclubThemeValues.type.bodyMedium,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+            }
         }
 
         when {

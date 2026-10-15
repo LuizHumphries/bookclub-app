@@ -6,6 +6,7 @@ import com.bookclub.app.app.ClubsUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubNoticeLeading
@@ -36,6 +37,7 @@ internal fun ClubLifecycleStatus(
             copy.text(if (acceptedRefresh) "clubLifecycleRefresh" else "clubRetry", language),
             onClick = { actions.loadClub(clubId, true) },
             variant = BookclubButtonVariant.Text,
+            size = BookclubButtonSize.Medium,
             enabled = !isLoading,
             isLoading = isLoading,
         )

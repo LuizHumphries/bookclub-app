@@ -85,7 +85,8 @@ internal fun ClubMemberRow(
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.medium),
+                modifier = Modifier.size(BookclubIconSize.extraSmall),
+                tint = BookclubThemeValues.colors.outline,
             )
         }
     }

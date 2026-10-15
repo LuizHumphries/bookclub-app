@@ -39,7 +39,7 @@ internal fun LazyListScope.reactionsErrorItems(
         item(key = "reactions-owner-actions-error-$userBookId") {
             BookclubRetryNotice(
                 text = copy.text("reactionsLoadFailed", language),
-                retryLabel = copy.text("libraryRetry", language),
+                retryLabel = copy.text("retryAction", language),
                 onRetry = onRetryOwnerActions,
                 modifier = Modifier.padding(top = BookclubSpace.stackSm),
             )
@@ -62,7 +62,7 @@ internal fun LazyListScope.reactionsErrorItems(
         item(key = "page-reactions-feed-error-$pageFeedErrorKey") {
             BookclubRetryNotice(
                 text = error,
-                retryLabel = copy.text("libraryRetry", language),
+                retryLabel = copy.text("retryAction", language),
                 onRetry = onRetryFeed,
                 modifier = Modifier.padding(top = BookclubSpace.stackSm),
             )

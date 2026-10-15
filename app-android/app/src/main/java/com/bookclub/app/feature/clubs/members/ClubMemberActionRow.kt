@@ -52,7 +52,7 @@ internal fun ClubMemberActionRow(
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
     ) {
         Box(Modifier.size(BookclubSpace.minimumTouchTarget), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = tint)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(BookclubIconSize.medium), tint = tint)
         }
         Text(
             title,
