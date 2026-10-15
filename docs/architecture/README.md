@@ -101,9 +101,8 @@ throwaway check that is deleted once the feature is green. Existing tests and Ma
 
 ## Rules (also in each platform's `AGENTS.md`)
 
-1. **Size.** A new file may not exceed 600 lines; aim for under 400. Files already over the limit are
-   listed in `scripts/architecture/file-size-baseline.txt` and may not grow. When you touch one,
-   leave it smaller.
+1. **Size.** File size is not a criterion; componentize by responsibility, not line count.
+   `scripts/architecture/check_file_size.py` only reports large files and never fails.
 2. **Feature first.** New code goes in the feature folder that owns it, never in a root-level or
    cross-feature file.
 3. **No god objects.** No type or file that serves several features. Extract before adding.

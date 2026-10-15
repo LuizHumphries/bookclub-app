@@ -9,7 +9,7 @@ You review changes in bookclub-app against `docs/architecture/README.md` and `do
 Check:
 1. Moved code is verbatim (run `scripts/architecture/verify_split.py` against the original at the base ref).
 2. Same feature name, folder slot, and type names exist on iOS and Android for the touched slice; list gaps.
-3. No file exceeds 600 lines or grew past its baseline (`check_file_size.py`); no catch-all folders; no duplicated UI or logic that should be shared.
+3. No catch-all folders (file size is not a criterion); no duplicated UI or logic that should be shared.
 4. Copy and theme values are not hard-coded; tests mirror source; CI test-class lists and Xcode project are in sync.
 5. Nothing user-visible changed.
 

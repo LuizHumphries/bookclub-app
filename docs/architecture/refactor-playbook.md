@@ -100,5 +100,4 @@ platforms have it.
 
 - Build and tests green on the touched platform; parity scan green.
 - `verify_split.py` output attached to the step, differences explained.
-- File-size baseline lowered; no file grew.
 - No behavior, copy, or layout change. If any exists, it is a bug in the split.

@@ -72,7 +72,7 @@ unrelated repository edits do not require a full smoke run.
 ## Structure
 
 Feature packages live under `com.bookclub.app.feature.<name>` (directory equals package) and mirror the
-iOS feature folders; see `../docs/architecture/README.md` for the map and the 600-line limit.
+iOS feature folders; see `../docs/architecture/README.md` for the map.
 
 - `SessionViewModel` is a session facade. Do not add feature logic to it; put it in that feature's
   `*Controller` (in `feature/<name>/`) and delegate with a one-line function.

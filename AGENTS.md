@@ -34,14 +34,12 @@ Both apps are organized by feature, with small components, so iOS and Android sl
 file by file. Before adding or moving code, read `docs/architecture/README.md`. Moves and splits
 follow `docs/architecture/refactor-playbook.md` and must not change behavior, copy, or layout.
 
-- New files go in the feature folder that owns them. A new file may not exceed 600 lines (aim for
-  under 400). Files listed in `scripts/architecture/file-size-baseline.txt` may not grow; leave them
-  smaller when you touch them and run `python3 scripts/architecture/check_file_size.py --update`.
-- Never raise a baseline number, and never add a catch-all `Utils`, `Helpers`, `Misc`, or `Common`.
+- New files go in the feature folder that owns them. File size is not a criterion: split by
+  component and responsibility, not by line count. `scripts/architecture/check_file_size.py` is
+  report-only (it always exits 0).
+- Never add a catch-all `Utils`, `Helpers`, `Misc`, or `Common`.
 - When the same UI or logic appears a second time, promote it to a shared component or Core type.
 - Use the same type names and folder slots on both platforms (feature map in the architecture doc).
 - Tests mirror source: one test file per source file or feature slice.
-- Run `python3 scripts/architecture/check_file_size.py` before finishing any change that adds or
-  grows Swift or Kotlin files.
 - Run `python3 scripts/architecture/check_component_parity.py` after touching a feature's components;
   keep the feature's ```parity``` block in `docs/architecture/parity/<feature>.md` in sync.
