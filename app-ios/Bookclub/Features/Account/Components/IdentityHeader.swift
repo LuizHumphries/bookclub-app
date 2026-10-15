@@ -38,6 +38,13 @@ struct IdentityHeader: View {
         )
     }
 
+    private func emailText(_ email: String) -> some View {
+        Text(email)
+            .bookclubText(.bodyMd)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+            .lineLimit(1)
+    }
+
     private var identityDetails: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.inlineIconLabel) {
             BookclubIdentityName(
@@ -46,12 +53,14 @@ struct IdentityHeader: View {
             )
 
             if let email = user?.email, !email.isEmpty, email != user?.displayName {
-                Text(email)
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .bookclubTrailingFade(width: BookclubSpace.s3)
+                // Fits: plain. Too long: one line that dissolves at its end.
+                ViewThatFits(in: .horizontal) {
+                    emailText(email)
+                        .fixedSize(horizontal: true, vertical: false)
+                    emailText(email)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .bookclubTrailingFade(width: BookclubSpace.s3)
+                }
             }
 
             VerificationBadge(isVerified: user?.emailVerified == true, copy: copy)

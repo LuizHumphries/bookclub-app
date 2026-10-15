@@ -11,6 +11,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -20,6 +24,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -115,17 +120,23 @@ fun BookclubSettingsRow(
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TitleContent(Modifier.weight(1f))
+            // Like iOS, the label takes what it needs and the value gets the rest on
+            // one line; an address that still does not fit dissolves at its end.
+            TitleContent(if (value != null) Modifier else Modifier.weight(1f))
             value?.let {
+                var overflows by remember(it) { mutableStateOf(false) }
                 Text(
                     text = it,
-                    // Account facts need more room than their short labels. The
-                    // 1:2 relationship is the standard row contract; accessibility
-                    // sizes move the value below instead of compressing either side.
-                    modifier = Modifier.weight(2f),
-                    style = BookclubThemeValues.type.bodyMedium.copy(lineBreak = LineBreak.Paragraph),
+                    modifier = Modifier.weight(1f).then(
+                        if (overflows) Modifier.bookclubTrailingFade(BookclubSpace.s3) else Modifier,
+                    ),
+                    onTextLayout = { result -> overflows = result.hasVisualOverflow },
+                    style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                     textAlign = TextAlign.End,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
                 )
             }
             trailing?.invoke()
