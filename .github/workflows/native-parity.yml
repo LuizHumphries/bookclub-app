@@ -99,6 +99,7 @@ jobs:
             -only-testing:BookclubTests/ClubSafetyTests \
             -only-testing:BookclubTests/ClubTransportTests \
             -only-testing:BookclubTests/ClubVaultTests \
+            -only-testing:BookclubTests/CommunityTests \
             -only-testing:BookclubTests/HomeTests \
             -only-testing:BookclubTests/InvitationAcceptanceTests \
             -only-testing:BookclubTests/LibraryTests \
@@ -107,6 +108,8 @@ jobs:
             -only-testing:BookclubTests/ReactionsTests \
             -only-testing:BookclubTests/SearchTests \
             -only-testing:BookclubTests/SharedReadingTests \
+            -only-testing:BookclubTests/StreakDayLogTests \
+            -only-testing:BookclubTests/StreakTests \
             -only-testing:BookclubTests/BookclubContractTests \
             -only-testing:BookclubTests/LibraryClubRefreshTests \
             -only-testing:BookclubTests/PageReactionTransportTests \
