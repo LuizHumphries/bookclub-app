@@ -753,12 +753,13 @@ object BookclubIconSize {
     val large = 20.dp
     val extraLarge = 24.dp
     val floatingAction = 30.dp
-    val tab = 22.dp
+    // Material glyphs sit in a padded 24dp box; 26dp matches the visual mass of a 20pt SF Symbol.
+    val tab = 26.dp
     val search = 17.dp
     val celebration = 42.dp
-    // Material stars have less optical mass than 30pt SF Symbols; 36dp keeps
+    // Material stars have less optical mass than 30pt SF Symbols; 40dp keeps
     // the visible star size in parity while the 48dp touch target stays fixed.
-    val rating = 36.dp
+    val rating = 40.dp
     val coverPlaceholderSmall = 15.dp
 }
 

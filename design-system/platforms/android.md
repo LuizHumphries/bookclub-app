@@ -130,8 +130,10 @@ earned medallions retain the shared highlight and locked medallions remain grays
 - Android uses a 48dp interactive minimum, which is the native-accessibility increase over iOS's
   44pt minimum; visual chip geometry remains 36dp inside that target.
 - Material star vectors have tighter visible bounds than SF Symbols. The interactive rating uses a
-  36dp vector box to match the rendered proportion of iOS's 30pt stars; the larger box is optical
-  compensation, not a larger product token.
+  40dp vector box (raised from 36dp after side-by-side review showed Android stars still smaller)
+  to match the rendered proportion of iOS's 30pt stars; the larger box is optical compensation,
+  not a larger product token. `BookclubRatingMark` likewise draws its glyph at 1.2x its layout
+  size, `BookclubChevron` at 2x, and the tab icon box is 26dp, all for the same reason.
 - The hype gradient retains bottom-leading to top-trailing direction and its fixed cobalt/sunset
   colors in both appearances.
 - Repeating and bounded Compose animations honor the system animator-duration scale. Club tape

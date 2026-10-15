@@ -68,7 +68,7 @@ internal fun ClubVaultEntry(
             when {
                 displayedRating != null -> {
                     val rating = displayedRating
-                    RatingMark(
+                    BookclubRatingMark(
                         rating,
                         copy.text(
                             "clubVaultRatingValue",

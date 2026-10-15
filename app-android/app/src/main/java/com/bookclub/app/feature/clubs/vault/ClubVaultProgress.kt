@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,12 +69,7 @@ internal fun ClubVaultProgress(
                     )
                 }
             }
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.small),
-                tint = BookclubThemeValues.colors.tertiary,
-            )
+            BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.tertiary)
         }
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import com.bookclub.app.ui.components.bookclubPress
+import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -60,11 +60,6 @@ internal fun ClubMemberActionRow(
             style = BookclubThemeValues.type.bodyMedium,
             color = titleColor,
         )
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(BookclubIconSize.small),
-            tint = BookclubThemeValues.colors.outline,
-        )
+        BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.outline)
     }
 }

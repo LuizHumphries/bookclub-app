@@ -49,7 +49,9 @@ struct IdentityHeader: View {
                 Text(email)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .bookclubTrailingFade(width: BookclubSpace.s3)
             }
 
             VerificationBadge(isVerified: user?.emailVerified == true, copy: copy)

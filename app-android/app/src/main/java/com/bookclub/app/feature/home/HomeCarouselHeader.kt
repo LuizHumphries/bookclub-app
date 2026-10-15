@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -32,23 +31,24 @@ internal fun HomeCarouselHeader(
     pageAccessibility: String?,
 ) {
     Row(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            title,
-            modifier = Modifier.weight(1f, fill = false).alignByBaseline().semantics { heading() },
-            style = BookclubThemeValues.type.headlineLarge,
-            color = BookclubThemeValues.colors.onSurface,
-        )
-        if (pageCount == null) {
-            count?.let {
-                Text(
-                    it.toString(),
-                    modifier = Modifier.padding(start = BookclubSpace.s1).alignByBaseline(),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = BookclubThemeValues.colors.onSurface.copy(alpha = BookclubEmphasis.sectionHeaderCountOpacity),
-                )
+        Row(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f, fill = false).alignByBaseline().semantics { heading() },
+                style = BookclubThemeValues.type.headlineLarge,
+                color = BookclubThemeValues.colors.onSurface,
+            )
+            if (pageCount == null) {
+                count?.let {
+                    Text(
+                        it.toString(),
+                        modifier = Modifier.padding(start = BookclubSpace.s1).alignByBaseline(),
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onSurface.copy(alpha = BookclubEmphasis.sectionHeaderCountOpacity),
+                    )
+                }
             }
         }
-        Spacer(Modifier.weight(1f))
         pageCount?.takeIf { it > 1 }?.let { total ->
             Row(
                 modifier = Modifier

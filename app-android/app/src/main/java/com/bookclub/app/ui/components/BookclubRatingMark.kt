@@ -41,8 +41,11 @@ fun BookclubRatingMark(
                 contentDescription = null,
                 tint = if (fill > 0.0) gradeColor(star)
                 else BookclubThemeValues.colors.outlineVariant,
-                modifier = Modifier.size(size),
+                modifier = Modifier.size(size * RATING_GLYPH_SCALE),
             )
         }
     }
 }
+
+/** Material stars fill about 83% of their box; an SF Symbol star fills it, so the box grows to match. */
+private const val RATING_GLYPH_SCALE = 1.2f

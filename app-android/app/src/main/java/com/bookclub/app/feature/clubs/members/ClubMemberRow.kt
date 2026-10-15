@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import com.bookclub.app.core.product.clubs.ClubMembership
 import com.bookclub.app.feature.clubs.detail.models.membershipRole
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.ui.components.BookclubAvatar
+import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.bookclubPress
@@ -82,12 +82,7 @@ internal fun ClubMemberRow(
             tone = BookclubStatusBadgeTone.Primary,
         )
         if (isSelectable) {
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.extraSmall),
-                tint = BookclubThemeValues.colors.outline,
-            )
+            BookclubChevron(size = BookclubIconSize.extraSmall, tint = BookclubThemeValues.colors.outline)
         }
     }
 }

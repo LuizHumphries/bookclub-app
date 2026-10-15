@@ -9,13 +9,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubIdentityName
+import com.bookclub.app.ui.components.bookclubTrailingFade
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -74,8 +75,12 @@ private fun IdentityDetails(
         if (!user.email.isNullOrBlank() && user.email != user.displayName) {
             Text(
                 user.email,
-                style = BookclubThemeValues.type.bodyMedium.copy(lineBreak = LineBreak.Paragraph),
+                style = BookclubThemeValues.type.bodyMedium,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.fillMaxWidth().bookclubTrailingFade(BookclubSpace.s3),
             )
         }
         VerificationBadge(user.emailVerified == true, copy, language)

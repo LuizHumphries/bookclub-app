@@ -193,5 +193,4 @@ android-only: ClubVaultBookUnavailable - Compose route page wrapper around ClubV
 android-only: EnterClubContent - Compose shares the enter-club body between the route page and the ProductSheet host; iOS EnterClubView serves both presentations as one view
 android-only: NotesOnlyMark - Compose has no star-slash icon, so the mark is drawn by hand; iOS uses SF Symbol star.slash
 android-only: OwnershipTransferLoadingState - Compose draws a skeleton while transfer candidates load; iOS ClubOwnershipTransferView shows no candidate placeholder
-android-only: RatingMark - iOS uses the shared BookclubRatingMark; Compose draws the star glyph locally
 ```

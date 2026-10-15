@@ -879,6 +879,10 @@ enum BookclubSheetMetric {
         + BookclubSpace.pageSection
     /// The floor for a short form sheet: a title, two rows of controls, and one action.
     static let formMinimumHeight = BookclubSpace.controlHeight * 4
+    /// The inline navigation bar and grabber that sit above a measured list sheet.
+    static let historyChromeHeight = BookclubSpace.controlHeight + BookclubSpace.stackSm
+    /// The floor for the progress-history sheet: its bar and one row.
+    static let historyMinimumHeight = BookclubSpace.controlHeight * 3
 }
 
 enum BookclubSelection {
@@ -4358,5 +4362,18 @@ private struct BookclubToastLayer: ViewModifier {
 extension View {
     func bookclubToast(_ center: BookclubToastCenter, bottomInset: CGFloat) -> some View {
         modifier(BookclubToastLayer(center: center, bottomInset: bottomInset))
+    }
+}
+
+extension View {
+    /// Dissolves the last `width` of a single-line label into the surface instead of cutting it off.
+    func bookclubTrailingFade(width: CGFloat) -> some View {
+        mask(
+            HStack(spacing: 0) {
+                Rectangle()
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: width)
+            }
+        )
     }
 }
