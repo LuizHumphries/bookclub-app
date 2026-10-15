@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -73,14 +77,18 @@ private fun IdentityDetails(
             standardStyle = BookclubThemeValues.type.headlineLarge,
         )
         if (!user.email.isNullOrBlank() && user.email != user.displayName) {
+            var overflows by remember(user.email) { mutableStateOf(false) }
             Text(
                 user.email,
+                onTextLayout = { result -> overflows = result.hasVisualOverflow },
                 style = BookclubThemeValues.type.bodyMedium,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
-                modifier = Modifier.fillMaxWidth().bookclubTrailingFade(BookclubSpace.s3),
+                modifier = Modifier.fillMaxWidth().then(
+                    if (overflows) Modifier.bookclubTrailingFade(BookclubSpace.s3) else Modifier,
+                ),
             )
         }
         VerificationBadge(user.emailVerified == true, copy, language)

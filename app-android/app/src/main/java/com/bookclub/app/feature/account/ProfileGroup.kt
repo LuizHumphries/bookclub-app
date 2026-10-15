@@ -95,6 +95,7 @@ internal fun ProfileGroup(
         BookclubSettingsRow(
             title = copy.text("accountEmailRow", language),
             value = user.email.orEmpty(),
+            singleLineValue = true,
         )
         if (user.emailVerified != true) {
             BookclubDivider()
