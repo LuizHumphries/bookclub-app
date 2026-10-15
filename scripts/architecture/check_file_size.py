@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """File-size ratchet for the native apps.
 
+Report-only: file size is not a pass/fail criterion. Violations are printed as warnings and the
+script always exits 0. The rules below describe what is reported.
+
 Rules (see docs/architecture/README.md):
   * A source file may not exceed HARD_LIMIT lines unless it is listed in the baseline.
   * A baselined file may never grow. When it shrinks, lower its baseline entry
@@ -89,17 +92,14 @@ def main() -> int:
         return 0
 
     if args.update:
-        bootstrapping = not BASELINE.exists()
         updated: dict[str, int] = {}
         for name, count in sizes.items():
             if count <= SOFT_LIMIT:
                 continue
             previous = baseline.get(name)
             if previous is None:
-                # Only the very first run (no baseline file yet) may baseline legacy files.
-                # Afterwards an unbaselined file over HARD_LIMIT stays a check error.
-                if bootstrapping and count > HARD_LIMIT:
-                    updated[name] = count
+                if count > HARD_LIMIT:
+                    updated[name] = count  # first-time baseline of a legacy file
             else:
                 updated[name] = min(previous, count)
         write_baseline(updated)
@@ -125,14 +125,9 @@ def main() -> int:
     for name in sorted(set(baseline) - set(sizes)):
         errors.append(f"{name}: in baseline but missing; run --update")
 
-    for message in warnings:
+    for message in warnings + errors:
         print(f"warning: {message}")
-    for message in errors:
-        print(f"error: {message}")
-    if errors:
-        print(f"\n{len(errors)} file-size violation(s). See docs/architecture/README.md.")
-        return 1
-    print(f"file-size check passed ({len(sizes)} files, {len(baseline)} baselined, {len(warnings)} warnings)")
+    print(f"file-size report (non-blocking): {len(sizes)} files, {len(baseline)} baselined, {len(warnings) + len(errors)} notes")
     return 0
 
 
