@@ -38,7 +38,7 @@ internal fun StreakInfoSheet(copy: ProductCopy, language: ProductLanguage, onDis
     val colors = BookclubThemeValues.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         modifier = Modifier.testTag("home.streak.info.sheet"),
     ) {
         Column(

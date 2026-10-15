@@ -16,8 +16,8 @@ the implementation status; it cannot redefine an iOS decision.
 | Product copy | generated `fixtures/product/copy-catalog.json`, loaded by `ProductCopy.kt` |
 | Theme values | `app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt` |
 | Shared Compose primitives | `app-android/app/src/main/java/com/bookclub/app/ui/components/` |
-| Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt`, `SharedReadingScreen.kt`, `SharedReadingSelection.kt`, `ReactionsScreen.kt` |
-| Safety reports and restricted projections | `app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt`, `feature/clubs/` (sheets), `core/product/ProductModels.kt` |
+| Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/app/BookclubApp.kt`, `feature/sharedreading/SharedReadingScreen.kt`, `feature/sharedreading/components/SharedReadingSelectionSheet.kt`, `feature/reactions/ReactionsScreen.kt` |
+| Safety reports and restricted projections | `app-android/app/src/main/java/com/bookclub/app/feature/clubs/` (sheets, models), `core/product/safety/`, `core/product/clubs/` |
 | HTTP registry/client | `app-android/app/src/main/java/com/bookclub/app/core/network/` |
 | Protected credentials | `app-android/app/src/main/java/com/bookclub/app/core/security/` |
 | Firebase receive/token boundary | `app-android/app/src/main/java/com/bookclub/app/core/push/` |
