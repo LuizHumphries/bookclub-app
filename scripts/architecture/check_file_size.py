@@ -89,14 +89,17 @@ def main() -> int:
         return 0
 
     if args.update:
+        bootstrapping = not BASELINE.exists()
         updated: dict[str, int] = {}
         for name, count in sizes.items():
             if count <= SOFT_LIMIT:
                 continue
             previous = baseline.get(name)
             if previous is None:
-                if count > HARD_LIMIT:
-                    updated[name] = count  # first-time baseline of a legacy file
+                # Only the very first run (no baseline file yet) may baseline legacy files.
+                # Afterwards an unbaselined file over HARD_LIMIT stays a check error.
+                if bootstrapping and count > HARD_LIMIT:
+                    updated[name] = count
             else:
                 updated[name] = min(previous, count)
         write_baseline(updated)
