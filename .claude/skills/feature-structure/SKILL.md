@@ -8,7 +8,7 @@ description: Rules for where code lives and how big files may be in the Bookclub
 Full contract: `docs/architecture/README.md`. Procedure for splits: `docs/architecture/refactor-playbook.md`.
 
 1. Put code in the feature folder that owns it (`Features/<Feature>` on iOS, `feature/<name>` on Android). Same names on both platforms.
-2. New files stay under 600 lines (aim under 400). Baselined files never grow; lower them with `python3 scripts/architecture/check_file_size.py --update`.
+2. File size is not a criterion; split by component and responsibility. `check_file_size.py` is report-only.
 3. Screens compose; components render one unit; one state holder per feature. `SessionViewModel` takes no new feature logic.
 4. Second copy of anything UI or logic: promote to a shared component or Core type.
 5. No `Utils`/`Helpers`/`Misc`/`Common`. Copy comes from the catalog, values from the theme.

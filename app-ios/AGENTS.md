@@ -104,7 +104,7 @@ unrelated repository edits do not require a full smoke run.
 ## Structure
 
 Features live under `Bookclub/Features/<Feature>/` and mirror the Android packages; see
-`../docs/architecture/README.md` for the map and the 600-line limit.
+`../docs/architecture/README.md` for the map.
 
 - A view composes small subviews and takes values plus closures; state lives in the feature's model.
   Reusable, feature-agnostic views go in `Core/Components/`.
