@@ -93,7 +93,7 @@ fun BookclubTabBar(
                         Icon(
                             imageVector = if (selected) item.selectedIcon else item.icon,
                             contentDescription = null,
-                            modifier = Modifier.size(BookclubIconSize.large),
+                            modifier = Modifier.size(BookclubIconSize.tab),
                             tint = tint,
                         )
                         Text(
