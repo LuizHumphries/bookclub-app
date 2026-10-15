@@ -7,6 +7,8 @@ struct IdentityHeader: View {
     let user: AuthUser?
     let copy: BookclubCopy
 
+    private static let emailFadeWidth: CGFloat = 24
+
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
@@ -49,7 +51,9 @@ struct IdentityHeader: View {
                 Text(email)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .bookclubTrailingFade(width: Self.emailFadeWidth)
             }
 
             VerificationBadge(isVerified: user?.emailVerified == true, copy: copy)
