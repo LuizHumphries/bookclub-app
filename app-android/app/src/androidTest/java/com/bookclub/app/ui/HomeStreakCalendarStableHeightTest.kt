@@ -7,11 +7,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ReadingCalendarDay
-import com.bookclub.app.core.product.ReadingStats
+import com.bookclub.app.core.product.streak.ReadingCalendarDay
+import com.bookclub.app.core.product.streak.ReadingStats
+import com.bookclub.app.feature.streak.StreakCalendarCard
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -41,7 +43,7 @@ class HomeStreakCalendarStableHeightTest {
         var streak by mutableStateOf(StreakUiState(stats = stats, visibleMonth = july))
         rule.setContent {
             BookclubTheme(darkTheme = false) {
-                HomeStreakCalendar(streak, copy, ProductLanguage.EnglishUS, BookclubActions())
+                StreakCalendarCard(streak, copy, ProductLanguage.EnglishUS, BookclubActions())
             }
         }
         rule.waitForIdle()

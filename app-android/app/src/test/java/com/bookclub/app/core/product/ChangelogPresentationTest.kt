@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.core.product.changelog.ChangelogPresentation
+import com.bookclub.app.core.product.changelog.ChangelogPresentationState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

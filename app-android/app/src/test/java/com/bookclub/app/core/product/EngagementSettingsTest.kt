@@ -1,5 +1,6 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.core.product.changelog.EngagementSettings
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

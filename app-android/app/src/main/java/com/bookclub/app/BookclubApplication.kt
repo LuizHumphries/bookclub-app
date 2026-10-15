@@ -5,7 +5,7 @@ import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.app.MutationIntentStore
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiClient
-import com.bookclub.app.core.push.PushTokenSynchronizer
+import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.security.AndroidKeystoreCredentialStore
 import com.bookclub.app.core.security.ResilientCredentialStore
@@ -20,7 +20,7 @@ data class BookclubDependencies(
     val authRepository: AuthRepository,
     val productRepository: ProductRepository,
     val copy: ProductCopy,
-    val pushTokenSynchronizer: PushTokenSynchronizer,
+    val pushTokenSynchronizer: PushInstallationSynchronizer,
     val preferences: AppPreferences,
     val appIconManager: AppIconManager,
     val profileImages: ProfileImageStore,
@@ -45,10 +45,10 @@ class BookclubApplication : Application() {
             authRepository = AuthRepository(apiClient, credentials),
             productRepository = ProductRepository(apiClient),
             copy = ProductCopy.load(this),
-            pushTokenSynchronizer = PushTokenSynchronizer(
+            pushTokenSynchronizer = PushInstallationSynchronizer(
                 credentials = credentials,
                 client = apiClient,
-                installationIdProvider = com.bookclub.app.core.push.FirebaseInstallationIdProvider(this),
+                installationIdProvider = com.bookclub.app.feature.push.services.FirebasePushInstallationIDProvider(this),
             ),
             preferences = AppPreferences(this),
             appIconManager = AppIconManager(this),

@@ -1,8 +1,10 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.SharedReadingPoll
-import com.bookclub.app.core.product.SharedReadingPollOption
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
+import com.bookclub.app.core.product.sharedreading.SharedReadingPollOption
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
+import com.bookclub.app.feature.sharedreading.models.SharedReadingClubBooksPresentation
+import com.bookclub.app.feature.sharedreading.models.sharedReadingClubBooksPresentation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -1,0 +1,128 @@
+import SwiftUI
+import UIKit
+
+/// The authenticated shell. The tab bar is a safe-area inset rather than an overlay,
+/// so scrolling content ends above it instead of underneath.
+///
+/// Five destinations, and no sixth: clubs are started here or joined through an invite
+/// link, so there is nothing to browse, and search covers books only.
+struct AppShellView: View {
+    let authService: AuthService
+    let clubService: ClubService
+    let bookSearchService: BookSearchService
+    let pendingMutationAccountScope: PendingMutationAccountScope
+
+    @Environment(AppSettings.self) var settings
+    @Bindable var appLinkCoordinator: AppLinkCoordinator
+    @Environment(\.scenePhase) var scenePhase
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @State var navigation = AppShellNavigationState()
+    @State var accountModel: AccountTabViewModel
+    @State var pushSettingsModel: PushSettingsModel
+    @State var searchModel: SearchViewModel
+    @State var store: LibraryStore
+    @State var badges: BadgesStore
+    @State var streak: StreakStore
+    /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
+    /// is nothing below one — and the vault is the only screen that sits between.
+    /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
+    /// inside it, so the bar's height is measured here and reserved again within.
+    @State var tabBarHeight: CGFloat = 0
+    /// The intent that the currently presented sheet originally displayed. It must not
+    /// be replaced when a newer link arrives, otherwise dismissing the old sheet could
+    /// clear the newer pending secret.
+    @State var presentedInvitationIntentID: UUID?
+    /// One place for every "that worked" in the app. Screens ask for a line; the shell
+    /// is the only thing wide enough to draw it over the tab bar.
+    @State var toasts = BookclubToastCenter()
+    @State var awardPresentationReady = false
+    @State var changelogStep = 0
+    @Namespace var covers
+
+    init(authService: AuthService, appLinkCoordinator: AppLinkCoordinator) {
+        self.authService = authService
+        _appLinkCoordinator = Bindable(appLinkCoordinator)
+        let clubService = ClubService(client: authService.apiClient)
+        self.clubService = clubService
+        self.bookSearchService = BookSearchService(client: authService.apiClient)
+        _accountModel = State(initialValue: AccountTabViewModel(authService: authService))
+        let pushRuntime = PushNotificationCoordinator.shared
+        let pushSynchronizer = PushInstallationSynchronizer(
+            client: authService.apiClient,
+            installationIDProvider: {
+                #if STAGING
+                FirebasePushInstallationIDProvider()
+                #else
+                UnavailablePushInstallationIDProvider()
+                #endif
+            }(),
+            currentAccountID: { [weak authService] in authService?.currentUser?.id },
+            currentSessionGeneration: { [weak authService] in authService?.sessionGeneration }
+        )
+        _pushSettingsModel = State(
+            initialValue: PushSettingsModel(
+                authService: authService,
+                pushSynchronizer: pushSynchronizer,
+                engagementService: EngagementSettingsService(client: authService.apiClient),
+                runtime: pushRuntime
+            )
+        )
+        let pendingMutationJournal = KeychainPendingMutationJournal()
+        let pendingMutationAccountScope = PendingMutationAccountScope(journal: pendingMutationJournal)
+        pendingMutationAccountScope.bind(authService.currentUser?.id)
+        self.pendingMutationAccountScope = pendingMutationAccountScope
+        // Same client again, so the shelf is loaded with the session the sign-in wrote.
+        let library = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            clubService: clubService,
+            pendingMutationJournal: pendingMutationJournal,
+            pendingMutationAccountScope: pendingMutationAccountScope
+        )
+        #if DEBUG
+        let initialStore = LibraryStore.launchOverride ?? library
+        #else
+        let initialStore = library
+        #endif
+        _store = State(initialValue: initialStore)
+        _streak = State(initialValue: StreakStore(service: StreakService(client: authService.apiClient)))
+        _badges = State(
+            initialValue: BadgesStore(
+                service: BadgeService(client: authService.apiClient),
+                pendingMutationJournal: pendingMutationJournal,
+                pendingMutationAccountScope: pendingMutationAccountScope
+            )
+        )
+        // Search and Library must observe the same session-owned projection. Otherwise a
+        // book added by a reload can still look addable in the search results.
+        _searchModel = State(
+            initialValue: SearchViewModel(
+                service: BookSearchService(client: authService.apiClient),
+                libraryStore: initialStore,
+                pendingMutationJournal: pendingMutationJournal,
+                pendingMutationAccountScope: pendingMutationAccountScope
+            )
+        )
+    }
+
+    var copy: BookclubCopy {
+        BookclubCopy(language: settings.language)
+    }
+
+    var canPresentChangelog: Bool {
+        let sceneIsActive = scenePhase == .active
+        let hasPendingPresentation = pushSettingsModel.changelogPresentationPending
+        let badgeAwardIsPresented = badges.isAwardPresented
+        let badgeAwardPresentationIsReady = awardPresentationReady
+        let mutationReconciliationIsRequired = store.mutationReconciliationRequired
+        let invitationIsPresented = appLinkCoordinator.shouldPresentRootInvitation
+        return ChangelogPresentationGate(
+            sceneIsActive: sceneIsActive,
+            hasPendingPresentation: hasPendingPresentation,
+            badgeAwardIsPresented: badgeAwardIsPresented,
+            badgeAwardPresentationIsReady: badgeAwardPresentationIsReady,
+            mutationReconciliationIsRequired: mutationReconciliationIsRequired,
+            invitationIsPresented: invitationIsPresented
+        ).canPresent
+    }
+
+}

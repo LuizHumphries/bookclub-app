@@ -2,12 +2,12 @@ package com.bookclub.app.app
 
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiCallException
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.PastReadImportDraft
-import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.core.network.ApiFailure
+import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.clubs.PastReadImportDraft
 
 internal fun badgeSeenIntent(id: String): MutationIntent =
     MutationIntent.safe("badge.seen", id)

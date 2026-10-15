@@ -25,7 +25,7 @@ management route:
    existing read-only/history information.
 
 The exact `SharedReadingSelectedBookCard` geometry in
-`app-ios/Bookclub/ClubsView.swift`, the approved tokens in
+`app-ios/Bookclub/Features/Clubs/Overview/ClubsView.swift`, the approved tokens in
 `design-system/design-tokens.json`, and native component behavior are the
 implementation authorities. Generated art and content examples may drift from
 the source. The selected book’s cover is decorative, the book body is the

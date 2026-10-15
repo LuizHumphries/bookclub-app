@@ -1,5 +1,6 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.feature.clubs.settings.isClubSettingsSaveEnabled
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -1,25 +1,29 @@
 package com.bookclub.app.app
 
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubBookAudienceOption
-import com.bookclub.app.core.product.ClubInvitation
-import com.bookclub.app.core.product.ClubSnapshot
-import com.bookclub.app.core.product.ClubSummary
-import com.bookclub.app.core.product.BadgeDefinition
-import com.bookclub.app.core.product.EngagementSettings
-import com.bookclub.app.core.product.IssuedClubInvitation
-import com.bookclub.app.core.product.LibraryEntry
-import com.bookclub.app.core.product.LibraryFilter
-import com.bookclub.app.core.product.OwnershipTransferPreview
-import com.bookclub.app.core.product.PastReadReview
-import com.bookclub.app.core.product.SearchBook
-import com.bookclub.app.core.product.SharedClubBookEntry
-import com.bookclub.app.core.product.SharedReadingPoll
-import com.bookclub.app.core.product.SharedReadingRound
-import com.bookclub.app.core.product.CommunityNote
-import com.bookclub.app.core.product.SafetyReportReceipt
-import com.bookclub.app.core.product.SafetyReportReason
-import com.bookclub.app.core.product.SafetyReportTarget
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.core.product.clubs.ClubInvitation
+import com.bookclub.app.core.product.clubs.ClubSnapshot
+import com.bookclub.app.core.product.clubs.ClubSummary
+import com.bookclub.app.core.product.badges.BadgeDefinition
+import com.bookclub.app.core.product.changelog.EngagementSettings
+import com.bookclub.app.core.product.clubs.IssuedClubInvitation
+import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.core.product.library.LibraryFilter
+import com.bookclub.app.core.product.clubs.OwnershipTransferPreview
+import com.bookclub.app.core.product.clubs.PastReadReview
+import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.core.product.clubs.SharedClubBookEntry
+import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
+import com.bookclub.app.core.product.communitynotes.CommunityNote
+import com.bookclub.app.core.product.safety.SafetyReportReceipt
+import com.bookclub.app.core.product.safety.SafetyReportReason
+import com.bookclub.app.core.product.safety.SafetyReportTarget
+import com.bookclub.app.core.product.userbook.AnnotationKind
+import com.bookclub.app.core.product.badges.BadgeFamilyProgress
+import com.bookclub.app.core.product.streak.ReadingCalendarDay
+import com.bookclub.app.core.product.streak.ReadingStats
 
 enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
 
@@ -28,16 +32,16 @@ internal const val FREE_OPEN_OWNED_CLUB_LIMIT = 2
 internal const val FREE_TOTAL_MEMBERSHIP_LIMIT = 2
 
 /** Open Clubs the reader owns; Closed Clubs do not consume the owned-Club limit. */
-internal fun openOwnedClubCount(clubs: List<com.bookclub.app.core.product.Club>): Int = clubs.count {
+internal fun openOwnedClubCount(clubs: List<com.bookclub.app.core.product.clubs.Club>): Int = clubs.count {
     it.isOpen && it.viewerMembership?.role == "owner" && it.viewerMembership.state == "active"
 }
 
 /** Joining a Club (invitation) consumes a Membership: gated on the total Memberships the reader holds. */
-internal fun isClubMembershipLimitReachedForFreeTier(clubs: List<com.bookclub.app.core.product.Club>): Boolean =
+internal fun isClubMembershipLimitReachedForFreeTier(clubs: List<com.bookclub.app.core.product.clubs.Club>): Boolean =
     clubs.size >= FREE_TOTAL_MEMBERSHIP_LIMIT
 
 /** Creating a Club consumes an owned seat and a Membership: blocked by either limit. */
-internal fun isClubCreationLimitReachedForFreeTier(clubs: List<com.bookclub.app.core.product.Club>): Boolean =
+internal fun isClubCreationLimitReachedForFreeTier(clubs: List<com.bookclub.app.core.product.clubs.Club>): Boolean =
     openOwnedClubCount(clubs) >= FREE_OPEN_OWNED_CLUB_LIMIT || isClubMembershipLimitReachedForFreeTier(clubs)
 
 enum class PastReadReviewsLoadState { Idle, Loading, Loaded, Refreshing, Failed }
@@ -67,12 +71,12 @@ internal class BadgeAwardTracker {
 }
 
 data class BadgesUiState(
-    val items: List<com.bookclub.app.core.product.BadgeDefinition> = emptyList(),
-    val families: List<com.bookclub.app.core.product.BadgeFamilyProgress> = emptyList(),
+    val items: List<com.bookclub.app.core.product.badges.BadgeDefinition> = emptyList(),
+    val families: List<com.bookclub.app.core.product.badges.BadgeFamilyProgress> = emptyList(),
     val state: BadgesLoadState = BadgesLoadState.Idle,
     val selectedId: String? = null,
     val errorMessage: String? = null,
-    val awardQueue: List<com.bookclub.app.core.product.BadgeDefinition> = emptyList(),
+    val awardQueue: List<com.bookclub.app.core.product.badges.BadgeDefinition> = emptyList(),
     val isAwardPresented: Boolean = false,
 )
 
@@ -82,10 +86,10 @@ data class BadgesUiState(
  * state (no marks, no streak number, neutral frame, retry) rather than inventing numbers.
  */
 data class StreakUiState(
-    val stats: com.bookclub.app.core.product.ReadingStats? = null,
+    val stats: com.bookclub.app.core.product.streak.ReadingStats? = null,
     /** First day of the visible month; null until the first stats/calendar load picks "today". */
     val visibleMonth: java.time.LocalDate? = null,
-    val days: Map<String, com.bookclub.app.core.product.ReadingCalendarDay> = emptyMap(),
+    val days: Map<String, com.bookclub.app.core.product.streak.ReadingCalendarDay> = emptyMap(),
     val isLoadingCalendar: Boolean = false,
     /** True while the reader deliberately sits on a month other than the profile's current one. */
     val paged: Boolean = false,
@@ -317,7 +321,7 @@ sealed interface ProductSheet {
         val userBookId: String,
         val clubId: String,
         val clubBookId: String,
-        val kind: String = com.bookclub.app.core.product.AnnotationKind.NOTE,
+        val kind: String = com.bookclub.app.core.product.userbook.AnnotationKind.NOTE,
         /** Set when editing the viewer's existing review; null composes a new annotation. */
         val editingAnnotationId: String? = null,
         val initialText: String = "",

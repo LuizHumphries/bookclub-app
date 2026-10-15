@@ -1,0 +1,105 @@
+import Foundation
+
+enum APIErrorCode: Equatable {
+    case known(String)
+    case unknown(String)
+
+    init(rawValue: String) {
+        if Self.knownValues.contains(rawValue) {
+            self = .known(rawValue)
+        } else {
+            self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case let .known(value), let .unknown(value):
+            return value
+        }
+    }
+
+    static let knownValues: Set<String> = [
+        "BAD_GATEWAY",
+        "BOOK_EDITION_UNAVAILABLE",
+        "BOOK_METADATA_INVALID",
+        "BOOK_PROVIDER_UNAVAILABLE",
+        "BAD_REQUEST",
+        "CLUB_BOOK_IN_USE",
+        "CLUB_BOOK_LIMIT_REACHED",
+        "CLUB_BOOK_NOT_AVAILABLE",
+        "CLUB_BOOK_NOT_FOUND",
+        "CLUB_BOOK_PAST_READ",
+        "CLUB_BOOK_NOT_CURRENT",
+        "CLUB_BOOK_GRACE_ACTIVE",
+        "CLUB_BOOK_NOT_FREE_CHOICE",
+        "CLUB_BOOK_STATE_CONFLICT",
+        "CLUB_PAST_READ_MEMBER_INVALID",
+        "CLUB_CAPACITY_REACHED",
+        "CLUB_CLOSED",
+        "CLUB_NOT_CLOSED",
+        "CLUB_OWNERSHIP_TRANSFER_REQUIRED",
+        "CLUB_READING_ALREADY_EXISTS",
+        "CLUB_READING_NOT_ACTIVE",
+        "CLUB_READING_NOT_FOUND",
+        "CLUB_READING_NOT_PENDING",
+        "DATABASE_BAD_CONNECTION",
+        "EMAIL_ALREADY_VERIFIED",
+        "EMAIL_NOT_VERIFIED",
+        "FORBIDDEN",
+        "IDEMPOTENCY_KEY_REUSED",
+        "INTERNAL_SERVER_ERROR",
+        "INVALID_BODY",
+        "INVALID_EMAIL_OR_PASSWORD",
+        "INVALID_PARAMS",
+        "INVALID_PASSWORD",
+        "INVALID_QUERY",
+        "INVALID_READING_RECORD_TRANSITION",
+        "INVALID_TOKEN",
+        "INVITATION_ALREADY_ACCEPTED",
+        "INVITATION_EXPIRED",
+        "INVITATION_NOT_FOUND",
+        "INVITATION_REVOKED",
+        "MEMBERSHIP_ALREADY_EXISTS",
+        "MEMBERSHIP_NOT_ACTIVE",
+        "MEMBERSHIP_NOT_BLOCKED",
+        "MEMBERSHIP_NOT_FOUND",
+        "MEMBERSHIP_ROLE_CONFLICT",
+        "NOT_FOUND",
+        "OWNERSHIP_TRANSFER_REQUIRED",
+        "PAGE_COUNT_EXCEEDED",
+        "PAGE_REACTION_ALREADY_EXISTS",
+        "PAGE_REACTION_LIMIT_REACHED",
+        "PAGE_REACTION_MEDIA_QUOTA_EXCEEDED",
+        "PASSWORD_TOO_LONG",
+        "PASSWORD_TOO_SHORT",
+        "PAYLOAD_TOO_LARGE",
+        "READING_RECORD_CONNECTED",
+        "REVIEW_ALREADY_EXISTS",
+        "SERVICE_UNAVAILABLE",
+        "SHARED_READING_DEADLINE",
+        "SHARED_READING_DEADLINE_PASSED",
+        "SHARED_READING_POLL_ALREADY_OPEN",
+        "SHARED_READING_POLL_BOOK_CONFLICT",
+        "SHARED_READING_POLL_CLOSED",
+        "SHARED_READING_POLL_NOT_FOUND",
+        "SHARED_READING_POLL_OPTION_NOT_FOUND",
+        "SHARED_READING_ROUND_ACTIVE",
+        "SHARED_READING_ROUND_BOOK_CONFLICT",
+        "SHARED_READING_ROUND_FINALIZED",
+        "SHARED_READING_ROUND_GATE_OPEN",
+        "SHARED_READING_ROUND_MODE_CONFLICT",
+        "SHARED_READING_ROUND_NOT_FOUND",
+        "SHARED_READING_ROUND_REQUIRED",
+        "SHARED_READING_ROUND_SCHEDULED",
+        "TOKEN_EXPIRED",
+        "TOO_MANY_REQUESTS",
+        "UNAUTHORIZED",
+        "UNPROCESSABLE_ENTITY",
+        "UNSUPPORTED_MEDIA_TYPE",
+        "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+        "USER_BOOK_CONNECTED",
+        "USER_BOOK_LIMIT_REACHED",
+        "USER_CLUB_LIMIT_REACHED"
+    ]
+}

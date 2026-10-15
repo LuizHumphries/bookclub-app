@@ -8,7 +8,7 @@
       "given": ["a reader submits valid signup fields"],
       "action": "receive empty 202 from signUp",
       "expect": ["remain signed out without storing a session", "clear password fields and retain the normalized destination email", "show neutral check-your-email instructions titled Confira seu e-mail with Enviamos instruções para {email}. Abra a mensagem para concluir seu cadastro. while the mailbox carries verification steps for a new account or password-reset steps for a duplicate unverified account, then return to sign in", "preserve any pending club invitation until authenticated"],
-      "iosEvidence": ["AccountViewModel.createAccount", "EmailVerificationView", "BookclubTests.testSignupAcceptedRetainsNormalizedEmailClearsPasswordsAndShowsNeutralCopy"],
+      "iosEvidence": ["AccountViewModel.createAccount", "VerificationInstructionsView", "BookclubTests.testSignupAcceptedRetainsNormalizedEmailClearsPasswordsAndShowsNeutralCopy"],
       "androidEvidence": ["SessionViewModel.createAccount", "VerificationInstructionsScreen", "AuthRepositoryTest.treatsAcceptedSignupAsSignedOutUntilPasswordSetupAndSignin"]
     },
     {
@@ -34,7 +34,7 @@
       "action": "tap Contact support",
       "expect": ["open a mail draft to the configured recipient without automatic sending", "reject injected recipients, query strings and message headers", "show localized feedback if support is unconfigured or no mail handler accepts the action"],
       "iosEvidence": ["AccountLandingView", "AccountTabView", "BookclubTests.testLegalSupportRejectsInjectedRecipientsAndMessageHeaders"],
-      "androidEvidence": ["LandingScreen", "AccountLegalGroup"]
+      "androidEvidence": ["AccountLandingScreen", "AccountLegalGroup"]
     },
     {
       "id": "club.safety-report.entry-and-payload",
@@ -52,7 +52,7 @@
       "action": "submit, retry an unchanged failure, edit a failed draft, or inspect the receipt",
       "expect": ["prevent duplicate submission while the request is in flight", "retry an unchanged draft with the same mutation ID and payload", "rotate the mutation ID after editing a failed draft", "keep validation, unavailable-target, conflict, rate-limit, and transport failures recoverable with localized status copy", "require the nullable closedAt receipt field even when its value is null", "show a successful reference with copy, support, and Done actions without report history or status polling"],
       "iosEvidence": ["SafetyReportSheet", "BookclubTests.testSafetyReportDraftRetriesSamePayloadAndRotatesOnlyAfterEditing", "BookclubTests.testSafetyReportErrorsKeepDistinctLocalizedStatusMessages", "BookclubTests.testSafetyReportReceiptRequiresClosedAtWhileAcceptingExplicitNull"],
-      "androidEvidence": ["SafetyReportDraftTest.editsAreIgnoredAfterSubmissionAndReceipt", "SafetyReportDraftTest.cancelledSubmissionBecomesRetryableFailure", "SafetyReportErrorTest.mapsDocumentedStatusesWithoutSurfacingServerText", "SafetyReportErrorTest.transportAndMalformedBodyFailuresUseGenericCopyInPortuguese", "ProductRepositoryTest.safetyReportReceiptRejectsOmittedNullableClosedAt", "ProductRepositoryTest.safetyReportReceiptAcceptsExplicitNullClosedAt"]
+      "androidEvidence": ["SafetyReportDraftTest.editsAreIgnoredAfterSubmissionAndReceipt", "SafetyReportDraftTest.cancelledSubmissionBecomesRetryableFailure", "SafetyReportErrorTest.mapsDocumentedStatusesWithoutSurfacingServerText", "SafetyReportErrorTest.transportAndMalformedBodyFailuresUseGenericCopyInPortuguese", "SafetyRepositoryTest.safetyReportReceiptRejectsOmittedNullableClosedAt", "SafetyRepositoryTest.safetyReportReceiptAcceptsExplicitNullClosedAt"]
     },
     {
       "id": "club.restricted-projections-and-settings",
@@ -119,7 +119,7 @@
       "given": ["an email-shaped value is submitted"],
       "action": "request a password reset",
       "expect": ["send requestPasswordReset", "show the same success message whether or not an account exists", "do not expose server account existence"],
-      "iosEvidence": ["PasswordResetView"]
+      "iosEvidence": ["PasswordResetRequestView"]
     },
     {
       "id": "auth.link.replacement",
@@ -127,7 +127,7 @@
       "given": ["an auth-link screen is processing token A", "a valid token B arrives"],
       "action": "replace the pending auth link",
       "expect": ["token B starts a fresh screen lifetime", "a late result for token A cannot change token B's screen", "successful signed-out verification routes to login with a known email prefilled and a localized success confirmation", "authenticated verification keeps the existing signed-in refresh behavior", "tokens are never persisted or logged"],
-      "iosEvidence": ["ContentView.AuthLinkView", "ContentView.finishAuthLink", "BookclubTests.testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced"],
+      "iosEvidence": ["VerificationResultView", "ResetPasswordView", "ContentView.finishAuthLink", "BookclubTests.testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced"],
       "androidEvidence": ["SessionViewModel.confirmEmail", "SessionViewModel.navigate", "VerificationResultScreen"]
     },
     {
@@ -136,7 +136,7 @@
       "given": ["a verification or password-reset link is opened while signed out", "the request returns success, TOKEN_EXPIRED, INVALID_TOKEN, or a transport failure"],
       "action": "consume the link and choose the available next action",
       "expect": ["preserve cold valid verification success and warm authenticated refresh behavior", "show distinct terminal expired/used and malformed states with context-correct verification or reset headers", "never infer or display an email from the token", "offer Retry only for transport failures", "offer signed-out verification recovery with an editable email and resend without requiring Account", "keep reset success title distinct from verification success in English and Portuguese", "keep reset confirmation transport token-only with the documented 204 success"],
-      "iosEvidence": ["AccountViewModel.emailConfirmationResultState", "AccountViewModel.resetPasswordResultState", "ContentView.VerificationRecoveryView", "BookclubTests.testEmailVerificationTerminalAndConnectivityStatesGateRetry", "BookclubTests.testValidVerificationLinkSucceedsForColdAndWarmSessions", "BookclubTests.testAuthLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "BookclubTests.testAppDeepLinkRejectsMissingToken"],
+      "iosEvidence": ["AccountViewModel.emailConfirmationResultState", "AccountViewModel.resetPasswordResultState", "VerificationRecoveryView", "BookclubTests.testEmailVerificationTerminalAndConnectivityStatesGateRetry", "BookclubTests.testValidVerificationLinkSucceedsForColdAndWarmSessions", "BookclubTests.testAuthLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "BookclubTests.testAppDeepLinkRejectsMissingToken"],
       "androidEvidence": ["AuthLinkResultState", "SessionViewModel.authLinkResultState", "VerificationRecoveryScreen", "VerificationResultScreen", "SessionViewModelAuthStateTest.authLinkFailuresKeepTerminalStatesSeparateFromTransportRetry", "SessionViewModelAuthStateTest.validVerificationLinkSuccessKeepsColdAndWarmRoutesAndIgnoresDuplicateWarmDelivery", "AuthRepositoryTest.validVerificationLinkSucceedsForColdAndWarmSessionsWithoutBearer", "SessionViewModelAuthStateTest.authLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "SessionViewModelAuthStateTest.authLinkCopyKeepsResetSuccessTitleDistinctFromVerificationTitle", "AppLinkParserTest.rejectsMalformedAuthLinksBeforeNavigation"]
     },
     {
@@ -297,7 +297,7 @@
       "action": "tap an author",
       "expect": ["present a native drawer", "search with that author through searchBooks", "show only structured author matches after normalized comparison", "retain normal result-detail, pagination, and add behavior", "leave the author in personal-library detail non-interactive"],
       "iosEvidence": ["BookSearchDetailView", "AuthorBooksSheet", "BookclubTests.testAuthorResultsMatchTheStructuredAuthorInsteadOfLooseSearchHits"],
-      "androidEvidence": ["SearchBookDetailScreen", "AuthorBooksSheet", "SearchBookAuthorTest"]
+      "androidEvidence": ["BookSearchDetailRouteScreen", "BookSearchDetailScreen", "AuthorBooksSheet", "SearchBookAuthorTest"]
     },
     {
       "id": "search.detail-tab-exit",
@@ -631,8 +631,8 @@
       "given": ["the Club is in Shared Reading mode", "no active or scheduled round exists"],
       "action": "render and use the next-book decision state",
       "expect": ["when no eligible available ClubBooks exist, show Owner and Admin a Select a book card with a direct Add book action that opens the Club book picker", "do not show disabled manual, random, or poll rows while the eligible pool is empty", "when an eligible book exists, show three spacious inset method rows with light icons, a short hint, and an arrow well", "open separate manual, random, and poll setup sheets", "show an active Member the 2–4 single-choice poll options when voting is open", "allow the Member to replace one vote while the poll remains open and keep only one selected indicator", "put owner poll override and cancel actions in the poll overflow menu", "show an animated Next book still not selected waiting card when no poll exists", "stop waiting motion under reduced-motion or disabled system animation settings", "never expose manager controls to a Member"],
-      "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectBookCard", "SharedReadingManagerActionButtons", "SharedReadingPollCard", "SharedReadingWaitingCard", "BookclubTests.testSharedReadingClubBooksShowsRoleAppropriateEmptySelectionStates"],
-      "androidEvidence": ["SharedReadingClubBooksSection", "SharedReadingSelectBookCard", "SharedReadingManagerSelectionCard", "SharedReadingPollCard", "SharedReadingWaitingCard"]
+      "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectBookCard", "SharedReadingManagerSelectionCard", "SharedReadingPollCard", "SharedReadingWaitingCard", "BookclubTests.testSharedReadingClubBooksShowsRoleAppropriateEmptySelectionStates"],
+      "androidEvidence": ["SharedReadingClubBooks", "SharedReadingSelectBookCard", "SharedReadingManagerSelectionCard", "SharedReadingPollCard", "SharedReadingWaitingCard"]
     },
     {
       "id": "club.shared-reading-poll-contract",
@@ -713,7 +713,7 @@
       "action": "show and dismiss the shared completion",
       "expect": ["show one completion burst per round transition", "present a short recap card with the Club name, book title, and localized finish date", "retain the finalized round in history after dismissal", "keep the recap visible but skip entrance and burst motion under Reduce Motion or disabled system animations"],
       "iosEvidence": ["SharedReadingView", "SharedReadingCompletionCelebration", "BookclubCompletionBurst", "BookclubTests.testSharedReadingCompletionCopyAndTransitionAreLocalized"],
-      "androidEvidence": ["SharedReadingScreen", "SharedReadingCompletionDialog", "BookclubCompletionBurst", "SharedReadingSelectionTest.sharedReadingCompletionOnlyAppearsForTheFinalizationTransition"]
+      "androidEvidence": ["SharedReadingScreen", "SharedReadingCompletionCelebration", "BookclubCompletionBurst", "SharedReadingSelectionTest.sharedReadingCompletionOnlyAppearsForTheFinalizationTransition"]
     },
     {
       "id": "club.shared-reading-scheduled-start-eligibility",
@@ -731,7 +731,7 @@
       "action": "join the round or inspect a suspended reading",
       "expect": ["never show another member's action controls", "after an immediate round is created, guide the viewer with a pending participation to the personal-reading choice", "when the Club allows imports, prominently offer Use my reading with the current pages and book total when eligible", "keep other eligible Reading/Paused/Completed cycles as explicit choices", "make Start a new reading a full-width outlined secondary alternative and explain that it begins a separate reading from the beginning while existing records stay unchanged", "after the deadline offer only a matching Completed import when imports are allowed", "otherwise offer Start a new reading only", "distinguish pending participation from a real zero-page reading", "show suspended guidance without an invalid Shared Reading activation action", "offer Resume through activateClubReading only after the Club returns to Free Choice", "exclude both lifecycle states from Home, counts, most-active, and leaderboard until active"],
       "iosEvidence": ["SharedReadingView", "SharedReadingParticipantSelectionSheet", "SharedReadingParticipantSelectionOptions", "APIClubReading.isLifecycleActive", "latestOpenClubReadingsByMembership"],
-      "androidEvidence": ["SharedReadingScreen", "SharedReadingParticipantSelectionSheet", "PendingReadingSelection"]
+      "androidEvidence": ["SharedReadingScreen", "SharedReadingParticipantSelectionSheet", "SharedReadingParticipantSelectionOptions"]
     },
     {
       "id": "club.shared-reading-selection-converges",
@@ -1003,8 +1003,8 @@
       "given": ["the authenticated reader has loaded a nonempty badge catalogue", "Home or Account is visible"],
       "action": "open the Home preview, View all, or the Account Badges row",
       "expect": ["Home shows one featured earned badge: the first earned item in catalogue order", "when no badge is earned or the catalogue is empty, Home shows a full-color decorative asset cycle and invitation without implying an award", "the featured preview, View all, and Account all open the same unselected pushed destination", "keep the originating tab selected and preserve its back/scroll context", "Back returns to the source tab and every tab press clears the pushed route, including the active tab", "Badges is never a sixth tab"],
-      "iosEvidence": ["app-ios/Bookclub/AppShellView.swift", "app-ios/Bookclub/HomeView.swift", "app-ios/Bookclub/AccountTabView.swift", "app-ios/Bookclub/BadgesView.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/AppRoute.kt", "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt"]
+      "iosEvidence": ["app-ios/Bookclub/App/AppShellView.swift", "app-ios/Bookclub/Features/Home/HomeView.swift", "app-ios/Bookclub/Features/Account/AccountTabView.swift", "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/AppRoute.kt", "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt"]
     },
     {
       "id": "badges.catalogue-order-selection-and-adaptive-layout",
@@ -1012,8 +1012,8 @@
       "given": ["GET /v1/badges returns the complete catalogue in server order", "the reader evaluates 320, 360, 393, and 430 point/dp widths or large text"],
       "action": "render the compact grid and tap a first-row, last-row, or middle-row badge",
       "expect": ["show all returned items grouped by authoritative family order without inventing missing items", "show the earned/total counter as a zero-padded numeric value such as 00/38", "use four columns at standard width, three when content width is below 360 - 2 × 20pt/dp, and three at accessibility text", "keep coin-only 72pt/dp artwork independent from 44pt/48dp hit targets and wrap full names in assistive-technology labels", "open one native content-sized detail surface with a 200pt/dp interactive coin", "grow the detail to fit its copy up to the available height and scroll internally for accessibility text or long server copy", "show copy directly on the surface with a fixed close action; Spin is available through the coin gesture and accessibility action without a visible button or hint", "a second tap or Close dismisses the detail and tapping another tile moves the selection without resetting the scroll anchor", "include selected semantics and return assistive-technology focus to the originating tile"],
-      "iosEvidence": ["app-ios/Bookclub/BadgesView.swift", "app-ios/Bookclub/BookclubTheme.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
+      "iosEvidence": ["app-ios/Bookclub/Features/Badges/Views/BadgesView.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift", "app-ios/Bookclub/BookclubTheme.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
     },
     {
       "id": "badges.server-states-and-session-fencing",
@@ -1021,8 +1021,8 @@
       "given": ["the response may be loading, empty, populated, refreshing, failed, stale, duplicated, unknown, or session-lost"],
       "action": "load, refresh, replace, or clear the badge snapshot",
       "expect": ["distinguish initial loading, honest empty, populated, refreshing, recoverable failure, and session loss", "never show loading, failure, or unknown network state as zero earned", "preserve the last valid items and selection during a failed refresh", "deduplicate duplicate IDs by first occurrence while retaining unknown definitions and safe missing-art placeholders", "ignore stale responses from an older authenticated session", "clear items, family progress, and selection on logout", "keep duration family progress null and never derive awards from LibraryStore"],
-      "iosEvidence": ["app-ios/Bookclub/Badges.swift", "app-ios/BookclubTests/BookclubTests.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt"]
+      "iosEvidence": ["app-ios/Bookclub/Features/Badges/Models/BadgeModels.swift", "app-ios/Bookclub/Features/Badges/Services/BadgeService.swift", "app-ios/Bookclub/Features/Badges/State/BadgesStore.swift", "app-ios/BookclubTests/BadgesTests/BadgesTests+Badges1.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/core/product/badges/BadgesResponse.kt"]
     },
     {
       "id": "badges.copy-criteria-and-bounded-motion",
@@ -1030,8 +1030,8 @@
       "given": ["a known or unknown badge is shown in English or Portuguese", "normal motion, Reduce Motion, Android animator scale zero, and offscreen/background transitions are possible"],
       "action": "inspect or expand a tile",
       "expect": ["localize all 38 stable known IDs while keeping unknown API title/description as a safe fallback", "use factual reading milestone titles, library titles that say books are in the library, and achievement-style duration titles", "describe library and reading milestones with the exact edition-counting semantics and give duration badges direct reading-action criteria in simple ranges", "announce title, state, localized description, duration criterion when applicable, progress or earned date once", "keep in-progress art recognizable but restrained at the shared in-progress saturation and opacity, without an earned highlight sheen", "keep locked art grayscale/lowered-chroma and announce the unearned state in the single accessibility label without a visible lock glyph or repeated state text", "omit the generic threshold criterion for library and reading milestones when the localized description already states the goal", "run one bounded vertical-axis 360-degree turn only on the selected medallion", "settle front-facing and readable immediately under reduced motion, disabled system animation, backgrounding, cancellation, or dismissal", "stop decorative work when the detail leaves the screen or app", "keep the zero-earned Home preview full-color and decorative, cycling a different bundled asset only at the edge-on turn boundary"],
-      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/BadgesView.swift", "app-ios/Bookclub/BookclubTheme.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
+      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift", "app-ios/Bookclub/BookclubTheme.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
     },
     {
       "id": "badges.server-confirmed-award-celebration",
@@ -1039,8 +1039,8 @@
       "given": ["the signed-in reader can receive an authenticated GET /v1/badges", "the response contains an item with earnedAt set and seenAt null, whether earned before or during this launch"],
       "action": "refresh the shared badge projection while any route, native sheet, or finish celebration is visible",
       "expect": ["queue each earnedAt-set and seenAt-null ID once in server response order", "keep the award pending until its native modal can be presented", "show the pending batch as a horizontal swipeable carousel with previous/next arrows and a localized page count", "show each page's 200pt/dp interactive medallion with rise, grow, one vertical spin, zoom settle, and palette sparkles", "when a page is visible, POST /v1/badges/{badgeId}/seen and use the server seenAt to suppress that award across later launches", "keep the full-screen scrim stationary while it fades independently from the card exit", "background tap or Done acknowledges the displayed batch after the exit; View all acknowledges the displayed batch and then opens the unselected Badges collection", "touch and accessibility interaction can spin the current medallion", "Reduce Motion, disabled animators, backgrounding, and cancellation leave the final earned state without effects", "clear the queue on session loss"],
-      "iosEvidence": ["app-ios/Bookclub/Badges.swift", "app-ios/Bookclub/AppShellView.swift", "app-ios/Bookclub/BadgesView.swift", "app-ios/BookclubTests/BookclubTests.swift"],
-      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt"]
+      "iosEvidence": ["app-ios/Bookclub/Features/Badges/Models/BadgeModels.swift", "app-ios/Bookclub/Features/Badges/Services/BadgeService.swift", "app-ios/Bookclub/Features/Badges/State/BadgesStore.swift", "app-ios/Bookclub/App/AppShellView.swift", "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift", "app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift", "app-ios/BookclubTests/BadgesTests/BadgesTests+Badges1.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt"]
     },
     {
       "id": "club.image-original-bytes-and-authenticated-fallback",
@@ -1048,7 +1048,7 @@
       "given": ["a reader selects a supported rectangular image at or below 3 MB", "a Club projection returns a managed image reference"],
       "action": "create or update the Club, then load its image in the Club list or detail",
       "expect": ["preserve the selected bytes, MIME format, and dimensions in the submitted data URL", "reject a selection above 3 MB before sending the mutation", "request the managed reference through authenticated getClubImage with the revision", "keep create/list/detail successful and readable when the optional image request fails", "never pass a managed Club image path to an unauthenticated image loader"],
-      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/ClubsView.swift", "app-ios/Bookclub/ClubContractTransport.swift", "BookclubTests.testClubImageReferencePreservesOriginalPNGBytesAndDimensions", "BookclubTests.testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes", "BookclubTests.testClubServiceCreateAndListSucceedWhenAuthenticatedImageHydrationFails"]
+      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/Features/Clubs/List/ClubsView.swift", "app-ios/Bookclub/Features/Clubs/Services/Contract/ClubContractService+Invitations.swift", "BookclubTests.testClubImageReferencePreservesOriginalPNGBytesAndDimensions", "BookclubTests.testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes", "BookclubTests.testClubServiceCreateAndListSucceedWhenAuthenticatedImageHydrationFails"]
     },
     {
       "id": "accessibility.reduce-motion-final-state",
@@ -1082,7 +1082,7 @@
       "action": "choose a Day, Month, or Year precision and a date",
       "expect": ["start on today with the picker always visible, never convert an unset value to another day, and offer an explicit, labelled reading-date-unknown choice that sends no date or precision an info control beside a Reading date header explaining what each choice saves with an example, with Reading date unknown or Club reading date unknown, Day, Month and Year in bold, and disable and dim the precision and date controls while unknown is selected", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
       "iosEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTests.testEachPrecisionNormalisesToTheFirstDayOfItsPeriod", "BookclubContractTests.testCreatePastReadClubBookSendsTheFirstDayOfAMonthOrYearWithItsPrecision"],
-      "androidEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTest", "ProductRepositoryTest.pastReadCreateSendsYearAsFirstOfJanuary", "ProductRepositoryTest.recordProgressSendsReadAtWithPrecisionOnlyWhenSet"]
+      "androidEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTest", "ClubBooksRepositoryTest.pastReadCreateSendsYearAsFirstOfJanuary", "UserBookRepositoryTest.recordProgressSendsReadAtWithPrecisionOnlyWhenSet"]
     },
     {
       "id": "reading.progress-history-order",

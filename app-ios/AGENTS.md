@@ -51,7 +51,7 @@ boundary until production distribution is explicitly configured. The account-own
 - `LibraryStore` is the shared session projection read by Home, Library, Search, personal books,
   and Club connections.
 
-Every user-facing string lives in `BookclubCopy` in `BookclubCopy.swift`, with English and
+Every user-facing string lives in `BookclubCopy` in `Core/Copy/BookclubCopy*.swift`, with English and
 Portuguese variants. Do not put literal product copy in a view. The generated cross-platform copy
 catalog is `fixtures/product/copy-catalog.json`; regenerate it with
 `scripts/parity/export-ios-copy.swift` after changing `BookclubCopy`.
@@ -100,3 +100,18 @@ For future user-visible behavior changes, run the affected Maestro regression
 flows and both platform smoke jobs when the behavior is shared. Every repaired
 user journey adds or updates a Maestro regression flow. Documentation-only and
 unrelated repository edits do not require a full smoke run.
+
+## Structure
+
+Features live under `Bookclub/Features/<Feature>/` and mirror the Android packages; see
+`../docs/architecture/README.md` for the map and the 600-line limit.
+
+- A view composes small subviews and takes values plus closures; state lives in the feature's model.
+  Reusable, feature-agnostic views go in `Core/Components/`.
+- Split large types with `Type+Concern.swift` extension files, not new abstractions.
+- Tests live in `BookclubTests/<Feature>/`, one XCTestCase class per source file or feature slice.
+  Add every new class to the `-only-testing:` list in `.github/workflows/native-parity.yml`.
+- After adding, moving, or deleting Swift files run `ruby scripts/architecture/sync_xcodeproj.rb`
+  (this replaces the manual project-file step above).
+- Moving code: verbatim only, then `scripts/architecture/verify_split.py`; see
+  `../docs/architecture/refactor-playbook.md`.

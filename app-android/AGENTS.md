@@ -68,3 +68,15 @@ For future user-visible behavior changes, run the affected Maestro regression
 flows and both platform smoke jobs when the behavior is shared. Every repaired
 user journey adds or updates a Maestro regression flow. Documentation-only and
 unrelated repository edits do not require a full smoke run.
+
+## Structure
+
+Feature packages live under `com.bookclub.app.feature.<name>` (directory equals package) and mirror the
+iOS feature folders; see `../docs/architecture/README.md` for the map and the 600-line limit.
+
+- `SessionViewModel` is a session facade. Do not add feature logic to it; put it in that feature's
+  `*Controller` (in `feature/<name>/`) and delegate with a one-line function.
+- A screen composes components and forwards events; one composable per file when it is reused or
+  longer than about 150 lines. Shared, feature-agnostic composables go in `ui/components/`.
+- Moving code: verbatim only, then `scripts/architecture/verify_split.py`; see
+  `../docs/architecture/refactor-playbook.md`.

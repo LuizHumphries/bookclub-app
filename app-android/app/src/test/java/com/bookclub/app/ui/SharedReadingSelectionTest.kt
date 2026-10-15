@@ -1,14 +1,18 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.ClubReading
-import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.clubs.ClubReading
+import com.bookclub.app.core.product.sharedreading.SharedReadingRound
+import com.bookclub.app.feature.sharedreading.models.SharedReadingDrawPlan
+import com.bookclub.app.feature.sharedreading.models.canStartSharedReadingRound
+import com.bookclub.app.feature.sharedreading.models.sharedReadingDidFinalize
+import com.bookclub.app.feature.sharedreading.models.sharedReadingPollCandidates
+import com.bookclub.app.feature.sharedreading.models.sharedReadingRoundNeedsParticipantSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import java.time.Instant
 import org.junit.Test
 
 class SharedReadingSelectionTest {

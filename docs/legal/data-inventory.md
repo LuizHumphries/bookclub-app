@@ -37,17 +37,17 @@ remain unresolved. The mobile September 5 work adds Android legal-link parity.
 | Area | Observed evidence | Policy consequence |
 | --- | --- | --- |
 | Identity/credentials | Backend `infra/db/schemas/auth-schema.ts`: name, email, profile image, verification status, timestamps, password hash, sessions with IP/user-agent, recovery/verification records. `src/plugins/auth/better-auth.ts` owns credential flows. | Disclose account and security data. A hash is not a reason to omit credential processing. No social sign-in should be claimed merely because generic provider columns exist. |
-| Personal library | OpenAPI and `app-ios/Bookclub/LibraryModels.swift`, `UserBookView.swift`; backend `infra/db/schemas/user-book-schema.ts`. | Books, notes, ratings, progress, reading cycles/dates and derived statistics can identify a reader and reveal sensitive interests. |
+| Personal library | OpenAPI and `app-ios/Bookclub/Features/Library/`, `Features/UserBook/`; backend `infra/db/schemas/user-book-schema.ts`. | Books, notes, ratings, progress, reading cycles/dates and derived statistics can identify a reader and reveal sensitive interests. |
 | Club visibility | Backend `src/modules/v1/clubs/club-books.schemas.ts` and `club-books.repository.ts` expose other participating members' ID/name/image, rating, notes and tracked pages. The OpenAPI versions `listClubBookShared`. | Do not promise that all personal notes/ratings are private. The policy needs an explicit disclosure of sharing in a connected ClubBook context. Club privacy is not per-reader secrecy. |
 | Polls | Backend `shared-reading-polls.presenter.ts` returns aggregates and the viewer's vote without voter membership identities; vote persistence links membership and choice. | Differentiate server-held votes from what other members see. |
-| Profile photos | `app-ios/Bookclub/AccountTabView.swift` and `AppSettings.swift`; Android `core/settings/ProfileImageStore.kt`. A selected image becomes a JPEG data reference sent by `updateAccount`; a thumbnail is cached locally. | Do not describe the photo as device-only or assert access to all photos. |
+| Profile photos | `app-ios/Bookclub/Features/Account/Components/ProfileGroup.swift` and `AppSettings.swift`; Android `core/settings/ProfileImageStore.kt`. A selected image becomes a JPEG data reference sent by `updateAccount`; a thumbnail is cached locally. | Do not describe the photo as device-only or assert access to all photos. |
 | Local storage | `AuthTokenStore.swift`, `AppSettings.swift`; Android `core/security/AndroidKeystoreCredentialStore.kt`, `core/settings/`. | Protected credentials, ordinary local preferences and cached profile art are distinct. Avoid claiming all local state is server-side collection. |
 | Book search | Backend `src/modules/v1/books/books.adapter.ts` forwards the query to `https://www.googleapis.com/books/v1/volumes`. | Name Google Books and search terms. The adapter does not add the Bookclub user's name/email to that search request. |
-| Remote imagery | iOS remote image URLs and Android `core/product/ProductModels.kt` / image loading. | Direct remote image requests expose connection metadata to the image host even if the book-search request passes through the API. |
+| Remote imagery | iOS remote image URLs and Android `ui/components/BookclubBitmap.kt` image loading. | Direct remote image requests expose connection metadata to the image host even if the book-search request passes through the API. |
 | Transactional email | Backend `src/plugins/email/auth-email.ts` calls Resend with destination, content and one-time link. | Identify Resend; avoid claiming passwords/recovery links never reach any third party. No marketing-email flow was established. |
 | Hosting/database | Backend uses Vercel functions and PostgreSQL via `infra/db/database.ts`. Database origin is runtime configuration. | Vercel is evidenced; a specific managed database vendor and storage country are not. Do not infer Neon/Supabase or Brazil-only storage. |
 | Durable jobs | Backend `src/plugins/inngest/inngest.ts` and `inngest.functions.ts` dispatch events and run scheduled work. Step results may be retained by the job service. | Disclose Inngest independently of push activation. Verify which identifiers/content/step results reach the hosted service and its actual retention. |
-| Android push | `app-android/app/build.gradle.kts` includes Firebase Messaging and conditionally applies local Google Services configuration. `core/push/PushTokenSynchronizer.kt` sends a protected Firebase installation ID only after explicit consent and notification delivery checks; `POST_NOTIFICATIONS` is declared. | Firebase receives installation metadata required by the SDK, and the API associates the protected installation ID with the signed-in account. Inspect the final configured build and Firebase settings for provider retention and diagnostics. |
+| Android push | `app-android/app/build.gradle.kts` includes Firebase Messaging and conditionally applies local Google Services configuration. `feature/push/services/PushInstallationSynchronizer.kt` sends a protected Firebase installation ID only after explicit consent and notification delivery checks; `POST_NOTIFICATIONS` is declared. | Firebase receives installation metadata required by the SDK, and the API associates the protected installation ID with the signed-in account. Inspect the final configured build and Firebase settings for provider retention and diagnostics. |
 | Logging | Backend `src/build-app.ts` serializes route templates and sanitized errors. Auth logger maps fixed events. Auth sessions separately have IP and user-agent fields. | No blanket “we store no IPs/logs.” Provider edge logs and retention are not determined by application log redaction. |
 | Billing/analytics | No StoreKit/Play Billing/RevenueCat purchase integration found in the inspected native dependencies, nor advertising/analytics SDKs in those dependency declarations. | Payments remain future plans. Native dependency inspection alone cannot certify absence of all server/host analytics. Re-audit before each release. |
 
@@ -55,8 +55,8 @@ remain unresolved. The mobile September 5 work adds Android legal-link parity.
 
 Added 2026-10-06 from the merged API (`bookclub-api` `docs/architecture/privacy-data-inventory.md`
 and `src/modules/legal/privacy.content.ts`, `dev` at `69902a7`), iOS
-(`app-ios/Bookclub/CommunityNotes.swift`, `BookSearch.swift`, `AppSettings.swift`) and Android
-(`ui/CommunityNotesSection.kt`, `core/product/ProductModels.kt`). Source reading only; no
+(`app-ios/Bookclub/Features/CommunityNotes/`, `Features/Search/`, `AppSettings.swift`) and Android
+(`feature/communitynotes/CommunityNotesSection.kt`, `core/product/communitynotes/`). Source reading only; no
 deployed-environment test.
 
 | Data | Observed behavior | Policy consequence |
@@ -73,7 +73,7 @@ assessment, and the production behavior (this was read from source, not run).
 
 ## Deletion and retention
 
-The iOS `AccountTabView.swift` and `AccountTabViewModel.swift` expose deletion with
+The iOS `Features/Account/AccountTabView.swift` (sheet in `Components/DeleteAccountSheet.swift`) and `Features/Account/AccountTabViewModel.swift` expose deletion with
 the current password. The API defines `deleteAccount`; backend
 `src/modules/v1/auth/account-deletion.repository.ts` checks Club ownership before
 Better Auth deletion. `infra/migrations/0006_account_lifecycle_deletion.sql`

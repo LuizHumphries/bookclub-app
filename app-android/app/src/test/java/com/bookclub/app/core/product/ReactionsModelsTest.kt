@@ -15,6 +15,43 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.SharedClubBookAnnotation
+import com.bookclub.app.core.product.clubs.SharedClubBookAnnotationAuthor
+import com.bookclub.app.core.product.clubs.SharedClubBookAnnotationProfile
+import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
+import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
+import com.bookclub.app.core.product.userbook.AnnotationPatch
+import com.bookclub.app.core.product.reactions.PageReactionRow
+import com.bookclub.app.core.product.reactions.ReactionGroup
+import com.bookclub.app.core.product.reactions.ReactionKind
+import com.bookclub.app.core.product.reactions.ReactionProjection
+import com.bookclub.app.core.product.reactions.ReactionsPrivacyFilter
+import com.bookclub.app.core.product.reactions.ReactionsRoute
+import com.bookclub.app.core.product.reactions.ReactionsScope
+import com.bookclub.app.core.product.reactions.ReactionsSort
+import com.bookclub.app.core.product.reactions.audienceAfterHidingFromClub
+import com.bookclub.app.core.product.reactions.groupedReactions
+import com.bookclub.app.core.product.reactions.hasAtMostCodePoints
+import com.bookclub.app.core.product.reactions.hasClubReactionsChoice
+import com.bookclub.app.core.product.reactions.mergedReactionSectionRows
+import com.bookclub.app.core.product.reactions.mergedReactionSections
+import com.bookclub.app.core.product.reactions.mergedReactionSectionsOnPage
+import com.bookclub.app.core.product.reactions.pageReactionAudienceAfterHidingFromClub
+import com.bookclub.app.core.product.reactions.pageReactionContainsPage
+import com.bookclub.app.core.product.reactions.pageReactionRowsForPrivacy
+import com.bookclub.app.core.product.reactions.reactionGroupsOnPage
+import com.bookclub.app.core.product.reactions.reactionPreview
+import com.bookclub.app.core.product.reactions.reactionProjections
+import com.bookclub.app.core.product.reactions.reactionRemainingCount
+import com.bookclub.app.core.product.reactions.semanticFingerprint
+import com.bookclub.app.core.product.reactions.shouldCelebrateFirstReaction
+import com.bookclub.app.core.product.reactions.takeCodePoints
+import com.bookclub.app.core.product.reactions.APIUserBookPageReaction
+import com.bookclub.app.core.product.reactions.PageReactionContent
+import com.bookclub.app.core.product.reactions.PageReactionContentInput
+import com.bookclub.app.core.product.reactions.PageReactionVisibility
 
 class ReactionsModelsTest {
     @Test

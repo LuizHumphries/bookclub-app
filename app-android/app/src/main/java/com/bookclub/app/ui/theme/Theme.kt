@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookclub.app.R
-import com.bookclub.app.core.product.FlameTier
+import com.bookclub.app.core.product.streak.FlameTier
 import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.pow

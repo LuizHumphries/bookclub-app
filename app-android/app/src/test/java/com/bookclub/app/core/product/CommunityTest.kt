@@ -1,6 +1,17 @@
 package com.bookclub.app.core.product
 
 import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.core.product.clubs.SharedClubBookAnnotation
+import com.bookclub.app.core.product.communitynotes.CommunityNote
+import com.bookclub.app.core.product.communitynotes.CommunityRating
+import com.bookclub.app.core.product.safety.SafetyReportReason
+import com.bookclub.app.core.product.safety.SafetyReportTarget
+import com.bookclub.app.core.product.userbook.AnnotationKind
+import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
+import com.bookclub.app.core.product.userbook.UserBookNotePrivacyMode
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json

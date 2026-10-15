@@ -1,10 +1,18 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.CatalogBook
-import com.bookclub.app.core.product.ClubBook
-import com.bookclub.app.core.product.ClubMembership
-import com.bookclub.app.core.product.ClubReading
-import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.core.product.clubs.ClubMembership
+import com.bookclub.app.core.product.clubs.ClubReading
+import com.bookclub.app.core.product.userbook.ReadingStatus
+import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationAction
+import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationStatus
+import com.bookclub.app.feature.clubs.detail.models.ClubLeaderboardRow
+import com.bookclub.app.feature.clubs.detail.models.clubLeaderboardProjection
+import com.bookclub.app.feature.clubs.detail.models.latestOpenReadings
+import com.bookclub.app.feature.sharedreading.models.ClubBookCollectionPresentation
+import com.bookclub.app.feature.sharedreading.models.clubBookCollectionPresentation
+import com.bookclub.app.feature.sharedreading.models.clubBookParticipationPresentation
 import com.bookclub.app.ui.theme.BookclubBookDeck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

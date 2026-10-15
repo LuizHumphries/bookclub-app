@@ -1,0 +1,40 @@
+package com.bookclub.app.core.product.catalog
+
+import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.network.OperationId
+import com.bookclub.app.core.network.executeDecoded
+import com.bookclub.app.core.product.badges.*
+import com.bookclub.app.core.product.clubs.*
+import com.bookclub.app.core.product.communitynotes.*
+import com.bookclub.app.core.product.reactions.*
+import com.bookclub.app.core.product.safety.*
+import com.bookclub.app.core.product.sharedreading.*
+import com.bookclub.app.core.product.streak.*
+import com.bookclub.app.core.product.userbook.*
+
+internal class CatalogRepository(
+    private val client: ApiClient,
+) : CatalogApi {
+    override suspend fun searchBooks(query: String, page: Int, limit: Int): PagedResponse<SearchBook> =
+        client.executeDecoded(
+            OperationId.SEARCH_BOOKS,
+            queryParameters = listOf(
+                "query" to query,
+                "page" to page.toString(),
+                "limit" to limit.toString(),
+            ),
+        )
+
+    override suspend fun listBookCommunityNotes(
+        bookId: String,
+        page: Int,
+        limit: Int,
+        kind: String?,
+    ): PagedResponse<CommunityNote> =
+        client.executeDecoded(
+            OperationId.LIST_BOOK_COMMUNITY_NOTES,
+            pathParameters = mapOf("id" to bookId),
+            queryParameters = listOf("page" to page.toString(), "limit" to limit.toString()) +
+                listOfNotNull(kind?.let { "kind" to it }),
+        )
+}

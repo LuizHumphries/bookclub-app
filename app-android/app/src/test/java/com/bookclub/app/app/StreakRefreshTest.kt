@@ -1,6 +1,8 @@
 package com.bookclub.app.app
 
 import com.bookclub.app.core.network.OperationId
+import com.bookclub.app.core.product.streak.ReadingCalendarDay
+import com.bookclub.app.core.product.streak.ReadingStats
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,7 +57,7 @@ class StreakRefreshTest {
 
     @Test
     fun failedCalendarFetchFlagsTheMonthAndNeverShowsAnotherMonthsMarks() {
-        val marks = mapOf("2026-07-05" to com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 1, pagesAdvanced = 1))
+        val marks = mapOf("2026-07-05" to com.bookclub.app.core.product.streak.ReadingCalendarDay("2026-07-05", moreCount = 1, pagesAdvanced = 1))
         val loaded = StreakUiState(visibleMonth = july, days = marks)
         val sameMonth = loaded.withCalendarResult(null, july, july, false, null)
         assertTrue(sameMonth.monthFailed)
@@ -70,7 +72,7 @@ class StreakRefreshTest {
 
     @Test
     fun statsFailureWithASuccessfulCalendarIsAnUnavailableState() {
-        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10", currentStreak = 7)
+        val stats = com.bookclub.app.core.product.streak.ReadingStats(asOfDate = "2026-07-10", currentStreak = 7)
         // First load: stats fail, calendar succeeds. The section must still show (as unavailable).
         val first = StreakUiState().withCalendarResult(null, null, july, false, emptyMap())
         assertFalse(first.monthFailed)
@@ -88,7 +90,7 @@ class StreakRefreshTest {
 
     @Test
     fun pagingWithoutAStatsFetchNeverFlagsStatsFailure() {
-        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10", currentStreak = 7)
+        val stats = com.bookclub.app.core.product.streak.ReadingStats(asOfDate = "2026-07-10", currentStreak = 7)
         val loaded = StreakUiState().withCalendarResult(stats, null, july, false, emptyMap())
         val paged = loaded.withCalendarResult(null, july, june, true, emptyMap(), statsFetched = false)
         assertFalse(paged.statsFailed)
@@ -102,7 +104,7 @@ class StreakRefreshTest {
     @Test
     fun calendarNeedsStatsEvenWhenTheCalendarLoaded() {
         assertFalse(StreakUiState(visibleMonth = july).showsCalendar)
-        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10")
+        val stats = com.bookclub.app.core.product.streak.ReadingStats(asOfDate = "2026-07-10")
         assertTrue(StreakUiState(stats = stats, visibleMonth = july).showsCalendar)
     }
 
@@ -115,27 +117,27 @@ class StreakRefreshTest {
 
     @Test
     fun activityDayWithNoBooksStillCountsAsOne() {
-        val empty = com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", pagesAdvanced = 0)
+        val empty = com.bookclub.app.core.product.streak.ReadingCalendarDay("2026-07-05", pagesAdvanced = 0)
         assertEquals(1, empty.bookCount)
-        assertEquals(1, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 0, pagesAdvanced = 1).bookCount)
-        assertEquals(2, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 2, pagesAdvanced = 1).bookCount)
+        assertEquals(1, com.bookclub.app.core.product.streak.ReadingCalendarDay("2026-07-05", moreCount = 0, pagesAdvanced = 1).bookCount)
+        assertEquals(2, com.bookclub.app.core.product.streak.ReadingCalendarDay("2026-07-05", moreCount = 2, pagesAdvanced = 1).bookCount)
     }
 
     @org.junit.Test
     fun monthTitleFollowsLocale() {
         val m = java.time.LocalDate.of(2026, 10, 1)
-        org.junit.Assert.assertEquals("October 2026", com.bookclub.app.ui.streakMonthTitle(m, java.util.Locale.US))
-        org.junit.Assert.assertEquals("Outubro de 2026", com.bookclub.app.ui.streakMonthTitle(m, java.util.Locale.forLanguageTag("pt-BR")))
+        org.junit.Assert.assertEquals("October 2026", com.bookclub.app.feature.streak.streakMonthTitle(m, java.util.Locale.US))
+        org.junit.Assert.assertEquals("Outubro de 2026", com.bookclub.app.feature.streak.streakMonthTitle(m, java.util.Locale.forLanguageTag("pt-BR")))
     }
 
     @Test
     fun statsOnlyResultKeepsTheMonthAndMarksPagedAgainstTheNewCurrentMonth() {
         val onJune = StreakUiState(
-            stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10"),
+            stats = com.bookclub.app.core.product.streak.ReadingStats(asOfDate = "2026-07-10"),
             visibleMonth = june,
-            days = mapOf("2026-06-03" to com.bookclub.app.core.product.ReadingCalendarDay(date = "2026-06-03", pagesAdvanced = 4)),
+            days = mapOf("2026-06-03" to com.bookclub.app.core.product.streak.ReadingCalendarDay(date = "2026-06-03", pagesAdvanced = 4)),
         )
-        val fresh = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-11", currentStreak = 9)
+        val fresh = com.bookclub.app.core.product.streak.ReadingStats(asOfDate = "2026-07-11", currentStreak = 9)
         val applied = onJune.withStatsOnlyResult(fresh, statsFetched = true)
         assertEquals(june, applied.visibleMonth)
         assertEquals(onJune.days, applied.days)

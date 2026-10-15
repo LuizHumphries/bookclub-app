@@ -1,5 +1,6 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.core.product.clubs.ClubInvitation
 import java.net.URI
 import java.net.URLDecoder
 

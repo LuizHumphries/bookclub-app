@@ -1,9 +1,10 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.Club
-import com.bookclub.app.core.product.ClubBookPolicy
-import com.bookclub.app.core.product.ClubMembership
-import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.product.clubs.ClubBookPolicy
+import com.bookclub.app.core.product.clubs.ClubMembership
+import com.bookclub.app.core.product.clubs.ClubSnapshot
+import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

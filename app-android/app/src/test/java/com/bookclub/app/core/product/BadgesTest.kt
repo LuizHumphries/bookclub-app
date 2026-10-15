@@ -1,5 +1,8 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.core.product.badges.BadgeDefinition
+import com.bookclub.app.core.product.badges.BadgeFamily
+import com.bookclub.app.core.product.badges.BadgesResponse
 import java.time.Instant
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json

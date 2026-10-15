@@ -45,7 +45,7 @@ The copy catalog is generated. Do not edit it by hand:
 
 ```sh
 swift scripts/parity/export-ios-copy.swift \
-  app-ios/Bookclub/BookclubCopy.swift \
+  app-ios/Bookclub/Core/Copy \
   fixtures/product/copy-catalog.json
 ```
 

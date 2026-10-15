@@ -1,7 +1,7 @@
 package com.bookclub.app
 
+import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.SessionViewModel
-import com.bookclub.app.ui.BookclubActions
 
 /**
  * Wires every UI callback to the [SessionViewModel], one cohesive group per product area.
