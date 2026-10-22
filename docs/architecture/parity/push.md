@@ -36,9 +36,14 @@ wiring edits. Folder slots match iOS (`models/`, `services/`, `state/`). Renames
 `InstallationIdProvider` -> `PushInstallationIDProviding`, `FirebaseInstallationIdProvider` ->
 `FirebasePushInstallationIDProvider`. `PushDestination`, `PushSessionBinding` and the ID-provider
 interface were split into their own files (one type per file). Tests moved to
-`src/test/.../feature/push/{models,services}`. The Android `PushController` (iOS `PushSettingsModel`) carries consent and changelog-acknowledge logic.
-The shared account-settings contract lives in iOS `Core/Settings` and Android `core/settings`; see [settings.md](settings.md).
+`src/test/.../feature/push/{models,services}`. The Android `PushController` (iOS `PushSettingsModel`) carries notification preferences, consent
+and changelog-acknowledge logic. The account-settings contract is shared across features and lives
+in iOS `Core/Settings` and Android `core/settings`.
 There is no push UI on either platform.
+
+Reading timezone ownership and lifecycle synchronization are described in
+[`settings.md`](settings.md). Notification preference patches omit `timeZone`, so a stale
+notification-settings snapshot cannot restore an older account timezone.
 
 ## iOS and Android differences (recorded, not fixed)
 

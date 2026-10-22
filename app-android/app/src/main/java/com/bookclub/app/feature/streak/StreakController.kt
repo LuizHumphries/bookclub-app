@@ -32,8 +32,8 @@ internal class StreakController(
      * Loads reading stats (streak, tier, the reader's "today") and the visible month's calendar.
      * Both are best effort: a failure keeps what Home already shows and never surfaces an error.
      */
-    fun loadStreak(month: java.time.LocalDate? = null) {
-        if (mutableState.value.session !is SessionState.Authenticated) return
+    fun loadStreak(month: java.time.LocalDate? = null, forceTimeZoneRefresh: Boolean = false) {
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
         val capturedSessionGeneration = sessionGeneration
         val cacheEpoch = streakMonthCache.epoch
         // Paging to a month already fetched is a pure state change: no request, no loading flag,
@@ -81,17 +81,29 @@ internal class StreakController(
             // Explicit month paging fetches only the calendar (like iOS loadMonth), so a stats-only
             // failure cannot mark a successfully loaded month unavailable.
             val statsFetched = month == null
-            val stats = if (statsFetched) sessionRunCatching { productRepository.getReadingStats() }.getOrNull() else null
+            val timeZoneReady = sessionRunCatching {
+                store.synchronizeReadingTimeZone(
+                    accountID = accountID,
+                    generation = capturedSessionGeneration,
+                    forceRefresh = forceTimeZoneRefresh,
+                )
+            }.isSuccess
+            if (generation != streakLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
+            val stats = if (statsFetched && timeZoneReady) {
+                sessionRunCatching { productRepository.getReadingStats() }.getOrNull()
+            } else null
             val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
             // Resolve against the latest state: the reader may have paged (to a cached month) while stats loaded.
             val monthWhenResolved = mutableState.value.product.streak.visibleMonth
             val (visibleMonth, paged) = resolveStreakMonth(month, mutableState.value.product.streak, currentMonth)
-            val calendar = sessionRunCatching {
-                productRepository.getReadingCalendar(
-                    from = visibleMonth,
-                    to = visibleMonth.plusMonths(1).minusDays(1),
-                )
-            }.getOrNull()
+            val calendar = if (timeZoneReady) {
+                sessionRunCatching {
+                    productRepository.getReadingCalendar(
+                        from = visibleMonth,
+                        to = visibleMonth.plusMonths(1).minusDays(1),
+                    )
+                }.getOrNull()
+            } else null
             if (generation != streakLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
             val days = calendar?.days?.associateBy { it.date }
             if (days != null) streakMonthCache.put(visibleMonth, days, cacheEpoch)
@@ -128,13 +140,26 @@ internal class StreakController(
     }
 
     /** Foreground / Home re-entry refresh (iOS Home `.task`); skipped while a load is in flight. */
-    internal fun refreshStreakIfIdle() {
+    internal fun refreshStreakIfIdle(forceTimeZoneRefresh: Boolean = false) {
         val authenticated = mutableState.value.session is SessionState.Authenticated
         // Foreground boundary: every cached month may be stale after time away, even when a request is
         // already active (its epoch predates this, so its result is not stored as fresh). The visible
         // month stays on screen (state.days) and re-enters the cache only when a successful response
         // refreshes that same month, so a failure or a month rollover never leaves stale entries.
         if (authenticated) streakMonthCache.invalidate()
-        if (shouldRefreshStreakOnEntry(authenticated, streakLoadJob?.isActive == true)) loadStreak()
+        if (shouldRefreshStreakOnEntry(authenticated, streakLoadJob?.isActive == true)) {
+            loadStreak(forceTimeZoneRefresh = forceTimeZoneRefresh)
+        }
+    }
+
+    /** A device-zone broadcast invalidates any in-flight date read before loading the new day. */
+    internal fun refreshForTimeZoneChange() {
+        if (mutableState.value.session !is SessionState.Authenticated) return
+        streakMonthCache.invalidate()
+        streakLoadGeneration++
+        streakLoadJob?.cancel()
+        streakLoadJob = null
+        streakJobRefreshesStats = false
+        loadStreak(forceTimeZoneRefresh = true)
     }
 }

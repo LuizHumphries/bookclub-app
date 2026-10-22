@@ -18,8 +18,6 @@ platforms side by side instead of diffing 7,000-line files. Parity is judged per
 | Core | `Core/<Area>/` | `core/<area>/` | networking, auth, persistence, push, settings, copy |
 | Design system | `Core/Theme/`, `Core/Components/` | `ui/theme/`, `ui/components/` | tokens and shared, feature-agnostic components |
 
-Shared account settings live in iOS `Core/Settings` and Android `core/settings`.
-
 Dependency direction: `App → Features → Core`. Features never import another feature's internals;
 they talk through a model type that lives in Core or through a closure/interface passed in by the
 shell. Core never imports a feature.
@@ -41,12 +39,17 @@ The same names are used on both platforms so a slice can be compared file agains
 | Clubs | `Features/Clubs/<Sub>` | `feature.clubs.<sub>` | see sub-features below |
 | Reactions | `Features/Reactions` | `feature.reactions` | page reactions: composer, rows, media, audience |
 | CommunityNotes | `Features/CommunityNotes` | `feature.communitynotes` | community notes sheet and previews |
-| Push | `Features/Push` | `feature.push` | notification permission, token sync, push routing |
+| Push | `Features/Push` | `feature.push` | notification permission, token sync, notification preferences, push routing |
 | WhatsNew | `Features/WhatsNew` | `feature.whatsnew` | changelog presentation |
 
 Clubs sub-features: `Overview` (list, create, detail shell), `Books` (club books, picker, past
 reads), `Members`, `Invitations`, `SharedReading`, `Vault`, `Settings`, `Lifecycle` (leave, delete,
 close, transfer ownership, withdrawal).
+
+Account settings shared across features live in iOS `Core/Settings` and Android `core/settings`.
+This includes the account-wide reading timezone contract and its synchronization service; Push
+owns notification permission and preference interactions, while Streak and UserBook consume the
+shared setting before date-sensitive reads and writes.
 
 If a file does not fit a feature, add the feature here in the same change; do not park code in a
 catch-all (`Utils`, `Helpers`, `Misc`, `Common`, `Shared`).

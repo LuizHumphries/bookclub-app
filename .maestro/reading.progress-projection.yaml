@@ -5,6 +5,7 @@ tags:
   - platform-ios
   - platform-android
   - reading.progress.absolute
+  - reading.timezone.owner-boundary
 
 ---
 - runScript: ../scripts/maestro/fixture-reset.js

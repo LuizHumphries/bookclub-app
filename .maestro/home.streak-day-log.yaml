@@ -4,6 +4,7 @@ tags:
   - platform-ios
   - platform-android
   - home.streak-day-log
+  - reading.timezone.owner-boundary
 
 ---
 - runScript: ../scripts/maestro/fixture-reset.js

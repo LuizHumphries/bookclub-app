@@ -46,9 +46,12 @@ extension AppShellView {
         .onReceive(NotificationCenter.default.publisher(for: .bookclubPushDestinationTapped)) { _ in
             handlePendingPushDestination()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+            Task { await refreshReadingTimeZoneAndStreak() }
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            Task { await pushSettingsModel.load(language: settings.language) }
+            Task { await refreshReadingTimeZoneAndStreak() }
         }
         .onReceive(NotificationCenter.default.publisher(
             for: .bookclubBadgeAffectingMutationSucceeded
@@ -57,7 +60,7 @@ extension AppShellView {
         }
         .task {
             await badges.loadIfNeeded()
-            await pushSettingsModel.load(language: settings.language)
+            await refreshReadingTimeZoneAndStreak()
             handlePendingPushDestination()
         }
         .background {
@@ -216,5 +219,10 @@ extension AppShellView {
                 }
             }
         }
+    }
+
+    private func refreshReadingTimeZoneAndStreak() async {
+        await pushSettingsModel.load(language: settings.language)
+        await streak.refresh()
     }
 }

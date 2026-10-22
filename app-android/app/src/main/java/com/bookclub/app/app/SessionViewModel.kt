@@ -86,7 +86,7 @@ class SessionViewModel(
     )
     val state: StateFlow<BookclubUiState> = mutableState.asStateFlow()
 
-    private val store = SessionStore(mutableState, viewModelScope)
+    private val store = SessionStore(mutableState, viewModelScope, productRepository, preferences)
 
     private val helpers: SessionHelpers = SessionMutationWriter(
         store,
@@ -643,7 +643,8 @@ class SessionViewModel(
 
     fun showStreakMonth(offset: Int) = streak.showStreakMonth(offset)
 
-    internal fun refreshStreakIfIdle() = streak.refreshStreakIfIdle()
+    internal fun refreshStreakIfIdle(forceTimeZoneRefresh: Boolean = false) =
+        streak.refreshStreakIfIdle(forceTimeZoneRefresh)
 
     fun selectBadge(id: String) = navigation.selectBadge(id)
 
@@ -1061,7 +1062,14 @@ class SessionViewModel(
             )))
         }
         synchronizePush(notificationPermissionGranted)
-        refreshStreakIfIdle()
+        loadEngagementSettings(force = true)
+        refreshStreakIfIdle(forceTimeZoneRefresh = true)
+    }
+
+    /** Refreshes date-based reads immediately when Android reports a device-zone change. */
+    fun onDeviceTimeZoneChanged() {
+        loadEngagementSettings(force = true)
+        streak.refreshForTimeZoneChange()
     }
 
     fun enableNotifications(notificationPermissionGranted: Boolean) = push.enableNotifications(notificationPermissionGranted)

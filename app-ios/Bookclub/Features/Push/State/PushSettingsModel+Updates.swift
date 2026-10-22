@@ -93,7 +93,7 @@ extension PushSettingsModel {
         defer { isUpdating = false }
         do {
             guard isCurrent(accountID: accountID, generation: expectedGeneration) else { return }
-            let saved = try await engagementService.update(updated)
+            let saved = try await engagementService.updatePreferences(updated)
             guard isCurrent(accountID: accountID, generation: expectedGeneration) else { return }
             engagementSettings = saved
         } catch is CancellationError {
@@ -108,10 +108,10 @@ extension PushSettingsModel {
         accountID: String,
         expectedGeneration: UUID
     ) async throws {
-        guard isCurrent(accountID: accountID, generation: expectedGeneration) else {
-            throw PushSyncModelError.sessionChanged
-        }
-        let saved = try await engagementService.updateTimeZone(TimeZone.current.identifier)
+        let saved = try await readingTimeZoneSynchronizer.synchronize(
+            accountID: accountID,
+            generation: expectedGeneration
+        )
         guard isCurrent(accountID: accountID, generation: expectedGeneration) else {
             throw PushSyncModelError.sessionChanged
         }

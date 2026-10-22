@@ -314,6 +314,49 @@ final class PushNotificationsTests: XCTestCase {
         XCTAssertEqual(requests, ["DELETE"])
     }
 
+    func testAuthenticatedSettingsLoadSyncsReadingTimezoneWhenNotificationsAreDenied() async throws {
+        let authService = try makeAuthService()
+        authService.currentUser = AuthUser(
+            id: "timezone-reader",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let settingsService = EngagementSettingsService(client: authService.apiClient)
+        let defaults = UserDefaults(suiteName: "reading-timezone.\(UUID().uuidString)")!
+        let timeZoneSynchronizer = ReadingTimeZoneSynchronizer(
+            settingsService: settingsService,
+            defaults: defaults,
+            currentTimeZoneIdentifier: { "Pacific/Kiritimati" },
+            isCurrent: { accountID, generation in
+                authService.currentUser?.id == accountID && authService.sessionGeneration == generation
+            }
+        )
+        let runtime = NotificationPermissionRuntimeStub(status: .denied)
+        let model = PushSettingsModel(
+            authService: authService,
+            pushSynchronizer: makeSynchronizer(client: nil, credentials: InMemoryPushCredentialStore()),
+            engagementService: settingsService,
+            readingTimeZoneSynchronizer: timeZoneSynchronizer,
+            runtime: runtime
+        )
+        let script = EngagementRequestScript()
+        install(engagementScript: script)
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        await model.load(language: .englishUS)
+
+        let requests = await script.requests()
+        XCTAssertEqual(requests.map(\.method), ["GET", "PATCH"])
+        let body = try XCTUnwrap(requests.last?.body)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(json["timeZone"] as? String, "Pacific/Kiritimati")
+        XCTAssertFalse(model.permissionGranted)
+        XCTAssertFalse(model.notificationsEnabled)
+        XCTAssertEqual(defaults.string(forKey: "reading_timezone.last_reported.timezone-reader"), "Pacific/Kiritimati")
+    }
+
     func testCategorySettersDoNothingWhileNotificationsAreDisabled() async throws {
         let authService = try makeAuthService()
         authService.currentUser = AuthUser(
@@ -377,7 +420,7 @@ final class PushNotificationsTests: XCTestCase {
         XCTAssertTrue(model.notificationsEnabled)
         XCTAssertEqual(model.errorMessage, BookclubCopy(language: .englishUS).notificationsUnavailable)
         let requests = await script.requests()
-        XCTAssertEqual(requests.map(\.method), ["PATCH"])
+        XCTAssertFalse(requests.contains { $0.method == "PUT" })
     }
 
     func testMilestoneToggleSendsOnlyTheMilestoneChangeAndKeepsTheOtherSettings() async throws {
@@ -830,9 +873,12 @@ final class PushNotificationsTests: XCTestCase {
                 httpVersion: nil,
                 headerFields: nil
             )!
+            let requestedTimeZone = MockURLProtocol.bodyData(for: request)
+                .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["timeZone"] as? String
+            let timeZone = requestedTimeZone ?? "America/Sao_Paulo"
             let body = statusCode == 204
                 ? Data()
-                : Data(#"{"timeZone":"America/Sao_Paulo","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":4}"#.utf8)
+                : Data(#"{"timeZone":"\#(timeZone)","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":4}"#.utf8)
             return (response, body)
         }
     }

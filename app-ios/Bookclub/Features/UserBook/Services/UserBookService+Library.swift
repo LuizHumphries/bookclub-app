@@ -143,7 +143,8 @@ extension UserBookService {
         readAt: PartialDate? = nil,
         mutationID: String
     ) async throws -> APIReadingRecord {
-        try await client.post(
+        try await prepareForReadingProgress()
+        return try await client.post(
             path: "v1/reading-records/\(recordId)/progress",
             body: ProgressRequest(page: page, readAt: readAt, clientMutationId: mutationID),
             response: APIReadingRecord.self,
@@ -155,7 +156,10 @@ extension UserBookService {
     /// The server rejects an illegal move with `INVALID_READING_RECORD_TRANSITION`, so the
     /// screen offers only the moves the current status allows.
     func transition(recordId: String, to transition: ReadingTransition, mutationID: String) async throws -> APIReadingRecord {
-        try await client.post(
+        if transition == .complete {
+            try await prepareForReadingProgress()
+        }
+        return try await client.post(
             path: "v1/reading-records/\(recordId)/\(transition.rawValue)",
             body: MutationRequest(clientMutationId: mutationID),
             response: APIReadingRecord.self,

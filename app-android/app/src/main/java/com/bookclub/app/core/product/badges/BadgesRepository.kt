@@ -1,6 +1,5 @@
 package com.bookclub.app.core.product.badges
 
-import com.bookclub.app.core.settings.EngagementSettings
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeDecoded
@@ -16,6 +15,7 @@ import com.bookclub.app.core.product.streak.*
 import com.bookclub.app.core.product.userbook.*
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import com.bookclub.app.core.settings.EngagementSettings
 
 internal class BadgesRepository(
     private val client: ApiClient,

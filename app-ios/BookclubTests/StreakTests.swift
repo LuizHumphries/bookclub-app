@@ -174,6 +174,29 @@ final class StreakTests: XCTestCase {
         XCTAssertEqual(store.displayedTier, .flame)
     }
 
+    func testRefreshPreparesAccountTimezoneBeforeStatsAndCalendarReads() async {
+        let service = StreakServiceStub()
+        var calls: [String] = []
+        service.onCall = { calls.append($0) }
+        let store = StreakStore(service: service, prepareReadingTimeZone: { calls.append("timezone") })
+
+        await store.refresh()
+
+        XCTAssertEqual(calls, ["timezone", "stats", "timezone", "calendar"])
+    }
+
+    func testTimezonePreparationFailurePreventsDateSensitiveReads() async {
+        let service = StreakServiceStub()
+        let store = StreakStore(service: service, prepareReadingTimeZone: {
+            throw URLError(.notConnectedToInternet)
+        })
+
+        await store.refresh()
+
+        XCTAssertTrue(store.hasLoadFailure)
+        XCTAssertTrue(service.calls.isEmpty)
+    }
+
     func testStatsFailureNeverShowsZeroAndFramesNeutral() async {
         let service = StreakServiceStub()
         service.failStats = true
@@ -319,9 +342,13 @@ private final class StreakServiceStub: StreakFetching {
     var failCalendar = false
     var failStats = false
     var requestedRanges: [(String, String)] = []
+    var calls: [String] = []
+    var onCall: ((String) -> Void)?
     var slowFirstStats = false
 
     func getStats() async throws -> ReadingStreakStats {
+        calls.append("stats")
+        onCall?("stats")
         if slowFirstStats {
             slowFirstStats = false
             try? await Task.sleep(for: .milliseconds(200))
@@ -331,6 +358,8 @@ private final class StreakServiceStub: StreakFetching {
     }
 
     func getCalendar(from: CalendarDay, to: CalendarDay) async throws -> ReadingCalendarResponse {
+        calls.append("calendar")
+        onCall?("calendar")
         requestedRanges.append((from.iso, to.iso))
         if failCalendar { throw URLError(.notConnectedToInternet) }
         return ReadingCalendarResponse(days: days.values.filter { $0.date >= from.iso && $0.date <= to.iso })

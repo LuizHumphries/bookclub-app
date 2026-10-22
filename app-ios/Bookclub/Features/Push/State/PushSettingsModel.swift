@@ -7,6 +7,7 @@ final class PushSettingsModel {
     @ObservationIgnored let authService: AuthService
     @ObservationIgnored let pushSynchronizer: PushInstallationSynchronizer
     @ObservationIgnored let engagementService: EngagementSettingsService
+    @ObservationIgnored let readingTimeZoneSynchronizer: ReadingTimeZoneSynchronizer
     @ObservationIgnored let runtime: any NotificationPermissionRuntime
     @ObservationIgnored var mappingObserver: NotificationObserverToken?
 
@@ -32,11 +33,18 @@ final class PushSettingsModel {
         authService: AuthService,
         pushSynchronizer: PushInstallationSynchronizer,
         engagementService: EngagementSettingsService,
+        readingTimeZoneSynchronizer: ReadingTimeZoneSynchronizer? = nil,
         runtime: any NotificationPermissionRuntime = PushNotificationCoordinator.shared
     ) {
         self.authService = authService
         self.pushSynchronizer = pushSynchronizer
         self.engagementService = engagementService
+        self.readingTimeZoneSynchronizer = readingTimeZoneSynchronizer ?? ReadingTimeZoneSynchronizer(
+            settingsService: engagementService,
+            isCurrent: { [weak authService] accountID, generation in
+                authService?.currentUser?.id == accountID && authService?.sessionGeneration == generation
+            }
+        )
         self.runtime = runtime
         isConfigured = pushSynchronizer.isConfigured
         let observer = NotificationCenter.default.addObserver(

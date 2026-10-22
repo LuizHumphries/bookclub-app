@@ -1,6 +1,9 @@
 package com.bookclub.app
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -12,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModelProvider
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.bookclub.app.app.SessionViewModel
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppearance
@@ -20,6 +24,14 @@ import com.bookclub.app.ui.theme.BookclubTheme
 
 class MainActivity : ComponentActivity() {
     private lateinit var sessionViewModel: SessionViewModel
+    private val timeZoneChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_TIMEZONE_CHANGED && ::sessionViewModel.isInitialized) {
+                sessionViewModel.onDeviceTimeZoneChanged()
+            }
+        }
+    }
+    private var timeZoneReceiverRegistered = false
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
@@ -88,6 +100,27 @@ class MainActivity : ComponentActivity() {
                 sessionViewModel.onAppResume(notificationsPermissionGranted())
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!timeZoneReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                timeZoneChangeReceiver,
+                IntentFilter(Intent.ACTION_TIMEZONE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            timeZoneReceiverRegistered = true
+        }
+    }
+
+    override fun onStop() {
+        if (timeZoneReceiverRegistered) {
+            unregisterReceiver(timeZoneChangeReceiver)
+            timeZoneReceiverRegistered = false
+        }
+        super.onStop()
     }
 
     private fun requestFirstLaunchNotificationPermission(): Boolean {
