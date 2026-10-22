@@ -35,6 +35,7 @@ CROWD_BOOK_ID = "00000000-0000-4000-8000-00000000000b"
 # Keep the fixture's onboarding response aligned with the current native clients.
 # iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 3.
 CURRENT_CHANGELOG_SEQUENCE = 3
+CURRENT_TERMS_VERSION = "705e194f066bb38f2dfadf89d33183d4d1b1fde81dbc2492a32de9c1b5efdc90"
 
 
 MILESTONE_NOTIFICATIONS = {"enabled": True}
@@ -364,6 +365,20 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return
         if path == "/v1/health":
             self._write(200, {"status": "ok"})
+            return
+        if path == "/v1/auth/terms":
+            locale = parse_qs(parsed.query).get("locale", ["pt-BR"])[0]
+            if locale not in {"pt-BR", "en-US"}:
+                self._write(400, {"code": "BAD_REQUEST", "message": "unsupported locale"})
+                return
+            document_path = "/terms" if locale == "pt-BR" else "/terms/en"
+            host = self.headers.get("Host", "127.0.0.1")
+            self._write(200, {
+                "version": CURRENT_TERMS_VERSION,
+                "documentSha256": CURRENT_TERMS_VERSION,
+                "effectiveDate": "2026-10-22",
+                "url": f"http://{host}{document_path}?version={CURRENT_TERMS_VERSION}",
+            })
             return
         if path == "/v1/auth/me":
             if not self._guard(path):

@@ -55,8 +55,8 @@ extension BookclubCopy {
     }
     var createTerms: String {
         localized(
-            "Review our Terms and Community Standards before creating an account.",
-            "Consulte nossos Termos e padrões da comunidade antes de criar sua conta."
+            "Accept the current Terms and Community Standards to create an account. The Privacy Policy is separate.",
+            "Aceite os Termos e padrões da comunidade atuais para criar sua conta. A Política de Privacidade é separada."
         )
     }
     var alreadyHaveAccount: String { localized("Already have an account?", "Já tem conta?") }

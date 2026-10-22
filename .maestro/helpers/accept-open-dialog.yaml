@@ -8,6 +8,10 @@ appId: ${APP_ID}
     when:
       platform: iOS
     commands:
+      # `openLink` can return before iOS exposes its first-use security prompt.
+      # A normal optional tap gets Maestro's bounded element wait, so a late
+      # prompt is accepted while simulators that have already accepted it pass.
       - tapOn:
           text: "Open"
           optional: true
+          label: accept the delayed iOS link confirmation when present

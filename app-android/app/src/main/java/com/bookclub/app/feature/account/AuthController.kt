@@ -3,6 +3,7 @@ package com.bookclub.app.feature.account
 import com.bookclub.app.app.*
 import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.core.auth.AuthResult
+import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.product.changelog.*
@@ -25,6 +26,7 @@ internal class AuthController(
 ) : AccountHost by host {
     private val mutableState = store.mutableState
     private val viewModelScope = store.scope
+    private var termsPolicyRequestGeneration = 0
 
     fun backToLanding() {
         mutableState.update {
@@ -40,6 +42,57 @@ internal class AuthController(
 
     fun updateConfirmPassword(value: String) =
         authForm.updateField(AccountField.ConfirmPassword) { copy(confirmPassword = value) }
+
+    fun setTermsAcceptance(accepted: Boolean) {
+        mutableState.update { current ->
+            val policy = current.form.currentTermsPolicy
+            val acceptedVersion = if (
+                accepted && policy != null && current.form.termsPolicyLocale == current.language
+            ) policy.version else null
+            current.copy(form = current.form.copy(acceptedTermsVersion = acceptedVersion))
+        }
+    }
+
+    fun loadCurrentTermsPolicy(language: ProductLanguage, force: Boolean = false) {
+        val snapshot = mutableState.value
+        if (snapshot.authRoute != AppRoute.CreateAccount || snapshot.language != language) return
+        if (!force && snapshot.form.termsPolicyLocale == language && snapshot.form.currentTermsPolicy != null) return
+
+        termsPolicyRequestGeneration += 1
+        val requestGeneration = termsPolicyRequestGeneration
+        val screenGeneration = authForm.authScreenGeneration
+        mutableState.update { current ->
+            if (current.authRoute != AppRoute.CreateAccount || current.language != language) return@update current
+            current.copy(form = current.form.copy(
+                currentTermsPolicy = null,
+                termsPolicyLocale = language,
+                isLoadingCurrentTermsPolicy = true,
+                termsPolicyRequestFailed = false,
+                acceptedTermsVersion = null,
+            ))
+        }
+
+        viewModelScope.launch {
+            val policy = repository.currentTermsPolicy(language.tag)
+            if (requestGeneration != termsPolicyRequestGeneration) return@launch
+            mutableState.update { current ->
+                if (!requestOwnsScreen(
+                        current,
+                        AppRoute.CreateAccount,
+                        screenGeneration,
+                        authForm.authScreenGeneration,
+                    ) || current.language != language
+                ) return@update current
+                current.copy(form = current.form.copy(
+                    currentTermsPolicy = policy,
+                    termsPolicyLocale = language,
+                    isLoadingCurrentTermsPolicy = false,
+                    termsPolicyRequestFailed = policy == null,
+                    acceptedTermsVersion = null,
+                ))
+            }
+        }
+    }
 
     fun togglePasswordVisibility() {
         mutableState.update { current ->
@@ -103,18 +156,76 @@ internal class AuthController(
             authForm.fail(AccountField.ConfirmPassword, copy.text("passwordsDoNotMatch", language))
             return
         }
+        val termsPolicy = form.currentTermsPolicy
+        if (form.termsPolicyRequestFailed) {
+            mutableState.update { current -> current.copy(form = current.form.copy(
+                isSubmitting = false,
+                invalidField = null,
+                message = copy.text("termsUnavailable", language),
+                messageIsError = true,
+            )) }
+            return
+        }
+        if (termsPolicy == null || form.termsPolicyLocale != language ||
+            form.acceptedTermsVersion != termsPolicy.version
+        ) {
+            mutableState.update { current -> current.copy(form = current.form.copy(
+                invalidField = null,
+                message = copy.text("termsAcceptanceRequired", language),
+                messageIsError = true,
+            )) }
+            return
+        }
 
         val email = form.email.trim().lowercase()
         mutableState.update { current ->
             current.copy(form = current.form.copy(email = email))
         }
-        submit {
-            repository.signUp(
+        if (!authForm.beginSubmission()) return
+        val screenGeneration = authForm.authScreenGeneration
+        viewModelScope.launch {
+            val result = repository.signUp(
                 name = form.name.trim(),
                 email = email,
                 password = form.password,
                 confirmPassword = form.confirmPassword,
+                acceptedTermsVersion = termsPolicy.version,
+                termsLocale = language.tag,
             )
+            val current = mutableState.value
+            if (!requestOwnsScreen(
+                    current,
+                    AppRoute.CreateAccount,
+                    screenGeneration,
+                    authForm.authScreenGeneration,
+                )
+            ) return@launch
+
+            val failure = (result as? AuthResult.Failure)?.reason as? com.bookclub.app.core.auth.AuthFailure.Api
+            val apiFailure = failure?.failure as? com.bookclub.app.core.network.ApiFailure.UnexpectedStatus
+            when (apiFailure?.code?.rawValue) {
+                "TERMS_VERSION_OUTDATED" -> {
+                    mutableState.update { state -> state.copy(form = state.form.copy(
+                        isSubmitting = false,
+                        currentTermsPolicy = null,
+                        termsPolicyRequestFailed = false,
+                        acceptedTermsVersion = null,
+                        message = copy.text("termsUpdated", state.language),
+                        messageIsError = true,
+                    )) }
+                    loadCurrentTermsPolicy(language, force = true)
+                }
+                "TERMS_NOT_PUBLISHED" -> mutableState.update { state -> state.copy(form = state.form.copy(
+                    isSubmitting = false,
+                    currentTermsPolicy = null,
+                    isLoadingCurrentTermsPolicy = false,
+                    termsPolicyRequestFailed = true,
+                    acceptedTermsVersion = null,
+                    message = copy.text("termsUnavailable", state.language),
+                    messageIsError = true,
+                )) }
+                else -> applyAuthResult(result)
+            }
         }
     }
 
@@ -210,10 +321,5 @@ internal class AuthController(
                 form = AuthFormState(),
             )
         }
-    }
-
-    private fun submit(operation: suspend () -> AuthResult) {
-        if (!authForm.beginSubmission()) return
-        viewModelScope.launch { applyAuthResult(operation()) }
     }
 }

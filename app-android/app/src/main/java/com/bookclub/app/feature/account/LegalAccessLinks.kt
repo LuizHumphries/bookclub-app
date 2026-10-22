@@ -25,6 +25,7 @@ internal fun LegalAccessLinks(
     introductoryText: String? = null,
     centered: Boolean = false,
     showsSupport: Boolean = false,
+    showsTerms: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -57,15 +58,17 @@ internal fun LegalAccessLinks(
                 onOpen = { uri -> feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language) },
                 centered = centered,
             )
-            LegalLink(
-                title = copy.text("termsAndCommunityStandards", language),
-                uri = configuration.termsUri,
-                copy = copy,
-                language = language,
-                onFeedback = { feedback = it },
-                onOpen = { uri -> feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language) },
-                centered = centered,
-            )
+            if (showsTerms) {
+                LegalLink(
+                    title = copy.text("termsAndCommunityStandards", language),
+                    uri = configuration.termsUri,
+                    copy = copy,
+                    language = language,
+                    onFeedback = { feedback = it },
+                    onOpen = { uri -> feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language) },
+                    centered = centered,
+                )
+            }
             if (showsSupport) {
                 LegalLink(
                     title = copy.text("support", language),

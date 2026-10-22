@@ -69,6 +69,7 @@ enum class OperationId(
     GET_READING_CALENDAR("getReadingCalendar", HttpMethod.GET, "/v1/reading-calendar", setOf(200)),
     GET_SAFETY_REPORT("getSafetyReport", HttpMethod.GET, "/v1/safety/reports/{reportId}", setOf(200)),
     GET_ENGAGEMENT_SETTINGS("getEngagementSettings", HttpMethod.GET, "/v1/engagement-settings", setOf(200)),
+    GET_CURRENT_TERMS_POLICY("getCurrentTermsPolicy", HttpMethod.GET, "/v1/auth/terms", setOf(200)),
     LEAVE_CLUB("leaveClub", HttpMethod.POST, "/v1/clubs/{clubId}/leave", setOf(204), true),
     LIST_CLUB_BOOK_SHARED("listClubBookShared", HttpMethod.GET, "/v1/clubs/{clubId}/club-books/{clubBookId}/shared", setOf(200)),
     LIST_CLUB_BOOKS("listClubBooks", HttpMethod.GET, "/v1/clubs/{clubId}/club-books", setOf(200)),

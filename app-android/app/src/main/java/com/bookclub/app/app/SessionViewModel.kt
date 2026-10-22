@@ -1049,6 +1049,11 @@ class SessionViewModel(
 
     fun createAccount() = account.auth.createAccount()
 
+    fun loadCurrentTermsPolicy(language: ProductLanguage, force: Boolean = false) =
+        account.auth.loadCurrentTermsPolicy(language, force)
+
+    fun setTermsAcceptance(accepted: Boolean) = account.auth.setTermsAcceptance(accepted)
+
     fun requestPasswordReset() = account.auth.requestPasswordReset()
 
     fun resetPassword() = account.auth.resetPassword()

@@ -3,6 +3,13 @@ import XCTest
 @testable import Bookclub
 
 extension AuthTests {
+    static let currentTermsPolicy = CurrentTermsPolicy(
+        version: String(repeating: "a", count: 64),
+        documentSha256: String(repeating: "a", count: 64),
+        effectiveDate: "2026-10-22",
+        url: URL(string: "https://bookclub.example/terms/en?version=\(String(repeating: "a", count: 64))")!
+    )
+
     func testEmailVerificationTerminalAndConnectivityStatesGateRetry() async throws {
         let authService = try makeAuthService()
         let model = AccountViewModel(authService: authService)
@@ -117,6 +124,9 @@ extension AuthTests {
         model.email = "new@example.com"
         model.password = "provisional-password"
         model.confirmPassword = model.password
+        model.currentTermsPolicy = Self.currentTermsPolicy
+        model.termsPolicyLocale = .englishUS
+        model.acceptedTermsVersion = Self.currentTermsPolicy.version
         let accepted = await model.createAccount()
         XCTAssertTrue(accepted)
         XCTAssertEqual(model.email, "new@example.com")
@@ -197,8 +207,12 @@ extension AuthTests {
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.url?.path, "/v1/auth/sign-up")
             let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
-            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
-            XCTAssertEqual(json["email"], "reader@example.com")
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(json["email"] as? String, "reader@example.com")
+            XCTAssertEqual(json["acceptedTerms"] as? Bool, true)
+            XCTAssertEqual(json["acceptedTermsVersion"] as? String, Self.currentTermsPolicy.version)
+            XCTAssertEqual(json["termsSource"] as? String, "ios")
+            XCTAssertEqual(json["termsLocale"] as? String, "en-US")
             return (try Self.emptyResponse(for: request, status: 202), Data())
         }
         defer { MockURLProtocol.requestHandler = nil }
@@ -208,6 +222,9 @@ extension AuthTests {
         model.email = " Reader@Example.COM "
         model.password = "secret-password"
         model.confirmPassword = "secret-password"
+        model.currentTermsPolicy = Self.currentTermsPolicy
+        model.termsPolicyLocale = .englishUS
+        model.acceptedTermsVersion = Self.currentTermsPolicy.version
 
         let signupAccepted = await model.createAccount()
         XCTAssertTrue(signupAccepted)
@@ -219,6 +236,93 @@ extension AuthTests {
             BookclubCopy(language: .portugueseBR).signupPasswordSetupMessage(model.email),
             "Enviamos instruções para reader@example.com. Abra a mensagem para concluir seu cadastro."
         )
+    }
+
+    func testRegistrationRequiresCurrentExplicitAcceptanceBeforeRequestingSignup() async throws {
+        let service = try makeAuthService()
+        var requestCount = 0
+        MockURLProtocol.requestHandler = { request in
+            requestCount += 1
+            return (try Self.emptyResponse(for: request, status: 202), Data())
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let model = AccountViewModel(authService: service)
+        model.name = "Reader"
+        model.email = "reader@example.com"
+        model.password = "secret-password"
+        model.confirmPassword = model.password
+        model.currentTermsPolicy = Self.currentTermsPolicy
+        model.termsPolicyLocale = .englishUS
+        model.isLoadingCurrentTermsPolicy = false
+
+        let accepted = await model.createAccount(language: .englishUS)
+
+        XCTAssertFalse(accepted)
+        XCTAssertEqual(requestCount, 0)
+        XCTAssertNil(model.acceptedTermsVersion)
+        XCTAssertEqual(model.validationMessage, BookclubCopy(language: .englishUS).termsAcceptanceRequired)
+    }
+
+    func testStaleTermsResponseRefetchesPolicyAndRequiresNewAcceptance() async throws {
+        let service = try makeAuthService()
+        let staleVersion = String(repeating: "0", count: 64)
+        let stalePolicy = CurrentTermsPolicy(
+            version: staleVersion,
+            documentSha256: staleVersion,
+            effectiveDate: "2026-10-13",
+            url: URL(string: "https://bookclub.example/terms?version=\(staleVersion)")!
+        )
+        MockURLProtocol.requestHandler = { request in
+            switch request.url?.path {
+            case "/v1/auth/sign-up":
+                let data = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+                XCTAssertEqual(body["acceptedTermsVersion"] as? String, staleVersion)
+                return (
+                    try Self.emptyResponse(for: request, status: 409),
+                    Data(#"{"code":"TERMS_VERSION_OUTDATED","message":"stale"}"#.utf8)
+                )
+            case "/v1/auth/terms":
+                let components = URLComponents(
+                    url: try XCTUnwrap(request.url),
+                    resolvingAgainstBaseURL: false
+                )
+                XCTAssertEqual(
+                    components?.queryItems,
+                    [URLQueryItem(name: "locale", value: "en-US")]
+                )
+                let body = try JSONSerialization.data(withJSONObject: [
+                    "version": Self.currentTermsPolicy.version,
+                    "documentSha256": Self.currentTermsPolicy.documentSha256,
+                    "effectiveDate": Self.currentTermsPolicy.effectiveDate,
+                    "url": Self.currentTermsPolicy.url.absoluteString,
+                ])
+                return (try Self.emptyResponse(for: request, status: 200), body)
+            default:
+                XCTFail("Unexpected request path: \(request.url?.path ?? "missing")")
+                throw URLError(.badServerResponse)
+            }
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let model = AccountViewModel(authService: service)
+        model.name = "Reader"
+        model.email = "reader@example.com"
+        model.password = "secret-password"
+        model.confirmPassword = model.password
+        model.currentTermsPolicy = stalePolicy
+        model.termsPolicyLocale = .englishUS
+        model.acceptedTermsVersion = staleVersion
+        model.isLoadingCurrentTermsPolicy = false
+
+        let accepted = await model.createAccount(language: .englishUS)
+
+        XCTAssertFalse(accepted)
+        XCTAssertEqual(model.currentTermsPolicy, Self.currentTermsPolicy)
+        XCTAssertNil(model.acceptedTermsVersion)
+        XCTAssertFalse(model.canCreateAccount(language: .englishUS))
+        XCTAssertEqual(model.validationMessage, BookclubCopy(language: .englishUS).termsUpdated)
     }
 
     func testVerificationResendUsesPreservedEmailAndAcceptedCopy() async throws {
@@ -277,7 +381,9 @@ extension AuthTests {
                 name: "Reader",
                 email: "reader@example.com",
                 password: "secret123",
-                confirmPassword: "secret123"
+                confirmPassword: "secret123",
+                acceptedTermsVersion: Self.currentTermsPolicy.version,
+                termsLocale: .englishUS
             )
             XCTFail("sign-up must reject a non-202 success status")
         } catch APIClientError.invalidResponse {

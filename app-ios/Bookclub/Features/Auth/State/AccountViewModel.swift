@@ -10,6 +10,7 @@ final class AccountViewModel {
     @ObservationIgnored var emailVerificationGeneration = UUID()
     @ObservationIgnored var activeEmailVerificationToken: String?
     @ObservationIgnored var resendCooldownTask: Task<Void, Never>?
+    @ObservationIgnored var termsPolicyRequestGeneration: UInt = 0
     /// Bumped whenever the reader leaves a screen; a request that began under an older
     /// value is abandoned and may not publish feedback or loading state.
     @ObservationIgnored var screenGeneration = UUID()
@@ -36,6 +37,30 @@ final class AccountViewModel {
     var emailConfirmationResultState: AuthLinkResultState = .idle
     var isResendingEmail = false
     var resendCooldownSeconds = 0
+    var currentTermsPolicy: CurrentTermsPolicy?
+    var termsPolicyLocale: AppLanguage?
+    var isLoadingCurrentTermsPolicy = true
+    var termsPolicyRequestFailed = false
+    var acceptedTermsVersion: String?
+
+    var acceptsCurrentTerms: Bool {
+        get {
+            guard let currentTermsPolicy else { return false }
+            return acceptedTermsVersion == currentTermsPolicy.version
+        }
+        set {
+            acceptedTermsVersion = newValue ? currentTermsPolicy?.version : nil
+        }
+    }
+
+    func canCreateAccount(language: AppLanguage) -> Bool {
+        guard let currentTermsPolicy else { return false }
+        return !isSubmitting &&
+            !isLoadingCurrentTermsPolicy &&
+            !termsPolicyRequestFailed &&
+            termsPolicyLocale == language &&
+            acceptedTermsVersion == currentTermsPolicy.version
+    }
 
     init(authService: AuthService? = nil) {
         self.authService = authService

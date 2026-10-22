@@ -58,6 +58,8 @@ data class ApiErrorCode(
             "DATABASE_BAD_CONNECTION",
             "EMAIL_ALREADY_VERIFIED",
             "EMAIL_NOT_VERIFIED",
+            "TERMS_NOT_PUBLISHED",
+            "TERMS_VERSION_OUTDATED",
             "FORBIDDEN",
             "IDEMPOTENCY_KEY_REUSED",
             "INTERNAL_SERVER_ERROR",

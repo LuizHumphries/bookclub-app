@@ -24,6 +24,7 @@ fi
 # path and method are part of the assertion: a duplicate operationId elsewhere
 # must not make a changed endpoint look valid.
 EXPECTED_OPERATIONS='[
+  {"id":"getCurrentTermsPolicy","method":"get","path":"/v1/auth/terms","status":"200"},
   {"id":"createClubInvitation","method":"post","path":"/v1/clubs/{clubId}/invitations","status":"201"},
   {"id":"listClubInvitations","method":"get","path":"/v1/clubs/{clubId}/invitations","status":"200"},
   {"id":"acceptClubInvitation","method":"post","path":"/v1/club-invitations/{token}/accept","status":"201"},

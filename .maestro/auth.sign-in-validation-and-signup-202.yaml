@@ -51,6 +51,12 @@ tags:
     visible:
       id: auth.create-account.name
     timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.terms-acceptance
+    timeout: 10000
+- tapOn:
+    id: auth.create-account.terms-acceptance
 - tapOn:
     id: auth.create-account.name
 - inputText: "QA Reader"

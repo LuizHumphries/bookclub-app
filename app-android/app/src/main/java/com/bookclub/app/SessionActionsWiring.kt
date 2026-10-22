@@ -25,6 +25,8 @@ private fun BookclubActions.withShellActions(vm: SessionViewModel): BookclubActi
         togglePasswordVisibility = vm::togglePasswordVisibility,
         signIn = vm::signIn,
         createAccount = vm::createAccount,
+        loadCurrentTermsPolicy = vm::loadCurrentTermsPolicy,
+        setTermsAcceptance = vm::setTermsAcceptance,
         requestPasswordReset = vm::requestPasswordReset,
         resetPassword = vm::resetPassword,
         retryEmailVerification = vm::retryEmailVerification,

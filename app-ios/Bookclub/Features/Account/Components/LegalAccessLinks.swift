@@ -8,6 +8,7 @@ struct LegalAccessLinks: View {
     var introductoryText: String?
     var centered = false
     var showsSupport = false
+    var showsTerms = true
 
     @Environment(\.openURL) private var openURL
     @State private var feedback: String?
@@ -24,7 +25,9 @@ struct LegalAccessLinks: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: BookclubSpace.relatedSiblings) {
                     legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
-                    legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                    if showsTerms {
+                        legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                    }
                     if showsSupport {
                         legalButton(copy.support, url: legalAccess.supportURL, unavailableMessage: copy.supportUnavailable)
                     }
@@ -32,7 +35,9 @@ struct LegalAccessLinks: View {
 
                 VStack(alignment: centered ? .center : .leading, spacing: BookclubSpace.tightGap) {
                     legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
-                    legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                    if showsTerms {
+                        legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                    }
                     if showsSupport {
                         legalButton(copy.support, url: legalAccess.supportURL, unavailableMessage: copy.supportUnavailable)
                     }

@@ -108,6 +108,18 @@ struct CreateAccountView: View {
                 .onChange(of: model.confirmPassword) { model.fieldDidChange(.confirmPassword) }
             }
 
+            Text(copy.createTerms)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+            termsAcceptance
+
+            LegalAccessLinks(
+                legalAccess: legalAccess,
+                copy: copy,
+                showsTerms: false
+            )
+
             if model.invalidField == nil, let validationMessage = model.validationMessage {
                 BookclubNotice(text: validationMessage, isError: true)
             }
@@ -119,13 +131,7 @@ struct CreateAccountView: View {
                 BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSubmitting)
             )
             .accessibilityIdentifier("auth.create-account.submit")
-            .disabled(model.isSubmitting)
-
-            LegalAccessLinks(
-                legalAccess: legalAccess,
-                copy: copy,
-                introductoryText: copy.createTerms
-            )
+            .disabled(!model.canCreateAccount(language: settings.language))
 
             AccountFooterLink(
                 prompt: copy.alreadyHaveAccount,
@@ -136,7 +142,54 @@ struct CreateAccountView: View {
         }
         .accessibilityIdentifier("auth.create-account")
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: settings.language) {
+            await model.loadCurrentTermsPolicy(language: settings.language)
+        }
         // The native back button pops without any closure; re-mask the inherited password.
         .onDisappear { model.screenDidDisappear() }
+    }
+
+    @ViewBuilder
+    private var termsAcceptance: some View {
+        if model.isLoadingCurrentTermsPolicy {
+            Text(copy.termsLoading)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .accessibilityIdentifier("auth.create-account.terms-loading")
+        } else if model.termsPolicyRequestFailed || model.currentTermsPolicy == nil {
+            VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
+                Text(copy.termsUnavailable)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                Button(copy.retryAction) {
+                    Task { await model.loadCurrentTermsPolicy(language: settings.language, force: true) }
+                }
+                .buttonStyle(.plain)
+                .bookclubText(.labelSm)
+                .fontWeight(.bold)
+                .foregroundStyle(BookclubColor.primary)
+                .accessibilityIdentifier("auth.create-account.terms-retry")
+            }
+        } else if let policy = model.currentTermsPolicy {
+            VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
+                Toggle(
+                    copy.termsAcceptanceStatement(
+                        effectiveDate: model.formattedTermsEffectiveDate(language: settings.language)
+                            ?? policy.effectiveDate
+                    ),
+                    isOn: $model.acceptsCurrentTerms
+                )
+                .tint(BookclubColor.primary)
+                .accessibilityIdentifier("auth.create-account.terms-acceptance")
+
+                Link(copy.readCurrentTerms, destination: policy.url)
+                    .buttonStyle(.plain)
+                    .bookclubText(.labelSm)
+                    .fontWeight(.bold)
+                    .foregroundStyle(BookclubColor.primary)
+                    .frame(minHeight: BookclubSpace.tapTarget, alignment: .leading)
+                    .accessibilityIdentifier("auth.create-account.terms-link")
+            }
+        }
     }
 }

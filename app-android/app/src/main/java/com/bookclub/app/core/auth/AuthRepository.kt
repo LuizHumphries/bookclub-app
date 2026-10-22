@@ -7,12 +7,15 @@ import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.CredentialStore
 import com.bookclub.app.core.security.ResilientCredentialStore
+import com.bookclub.app.BuildConfig
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.net.URI
 
 @Serializable
 data class AuthUser(
@@ -37,6 +40,20 @@ private data class SignUpRequest(
     val email: String,
     val password: String,
     val confirmPassword: String,
+    val acceptedTerms: Boolean,
+    val acceptedTermsVersion: String,
+    val termsSource: String,
+    val termsAppVersion: String?,
+    val termsBuildNumber: String?,
+    val termsLocale: String,
+)
+
+@Serializable
+data class CurrentTermsPolicy(
+    val version: String,
+    val documentSha256: String,
+    val effectiveDate: String,
+    val url: String,
 )
 
 @Serializable
@@ -121,11 +138,28 @@ class AuthRepository(
         email: String,
         password: String,
         confirmPassword: String,
+        acceptedTermsVersion: String,
+        termsLocale: String,
     ): AuthResult = when (
         val result = client.execute(
             operation = OperationId.SIGN_UP,
             jsonBody = client.json.encodeToString(
-                SignUpRequest(name, email, password, confirmPassword)
+                SignUpRequest(
+                    name = name,
+                    email = email,
+                    password = password,
+                    confirmPassword = confirmPassword,
+                    acceptedTerms = true,
+                    acceptedTermsVersion = acceptedTermsVersion,
+                    termsSource = "android",
+                    termsAppVersion = BuildConfig.VERSION_NAME
+                        .trim()
+                        .takeIf { it.isNotEmpty() && it.length <= 64 },
+                    termsBuildNumber = BuildConfig.VERSION_CODE
+                        .toString()
+                        .takeIf { it.length <= 32 },
+                    termsLocale = termsLocale,
+                )
             ),
             authenticated = false,
         )
@@ -133,6 +167,34 @@ class AuthRepository(
         is ApiResult.Success -> AuthResult.SignupAccepted
         is ApiResult.Failure -> AuthResult.Failure(AuthFailure.Api(result.failure))
     }
+
+    suspend fun currentTermsPolicy(locale: String): CurrentTermsPolicy? =
+        when (
+            val result = client.execute(
+                operation = OperationId.GET_CURRENT_TERMS_POLICY,
+                queryParameters = listOf("locale" to locale),
+                authenticated = false,
+            )
+        ) {
+            is ApiResult.Failure -> null
+            is ApiResult.Success -> runCatching {
+                client.json.decodeFromString<CurrentTermsPolicy>(result.body)
+            }.getOrNull()?.takeIf { policy ->
+                val documentUrl = runCatching { URI(policy.url) }.getOrNull()
+                val expectedPath = if (locale == "pt-BR") "/terms" else "/terms/en"
+                policy.version == policy.documentSha256 &&
+                    policy.version.matches(Regex("^[a-f0-9]{64}$")) &&
+                    policy.effectiveDate.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$")) &&
+                    policy.url.isNotBlank() && policy.url.length <= 2048 &&
+                    documentUrl != null &&
+                    documentUrl.scheme?.lowercase() in setOf("http", "https") &&
+                    !documentUrl.host.isNullOrBlank() &&
+                    documentUrl.rawUserInfo == null &&
+                    documentUrl.rawFragment == null &&
+                    documentUrl.rawPath == expectedPath &&
+                    documentUrl.rawQuery == "version=${policy.version}"
+            }
+        }
 
     suspend fun signOut(): AuthResult {
         val result = client.execute(
