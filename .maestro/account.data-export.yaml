@@ -26,12 +26,23 @@ tags:
     element:
       id: account.data-export.open
     direction: DOWN
+    centerElement: true
 - assertVisible:
     text: "We'll email the file to your verified address: qa.reader@example.test|Enviaremos o arquivo para seu e-mail verificado: qa.reader@example.test"
 - tapOn:
     id: account.data-export.open
-- tapOn:
-    id: account.data-export.json
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: account.data-export.json
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "JSON file|Arquivo JSON"
 - extendedWaitUntil:
     visible:
       text: "Your data export is on its way by email.|Sua exportação está a caminho por e-mail."
@@ -50,12 +61,15 @@ tags:
     element:
       id: account.data-export.open
     direction: DOWN
+    centerElement: true
 - extendedWaitUntil:
     visible:
       text: "Your data export is on its way by email.|Sua exportação está a caminho por e-mail."
     timeout: 10000
 - tapOn:
     id: account.data-export.open
+- assertVisible:
+    id: account.data-export.status
 - assertNotVisible:
     id: account.data-export.csv
 - assertNotVisible:
