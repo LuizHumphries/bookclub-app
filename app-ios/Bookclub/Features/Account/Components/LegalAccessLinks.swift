@@ -24,9 +24,9 @@ struct LegalAccessLinks: View {
 
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: BookclubSpace.relatedSiblings) {
-                    legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
+                    legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL(for: copy.language))
                     if showsTerms {
-                        legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                        legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL(for: copy.language))
                     }
                     if showsSupport {
                         legalButton(copy.support, url: legalAccess.supportURL, unavailableMessage: copy.supportUnavailable)
@@ -34,9 +34,9 @@ struct LegalAccessLinks: View {
                 }
 
                 VStack(alignment: centered ? .center : .leading, spacing: BookclubSpace.tightGap) {
-                    legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
+                    legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL(for: copy.language))
                     if showsTerms {
-                        legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                        legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL(for: copy.language))
                     }
                     if showsSupport {
                         legalButton(copy.support, url: legalAccess.supportURL, unavailableMessage: copy.supportUnavailable)

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.legal.LegalAccessConfiguration
+import com.bookclub.app.core.legal.toAndroidUri
 import com.bookclub.app.ui.theme.BookclubSpace
 
 @Composable
@@ -29,6 +30,8 @@ internal fun LegalAccessLinks(
     modifier: Modifier = Modifier,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val privacyUri = configuration.privacyPolicyUri(language)?.toAndroidUri()
+    val termsUri = configuration.termsUri(language)?.toAndroidUri()
     var feedback by remember { mutableStateOf<String?>(null) }
     // Three legal actions do not fit beside one another at the phone widths used by the
     // landing screen. Keep each action at its intrinsic width instead of letting the last
@@ -51,7 +54,7 @@ internal fun LegalAccessLinks(
         val links: @Composable () -> Unit = {
             LegalLink(
                 title = copy.text("privacyPolicy", language),
-                uri = configuration.privacyPolicyUri,
+                uri = privacyUri,
                 copy = copy,
                 language = language,
                 onFeedback = { feedback = it },
@@ -61,7 +64,7 @@ internal fun LegalAccessLinks(
             if (showsTerms) {
                 LegalLink(
                     title = copy.text("termsAndCommunityStandards", language),
-                    uri = configuration.termsUri,
+                    uri = termsUri,
                     copy = copy,
                     language = language,
                     onFeedback = { feedback = it },

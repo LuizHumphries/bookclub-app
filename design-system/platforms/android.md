@@ -403,8 +403,11 @@ OpenAPI operations/error codes, iOS evidence, semantic palette values, and push 
 Landing, signup, and Account expose the same Privacy Policy and Terms/Community Standards actions
 as iOS; landing and Account also expose Contact support. Android uses ACTION_VIEW with safe
 HTTPS/mail destinations, 48dp touch targets, and stacked legal actions at large font scales.
-Missing or invalid build-time destinations show localized feedback without opening a draft.
+For configured canonical paths on the configured API's HTTPS origin, legal links follow the selected
+app language (`/privacy` or `/privacy/en`, `/terms` or `/terms/en`); a Terms `version` hash stays in
+the URL. External and custom destinations remain unchanged. Missing or invalid build-time
+destinations show localized feedback without opening an inferred host.
 Signup success shows the mailbox password-setup instructions without installing a session. The
-configured legal pages remain draft operator content until release; final release work includes
-approving the public destinations, recording the exact Terms acceptance requirements and privacy
-declarations, completing signing, and performing the store upload.
+source-level link mapping does not certify a deployed page or configure a production origin. Privacy
+and deletion publication details, production destinations, release signing and store submission
+remain separate operator decisions.

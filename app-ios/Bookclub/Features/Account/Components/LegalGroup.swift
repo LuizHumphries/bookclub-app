@@ -9,9 +9,9 @@ struct LegalGroup: View {
 
     var body: some View {
         BookclubSettingsGroup(title: copy.accountSectionLegal) {
-            legalRow(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
+            legalRow(copy.privacyPolicy, url: legalAccess.privacyPolicyURL(for: copy.language))
             BookclubRowDivider()
-            legalRow(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+            legalRow(copy.termsAndCommunityStandards, url: legalAccess.termsURL(for: copy.language))
             BookclubRowDivider()
             legalRow(copy.support, url: legalAccess.supportURL)
 
