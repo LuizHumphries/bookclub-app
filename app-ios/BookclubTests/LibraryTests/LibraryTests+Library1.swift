@@ -706,15 +706,15 @@ extension LibraryTests {
 
 private actor ForcedReadingTimeZoneRefreshScript {
     private var settingsReads = 0
-    private var requests: [String] = []
+    private var recordedRequests: [String] = []
     private var forcedRefreshStarted = false
     private var forcedRefreshWaiters: [CheckedContinuation<Void, Never>] = []
-    private var releaseForcedRefresh: CheckedContinuation<Void, Never>?
+    private var forcedRefreshReleaseContinuation: CheckedContinuation<Void, Never>?
 
     func respond(to request: URLRequest) async -> (HTTPURLResponse, Data) {
         let method = request.httpMethod ?? ""
         let path = request.url?.path ?? ""
-        requests.append("\(method) \(path)")
+        recordedRequests.append("\(method) \(path)")
 
         if method == "GET", path == "/v1/engagement-settings" {
             settingsReads += 1
@@ -726,7 +726,7 @@ private actor ForcedReadingTimeZoneRefreshScript {
                 let waiters = forcedRefreshWaiters
                 forcedRefreshWaiters.removeAll()
                 waiters.forEach { $0.resume() }
-                await withCheckedContinuation { releaseForcedRefresh = $0 }
+                await withCheckedContinuation { forcedRefreshReleaseContinuation = $0 }
                 return response(request, status: 503, body: "refresh failed")
             case 3:
                 return response(request, status: 503, body: "retry required")
@@ -749,11 +749,11 @@ private actor ForcedReadingTimeZoneRefreshScript {
     }
 
     func releaseForcedRefresh() {
-        releaseForcedRefresh?.resume()
-        releaseForcedRefresh = nil
+        forcedRefreshReleaseContinuation?.resume()
+        forcedRefreshReleaseContinuation = nil
     }
 
-    func requests() -> [String] { requests }
+    func requests() -> [String] { recordedRequests }
 
     private func settings(_ timeZone: String) -> String {
         """
