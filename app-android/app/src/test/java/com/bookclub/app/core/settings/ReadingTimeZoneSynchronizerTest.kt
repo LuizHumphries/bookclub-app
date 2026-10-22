@@ -22,11 +22,7 @@ class ReadingTimeZoneSynchronizerTest : ProductRepositoryTestBase() {
         credentials.write(CredentialKey.SessionToken, "test-session")
         server.enqueue(MockResponse.Builder().code(200).body(settings("UTC")).build())
         server.enqueue(MockResponse.Builder().code(200).body(settings("Pacific/Kiritimati")).build())
-        // If an invalid device zone is replaced by UTC, these replies let the old behavior
-        // complete its GET/PATCH instead of hanging while the assertion detects the write.
-        server.enqueue(MockResponse.Builder().code(200).body(settings("Pacific/Kiritimati")).build())
-        server.enqueue(MockResponse.Builder().code(200).body(settings("UTC")).build())
-        var deviceZone = "Pacific/Kiritimati"
+        var deviceZone = "Mars/Olympus_Mons"
         val savedZones = mutableMapOf<String, String>()
         val synchronizer = synchronizer(
             zone = { deviceZone },
@@ -34,6 +30,13 @@ class ReadingTimeZoneSynchronizerTest : ProductRepositoryTestBase() {
             saveReported = { accountID, zone -> savedZones[accountID] = zone },
         )
 
+        assertThrows(InvalidDeviceReadingTimeZoneException::class.java) {
+            runBlocking { synchronizer.synchronize("account-a", 1L, isCurrent = { true }) }
+        }
+        assertEquals(0, server.requestCount)
+        assertNull(savedZones["account-a"])
+
+        deviceZone = "Pacific/Kiritimati"
         synchronizer.synchronize("account-a", 1L, isCurrent = { true })
         assertEquals("Pacific/Kiritimati", savedZones["account-a"])
         assertEquals(2, server.requestCount)

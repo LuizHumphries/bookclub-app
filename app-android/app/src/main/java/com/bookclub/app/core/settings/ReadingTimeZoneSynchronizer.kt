@@ -38,17 +38,19 @@ internal class ReadingTimeZoneSynchronizer(
         mutex.lock()
         try {
             if (!isCurrent()) throw CancellationException("Reading timezone session changed")
-            val deviceZone = currentTimeZone().takeIf(::isValidIanaTimeZone) ?: "UTC"
+            val deviceZone = currentTimeZone().takeIf(::isValidIanaTimeZone)
+                ?: throw InvalidDeviceReadingTimeZoneException()
             val key = Key(accountID, sessionGeneration, deviceZone)
             cached?.takeIf { it.key == key }?.let { value ->
                 if (!forceRefresh || nowMillis() - value.refreshedAtMillis < RefreshDeduplicationMillis) {
+                    ensureDeviceZoneCurrent(deviceZone)
                     return value.settings
                 }
             }
 
             val stored = productRepository.getEngagementSettings()
             if (!isCurrent()) throw CancellationException("Reading timezone session changed")
-            if (!isSameCurrentZone(deviceZone)) throw CancellationException("Device timezone changed")
+            ensureDeviceZoneCurrent(deviceZone)
             if (!isValidIanaTimeZone(stored.timeZone)) {
                 throw IllegalStateException("API returned an invalid reading timezone")
             }
@@ -59,7 +61,7 @@ internal class ReadingTimeZoneSynchronizer(
                 if (!isCurrent()) throw CancellationException("Reading timezone session changed")
                 productRepository.updateEngagementSettings(timeZone = deviceZone).also { updated ->
                     if (!isCurrent()) throw CancellationException("Reading timezone session changed")
-                    if (!isSameCurrentZone(deviceZone)) throw CancellationException("Device timezone changed")
+                    ensureDeviceZoneCurrent(deviceZone)
                     if (!isValidIanaTimeZone(updated.timeZone)) {
                         throw IllegalStateException("API returned an invalid reading timezone")
                     }
@@ -69,7 +71,7 @@ internal class ReadingTimeZoneSynchronizer(
             }
 
             if (!isCurrent()) throw CancellationException("Reading timezone session changed")
-            if (!isSameCurrentZone(deviceZone)) throw CancellationException("Device timezone changed")
+            ensureDeviceZoneCurrent(deviceZone)
             saveReportedTimeZone(accountID, deviceZone)
             cached = Cached(key, settings, nowMillis())
             return settings
@@ -81,8 +83,11 @@ internal class ReadingTimeZoneSynchronizer(
     private fun isValidIanaTimeZone(identifier: String): Boolean =
         identifier == "UTC" || identifier in ZoneId.getAvailableZoneIds()
 
-    private fun isSameCurrentZone(deviceZone: String): Boolean =
-        (currentTimeZone().takeIf(::isValidIanaTimeZone) ?: "UTC") == deviceZone
+    private fun ensureDeviceZoneCurrent(deviceZone: String) {
+        val current = currentTimeZone().takeIf(::isValidIanaTimeZone)
+            ?: throw InvalidDeviceReadingTimeZoneException()
+        if (current != deviceZone) throw DeviceReadingTimeZoneChangedException()
+    }
 
     private companion object {
         const val RefreshDeduplicationMillis = 10_000L
@@ -91,3 +96,6 @@ internal class ReadingTimeZoneSynchronizer(
 
 internal class InvalidDeviceReadingTimeZoneException :
     IllegalStateException("The current device timezone is not a valid IANA timezone")
+
+internal class DeviceReadingTimeZoneChangedException :
+    IllegalStateException("The device timezone changed during synchronization; retry the reading action")
