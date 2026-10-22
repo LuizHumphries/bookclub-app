@@ -118,6 +118,8 @@ tags:
     timeout: 10000
 - assertVisible:
     id: home.streak.daylog.result
+- tapOn:
+    id: home.streak.daylog.done
 - assertVisible:
     id: home.streak.frame.flame
 - runScript: ../scripts/maestro/fixture-assert-reading-timezone.js

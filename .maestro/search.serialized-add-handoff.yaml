@@ -10,6 +10,9 @@ tags:
 - runScript: ../scripts/maestro/fixture-reset.js
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
+      notifications: allow
 - extendedWaitUntil:
     visible:
       id: auth.landing
