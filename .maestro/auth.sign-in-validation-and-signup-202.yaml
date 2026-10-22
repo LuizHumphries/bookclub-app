@@ -55,8 +55,22 @@ tags:
     visible:
       id: auth.create-account.terms-acceptance
     timeout: 10000
-- tapOn:
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance
+          point: "95%,50%"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance
+- assertVisible:
     id: auth.create-account.terms-acceptance
+    checked: true
 - tapOn:
     id: auth.create-account.name
 - inputText: "QA Reader"
