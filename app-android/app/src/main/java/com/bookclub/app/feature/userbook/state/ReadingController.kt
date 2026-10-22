@@ -38,6 +38,9 @@ internal class ReadingController(
         val capturedSessionGeneration = store.sessionGeneration
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val bounded = page.coerceIn(0, entry.pageCount.coerceAtLeast(0))
+        val pageAdvancesActivity = bounded > (entry.currentRecord?.currentPage ?: 0)
+        val completionAdvancesActivity = finish &&
+            entry.currentRecord?.readingStatus != ReadingStatus.Completed
         val createIntent = readingCreateIntent(userBookId)
         var progressIntent: MutationIntent? = null
         var transitionIntent: MutationIntent? = null
@@ -47,7 +50,9 @@ internal class ReadingController(
             var progressAccepted: ReadingRecord? = null
             var transitionStarted = false
             try {
-                prepareReadingTimeZoneForMutation(userBookId, accountID, capturedSessionGeneration)
+                if (pageAdvancesActivity || completionAdvancesActivity) {
+                    prepareReadingTimeZoneForMutation(userBookId, accountID, capturedSessionGeneration)
+                }
                 val startingRecord = entry.currentRecord?.takeIf {
                     it.readingStatus in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
                 } ?: productRepository.createReadingRecord(

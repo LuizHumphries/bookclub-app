@@ -20,7 +20,9 @@ extension LibraryStore {
     @discardableResult
     func setPage(_ page: Int, readAt: PartialDate? = nil, for id: String) async throws -> LibraryBook? {
         guard let service, let entry = book(id: id) else { return nil }
-        try await service.prepareForReadingProgress()
+        if page > entry.currentPage {
+            try await service.prepareForReadingProgress()
+        }
         let record: APIReadingRecord
         var acceptedStartGeneration: UInt64? = nil
         if let existing = entry.record {

@@ -26,6 +26,7 @@ import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.DeviceReadingTimeZoneChangedException
 import com.bookclub.app.feature.library.LibraryHost
+import com.bookclub.app.feature.streak.StreakController
 import java.util.Collections
 import java.util.TimeZone
 import java.util.concurrent.CountDownLatch
@@ -49,6 +50,163 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
+    @Test
+    fun forcedResumeRefreshReplacesAnInFlightTimezoneRead() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "test-session")
+        val originalTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"))
+        val firstSettingsRequestSeen = CountDownLatch(1)
+        val bothSettingsRequestsSeen = CountDownLatch(2)
+        val releaseFirstSettingsResponse = CountDownLatch(1)
+        val settingsReads = AtomicInteger()
+        val requests = Collections.synchronizedList(mutableListOf<Pair<String?, String?>>())
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val method = request.method
+                val path = request.url.encodedPath
+                requests += method to path
+                return when {
+                    method == "GET" && path == "/v1/engagement-settings" -> {
+                        val readNumber = settingsReads.incrementAndGet()
+                        bothSettingsRequestsSeen.countDown()
+                        if (readNumber == 1) {
+                            firstSettingsRequestSeen.countDown()
+                            check(releaseFirstSettingsResponse.await(5, TimeUnit.SECONDS))
+                        }
+                        MockResponse.Builder().code(200).body(settings("UTC")).build()
+                    }
+                    method == "PATCH" && path == "/v1/engagement-settings" ->
+                        MockResponse.Builder().code(200).body(settings("America/Sao_Paulo")).build()
+                    method == "GET" && path == "/v1/reading-stats" ->
+                        MockResponse.Builder().code(200).body(
+                            """{"timeZone":"America/Sao_Paulo","asOfDate":"2026-10-22","currentStreak":3}""",
+                        ).build()
+                    method == "GET" && path == "/v1/reading-calendar" ->
+                        MockResponse.Builder().code(200).body("""{"days":[]}""").build()
+                    else -> MockResponse.Builder().code(500).body("unexpected request").build()
+                }
+            }
+        }
+        val fixture = controllerFixture()
+        try {
+            val streak = StreakController(fixture.store, repository)
+            streak.loadStreak()
+            assertTrue(firstSettingsRequestSeen.await(5, TimeUnit.SECONDS))
+
+            TimeZone.setDefault(TimeZone.getTimeZone("America/Sao_Paulo"))
+            streak.refreshStreakIfIdle(forceTimeZoneRefresh = true)
+            assertTrue(bothSettingsRequestsSeen.await(5, TimeUnit.SECONDS))
+            releaseFirstSettingsResponse.countDown()
+
+            val refreshed = withTimeout(5_000) {
+                fixture.state.first {
+                    it.product.streak.stats?.timeZone == "America/Sao_Paulo" &&
+                        !it.product.streak.isLoadingCalendar
+                }
+            }
+            assertEquals("America/Sao_Paulo", refreshed.product.streak.stats?.timeZone)
+            assertEquals(2, requests.count { it == ("GET" to "/v1/engagement-settings") })
+            assertEquals(1, requests.count { it == ("PATCH" to "/v1/engagement-settings") })
+            assertEquals(1, requests.count { it == ("GET" to "/v1/reading-stats") })
+            assertEquals(1, requests.count { it == ("GET" to "/v1/reading-calendar") })
+        } finally {
+            releaseFirstSettingsResponse.countDown()
+            fixture.scope.cancel()
+            TimeZone.setDefault(originalTimeZone)
+        }
+    }
+
+    @Test
+    fun equalAndDownwardPageCorrectionsDoNotNeedTimezoneSync() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "test-session")
+        val originalTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"))
+        val requests = Collections.synchronizedList(mutableListOf<Pair<String?, String?>>())
+        val progressRequests = AtomicInteger()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val method = request.method
+                val path = request.url.encodedPath
+                requests += method to path
+                if (method == "GET" && path == "/v1/engagement-settings") {
+                    return MockResponse.Builder().code(503).body("settings unavailable").build()
+                }
+                if (method == "POST" && path == "/v1/reading-records/$RECORD_ID/progress") {
+                    val page = if (progressRequests.incrementAndGet() == 1) 25 else 12
+                    check(request.body!!.utf8().contains("\"page\":$page"))
+                    return MockResponse.Builder().code(200).body(record(ReadingStatus.Reading, page)).build()
+                }
+                return MockResponse.Builder().code(500).body("unexpected request").build()
+            }
+        }
+        val fixture = controllerFixture()
+        try {
+            for (targetPage in listOf(25, 12)) {
+                fixture.controller.updateBookPage(USER_BOOK_ID, page = targetPage, finish = false)
+                val saved = withTimeout(5_000) {
+                    fixture.state.first {
+                        USER_BOOK_ID !in it.product.library.mutatingIds &&
+                            it.product.library.entries.single().currentRecord?.currentPage == targetPage
+                    }
+                }
+                assertTrue(saved.product.library.operationErrors.isEmpty())
+                assertEquals(targetPage, saved.product.library.entries.single().currentRecord?.currentPage)
+            }
+            assertEquals(2, progressRequests.get())
+            assertEquals(
+                listOf(
+                    "POST" to "/v1/reading-records/$RECORD_ID/progress",
+                    "POST" to "/v1/reading-records/$RECORD_ID/progress",
+                ),
+                requests.toList(),
+            )
+        } finally {
+            fixture.scope.cancel()
+            TimeZone.setDefault(originalTimeZone)
+        }
+    }
+
+    @Test
+    fun completingAtTheExistingLastPageStillRequiresTimezoneSync() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "test-session")
+        val requests = Collections.synchronizedList(mutableListOf<Pair<String?, String?>>())
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                requests += request.method to request.url.encodedPath
+                return if (request.method == "GET" && request.url.encodedPath == "/v1/engagement-settings") {
+                    MockResponse.Builder().code(503).body("settings unavailable").build()
+                } else {
+                    MockResponse.Builder().code(500).body("unexpected request").build()
+                }
+            }
+        }
+        val fixture = controllerFixture()
+        val originalEntry = fixture.state.value.product.library.entries.single()
+        val lastPageRecord = originalEntry.currentRecord!!.copy(currentPage = 100)
+        fixture.state.value = fixture.state.value.copy(
+            product = fixture.state.value.product.copy(
+                library = fixture.state.value.product.library.copy(
+                    entries = listOf(originalEntry.copy(currentRecord = lastPageRecord, history = listOf(lastPageRecord))),
+                ),
+            ),
+        )
+        try {
+            fixture.controller.updateBookPage(USER_BOOK_ID, page = 100, finish = true)
+            val failed = withTimeout(5_000) {
+                fixture.state.first { USER_BOOK_ID in it.product.library.operationErrors }
+            }
+
+            assertFalse(USER_BOOK_ID in failed.product.library.mutatingIds)
+            assertEquals(
+                listOf("GET" to "/v1/engagement-settings"),
+                requests.toList(),
+            )
+            assertEquals(ReadingStatus.Reading, failed.product.library.entries.single().currentRecord?.readingStatus)
+        } finally {
+            fixture.scope.cancel()
+        }
+    }
+
     @Test
     fun dayLogReportsRetryableFailureAndReleasesBusyStateWhenDeviceZoneChangesMidSync() = runBlocking {
         credentials.write(CredentialKey.SessionToken, "test-session")
@@ -188,6 +346,7 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
         return ControllerFixture(
             state = state,
             scope = scope,
+            store = store,
             controller = ReadingController(
                 store = store,
                 productRepository = repository,
@@ -203,6 +362,7 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
     private data class ControllerFixture(
         val state: MutableStateFlow<BookclubUiState>,
         val scope: CoroutineScope,
+        val store: SessionStore,
         val controller: ReadingController,
     )
 

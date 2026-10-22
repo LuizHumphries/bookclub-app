@@ -3,6 +3,98 @@ import XCTest
 @testable import Bookclub
 
 extension LibraryTests {
+    func testEqualAndDownwardPageCorrectionsWorkWhenReadingTimezoneSyncFails() async throws {
+        for (targetPage, label) in [(12, "equal"), (5, "downward")] {
+            let tokenStore = InMemoryTokenStore()
+            try tokenStore.save("session-token-\(label)-page-correction")
+            let authService = try makeAuthService(tokenStore: tokenStore)
+            let entry = makeLibraryEntry(id: "\(label)-correction", status: .reading)
+            var syncAttempts = 0
+            var requestedPage: Int?
+            let service = UserBookService(
+                client: authService.apiClient,
+                prepareReadingTimeZone: {
+                    syncAttempts += 1
+                    throw URLError(.notConnectedToInternet)
+                }
+            )
+            let store = LibraryStore(service: service, books: [entry])
+
+            MockURLProtocol.requestHandler = { request in
+                XCTAssertEqual(request.url?.path, "/v1/reading-records/record-\(label)-correction/progress")
+                XCTAssertEqual(request.httpMethod, "POST")
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                requestedPage = try XCTUnwrap(json["page"] as? Int)
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("""
+                    {"id":"record-\(label)-correction","userBookId":"\(label)-correction","status":"reading","currentPage":\(targetPage),"totalPagesSnapshot":100,"startedAt":"2026-08-01T00:00:00Z","completedAt":null,"updatedAt":"2026-08-02T00:00:00Z","book":{"id":"book-\(label)-correction","source":"google_books","externalId":"\(label)-correction","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}
+                    """.utf8)
+                )
+            }
+            defer { MockURLProtocol.requestHandler = nil }
+
+            let updated = try await store.setPage(targetPage, for: entry.id)
+
+            XCTAssertEqual(syncAttempts, 0, "\(label) page corrections do not add activity")
+            XCTAssertEqual(requestedPage, targetPage)
+            XCTAssertEqual(updated?.currentPage, targetPage)
+            XCTAssertEqual(store.book(id: entry.id)?.currentPage, targetPage)
+        }
+    }
+
+    func testCompletingAtTheExistingLastPageStillRequiresTimezoneSync() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-complete-timezone")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        var entry = makeLibraryEntry(id: "complete-timezone", status: .reading)
+        let original = try XCTUnwrap(entry.record)
+        entry.record = APIReadingRecord(
+            id: original.id,
+            userBookId: original.userBookId,
+            status: .reading,
+            currentPage: 100,
+            totalPagesSnapshot: original.totalPagesSnapshot,
+            startedAt: original.startedAt,
+            completedAt: nil,
+            updatedAt: original.updatedAt,
+            book: original.book
+        )
+        var syncAttempts = 0
+        var requestPaths: [String] = []
+        let service = UserBookService(
+            client: authService.apiClient,
+            prepareReadingTimeZone: {
+                syncAttempts += 1
+                throw URLError(.notConnectedToInternet)
+            }
+        )
+        let store = LibraryStore(service: service, books: [entry])
+        MockURLProtocol.requestHandler = { request in
+            requestPaths.append(request.url?.path ?? "")
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data("""
+                {"id":"record-complete-timezone","userBookId":"complete-timezone","status":"reading","currentPage":100,"totalPagesSnapshot":100,"startedAt":"2026-08-01T00:00:00Z","completedAt":null,"updatedAt":"2026-08-02T00:00:00Z","book":{"id":"book-complete-timezone","source":"google_books","externalId":"complete-timezone","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}
+                """.utf8)
+            )
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        _ = try await store.setPage(100, for: entry.id)
+        do {
+            _ = try await store.transition(id: entry.id, to: .complete)
+            XCTFail("Completing a reading can create activity even when its page is unchanged")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .notConnectedToInternet)
+        }
+
+        XCTAssertEqual(syncAttempts, 1)
+        XCTAssertEqual(requestPaths, ["/v1/reading-records/record-complete-timezone/progress"])
+        XCTAssertEqual(store.book(id: entry.id)?.status, .reading)
+    }
+
     func testReadingHistoryKeepsEarlierPassesAndCalculatesDuration() throws {
         let book = APIBook(
             id: "book-1", source: "google_books", externalId: "book-1",

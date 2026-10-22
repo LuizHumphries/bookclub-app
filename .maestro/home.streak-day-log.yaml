@@ -74,10 +74,10 @@ tags:
     id: tab.home
 - extendedWaitUntil:
     visible:
-      id: home.streak.flame
+      id: home.streak.frame.flame
     timeout: 15000
 - assertVisible:
-    id: home.streak.flame
+    id: home.streak.frame.flame
 - evalScript: ${output.today = String(new Date().getFullYear()) + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0')}
 - scrollUntilVisible:
     element:
@@ -108,5 +108,5 @@ tags:
 - assertVisible:
     id: home.streak.daylog.result
 - assertVisible:
-    id: home.streak.flame
+    id: home.streak.frame.flame
 - runScript: ../scripts/maestro/fixture-assert-reading-timezone.js

@@ -147,7 +147,11 @@ internal class StreakController(
         // month stays on screen (state.days) and re-enters the cache only when a successful response
         // refreshes that same month, so a failure or a month rollover never leaves stale entries.
         if (authenticated) streakMonthCache.invalidate()
-        if (shouldRefreshStreakOnEntry(authenticated, streakLoadJob?.isActive == true)) {
+        if (forceTimeZoneRefresh && authenticated) {
+            // A request that began before resume may still be reconciling the prior device zone.
+            // loadStreak advances the job generation and cancels it before starting a fresh sync.
+            loadStreak(forceTimeZoneRefresh = true)
+        } else if (shouldRefreshStreakOnEntry(authenticated, streakLoadJob?.isActive == true)) {
             loadStreak(forceTimeZoneRefresh = forceTimeZoneRefresh)
         }
     }
