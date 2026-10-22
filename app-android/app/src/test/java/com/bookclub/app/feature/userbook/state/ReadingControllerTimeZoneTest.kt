@@ -24,6 +24,7 @@ import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.core.product.userbook.UserBook
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.settings.AppPreferences
+import com.bookclub.app.core.settings.ReadingTimeZoneSynchronizer
 import com.bookclub.app.core.settings.DeviceReadingTimeZoneChangedException
 import com.bookclub.app.feature.library.LibraryHost
 import com.bookclub.app.feature.streak.StreakController
@@ -36,11 +37,13 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
@@ -50,6 +53,199 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
+    @Test
+    fun warmCacheWaitsForFailedForcedRefreshThenBlocksAndRetriesPositiveProgress() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "test-session")
+        val originalTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Sao_Paulo"))
+        val requests = Collections.synchronizedList(mutableListOf<Pair<String?, String?>>())
+        val settingsReads = AtomicInteger()
+        val forcedRefreshSeen = CountDownLatch(1)
+        val releaseForcedRefresh = CountDownLatch(1)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val method = request.method
+                val path = request.url.encodedPath
+                requests += method to path
+                return when {
+                    method == "GET" && path == "/v1/engagement-settings" -> when (settingsReads.incrementAndGet()) {
+                        1 -> MockResponse.Builder().code(200).body(settings("America/Sao_Paulo")).build()
+                        2 -> {
+                            forcedRefreshSeen.countDown()
+                            check(releaseForcedRefresh.await(5, TimeUnit.SECONDS))
+                            MockResponse.Builder().code(503).body("forced refresh failed").build()
+                        }
+                        3 -> MockResponse.Builder().code(503).body("retry required").build()
+                        else -> MockResponse.Builder().code(200).body(settings("America/Sao_Paulo")).build()
+                    }
+                    method == "POST" && path == "/v1/reading-records/$RECORD_ID/progress" ->
+                        MockResponse.Builder().code(200).body(record(ReadingStatus.Reading, 30)).build()
+                    else -> MockResponse.Builder().code(500).body("unexpected request").build()
+                }
+            }
+        }
+        var fakeNowMillis = 1_000L
+        val preferences = AppPreferences(PreferencesContext())
+        val synchronizer = ReadingTimeZoneSynchronizer(
+            productRepository = repository,
+            lastReportedTimeZone = preferences::lastReportedReadingTimeZone,
+            saveReportedTimeZone = preferences::setLastReportedReadingTimeZone,
+            nowMillis = { fakeNowMillis },
+        )
+        val fixture = controllerFixture(preferences = preferences, readingTimeZoneSynchronizer = synchronizer)
+        try {
+            val generation = fixture.store.sessionGeneration
+            assertEquals(
+                "America/Sao_Paulo",
+                fixture.store.synchronizeReadingTimeZone(ACCOUNT_ID, generation).timeZone,
+            )
+            fakeNowMillis += 11_000L
+
+            val forcedRefresh = async(Dispatchers.IO) {
+                runCatching {
+                    fixture.store.synchronizeReadingTimeZone(
+                        ACCOUNT_ID,
+                        generation,
+                        forceRefresh = true,
+                    )
+                }
+            }
+            assertTrue(forcedRefreshSeen.await(5, TimeUnit.SECONDS))
+
+            fixture.controller.updateBookPage(USER_BOOK_ID, page = 30, finish = false)
+            assertTrue(USER_BOOK_ID in fixture.state.value.product.library.mutatingIds)
+            assertEquals(
+                listOf(
+                    "GET" to "/v1/engagement-settings",
+                    "GET" to "/v1/engagement-settings",
+                ),
+                requests.toList(),
+            )
+
+            releaseForcedRefresh.countDown()
+            assertTrue(withTimeout(5_000) { forcedRefresh.await() }.isFailure)
+            val blocked = withTimeout(5_000) {
+                fixture.state.first { USER_BOOK_ID in it.product.library.operationErrors }
+            }
+            assertFalse(USER_BOOK_ID in blocked.product.library.mutatingIds)
+            assertEquals(25, blocked.product.library.entries.single().currentRecord?.currentPage)
+            assertEquals(
+                listOf(
+                    "GET" to "/v1/engagement-settings",
+                    "GET" to "/v1/engagement-settings",
+                    "GET" to "/v1/engagement-settings",
+                ),
+                requests.toList(),
+            )
+
+            fixture.controller.updateBookPage(USER_BOOK_ID, page = 30, finish = false)
+            val saved = withTimeout(5_000) {
+                fixture.state.first {
+                    USER_BOOK_ID !in it.product.library.mutatingIds &&
+                        it.product.library.entries.single().currentRecord?.currentPage == 30
+                }
+            }
+            assertEquals(30, saved.product.library.entries.single().currentRecord?.currentPage)
+            assertEquals(
+                listOf(
+                    "GET" to "/v1/engagement-settings",
+                    "GET" to "/v1/engagement-settings",
+                    "GET" to "/v1/engagement-settings",
+                    "GET" to "/v1/engagement-settings",
+                    "POST" to "/v1/reading-records/$RECORD_ID/progress",
+                ),
+                requests.toList(),
+            )
+        } finally {
+            releaseForcedRefresh.countDown()
+            fixture.scope.cancel()
+            TimeZone.setDefault(originalTimeZone)
+        }
+    }
+
+    @Test
+    fun abandonedRecordDownwardPageUsesNewPassAtZeroAndRequiresTimezoneSync() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "test-session")
+        val originalTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Sao_Paulo"))
+        val requests = Collections.synchronizedList(mutableListOf<Pair<String?, String?>>())
+        val settingsReads = AtomicInteger()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val method = request.method
+                val path = request.url.encodedPath
+                requests += method to path
+                return when {
+                    method == "GET" && path == "/v1/engagement-settings" -> when (settingsReads.incrementAndGet()) {
+                        1 -> MockResponse.Builder().code(503).body("settings unavailable").build()
+                        else -> MockResponse.Builder().code(200).body(settings("UTC")).build()
+                    }
+                    method == "PATCH" && path == "/v1/engagement-settings" ->
+                        MockResponse.Builder().code(200).body(settings("America/Sao_Paulo")).build()
+                    method == "POST" && path == "/v1/user-books/$USER_BOOK_ID/reading-records" ->
+                        MockResponse.Builder().code(201).body(record(ReadingStatus.Reading, 0, NEW_RECORD_ID)).build()
+                    method == "POST" && path == "/v1/reading-records/$NEW_RECORD_ID/progress" ->
+                        MockResponse.Builder().code(200).body(record(ReadingStatus.Reading, 12, NEW_RECORD_ID)).build()
+                    else -> MockResponse.Builder().code(500).body("unexpected request").build()
+                }
+            }
+        }
+        val fixture = controllerFixture()
+        val abandonedRecord = fixture.state.value.product.library.entries.single().currentRecord!!.copy(
+            status = ReadingStatus.Abandoned.wireValue,
+            currentPage = 25,
+        )
+        fixture.state.value = fixture.state.value.copy(
+            product = fixture.state.value.product.copy(
+                library = fixture.state.value.product.library.copy(
+                    entries = listOf(
+                        fixture.state.value.product.library.entries.single().copy(
+                            currentRecord = abandonedRecord,
+                            history = listOf(abandonedRecord),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        try {
+            fixture.controller.updateBookPage(USER_BOOK_ID, page = 12, finish = false)
+            val failed = withTimeout(5_000) {
+                fixture.state.first { USER_BOOK_ID in it.product.library.operationErrors }
+            }
+            assertFalse(USER_BOOK_ID in failed.product.library.mutatingIds)
+            assertEquals(ReadingStatus.Abandoned, failed.product.library.entries.single().currentRecord?.readingStatus)
+            assertEquals(25, failed.product.library.entries.single().currentRecord?.currentPage)
+            assertEquals(listOf("GET" to "/v1/engagement-settings"), requests.toList())
+
+            fixture.controller.updateBookPage(USER_BOOK_ID, page = 12, finish = false)
+            val saved = withTimeoutOrNull(5_000) {
+                fixture.state.first {
+                    USER_BOOK_ID !in it.product.library.mutatingIds &&
+                        it.product.library.entries.single().currentRecord?.currentPage == 12
+                }
+            }
+            assertTrue(
+                "state=${fixture.state.value.product.library} requests=${requests.toList()}",
+                saved != null,
+            )
+            requireNotNull(saved)
+            assertEquals(ReadingStatus.Reading, saved.product.library.entries.single().currentRecord?.readingStatus)
+            assertEquals(
+                listOf(
+                    "GET" to "/v1/engagement-settings",
+                    "GET" to "/v1/engagement-settings",
+                    "PATCH" to "/v1/engagement-settings",
+                    "POST" to "/v1/user-books/$USER_BOOK_ID/reading-records",
+                    "POST" to "/v1/reading-records/$NEW_RECORD_ID/progress",
+                ),
+                requests.toList(),
+            )
+        } finally {
+            fixture.scope.cancel()
+            TimeZone.setDefault(originalTimeZone)
+        }
+    }
+
     @Test
     fun forcedResumeRefreshReplacesAnInFlightTimezoneRead() = runBlocking {
         credentials.write(CredentialKey.SessionToken, "test-session")
@@ -321,7 +517,10 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
         }
     }
 
-    private fun controllerFixture(): ControllerFixture {
+    private fun controllerFixture(
+        preferences: AppPreferences = AppPreferences(PreferencesContext()),
+        readingTimeZoneSynchronizer: ReadingTimeZoneSynchronizer? = null,
+    ): ControllerFixture {
         val state = MutableStateFlow(
             BookclubUiState(
                 session = SessionState.Authenticated(AuthUser(id = ACCOUNT_ID)),
@@ -335,7 +534,8 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
             mutableState = state,
             scope = scope,
             productRepository = repository,
-            preferences = AppPreferences(PreferencesContext()),
+            preferences = preferences,
+            readingTimeZoneSynchronizer = readingTimeZoneSynchronizer,
         )
         var mutationCount = 0
         val intents = MutationIntentStore(idProvider = { "timezone-mutation-${++mutationCount}" })
@@ -489,13 +689,14 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
     private fun settings(timeZone: String) =
         """{"timeZone":"$timeZone","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":0}"""
 
-    private fun record(status: ReadingStatus, page: Int) =
-        """{"id":"$RECORD_ID","userBookId":"$USER_BOOK_ID","status":"${status.wireValue}","currentPage":$page,"totalPagesSnapshot":100,"confirmationPending":false,"book":{"id":"$BOOK_ID","source":"google_books","title":"A book","pageCount":100},"activityDayCounted":true,"activityDayReason":"counted"}"""
+    private fun record(status: ReadingStatus, page: Int, recordID: String = RECORD_ID) =
+        """{"id":"$recordID","userBookId":"$USER_BOOK_ID","status":"${status.wireValue}","currentPage":$page,"totalPagesSnapshot":100,"confirmationPending":false,"book":{"id":"$BOOK_ID","source":"google_books","title":"A book","pageCount":100},"activityDayCounted":true,"activityDayReason":"counted"}"""
 
     private companion object {
         const val ACCOUNT_ID = "timezone-reader"
         const val BOOK_ID = "book-1"
         const val USER_BOOK_ID = "user-book-1"
         const val RECORD_ID = "record-1"
+        const val NEW_RECORD_ID = "record-new-pass"
     }
 }

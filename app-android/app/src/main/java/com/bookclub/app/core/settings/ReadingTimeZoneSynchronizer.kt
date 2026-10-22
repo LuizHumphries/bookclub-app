@@ -48,6 +48,9 @@ internal class ReadingTimeZoneSynchronizer(
                 }
             }
 
+            // A stale successful read cannot remain eligible while a refresh is in
+            // progress. If the request fails, later activity preparation must retry it.
+            cached = null
             val stored = productRepository.getEngagementSettings()
             if (!isCurrent()) throw CancellationException("Reading timezone session changed")
             ensureDeviceZoneCurrent(deviceZone)

@@ -95,6 +95,242 @@ extension LibraryTests {
         XCTAssertEqual(store.book(id: entry.id)?.status, .reading)
     }
 
+    func testWarmCacheCannotBypassForcedRefreshFailureOrPositiveProgressRetry() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-warm-timezone-cache")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        authService.currentUser = AuthUser(
+            id: "warm-timezone-reader",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let defaults = UserDefaults(suiteName: "reading-timezone-warm-cache.\(UUID().uuidString)")!
+        let script = ForcedReadingTimeZoneRefreshScript()
+        MockURLProtocol.asyncRequestHandler = { request in
+            await script.respond(to: request)
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        var now = Date(timeIntervalSince1970: 1_000)
+        let generation = authService.sessionGeneration
+        let synchronizer = ReadingTimeZoneSynchronizer(
+            settingsService: EngagementSettingsService(client: authService.apiClient),
+            defaults: defaults,
+            currentTimeZoneIdentifier: { "America/Sao_Paulo" },
+            isCurrent: { accountID, currentGeneration in
+                authService.currentUser?.id == accountID && authService.sessionGeneration == currentGeneration
+            },
+            now: { now }
+        )
+        let initial = try await synchronizer.synchronize(
+            accountID: "warm-timezone-reader",
+            generation: generation
+        )
+        XCTAssertEqual(initial.timeZone, "America/Sao_Paulo")
+
+        now.addTimeInterval(11)
+        let forcedRefresh = Task {
+            try await synchronizer.synchronize(
+                accountID: "warm-timezone-reader",
+                generation: generation,
+                forceRefresh: true
+            )
+        }
+        await script.waitForForcedRefresh()
+
+        let waiterStarted = TestAsyncSignal()
+        let waiterFinished = TestAsyncSignal()
+        let waiter = Task {
+            await waiterStarted.signal()
+            let result: Result<EngagementSettings, Error>
+            do {
+                result = .success(try await synchronizer.synchronize(
+                    accountID: "warm-timezone-reader",
+                    generation: generation
+                ))
+            } catch {
+                result = .failure(error)
+            }
+            await waiterFinished.signal()
+            return result
+        }
+        await waiterStarted.wait()
+        try await Task.sleep(for: .milliseconds(50))
+        let waiterFinishedBeforeRefresh = await waiterFinished.isSignaled()
+        XCTAssertFalse(waiterFinishedBeforeRefresh)
+
+        let entry = makeLibraryEntry(id: "warm-cache-book", status: .reading)
+        var preparationAttempts = 0
+        let service = UserBookService(
+            client: authService.apiClient,
+            prepareReadingTimeZone: {
+                preparationAttempts += 1
+                _ = try await synchronizer.synchronize(
+                    accountID: "warm-timezone-reader",
+                    generation: generation
+                )
+            }
+        )
+        let store = LibraryStore(service: service, books: [entry])
+
+        let positiveSaveStarted = TestAsyncSignal()
+        let positiveSaveFinished = TestAsyncSignal()
+        let positiveSave = Task<Result<LibraryBook?, Error>, Never> {
+            await positiveSaveStarted.signal()
+            let result: Result<LibraryBook?, Error>
+            do {
+                result = .success(try await store.setPage(25, for: entry.id))
+            } catch {
+                result = .failure(error)
+            }
+            await positiveSaveFinished.signal()
+            return result
+        }
+        await positiveSaveStarted.wait()
+        try await Task.sleep(for: .milliseconds(50))
+        let positiveSaveFinishedBeforeRefresh = await positiveSaveFinished.isSignaled()
+        XCTAssertFalse(positiveSaveFinishedBeforeRefresh)
+
+        await script.releaseForcedRefresh()
+        do {
+            _ = try await forcedRefresh.value
+            XCTFail("A failed foreground refresh must remain a failure")
+        } catch {
+            // Expected: the forced GET failed.
+        }
+        let waiterResult = await waiter.value
+        if case .success = waiterResult {
+            XCTFail("A same-key waiter must observe the forced refresh failure")
+        }
+        if case .success = await positiveSave.value {
+            XCTFail("Positive progress must wait for the forced refresh and remain blocked on failure")
+        }
+        let requestsAfterActiveRefreshFailure = await script.requests()
+        XCTAssertEqual(
+            requestsAfterActiveRefreshFailure,
+            [
+                "GET /v1/engagement-settings",
+                "GET /v1/engagement-settings",
+            ]
+        )
+
+        do {
+            _ = try await store.setPage(25, for: entry.id)
+            XCTFail("A positive page save must retry synchronization after the failed refresh")
+        } catch {
+            // Expected: GET 3 fails, and no progress request may be sent.
+        }
+        XCTAssertEqual(preparationAttempts, 2)
+        let requestsAfterFailedRefresh = await script.requests()
+        XCTAssertEqual(
+            requestsAfterFailedRefresh,
+            [
+                "GET /v1/engagement-settings",
+                "GET /v1/engagement-settings",
+                "GET /v1/engagement-settings",
+            ]
+        )
+
+        let saved = try await store.setPage(25, for: entry.id)
+        XCTAssertEqual(saved?.currentPage, 25)
+        XCTAssertEqual(preparationAttempts, 3)
+        let requestsAfterRetry = await script.requests()
+        XCTAssertEqual(
+            requestsAfterRetry,
+            [
+                "GET /v1/engagement-settings",
+                "GET /v1/engagement-settings",
+                "GET /v1/engagement-settings",
+                "GET /v1/engagement-settings",
+                "POST /v1/reading-records/record-warm-cache/progress",
+            ]
+        )
+    }
+
+    func testAbandonedPassMustStartAgainBeforeDownwardPageIsSaved() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-abandoned-timezone")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        var entry = makeLibraryEntry(id: "abandoned-timezone", status: .abandoned)
+        let abandoned = try XCTUnwrap(entry.record)
+        entry.record = APIReadingRecord(
+            id: abandoned.id,
+            userBookId: abandoned.userBookId,
+            status: .abandoned,
+            currentPage: 25,
+            totalPagesSnapshot: abandoned.totalPagesSnapshot,
+            startedAt: abandoned.startedAt,
+            completedAt: nil,
+            abandonedAt: abandoned.abandonedAt,
+            updatedAt: abandoned.updatedAt,
+            book: abandoned.book
+        )
+        var requests: [String] = []
+        var preparationAttempts = 0
+        var allowPreparation = false
+        let service = UserBookService(
+            client: authService.apiClient,
+            prepareReadingTimeZone: {
+                preparationAttempts += 1
+                guard allowPreparation else { throw URLError(.notConnectedToInternet) }
+            }
+        )
+        let store = LibraryStore(service: service, books: [entry])
+        MockURLProtocol.requestHandler = { request in
+            let path = request.url?.path ?? ""
+            requests.append("\(request.httpMethod ?? "") \(path)")
+            if path == "/v1/user-books/\(entry.id)/reading-records" {
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("""
+                    {"id":"record-abandoned-restart","userBookId":"abandoned-timezone","status":"reading","currentPage":0,"totalPagesSnapshot":100,"startedAt":"2026-08-03T00:00:00Z","completedAt":null,"updatedAt":"2026-08-03T00:00:00Z","book":{"id":"book-abandoned-timezone","source":"google_books","externalId":"abandoned-timezone","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}
+                    """.utf8)
+                )
+            }
+            if path == "/v1/reading-records/record-abandoned-restart/progress" {
+                XCTAssertTrue(allowPreparation, "The retry must synchronize before sending positive progress")
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("""
+                    {"id":"record-abandoned-restart","userBookId":"abandoned-timezone","status":"reading","currentPage":12,"totalPagesSnapshot":100,"startedAt":"2026-08-03T00:00:00Z","completedAt":null,"updatedAt":"2026-08-04T00:00:00Z","book":{"id":"book-abandoned-timezone","source":"google_books","externalId":"abandoned-timezone","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}
+                    """.utf8)
+                )
+            }
+            return (try Self.emptyResponse(for: request, status: 500), Data("unexpected request".utf8))
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let started = try await store.startReading(id: entry.id)
+        XCTAssertEqual(started?.record?.id, "record-abandoned-restart")
+        XCTAssertEqual(started?.currentPage, 0)
+        XCTAssertEqual(requests, ["POST /v1/user-books/abandoned-timezone/reading-records"])
+
+        do {
+            _ = try await store.setPage(12, for: entry.id)
+            XCTFail("Progress on the new pass must wait for timezone preparation")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .notConnectedToInternet)
+        }
+        XCTAssertEqual(preparationAttempts, 1)
+        XCTAssertEqual(requests, ["POST /v1/user-books/abandoned-timezone/reading-records"])
+        XCTAssertEqual(store.book(id: entry.id)?.record?.id, "record-abandoned-restart")
+        XCTAssertEqual(store.book(id: entry.id)?.currentPage, 0)
+
+        allowPreparation = true
+        let saved = try await store.setPage(12, for: entry.id)
+        XCTAssertEqual(saved?.currentPage, 12)
+        XCTAssertEqual(preparationAttempts, 2)
+        XCTAssertEqual(
+            requests,
+            [
+                "POST /v1/user-books/abandoned-timezone/reading-records",
+                "POST /v1/reading-records/record-abandoned-restart/progress",
+            ]
+        )
+    }
+
     func testReadingHistoryKeepsEarlierPassesAndCalculatesDuration() throws {
         let book = APIBook(
             id: "book-1", source: "google_books", externalId: "book-1",
@@ -466,4 +702,88 @@ extension LibraryTests {
         XCTAssertEqual(journal.latest(for: replacement, accountID: "account-a")?.phase, .completed)
         XCTAssertEqual(journal.latest(for: deletion, accountID: "account-a")?.phase, .completed)
     }
+}
+
+private actor ForcedReadingTimeZoneRefreshScript {
+    private var settingsReads = 0
+    private var requests: [String] = []
+    private var forcedRefreshStarted = false
+    private var forcedRefreshWaiters: [CheckedContinuation<Void, Never>] = []
+    private var releaseForcedRefresh: CheckedContinuation<Void, Never>?
+
+    func respond(to request: URLRequest) async -> (HTTPURLResponse, Data) {
+        let method = request.httpMethod ?? ""
+        let path = request.url?.path ?? ""
+        requests.append("\(method) \(path)")
+
+        if method == "GET", path == "/v1/engagement-settings" {
+            settingsReads += 1
+            switch settingsReads {
+            case 1, 4:
+                return response(request, status: 200, body: settings("America/Sao_Paulo"))
+            case 2:
+                forcedRefreshStarted = true
+                let waiters = forcedRefreshWaiters
+                forcedRefreshWaiters.removeAll()
+                waiters.forEach { $0.resume() }
+                await withCheckedContinuation { releaseForcedRefresh = $0 }
+                return response(request, status: 503, body: "refresh failed")
+            case 3:
+                return response(request, status: 503, body: "retry required")
+            default:
+                return response(request, status: 500, body: "unexpected settings read")
+            }
+        }
+
+        if method == "POST", path == "/v1/reading-records/record-warm-cache/progress" {
+            return response(request, status: 200, body: """
+            {"id":"record-warm-cache","userBookId":"warm-cache-book","status":"reading","currentPage":25,"totalPagesSnapshot":100,"startedAt":"2026-08-01T00:00:00Z","completedAt":null,"updatedAt":"2026-08-04T00:00:00Z","book":{"id":"book-warm-cache-book","source":"google_books","externalId":"warm-cache-book","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}
+            """)
+        }
+        return response(request, status: 500, body: "unexpected request")
+    }
+
+    func waitForForcedRefresh() async {
+        if forcedRefreshStarted { return }
+        await withCheckedContinuation { forcedRefreshWaiters.append($0) }
+    }
+
+    func releaseForcedRefresh() {
+        releaseForcedRefresh?.resume()
+        releaseForcedRefresh = nil
+    }
+
+    func requests() -> [String] { requests }
+
+    private func settings(_ timeZone: String) -> String {
+        """
+        {"timeZone":"\(timeZone)","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":4}
+        """
+    }
+
+    private func response(_ request: URLRequest, status: Int, body: String) -> (HTTPURLResponse, Data) {
+        (
+            HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!,
+            Data(body.utf8)
+        )
+    }
+}
+
+private actor TestAsyncSignal {
+    private var signaled = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func signal() {
+        signaled = true
+        let pending = waiters
+        waiters.removeAll()
+        pending.forEach { $0.resume() }
+    }
+
+    func wait() async {
+        if signaled { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func isSignaled() -> Bool { signaled }
 }

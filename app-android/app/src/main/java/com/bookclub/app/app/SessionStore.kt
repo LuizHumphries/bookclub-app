@@ -19,13 +19,14 @@ internal class SessionStore(
     val scope: CoroutineScope,
     productRepository: ProductRepository,
     preferences: AppPreferences,
+    readingTimeZoneSynchronizer: ReadingTimeZoneSynchronizer? = null,
 ) {
     /** Bumped on every sign-in or sign-out so stale async results can be discarded. */
     var sessionGeneration = 0L
 
     var changelogPresentationState = ChangelogPresentationState()
 
-    private val readingTimeZoneSynchronizer = ReadingTimeZoneSynchronizer(
+    private val readingTimeZoneSynchronizer = readingTimeZoneSynchronizer ?: ReadingTimeZoneSynchronizer(
         productRepository = productRepository,
         lastReportedTimeZone = preferences::lastReportedReadingTimeZone,
         saveReportedTimeZone = preferences::setLastReportedReadingTimeZone,

@@ -55,12 +55,9 @@ final class ReadingTimeZoneSynchronizer {
         guard isCurrent(accountID, generation) else { throw CancellationError() }
         var key = try makeKey(accountID: accountID, generation: generation)
 
-        if let completed, completed.key == key {
-            if !forceRefresh || now().timeIntervalSince(completed.refreshedAt) < 10 {
-                return completed.settings
-            }
-        }
-
+        // A settings read already in flight owns freshness for its key. Check it before
+        // the successful-result cache so ordinary callers cannot bypass a forced resume
+        // refresh with an older value.
         while let pending = inFlight {
             let result = await pending.task.result
             guard isCurrent(accountID, generation) else { throw CancellationError() }
@@ -69,14 +66,19 @@ final class ReadingTimeZoneSynchronizer {
                 return try result.get()
             }
             if inFlight?.id == pending.id { inFlight = nil }
-            if let completed, completed.key == key {
-                if !forceRefresh || now().timeIntervalSince(completed.refreshedAt) < 10 {
-                    return completed.settings
-                }
+        }
+
+        if let completed, completed.key == key {
+            if !forceRefresh || now().timeIntervalSince(completed.refreshedAt) < 10 {
+                return completed.settings
             }
         }
 
         guard isCurrent(accountID, generation) else { throw CancellationError() }
+        // Once a refresh starts, the older success is no longer proof that the account
+        // setting is current. In particular, a failed foreground refresh must leave
+        // subsequent positive-activity preparations retryable instead of serving stale data.
+        completed = nil
         let operationID = UUID()
         let operationKey = key
         let task = Task { @MainActor in
