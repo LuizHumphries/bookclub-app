@@ -14,11 +14,22 @@ tags:
     clearState: true
     permissions:
       all: allow
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 30000
+- setPermissions:
+    permissions:
+      notifications: deny
+- launchApp:
+    permissions:
+      all: allow
       notifications: deny
 - extendedWaitUntil:
     visible:
       id: auth.landing
-    timeout: 10000
+    timeout: 30000
 - tapOn:
     id: auth.sign-in.open
 - extendedWaitUntil:

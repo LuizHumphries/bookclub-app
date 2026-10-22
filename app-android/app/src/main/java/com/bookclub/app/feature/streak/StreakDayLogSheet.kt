@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.streak.ActivityDayReason
@@ -72,7 +73,9 @@ internal fun StreakDayLogSheet(
             skipPartiallyExpanded = true,
             confirmValueChange = { phase != DayLogPhase.Saving },
         ),
-        modifier = Modifier.testTag("home.streak.daylog.sheet"),
+        modifier = Modifier
+            .semantics { testTagsAsResourceId = true }
+            .testTag("home.streak.daylog.sheet"),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
         Column(
