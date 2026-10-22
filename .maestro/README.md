@@ -4,7 +4,8 @@ These flows use the local synthetic API in `scripts/maestro/fixture_server.py`.
 They never sign into a real account or contact a real mailbox. Every route uses
 the `bookclub://auth/...` scheme so iOS and Android can exercise the same link
 handling without depending on store association files.
-The suite covers credential and session authentication journeys.
+The suite covers credential and session authentication journeys plus Account
+Settings export.
 
 ## Flow map
 
@@ -34,6 +35,7 @@ The suite covers credential and session authentication journeys.
 | `community.rating-and-notes.yaml` | Search shows the Bookclub community rating (1 voter, 12 voters); detail shows anonymous reader notes, a restricted placeholder, Report, and Show more pagination (iOS and Android). |
 | `community.absent.yaml` | A book with no community rating or notes shows no community rating on the card or detail and no notes block (iOS and Android). |
 | `reading.note-composer.yaml` | Library book: no reader notes on the page, "Create your note" opens the composer modal and saves, and "View more details" opens the book detail with Notes from readers (iOS and Android). |
+| `account.data-export.yaml` | Account Settings shows the verified recipient, requests JSON through the authenticated fixture contract, and restores the sent status/cooldown after app relaunch (iOS and Android; no real email). |
 
 Every flow carries the `regression` tag and a `platform-ios` and/or
 `platform-android` tag; the authentication flows also carry `smoke`. Flows can

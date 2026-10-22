@@ -99,6 +99,8 @@ class ProductCopy private constructor(
             "CLUB_READING_NOT_PENDING" -> "apiErrorReadingNotPending"
             "DATABASE_BAD_CONNECTION" -> "apiErrorDatabaseUnavailable"
             "EMAIL_ALREADY_VERIFIED" -> "apiErrorEmailAlreadyVerified"
+            "ENTITLEMENT_OWNERSHIP_CONFLICT" -> "apiErrorBadRequest"
+            "ENTITLEMENT_PROVIDER_EVENT_CONFLICT", "ENTITLEMENT_PROVIDER_UNAVAILABLE" -> "apiErrorBadGateway"
             "FORBIDDEN" -> "apiErrorForbidden"
             "IDEMPOTENCY_KEY_REUSED" -> "apiErrorRequestAlreadyUsed"
             "INTERNAL_SERVER_ERROR" -> "apiErrorInternal"

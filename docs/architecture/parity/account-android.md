@@ -5,6 +5,9 @@ Package `com.bookclub.app.feature.account`; verbatim move of `AccountScreen.kt` 
 | Composable | File |
 | --- | --- |
 | `AccountScreen` | `AccountScreen.kt` (state owner, about 270 lines) |
+| `AccountDataExportGroup` | `AccountDataExportGroup.kt` (verified recipient, format picker, server status and cooldown) |
+| `AccountExportController` | `AccountExportController.kt` (session-bound status restore and single request lifecycle) |
+| `AccountExportApi`, `AccountExportRepository` | `core/product/accountexport/AccountExportApi.kt` (strict authenticated transport) |
 | `IdentityHeader` (+ private `IdentityDetails`), `VerificationBadge` | same-named files (iOS names) |
 | `ProfileGroup`, `SecurityGroup`, `PreferencesGroup`, `ChoiceRow` | same-named files |
 | `NotificationsGroup`, `NotificationCategoryRow` | same-named files |

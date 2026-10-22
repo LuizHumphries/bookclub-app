@@ -7,9 +7,16 @@ import Observation
 @Observable
 final class AccountTabViewModel {
     @ObservationIgnored private let authService: AuthService?
+    @ObservationIgnored private let accountExportService: AccountExportService?
+    @ObservationIgnored private var accountExportSessionGeneration: UUID?
 
     var isSigningOut = false
     var errorMessage: String?
+
+    var accountExportRequest: AccountExportRequest?
+    var isLoadingAccountExport = false
+    var isRequestingAccountExport = false
+    var accountExportErrorMessage: String?
 
     var isChangingPassword = false
     var isSendingResetLink = false
@@ -38,6 +45,82 @@ final class AccountTabViewModel {
 
     init(authService: AuthService? = nil) {
         self.authService = authService
+        self.accountExportService = authService.map { AccountExportService(client: $0.apiClient) }
+    }
+
+    func loadAccountExportStatus(language: AppLanguage = .englishUS) async {
+        guard let accountExportService else { return }
+        let expectedGeneration = authService?.sessionGeneration
+        prepareAccountExportSession(expectedGeneration)
+        guard authService?.currentUser != nil else { return }
+        guard !isLoadingAccountExport else { return }
+        isLoadingAccountExport = true
+        defer {
+            if authService?.sessionGeneration == expectedGeneration {
+                isLoadingAccountExport = false
+            }
+        }
+        do {
+            let request = try await accountExportService.getStatus()
+            guard authService?.sessionGeneration == expectedGeneration else { return }
+            accountExportRequest = request
+            accountExportErrorMessage = nil
+        } catch {
+            guard authService?.sessionGeneration == expectedGeneration else { return }
+            accountExportErrorMessage = BookclubCopy(language: language).accountExportStatusUnavailable
+        }
+    }
+
+    func requestAccountExport(format: String, language: AppLanguage = .englishUS) {
+        guard let accountExportService else { return }
+        let expectedGeneration = authService?.sessionGeneration
+        prepareAccountExportSession(expectedGeneration)
+        guard authService?.currentUser?.emailVerified == true,
+              !isRequestingAccountExport,
+              accountExportRequest?.status != "processing",
+              accountExportRequest?.nextAllowedDate.map({ $0 > Date() }) != true else { return }
+        let copy = BookclubCopy(language: language)
+        let previousRequestID = accountExportRequest?.id
+        isRequestingAccountExport = true
+        accountExportErrorMessage = nil
+        Task {
+            defer {
+                if authService?.sessionGeneration == expectedGeneration {
+                    isRequestingAccountExport = false
+                }
+            }
+            do {
+                let request = try await accountExportService.request(format: format)
+                guard authService?.sessionGeneration == expectedGeneration else { return }
+                guard let request else {
+                    accountExportErrorMessage = copy.accountExportRequestFailed
+                    return
+                }
+                accountExportRequest = request
+            } catch {
+                guard authService?.sessionGeneration == expectedGeneration else { return }
+                do {
+                    let latestRequest = try await accountExportService.getStatus()
+                    guard authService?.sessionGeneration == expectedGeneration else { return }
+                    accountExportRequest = latestRequest
+                    accountExportErrorMessage = latestRequest?.id == previousRequestID
+                        ? copy.accountExportRequestFailed
+                        : nil
+                } catch {
+                    guard authService?.sessionGeneration == expectedGeneration else { return }
+                    accountExportErrorMessage = copy.accountExportRequestFailed
+                }
+            }
+        }
+    }
+
+    private func prepareAccountExportSession(_ generation: UUID?) {
+        guard accountExportSessionGeneration != generation else { return }
+        accountExportSessionGeneration = generation
+        accountExportRequest = nil
+        isLoadingAccountExport = false
+        isRequestingAccountExport = false
+        accountExportErrorMessage = nil
     }
 
     func signOut(

@@ -13,7 +13,8 @@ import json
 import secrets
 import socket
 import threading
-from datetime import date, datetime, timedelta
+import uuid
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -249,6 +250,7 @@ class FixtureState:
             self.progress_entries: list[dict] = []
             self.clubs = [club()]
             self.reactions: list[dict] = []
+            self.account_export_request: dict | None = None
             self.fail_next_path: str | None = None
             self.fail_sticky = False
             self.expire_next = False
@@ -391,6 +393,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
         with STATE.lock:
             if path == "/v1/user-books":
                 self._write(200, {"items": STATE.user_books, "page": 1, "limit": 100, "hasNextPage": False})
+            elif path == "/v1/account/data-export":
+                self._write(200, {"request": STATE.account_export_request})
             elif path == "/v1/reading-records":
                 records = [record(STATE.reading_page)] if STATE.user_books and STATE.reading_started else []
                 self._write(200, {"items": records, "page": 1, "limit": 100, "hasNextPage": False})
@@ -526,6 +530,33 @@ class FixtureHandler(BaseHTTPRequestHandler):
             with STATE.lock:
                 STATE.expire_next = True
             self._write(204)
+            return
+        if path == "/v1/account/data-export":
+            if not self._guard(path):
+                return
+            body = self._json_body()
+            if set(body) != {"format", "clientMutationId"} or body.get("format") not in {"csv", "json"}:
+                self._write(400, {"code": "BAD_REQUEST", "message": "invalid export request"})
+                return
+            mutation_id = body.get("clientMutationId")
+            try:
+                uuid.UUID(str(mutation_id))
+            except (ValueError, TypeError, AttributeError):
+                self._write(400, {"code": "BAD_REQUEST", "message": "invalid export request"})
+                return
+            now = datetime.now(timezone.utc)
+            with STATE.lock:
+                if STATE.account_export_request is None:
+                    STATE.account_export_request = {
+                        "id": "00000000-0000-4000-8000-0000000000e1",
+                        "format": body["format"],
+                        "status": "sent",
+                        "requestedAt": now.isoformat().replace("+00:00", "Z"),
+                        "nextAllowedAt": (now + timedelta(hours=24)).isoformat().replace("+00:00", "Z"),
+                        "completedAt": now.isoformat().replace("+00:00", "Z"),
+                        "failureCode": None,
+                    }
+                self._write(200, {"request": STATE.account_export_request})
             return
         if path == "/v1/auth/sign-up":
             if not self._guard(path, authenticated=False):

@@ -1,0 +1,60 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - account.data-export
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: allow
+      all: allow
+- runFlow:
+    file: helpers/sign-in-form.yaml
+    env:
+      AUTH_EMAIL: "qa.reader@example.test"
+      AUTH_PASSWORD: "fixture-password-123"
+      AUTH_EXPECTED_ID: shell
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.data-export.open
+    direction: DOWN
+- assertVisible:
+    text: "We'll email the file to your verified address: qa.reader@example.test|Enviaremos o arquivo para seu e-mail verificado: qa.reader@example.test"
+- tapOn:
+    id: account.data-export.open
+- tapOn:
+    id: account.data-export.json
+- extendedWaitUntil:
+    visible:
+      text: "Your data export is on its way by email.|Sua exportação está a caminho por e-mail."
+    timeout: 20000
+- assertVisible:
+    id: account.data-export.status
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.data-export.open
+    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      text: "Your data export is on its way by email.|Sua exportação está a caminho por e-mail."
+    timeout: 10000
+- tapOn:
+    id: account.data-export.open
+- assertNotVisible:
+    id: account.data-export.format-dialog

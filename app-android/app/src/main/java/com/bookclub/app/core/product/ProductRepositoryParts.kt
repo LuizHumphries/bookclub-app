@@ -3,6 +3,8 @@ package com.bookclub.app.core.product
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.product.badges.BadgesApi
 import com.bookclub.app.core.product.badges.BadgesRepository
+import com.bookclub.app.core.product.accountexport.AccountExportApi
+import com.bookclub.app.core.product.accountexport.AccountExportRepository
 import com.bookclub.app.core.product.catalog.CatalogApi
 import com.bookclub.app.core.product.catalog.CatalogRepository
 import com.bookclub.app.core.product.clubs.ClubBooksApi
@@ -32,6 +34,7 @@ internal class ProductRepositoryParts(client: ApiClient) {
     private val paging = ProductPaging(client)
     private val images = ClubImageHydrator(client)
     val badges: BadgesApi = BadgesRepository(client)
+    val accountExports: AccountExportApi = AccountExportRepository(client)
     val userBooks: UserBookApi = UserBookRepository(client, paging)
     val annotations: UserBookAnnotationsApi = UserBookAnnotationsRepository(client, paging)
     val catalog: CatalogApi = CatalogRepository(client)

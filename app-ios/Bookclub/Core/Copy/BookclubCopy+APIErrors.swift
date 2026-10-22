@@ -31,6 +31,8 @@ extension BookclubCopy {
         case "CLUB_READING_NOT_PENDING": return apiErrorReadingNotPending
         case "DATABASE_BAD_CONNECTION": return apiErrorDatabaseUnavailable
         case "EMAIL_ALREADY_VERIFIED": return apiErrorEmailAlreadyVerified
+        case "ENTITLEMENT_OWNERSHIP_CONFLICT": return apiErrorBadRequest
+        case "ENTITLEMENT_PROVIDER_EVENT_CONFLICT", "ENTITLEMENT_PROVIDER_UNAVAILABLE": return apiErrorBadGateway
         case "FORBIDDEN": return apiErrorForbidden
         case "IDEMPOTENCY_KEY_REUSED": return apiErrorRequestAlreadyUsed
         case "INTERNAL_SERVER_ERROR": return apiErrorInternal

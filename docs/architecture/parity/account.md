@@ -40,6 +40,8 @@ Closure props end in `()`.
 | `NotificationCategoryRow` (new) | `Components/NotificationCategoryRow.swift` | `title`, `isOn`, `copy`, `notificationsEnabled`, `acceptsChange`, `interactionReady`, `opacity`, `onChange()` |
 | `PreferencesGroup`, `ChoiceRow` | `Components/` | `copy` / `title`, `note`, `options` slot |
 | `LegalGroup`, `LegalAccessLinks` | `Components/` | `copy`, `legalAccess` (+ `introductoryText`) |
+| `AccountExportService`, `AccountExportRequest` | `Features/Account/AccountExportService.swift` | authenticated status/request transport; no recipient parameter |
+| `AccountDataExportGroup` | `Features/Account/Components/AccountDataExportGroup.swift` | verified address, server status/cooldown, format choice |
 | Auth views and leaves | `Features/Auth/` | see `auth.md` |
 
 `NotificationCategoryRow` replaces three copies of the same switch row. The master-switch guard is
@@ -79,6 +81,9 @@ EditNameSheet <-> EditNameSheet
 ChangePasswordSheet <-> ChangePasswordSheet
 DeleteAccountSheet <-> DeleteAccountSheet
 AccountTabViewModel <-> AccountController
+AccountDataExportGroup <-> AccountDataExportGroup
+ios-only: AccountExportService - Android's equivalent transport is in core/product/accountexport
+android-only: AccountExportController - iOS keeps this request lifecycle in AccountTabViewModel
 ios-only: PhotoPickerLabel - SwiftUI PhotosPicker label closure is not main-actor isolated; Android BookclubTextButton styles its own label
 android-only: AccountSheet - one ModalBottomSheet host that dispatches ProductSheet; iOS presents each sheet with .sheet modifiers
 android-only: LegalLink - Android row leaf for the legal links list; iOS builds the rows with a private legalRow helper
@@ -90,3 +95,11 @@ android-only: AuthController - Android sign-in and sign-up controller; iOS count
 android-only: AuthFormWriter - Android auth form state writer; iOS AccountViewModel mutates its own fields
 android-only: AuthMessages - Android auth error copy mapping; iOS maps messages inside AccountViewModel+SignIn
 ```
+
+The data-export group follows Legal and precedes the final Account/danger group on
+both platforms. Both use the same `account.data-export.*` accessibility/test IDs,
+display the server-verified address without an editable recipient, restore the
+request and cooldown on account entry, and disable repeat requests while the
+request is processing or the server cooldown is active. A failed POST refreshes
+status before the UI can offer another request; an ambiguous delivery is shown
+with the server's retained cooldown.
