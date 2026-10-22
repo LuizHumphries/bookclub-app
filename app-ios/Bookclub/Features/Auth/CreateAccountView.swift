@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct CreateAccountView: View {
     @Bindable var model: AccountViewModel
@@ -6,8 +7,10 @@ struct CreateAccountView: View {
     var legalAccess = LegalAccessConfiguration()
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.openURL) private var openURL
 
     @FocusState private var focusedField: AccountField?
+    @State private var termsLinkFeedback: String?
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -182,13 +185,31 @@ struct CreateAccountView: View {
                 .tint(BookclubColor.primary)
                 .accessibilityIdentifier("auth.create-account.terms-acceptance")
 
-                Link(copy.readCurrentTerms, destination: policy.url)
+                Button(copy.readCurrentTerms) {
+                    openURL(policy.url) { accepted in
+                        let feedback = accepted ? nil : copy.legalLinkOpenFailed
+                        termsLinkFeedback = feedback
+                        if let feedback {
+                            UIAccessibility.post(notification: .announcement, argument: feedback)
+                        }
+                    }
+                }
                     .buttonStyle(.plain)
                     .bookclubText(.labelSm)
                     .fontWeight(.bold)
                     .foregroundStyle(BookclubColor.primary)
                     .frame(minHeight: BookclubSpace.tapTarget, alignment: .leading)
+                    .accessibilityAddTraits(.isLink)
                     .accessibilityIdentifier("auth.create-account.terms-link")
+
+                if let termsLinkFeedback {
+                    Text(termsLinkFeedback)
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(termsLinkFeedback)
+                        .accessibilityIdentifier("auth.create-account.terms-link-feedback")
+                }
             }
         }
     }

@@ -120,13 +120,34 @@ final class AuthService {
               response.value.version == response.value.documentSha256,
               response.value.version.count == 64,
               let documentURL,
-              ["http", "https"].contains(documentURL.scheme?.lowercased() ?? ""),
+              allowsTermsDocumentTransport(documentURL),
               documentURL.host != nil,
               documentURL.path == expectedPath,
               documentURL.queryItems == expectedQuery else {
             throw APIClientError.invalidResponse
         }
         return response.value
+    }
+
+    private func allowsTermsDocumentTransport(_ documentURL: URLComponents) -> Bool {
+        guard let scheme = documentURL.scheme?.lowercased() else { return false }
+        if scheme == "https" { return true }
+
+        #if DEBUG
+        let localHosts: Set<String> = ["localhost", "127.0.0.1", "::1", "10.0.2.2"]
+        guard scheme == "http",
+              client.baseURL.scheme?.lowercased() == "http",
+              let apiHost = client.baseURL.host?.lowercased(),
+              localHosts.contains(apiHost),
+              documentURL.host?.lowercased() == apiHost else {
+            return false
+        }
+        let apiPort = client.baseURL.port ?? 80
+        let documentPort = documentURL.port ?? 80
+        return documentPort == apiPort
+        #else
+        return false
+        #endif
     }
 
     func signOut(

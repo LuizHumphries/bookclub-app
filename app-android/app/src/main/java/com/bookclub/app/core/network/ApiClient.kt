@@ -153,7 +153,7 @@ data class ApiBinaryResponse(
 )
 
 class ApiClient(
-    private val baseUrl: HttpUrl,
+    internal val baseUrl: HttpUrl,
     private val httpClient: OkHttpClient,
     private val credentials: CredentialStore,
     val json: Json = Json {

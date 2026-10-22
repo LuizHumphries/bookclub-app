@@ -187,7 +187,7 @@ class AuthRepository(
                     policy.effectiveDate.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$")) &&
                     policy.url.isNotBlank() && policy.url.length <= 2048 &&
                     documentUrl != null &&
-                    documentUrl.scheme?.lowercase() in setOf("http", "https") &&
+                    allowsTermsDocumentTransport(documentUrl) &&
                     !documentUrl.host.isNullOrBlank() &&
                     documentUrl.rawUserInfo == null &&
                     documentUrl.rawFragment == null &&
@@ -195,6 +195,28 @@ class AuthRepository(
                     documentUrl.rawQuery == "version=${policy.version}"
             }
         }
+
+    private fun allowsTermsDocumentTransport(documentUrl: URI): Boolean {
+        if (documentUrl.scheme.equals("https", ignoreCase = true)) return true
+
+        val apiBaseUrl = client.baseUrl
+        if (!BuildConfig.DEBUG ||
+            !documentUrl.scheme.equals("http", ignoreCase = true) ||
+            apiBaseUrl.isHttps
+        ) return false
+
+        val localHosts = setOf("localhost", "127.0.0.1", "::1", "10.0.2.2")
+        val apiHost = apiBaseUrl.host.lowercase()
+        val documentHost = documentUrl.host
+            ?.lowercase()
+            ?.removePrefix("[")
+            ?.removeSuffix("]")
+        val documentPort = documentUrl.port.takeIf { it >= 0 } ?: 80
+
+        return apiHost in localHosts &&
+            documentHost == apiHost &&
+            documentPort == apiBaseUrl.port
+    }
 
     suspend fun signOut(): AuthResult {
         val result = client.execute(

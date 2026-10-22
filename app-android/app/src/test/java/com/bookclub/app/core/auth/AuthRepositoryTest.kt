@@ -12,7 +12,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -184,6 +188,61 @@ class AuthRepositoryTest {
         )
 
         assertEquals(null, repository.currentTermsPolicy("pt-BR"))
+    }
+
+    @Test
+    fun rejectsSameHostHttpTermsDowngradeFromAnHttpsApi() = runBlocking {
+        val version = "c".repeat(64)
+        val httpsApiUrl = server.url("/").newBuilder().scheme("https").build()
+        val httpDocumentUrl = server.url("/terms/en")
+            .newBuilder()
+            .addQueryParameter("version", version)
+            .build()
+        val downgradedRepository = repositoryWithTermsResponse(
+            httpsApiUrl,
+            """{"version":"$version","documentSha256":"$version","effectiveDate":"2026-10-22","url":"$httpDocumentUrl"}""",
+        )
+
+        assertEquals(null, downgradedRepository.currentTermsPolicy("en-US"))
+    }
+
+    @Test
+    fun allowsTermsDocumentOnTheLocalDebugEmulatorOrigin() = runBlocking {
+        val version = "d".repeat(64)
+        val apiBaseUrl = server.url("/").newBuilder()
+            .host("10.0.2.2")
+            .port(3000)
+            .build()
+        val documentUrl = apiBaseUrl.newBuilder()
+            .encodedPath("/terms/en")
+            .addQueryParameter("version", version)
+            .build()
+        val localRepository = repositoryWithTermsResponse(
+            apiBaseUrl,
+            """{"version":"$version","documentSha256":"$version","effectiveDate":"2026-10-22","url":"$documentUrl"}""",
+        )
+
+        val policy = localRepository.currentTermsPolicy("en-US")
+
+        assertEquals(version, policy?.version)
+        val acceptedPolicy = requireNotNull(policy)
+        assertEquals("http", acceptedPolicy.url.substringBefore("://"))
+        assertTrue(acceptedPolicy.url.startsWith("http://10.0.2.2:3000/terms/en?"))
+    }
+
+    private fun repositoryWithTermsResponse(baseUrl: HttpUrl, body: String): AuthRepository {
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                okhttp3.Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body.toResponseBody("application/json".toMediaType()))
+                    .build()
+            }
+            .build()
+        return AuthRepository(ApiClient(baseUrl, client, credentials), credentials)
     }
 
     @Test

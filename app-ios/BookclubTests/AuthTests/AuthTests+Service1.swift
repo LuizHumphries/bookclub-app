@@ -304,6 +304,82 @@ extension AuthTests {
         }
     }
 
+    func testCurrentTermsPolicyAcceptsAnHTTPSDocumentFromAnHTTPSAPI() async throws {
+        let service = try makeAuthService()
+        let version = String(repeating: "d", count: 64)
+        MockURLProtocol.requestHandler = { request in
+            let body = try JSONSerialization.data(withJSONObject: [
+                "version": version,
+                "documentSha256": version,
+                "effectiveDate": "2026-10-22",
+                "url": "https://bookclub-api-staging.vercel.app/terms/en?version=\(version)",
+            ])
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let policy = try await service.currentTermsPolicy(language: .englishUS)
+
+        XCTAssertEqual(policy.version, version)
+        XCTAssertEqual(policy.url.scheme, "https")
+    }
+
+    func testCurrentTermsPolicyRejectsHTTPDocumentFromAnHTTPSAPI() async throws {
+        let service = try makeAuthService()
+        let version = String(repeating: "e", count: 64)
+        MockURLProtocol.requestHandler = { request in
+            let body = try JSONSerialization.data(withJSONObject: [
+                "version": version,
+                "documentSha256": version,
+                "effectiveDate": "2026-10-22",
+                "url": "http://bookclub-api-staging.vercel.app/terms/en?version=\(version)",
+            ])
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            _ = try await service.currentTermsPolicy(language: .englishUS)
+            XCTFail("An HTTPS API must not publish a cleartext Terms document")
+        } catch {
+            XCTAssertTrue(error is APIClientError)
+        }
+    }
+
+    #if DEBUG
+    func testCurrentTermsPolicyAllowsHTTPDocumentOnLocalDebugOrigin() async throws {
+        let configuration = try AppConfiguration(infoDictionary: [
+            "API_BASE_URL": "http://localhost:3000",
+            "APP_LINK_BASE_URL": "https://bookclub-api-staging.vercel.app",
+        ])
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.protocolClasses = [MockURLProtocol.self]
+        let service = AuthService(
+            configuration: configuration,
+            session: URLSession(configuration: sessionConfiguration),
+            tokenStore: InMemoryTokenStore()
+        )
+        let version = String(repeating: "f", count: 64)
+        MockURLProtocol.requestHandler = { request in
+            let body = try JSONSerialization.data(withJSONObject: [
+                "version": version,
+                "documentSha256": version,
+                "effectiveDate": "2026-10-22",
+                "url": "http://localhost:3000/terms/en?version=\(version)",
+            ])
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let policy = try await service.currentTermsPolicy(language: .englishUS)
+
+        XCTAssertEqual(policy.version, version)
+        XCTAssertEqual(policy.url.scheme, "http")
+        XCTAssertEqual(policy.url.host, "localhost")
+        XCTAssertEqual(policy.url.port, 3000)
+    }
+    #endif
+
     func testAuthServicePatchesNameAndImageAndRefreshesTheUser() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-3")
