@@ -72,8 +72,22 @@ tags:
     id: auth.create-account.name
 - assertNotVisible:
     id: auth.email-instructions.resend
-- tapOn:
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance
+          point: "95%,50%"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance
+- assertVisible:
     id: auth.create-account.terms-acceptance
+    checked: true
 - runFlow:
     file: helpers/signup-submit.yaml
 - extendedWaitUntil:
