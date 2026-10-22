@@ -70,8 +70,20 @@ tags:
     id: account.data-export.open
 - assertVisible:
     id: account.data-export.status
-- assertNotVisible:
-    id: account.data-export.csv
-- assertNotVisible:
-    id: account.data-export.json
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertNotVisible:
+          id: account.data-export.csv
+      - assertNotVisible:
+          id: account.data-export.json
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertNotVisible:
+          text: "CSV spreadsheet|Planilha CSV"
+      - assertNotVisible:
+          text: "JSON file|Arquivo JSON"
 - runScript: ../scripts/maestro/fixture-assert-account-export.js
