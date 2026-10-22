@@ -88,6 +88,13 @@ class LegalAccessConfigurationTest {
             null,
         )
         assertNull(invalidVersion.termsUri)
+
+        val encodedVersionDelimiter = LegalAccessConfiguration(
+            "https://example.com/privacy",
+            "https://example.com/terms?version%3D${"a".repeat(64)}",
+            null,
+        )
+        assertNull(encodedVersionDelimiter.termsUri)
     }
 
     @Test

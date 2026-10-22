@@ -91,12 +91,15 @@ extension AccountTests {
     }
 
     func testLegalAccessRejectsMissingUnexpandedOrPrivateDestinations() {
+        let encodedVersionDelimiter =
+            "https://bookclub.example/terms?version%3D" + String(repeating: "a", count: 64)
         for value in [
             "", "$(BOOKCLUB_PRIVACY_POLICY_URL)", "http://bookclub.example/privacy",
             "file:///private/privacy.html", "javascript:alert(1)",
             "https://name:password@bookclub.example/privacy",
             "https://bookclub.example/privacy?token=secret",
             "https://bookclub.example/terms?version=not-a-sha256",
+            encodedVersionDelimiter,
             "https://bookclub.example/terms?version=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&draft=true",
             "https://bookclub.example/privacy#draft", "https:///privacy"
         ] {

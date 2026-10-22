@@ -95,7 +95,7 @@ struct LegalAccessConfiguration: Equatable, Sendable {
               components.user == nil,
               components.password == nil,
               components.fragment == nil,
-              permitsQuery(components.query, path: components.path),
+              permitsQuery(components.percentEncodedQuery, path: components.path),
               let url = components.url else { return nil }
         return url
     }
