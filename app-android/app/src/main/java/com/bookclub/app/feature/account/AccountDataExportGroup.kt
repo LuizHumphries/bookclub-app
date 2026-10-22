@@ -16,10 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.bookclub.app.app.AccountExportError
 import com.bookclub.app.app.AccountUiState
 import com.bookclub.app.app.BookclubActions
@@ -55,15 +58,18 @@ internal fun AccountDataExportGroup(
     var chooseFormat by remember { mutableStateOf(false) }
     val request = account.accountExportRequest
     val deadline = request?.nextAllowedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
+    val lifecycleOwner = LocalLifecycleOwner.current
     var cooldownClock by remember(user.id, request?.id, request?.nextAllowedAt) {
         mutableStateOf(Instant.now())
     }
-    LaunchedEffect(user.id, request?.id, request?.nextAllowedAt) {
-        cooldownClock = Instant.now()
-        val nextAllowedAt = deadline ?: return@LaunchedEffect
-        val remainingMillis = Duration.between(Instant.now(), nextAllowedAt).toMillis()
-        if (remainingMillis > 0) delay(remainingMillis + 1)
-        cooldownClock = Instant.now()
+    LaunchedEffect(lifecycleOwner, user.id, request?.id, request?.nextAllowedAt) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            cooldownClock = Instant.now()
+            val nextAllowedAt = deadline ?: return@repeatOnLifecycle
+            val remainingMillis = Duration.between(Instant.now(), nextAllowedAt).toMillis()
+            if (remainingMillis > 0) delay(remainingMillis + 1)
+            cooldownClock = Instant.now()
+        }
     }
     val cooldown = deadline?.takeIf { it.isAfter(cooldownClock) }
     val busy = account.isLoadingAccountExport || account.isRequestingAccountExport || request?.status == "processing"
