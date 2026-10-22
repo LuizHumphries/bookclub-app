@@ -35,6 +35,7 @@ import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.feature.account.AccountControllers
+import com.bookclub.app.feature.account.AccountExportController
 import com.bookclub.app.feature.account.AccountHost
 import com.bookclub.app.feature.badges.BadgesController
 import com.bookclub.app.feature.clubs.state.ClubBooksControllers
@@ -131,6 +132,7 @@ class SessionViewModel(
             authSession.installAuthenticatedUser(user)
     }
     private val account: AccountControllers = AccountControllers(store, repository, copy, profileImages, accountHost)
+    private val accountExport = AccountExportController(store, productRepository)
     private val libraryHost = object : LibraryHost {
         override fun onAuthenticatedMutationSucceeded(operation: OperationId): Unit =
             this@SessionViewModel.onAuthenticatedMutationSucceeded(operation)
@@ -732,6 +734,12 @@ class SessionViewModel(
     fun toggleDeletePasswordVisibility() = account.profile.toggleDeletePasswordVisibility()
 
     fun confirmDeleteAccount() = account.profile.confirmDeleteAccount()
+
+    fun loadAccountExportStatus() = accountExport.load()
+
+    fun refreshAccountExportStatus() = accountExport.refresh()
+
+    fun requestAccountExport(format: String) = accountExport.request(format)
 
     fun updateBookPage(
         userBookId: String,

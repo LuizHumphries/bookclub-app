@@ -1119,6 +1119,15 @@
       "expect": ["show only the first 3 notes inline", "open a sheet that pages five notes at a time with Previous and Next and a \"Page N of M\" label from the API total, never changing the inline preview, plus an error notice"],
       "iosEvidence": ["CommunityNotes", "CommunityTests"],
       "androidEvidence": ["CommunityNotesSection"]
+    },
+    {
+      "id": "account.data-export",
+      "area": "account",
+      "given": ["a reader is signed in with a verified email", "no export was accepted in the last 24 hours"],
+      "action": "request CSV or JSON from Account > Your data",
+      "expect": ["show the stored verified address and explain profile photos and reaction media are excluded", "send only format and a fresh client mutation UUID to the authenticated status/request contract", "after an ambiguous POST, retain the same logical attempt and require a successful status-only GET before allowing another POST", "after initial status-load failure, require a successful GET recovery before allowing a POST", "allow an accessible manual status GET while processing without automatically polling", "ignore an older status GET if a newer request result has already been published", "show processing and safe terminal outcomes with the server-owned cooldown, including global daily work-capacity failure before projection with a retained cooldown", "restore status and cooldown after reopening Account", "never permit another format or device to bypass the account-wide cooldown"],
+      "iosEvidence": ["AccountDataExportGroup", "AccountExportService", "AccountTests.testAccountExportPostHasOnlyFormatAndMutationId"],
+      "androidEvidence": ["AccountDataExportGroup", "AccountExportRepository", "AccountExportController"]
     }
   ]
 }

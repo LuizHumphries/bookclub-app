@@ -20,7 +20,36 @@ extension BookclubCopy {
     var accountSectionPreferences: String { localized("Preferences", "Preferências") }
     var accountSectionNotifications: String { localized("Notifications", "Notificações") }
     var accountSectionLegal: String { localized("Legal and support", "Legal e suporte") }
+    var accountSectionData: String { localized("Your data", "Seus dados") }
     var accountSectionDanger: String { localized("Account", "Conta") }
+
+    var accountExportRow: String { localized("Request a copy of your data", "Solicitar uma cópia dos seus dados") }
+    var accountExportChooseFormatTitle: String { localized("Choose a file format", "Escolha um formato de arquivo") }
+    var accountExportCSV: String { localized("CSV spreadsheet", "Planilha CSV") }
+    var accountExportJSON: String { localized("JSON file", "Arquivo JSON") }
+    var accountExportFormatMessage: String {
+        localized(
+            "We'll email the file to your verified address. Profile photos and reaction images or GIFs aren't included.",
+            "Enviaremos o arquivo para seu e-mail verificado. Fotos de perfil e mídias de reação não estão incluídas."
+        )
+    }
+    func accountExportDeliveryNote(email: String) -> String {
+        localized("We'll email the file to your verified address: \(email)", "Enviaremos o arquivo para seu e-mail verificado: \(email)")
+    }
+    var accountExportVerificationRequired: String {
+        localized("Verify your email before requesting an export.", "Verifique seu e-mail antes de solicitar a exportação.")
+    }
+    var accountExportPending: String { localized("Preparing your export…", "Preparando sua exportação…") }
+    var accountExportLoading: String { localized("Checking your latest request…", "Verificando sua solicitação mais recente…") }
+    var accountExportSent: String { localized("Your data export is on its way by email.", "Sua exportação está a caminho por e-mail.") }
+    var accountExportFailed: String { localized("We couldn't send your export. Your 24-hour request limit still applies.", "Não foi possível enviar sua exportação. O limite de 24 horas continua valendo.") }
+    var accountExportDailyCapacityReached: String { localized("Export requests are at today's processing limit. Your 24-hour request cooldown still applies.", "As solicitações de exportação atingiram o limite de processamento de hoje. O intervalo de 24 horas continua valendo.") }
+    var accountExportTooLarge: String { localized("This export is too large to email. Your 24-hour request limit still applies.", "Esta exportação é grande demais para enviar por e-mail. O limite de 24 horas continua valendo.") }
+    var accountExportDeliveryUnknown: String { localized("We couldn't confirm delivery. Check your inbox; the 24-hour request limit still applies.", "Não foi possível confirmar o envio. Confira sua caixa de entrada; o limite de 24 horas continua valendo.") }
+    var accountExportStatusUnavailable: String { localized("The latest export status is unavailable.", "O status da exportação mais recente está indisponível.") }
+    var accountExportRequestFailed: String { localized("We couldn't request the export. Try again after checking your latest status.", "Não foi possível solicitar a exportação. Confira o status mais recente antes de tentar de novo.") }
+    var accountExportRefreshStatus: String { localized("Check export status", "Verificar status da exportação") }
+    var accountExportCooldownPrefix: String { localized("You can request another export after ", "Você poderá solicitar outra exportação depois de ") }
 
     var accountNameRow: String { localized("Name", "Nome") }
     var accountEmailRow: String { localized("Email", "E-mail") }

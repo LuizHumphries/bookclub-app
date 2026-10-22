@@ -5,6 +5,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.LaunchedEffect
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.auth.AuthUser
@@ -50,6 +51,8 @@ fun AccountScreen(
 
         LegalGroup(legalAccess, copy, language)
 
+        AccountDataExportGroup(user, account, copy, language, actions)
+
         BookclubSettingsGroup(copy.text("accountSectionDanger", language)) {
             BookclubSettingsRow(
                 title = copy.text("signOutAction", language),
@@ -75,4 +78,5 @@ fun AccountScreen(
             )
         }
     }
+    LaunchedEffect(user.id) { actions.loadAccountExportStatus() }
 }

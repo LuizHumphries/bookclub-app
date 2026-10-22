@@ -75,6 +75,19 @@ struct AccountTabView: View {
 
             LegalGroup(copy: copy, legalAccess: legalAccess)
 
+            AccountDataExportGroup(
+                copy: copy,
+                email: user?.email,
+                isEmailVerified: user?.emailVerified == true,
+                request: model.accountExportRequest,
+                isLoading: model.isLoadingAccountExport,
+                isRequesting: model.isRequestingAccountExport,
+                needsStatusRefresh: model.needsAccountExportStatusRefresh,
+                errorMessage: model.accountExportErrorMessage,
+                onRequest: { format in model.requestAccountExport(format: format, language: settings.language) },
+                onRefreshStatus: { Task { await model.loadAccountExportStatus(language: settings.language) } }
+            )
+
             BookclubSettingsGroup(title: copy.accountSectionDanger) {
                 BookclubSettingsRow(
                     title: copy.signOutAction,
@@ -109,6 +122,9 @@ struct AccountTabView: View {
         .sheet(isPresented: $model.isChangingPassword, onDismiss: { model.cancelPasswordChange() }) {
             ChangePasswordSheet(email: user?.email ?? "", model: model)
         }
-        .task { if let badges { await badges.loadIfNeeded() } }
+        .task(id: user?.id) {
+            await model.loadAccountExportStatus(language: settings.language)
+            if user != nil, let badges { await badges.loadIfNeeded() }
+        }
     }
 }

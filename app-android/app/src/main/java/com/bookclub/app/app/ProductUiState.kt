@@ -134,6 +134,11 @@ data class AccountUiState(
     val deleteError: String? = null,
     val localImagePath: String? = null,
     val sessionIsMemoryOnly: Boolean = false,
+    val accountExportRequest: com.bookclub.app.core.product.accountexport.AccountExportRequest? = null,
+    val isLoadingAccountExport: Boolean = false,
+    val isRequestingAccountExport: Boolean = false,
+    val accountExportNeedsStatusRefresh: Boolean = false,
+    val accountExportError: AccountExportError? = null,
     val engagementSettings: EngagementSettings? = null,
     val isLoadingEngagementSettings: Boolean = false,
     val isUpdatingEngagementSettings: Boolean = false,
@@ -145,6 +150,11 @@ data class AccountUiState(
     val changelogAcknowledgementError: String? = null,
     val isChangelogAcknowledging: Boolean = false,
 )
+
+enum class AccountExportError {
+    StatusUnavailable,
+    RequestFailed,
+}
 
 data class LibraryUiState(
     val entries: List<LibraryEntry> = emptyList(),
