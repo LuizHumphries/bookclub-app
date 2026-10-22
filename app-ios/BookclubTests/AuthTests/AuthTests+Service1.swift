@@ -24,10 +24,10 @@ extension AuthTests {
 
             let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
             let json = try XCTUnwrap(
-                JSONSerialization.jsonObject(with: body) as? [String: String]
+                JSONSerialization.jsonObject(with: body) as? [String: Any]
             )
-            XCTAssertEqual(json["email"], "reader@example.com")
-            XCTAssertEqual(json["password"], "correct-horse")
+            XCTAssertEqual(json["email"] as? String, "reader@example.com")
+            XCTAssertEqual(json["password"] as? String, "correct-horse")
 
             return (
                 try XCTUnwrap(HTTPURLResponse(
@@ -238,12 +238,16 @@ extension AuthTests {
 
             let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
             let json = try XCTUnwrap(
-                JSONSerialization.jsonObject(with: body) as? [String: String]
+                JSONSerialization.jsonObject(with: body) as? [String: Any]
             )
-            XCTAssertEqual(json["name"], "New Reader")
-            XCTAssertEqual(json["email"], "new@example.com")
-            XCTAssertEqual(json["password"], "correct-horse")
-            XCTAssertEqual(json["confirmPassword"], "correct-horse")
+            XCTAssertEqual(json["name"] as? String, "New Reader")
+            XCTAssertEqual(json["email"] as? String, "new@example.com")
+            XCTAssertEqual(json["password"] as? String, "correct-horse")
+            XCTAssertEqual(json["confirmPassword"] as? String, "correct-horse")
+            XCTAssertEqual(json["acceptedTerms"] as? Bool, true)
+            XCTAssertEqual(json["acceptedTermsVersion"] as? String, String(repeating: "a", count: 64))
+            XCTAssertEqual(json["termsSource"] as? String, "ios")
+            XCTAssertEqual(json["termsLocale"] as? String, "en-US")
 
             return (
                 try XCTUnwrap(HTTPURLResponse(
@@ -265,7 +269,9 @@ extension AuthTests {
             name: "New Reader",
             email: "new@example.com",
             password: "correct-horse",
-            confirmPassword: "correct-horse"
+            confirmPassword: "correct-horse",
+            acceptedTermsVersion: String(repeating: "a", count: 64),
+            termsLocale: .englishUS
         )
 
         XCTAssertNil(service.currentUser)
@@ -273,6 +279,106 @@ extension AuthTests {
         XCTAssertNil(try tokenStore.read())
         MockURLProtocol.requestHandler = nil
     }
+
+    func testCurrentTermsPolicyRequiresLocalizedVersionedDocumentLink() async throws {
+        let service = try makeAuthService()
+        let version = String(repeating: "b", count: 64)
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.url?.path, "/v1/auth/terms")
+            let body = try JSONSerialization.data(withJSONObject: [
+                "version": version,
+                "documentSha256": version,
+                "effectiveDate": "2026-10-22",
+                "url": "https://bookclub.example/terms/en?version=\(String(repeating: "c", count: 64))",
+            ])
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            _ = try await service.currentTermsPolicy(language: .englishUS)
+            XCTFail("Expected a document URL with a mismatched version to be rejected")
+        } catch {
+            XCTAssertTrue(error is APIClientError)
+        }
+    }
+
+    func testCurrentTermsPolicyAcceptsAnHTTPSDocumentFromAnHTTPSAPI() async throws {
+        let service = try makeAuthService()
+        let version = String(repeating: "d", count: 64)
+        MockURLProtocol.requestHandler = { request in
+            let body = try JSONSerialization.data(withJSONObject: [
+                "version": version,
+                "documentSha256": version,
+                "effectiveDate": "2026-10-22",
+                "url": "https://bookclub-api-staging.vercel.app/terms/en?version=\(version)",
+            ])
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let policy = try await service.currentTermsPolicy(language: .englishUS)
+
+        XCTAssertEqual(policy.version, version)
+        XCTAssertEqual(policy.url.scheme, "https")
+    }
+
+    func testCurrentTermsPolicyRejectsHTTPDocumentFromAnHTTPSAPI() async throws {
+        let service = try makeAuthService()
+        let version = String(repeating: "e", count: 64)
+        MockURLProtocol.requestHandler = { request in
+            let body = try JSONSerialization.data(withJSONObject: [
+                "version": version,
+                "documentSha256": version,
+                "effectiveDate": "2026-10-22",
+                "url": "http://bookclub-api-staging.vercel.app/terms/en?version=\(version)",
+            ])
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            _ = try await service.currentTermsPolicy(language: .englishUS)
+            XCTFail("An HTTPS API must not publish a cleartext Terms document")
+        } catch {
+            XCTAssertTrue(error is APIClientError)
+        }
+    }
+
+    #if DEBUG
+    func testCurrentTermsPolicyAllowsHTTPDocumentOnLocalDebugOrigin() async throws {
+        let configuration = try AppConfiguration(infoDictionary: [
+            "API_BASE_URL": "http://localhost:3000",
+            "APP_LINK_BASE_URL": "https://bookclub-api-staging.vercel.app",
+        ])
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.protocolClasses = [MockURLProtocol.self]
+        let service = AuthService(
+            configuration: configuration,
+            session: URLSession(configuration: sessionConfiguration),
+            tokenStore: InMemoryTokenStore()
+        )
+        let version = String(repeating: "f", count: 64)
+        MockURLProtocol.requestHandler = { request in
+            let body = try JSONSerialization.data(withJSONObject: [
+                "version": version,
+                "documentSha256": version,
+                "effectiveDate": "2026-10-22",
+                "url": "http://localhost:3000/terms/en?version=\(version)",
+            ])
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let policy = try await service.currentTermsPolicy(language: .englishUS)
+
+        XCTAssertEqual(policy.version, version)
+        XCTAssertEqual(policy.url.scheme, "http")
+        XCTAssertEqual(policy.url.host, "localhost")
+        XCTAssertEqual(policy.url.port, 3000)
+    }
+    #endif
 
     func testAuthServicePatchesNameAndImageAndRefreshesTheUser() async throws {
         let tokenStore = InMemoryTokenStore()

@@ -1,15 +1,24 @@
 {
   "schemaVersion": 1,
-  "sourceOfTruth": "current app-ios views, models, services, and tests",
+  "sourceOfTruth": "current app-ios and app-android views, models, services, and tests",
   "scenarios": [
     {
       "id": "auth.registration.mailbox-setup",
       "area": "authentication",
-      "given": ["a reader submits valid signup fields"],
+      "given": ["a reader accepts the currently published Terms version and submits valid signup fields"],
       "action": "receive empty 202 from signUp",
       "expect": ["remain signed out without storing a session", "clear password fields and retain the normalized destination email", "show neutral check-your-email instructions titled Confira seu e-mail with Enviamos instruções para {email}. Abra a mensagem para concluir seu cadastro. while the mailbox carries verification steps for a new account or password-reset steps for a duplicate unverified account, then return to sign in", "preserve any pending club invitation until authenticated"],
       "iosEvidence": ["AccountViewModel.createAccount", "VerificationInstructionsView", "BookclubTests.testSignupAcceptedRetainsNormalizedEmailClearsPasswordsAndShowsNeutralCopy"],
       "androidEvidence": ["SessionViewModel.createAccount", "VerificationInstructionsScreen", "AuthRepositoryTest.treatsAcceptedSignupAsSignedOutUntilPasswordSetupAndSignin"]
+    },
+    {
+      "id": "auth.registration.versioned-terms-acceptance",
+      "area": "authentication",
+      "given": ["the create-account form loads the server-published Terms policy for the selected locale", "valid signup fields are present and the reader has not accepted the policy"],
+      "action": "attempt signup, review the linked document, and explicitly accept the displayed version",
+      "expect": ["keep signup unavailable until explicit acceptance", "load the exact SHA-256 version and effective date without caching", "link to the matching localized document with that version in its URL", "send acceptedTerms=true, the exact displayed version, locale, declared ios or android source, and only bounded allowlisted app metadata", "record acceptance time on the server", "on a stale-version response, clear consent and fetch the current policy again", "treat platform source as declared client metadata, not proof of device authenticity", "keep Privacy Policy access separate from Terms acceptance"],
+      "iosEvidence": ["AuthService.currentTermsPolicy", "CreateAccountView.termsAcceptance", "BookclubTests.testRegistrationRequiresCurrentExplicitAcceptanceBeforeRequestingSignup", "BookclubTests.testStaleTermsResponseRefetchesPolicyAndRequiresNewAcceptance"],
+      "androidEvidence": ["AuthRepository.currentTermsPolicy", "CreateAccountScreen", "AuthController.createAccount", "AuthRepositoryTest.readsNoStoreCurrentTermsPolicyForTheSelectedLocaleWithoutBearer", "auth.terms-required-versioned-acceptance"]
     },
     {
       "id": "library.notes.detail-before-edit",
@@ -24,7 +33,7 @@
       "area": "account",
       "given": ["the app is on landing, signup or Account", "public legal destinations are configured"],
       "action": "open Privacy Policy or Terms and Community Standards",
-      "expect": ["open the configured HTTPS document without a Bookclub authentication requirement", "show localized feedback if the destination is missing or cannot open", "never substitute an unfinished draft or invented URL", "signup review copy does not claim persisted terms acceptance"],
+      "expect": ["open public legal documents without a Bookclub authentication requirement", "use the server-published versioned Terms document in signup and require its explicit acceptance", "keep Privacy Policy separate from signup consent and visibly in draft status while unresolved facts remain", "show localized feedback if a destination is missing or cannot open"],
       "iosEvidence": ["LegalAccessLinks", "AccountTabView", "BookclubTests.testLegalAccessUsesConfiguredPublicDestinations", "BookclubTests.testLegalAccessRejectsMissingUnexpandedOrPrivateDestinations"]
     },
     {

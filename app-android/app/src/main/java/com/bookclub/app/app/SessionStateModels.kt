@@ -1,6 +1,7 @@
 package com.bookclub.app.app
 
 import com.bookclub.app.core.auth.AuthFailure
+import com.bookclub.app.core.auth.CurrentTermsPolicy
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -91,6 +92,11 @@ internal fun AuthFormState.leavingScreen(): AuthFormState = copy(
     resendMessageIsError = false,
     passwordIsVisible = false,
     isResendingVerification = false,
+    currentTermsPolicy = null,
+    termsPolicyLocale = null,
+    isLoadingCurrentTermsPolicy = false,
+    termsPolicyRequestFailed = false,
+    acceptedTermsVersion = null,
 )
 
 /**
@@ -120,6 +126,11 @@ data class AuthFormState(
     val resendMessage: String? = null,
     val resendMessageIsError: Boolean = false,
     val authLinkResultState: AuthLinkResultState = AuthLinkResultState.Idle,
+    val currentTermsPolicy: CurrentTermsPolicy? = null,
+    val termsPolicyLocale: ProductLanguage? = null,
+    val isLoadingCurrentTermsPolicy: Boolean = false,
+    val termsPolicyRequestFailed: Boolean = false,
+    val acceptedTermsVersion: String? = null,
 )
 
 sealed interface SessionState {

@@ -12,7 +12,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -124,8 +128,121 @@ class AuthRepositoryTest {
 
         assertEquals(
             AuthResult.SignupAccepted,
-            repository.signUp("Reader", "reader@example.com", "secret123", "secret123"),
+            repository.signUp(
+                "Reader",
+                "reader@example.com",
+                "secret123",
+                "secret123",
+                acceptedTermsVersion = "a".repeat(64),
+                termsLocale = "en-US",
+            ),
         )
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/v1/auth/sign-up", request.url?.encodedPath)
+        assertEquals(null, request.headers["Authorization"])
+        val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
+        assertEquals(true, body["acceptedTerms"]?.jsonPrimitive?.content?.toBoolean())
+        assertEquals("a".repeat(64), body["acceptedTermsVersion"]?.jsonPrimitive?.content)
+        assertEquals("android", body["termsSource"]?.jsonPrimitive?.content)
+        assertEquals("en-US", body["termsLocale"]?.jsonPrimitive?.content)
+        assertTrue(body["termsAppVersion"]?.jsonPrimitive?.content.orEmpty().length <= 64)
+        assertTrue(body["termsBuildNumber"]?.jsonPrimitive?.content.orEmpty().length <= 32)
+    }
+
+    @Test
+    fun readsNoStoreCurrentTermsPolicyForTheSelectedLocaleWithoutBearer() = runBlocking {
+        val version = "b".repeat(64)
+        server.enqueue(
+            MockResponse.Builder()
+                .code(200)
+                .body(
+                    """{"version":"$version","documentSha256":"$version","effectiveDate":"2026-10-22","url":"https://bookclub.example/terms?version=$version"}""",
+                )
+                .build(),
+        )
+
+        val policy = repository.currentTermsPolicy("pt-BR")
+
+        assertEquals(version, policy?.version)
+        assertEquals(version, policy?.documentSha256)
+        assertEquals("2026-10-22", policy?.effectiveDate)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/v1/auth/terms", request.url?.encodedPath)
+        assertEquals("pt-BR", request.url?.queryParameter("locale"))
+        assertEquals(null, request.headers["Authorization"])
+    }
+
+    @Test
+    fun rejectsCurrentTermsPolicyWhenDocumentLinkVersionDoesNotMatch() = runBlocking {
+        val version = "b".repeat(64)
+        server.enqueue(
+            MockResponse.Builder()
+                .code(200)
+                .body(
+                    """{"version":"$version","documentSha256":"$version","effectiveDate":"2026-10-22","url":"https://bookclub.example/terms?version=${"c".repeat(64)}"}""",
+                )
+                .build(),
+        )
+
+        assertEquals(null, repository.currentTermsPolicy("pt-BR"))
+    }
+
+    @Test
+    fun rejectsSameHostHttpTermsDowngradeFromAnHttpsApi() = runBlocking {
+        val version = "c".repeat(64)
+        val httpsApiUrl = server.url("/").newBuilder().scheme("https").build()
+        val httpDocumentUrl = server.url("/terms/en")
+            .newBuilder()
+            .addQueryParameter("version", version)
+            .build()
+        val downgradedRepository = repositoryWithTermsResponse(
+            httpsApiUrl,
+            """{"version":"$version","documentSha256":"$version","effectiveDate":"2026-10-22","url":"$httpDocumentUrl"}""",
+        )
+
+        assertEquals(null, downgradedRepository.currentTermsPolicy("en-US"))
+    }
+
+    @Test
+    fun allowsTermsDocumentOnTheLocalDebugEmulatorOrigin() = runBlocking {
+        val version = "d".repeat(64)
+        val apiBaseUrl = server.url("/").newBuilder()
+            .host("10.0.2.2")
+            .port(3000)
+            .build()
+        val documentUrl = apiBaseUrl.newBuilder()
+            .encodedPath("/terms/en")
+            .addQueryParameter("version", version)
+            .build()
+        val localRepository = repositoryWithTermsResponse(
+            apiBaseUrl,
+            """{"version":"$version","documentSha256":"$version","effectiveDate":"2026-10-22","url":"$documentUrl"}""",
+        )
+
+        val policy = localRepository.currentTermsPolicy("en-US")
+
+        assertEquals(version, policy?.version)
+        val acceptedPolicy = requireNotNull(policy)
+        assertEquals("http", acceptedPolicy.url.substringBefore("://"))
+        assertTrue(acceptedPolicy.url.startsWith("http://10.0.2.2:3000/terms/en?"))
+    }
+
+    private fun repositoryWithTermsResponse(baseUrl: HttpUrl, body: String): AuthRepository {
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                okhttp3.Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body.toResponseBody("application/json".toMediaType()))
+                    .build()
+            }
+            .build()
+        return AuthRepository(ApiClient(baseUrl, client, credentials), credentials)
     }
 
     @Test

@@ -37,6 +37,8 @@ data class BookclubActions(
     val togglePasswordVisibility: () -> Unit = {},
     val signIn: () -> Unit = {},
     val createAccount: () -> Unit = {},
+    val loadCurrentTermsPolicy: (ProductLanguage, Boolean) -> Unit = { _, _ -> },
+    val setTermsAcceptance: (Boolean) -> Unit = {},
     val requestPasswordReset: () -> Unit = {},
     val resetPassword: () -> Unit = {},
     val retryEmailVerification: () -> Unit = {},

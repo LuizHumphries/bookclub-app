@@ -87,7 +87,7 @@ extension BookclubCopy {
         case "EMAIL_NOT_VERIFIED": return emailNotVerified
         case "USER_CLUB_LIMIT_REACHED": return clubLimitReachedNotice
         default:
-            return code == nil ? (fallback ?? apiErrorUnknown) : apiErrorUnknown
+            return termsErrorMessage(code: code) ?? (code == nil ? (fallback ?? apiErrorUnknown) : apiErrorUnknown)
         }
     }
 

@@ -1,5 +1,5 @@
 {
-  "count" : 1572,
+  "count" : 1578,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -164,10 +164,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "Review our Terms and Community Standards before creating an account.",
+      "enUS" : "Accept the current Terms and Community Standards to create an account. The Privacy Policy is separate.",
       "key" : "createTerms",
       "member" : "createTerms",
-      "ptBR" : "Consulte nossos Termos e padrões da comunidade antes de criar sua conta.",
+      "ptBR" : "Aceite os Termos e padrões da comunidade atuais para criar sua conta. A Política de Privacidade é separada.",
       "section" : "Create account",
       "sourceLine" : 67,
       "variant" : 1
@@ -14147,6 +14147,60 @@
       "ptBR" : "Você entrou — boas-vindas a {clubName}",
       "section" : "Club join feedback",
       "sourceLine" : 4201,
+      "variant" : 1
+    },
+    {
+      "enUS" : "I have read and accept the Terms and Community Standards effective {date}.",
+      "key" : "termsAcceptanceStatement",
+      "member" : "termsAcceptanceStatement",
+      "ptBR" : "Li e aceito os Termos e padrões da comunidade vigentes em {date}.",
+      "section" : "Current Terms",
+      "sourceLine" : 4210,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Accept the current Terms to continue.",
+      "key" : "termsAcceptanceRequired",
+      "member" : "termsAcceptanceRequired",
+      "ptBR" : "Aceite os Termos atuais para continuar.",
+      "section" : "Current Terms",
+      "sourceLine" : 4216,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The current Terms are unavailable. Try again later.",
+      "key" : "termsUnavailable",
+      "member" : "termsUnavailable",
+      "ptBR" : "Os Termos atuais estão indisponíveis. Tente novamente mais tarde.",
+      "section" : "Current Terms",
+      "sourceLine" : 4219,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading current Terms…",
+      "key" : "termsLoading",
+      "member" : "termsLoading",
+      "ptBR" : "Carregando os Termos atuais…",
+      "section" : "Current Terms",
+      "sourceLine" : 4222,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The Terms changed. Review and accept the current version to continue.",
+      "key" : "termsUpdated",
+      "member" : "termsUpdated",
+      "ptBR" : "Os Termos mudaram. Leia e aceite a versão atual para continuar.",
+      "section" : "Current Terms",
+      "sourceLine" : 4225,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Read current Terms",
+      "key" : "readCurrentTerms",
+      "member" : "readCurrentTerms",
+      "ptBR" : "Ler os Termos atuais",
+      "section" : "Current Terms",
+      "sourceLine" : 4228,
       "variant" : 1
     }
   ],

@@ -94,6 +94,8 @@ enum APIErrorCode: Equatable {
         "SHARED_READING_ROUND_SCHEDULED",
         "TOKEN_EXPIRED",
         "TOO_MANY_REQUESTS",
+        "TERMS_NOT_PUBLISHED",
+        "TERMS_VERSION_OUTDATED",
         "UNAUTHORIZED",
         "UNPROCESSABLE_ENTITY",
         "UNSUPPORTED_MEDIA_TYPE",

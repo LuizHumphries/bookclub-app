@@ -6,6 +6,9 @@ extension AccountViewModel {
     func leaveScreen() {
         retainsNoticeAcrossDisappear = false
         abandonScreenRequests()
+        termsPolicyRequestGeneration &+= 1
+        isLoadingCurrentTermsPolicy = false
+        acceptedTermsVersion = nil
         resetFeedback()
         isPasswordRevealed = false
     }

@@ -53,6 +53,13 @@ extension AccountViewModel {
         guard validateCreateAccount(language: language) else { return false }
 
         let copy = BookclubCopy(language: language)
+        guard let currentTermsPolicy,
+              termsPolicyLocale == language,
+              acceptedTermsVersion == currentTermsPolicy.version else {
+            validationMessage = copy.termsAcceptanceRequired
+            invalidField = nil
+            return false
+        }
         guard let authService else {
             validationMessage = copy.authRequestFailed
             return false
@@ -68,16 +75,80 @@ extension AccountViewModel {
                 name: name.trimmingCharacters(in: .whitespacesAndNewlines),
                 email: submittedEmail,
                 password: password,
-                confirmPassword: confirmPassword
+                confirmPassword: confirmPassword,
+                acceptedTermsVersion: currentTermsPolicy.version,
+                termsLocale: language
             )
             password = ""
             confirmPassword = ""
             isPasswordRevealed = false
             return true
         } catch {
+            if (error as? APIClientError)?.errorCode?.rawValue == "TERMS_VERSION_OUTDATED" {
+                acceptedTermsVersion = nil
+                await loadCurrentTermsPolicy(language: language, force: true)
+                validationMessage = copy.termsUpdated
+                invalidField = nil
+                return false
+            }
+            if (error as? APIClientError)?.errorCode?.rawValue == "TERMS_NOT_PUBLISHED" {
+                self.currentTermsPolicy = nil
+                acceptedTermsVersion = nil
+                termsPolicyRequestFailed = true
+                validationMessage = copy.termsUnavailable
+                invalidField = nil
+                return false
+            }
             validationMessage = message(for: error, fallback: copy)
             return false
         }
+    }
+
+    func loadCurrentTermsPolicy(language: AppLanguage, force: Bool = false) async {
+        if !force, termsPolicyLocale == language, currentTermsPolicy != nil { return }
+        termsPolicyRequestGeneration &+= 1
+        let requestGeneration = termsPolicyRequestGeneration
+        let previousLocale = termsPolicyLocale
+        isLoadingCurrentTermsPolicy = true
+        termsPolicyRequestFailed = false
+        termsPolicyLocale = language
+
+        guard let authService else {
+            currentTermsPolicy = nil
+            acceptedTermsVersion = nil
+            isLoadingCurrentTermsPolicy = false
+            termsPolicyRequestFailed = true
+            return
+        }
+
+        do {
+            let policy = try await authService.currentTermsPolicy(language: language)
+            guard requestGeneration == termsPolicyRequestGeneration else { return }
+            if previousLocale != language || currentTermsPolicy?.version != policy.version {
+                acceptedTermsVersion = nil
+            }
+            currentTermsPolicy = policy
+            termsPolicyRequestFailed = false
+        } catch {
+            guard requestGeneration == termsPolicyRequestGeneration else { return }
+            currentTermsPolicy = nil
+            acceptedTermsVersion = nil
+            termsPolicyRequestFailed = true
+        }
+        isLoadingCurrentTermsPolicy = false
+    }
+
+    func formattedTermsEffectiveDate(language: AppLanguage) -> String? {
+        guard let dateValue = currentTermsPolicy?.effectiveDate else { return nil }
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let date = parser.date(from: dateValue) else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = language.locale
+        formatter.dateStyle = .long
+        formatter.timeStyle = .none
+        return formatter.string(from: date)
     }
     func isEmailNotVerified(_ error: Error) -> Bool {
         guard case let APIClientError.http(status, code, _) = error else { return false }

@@ -11,6 +11,19 @@ struct SignUpRequest: Encodable {
     let email: String
     let password: String
     let confirmPassword: String
+    let acceptedTerms: Bool
+    let acceptedTermsVersion: String
+    let termsSource: String
+    let termsAppVersion: String?
+    let termsBuildNumber: String?
+    let termsLocale: String
+}
+
+struct CurrentTermsPolicy: Decodable, Equatable, Sendable {
+    let version: String
+    let documentSha256: String
+    let effectiveDate: String
+    let url: URL
 }
 
 struct SignOutRequest: Encodable {

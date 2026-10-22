@@ -145,6 +145,8 @@ class ProductCopy private constructor(
             "SHARED_READING_ROUND_REQUIRED" -> "apiErrorRoundRequired"
             "SHARED_READING_ROUND_SCHEDULED" -> "apiErrorRoundScheduled"
             "TOKEN_EXPIRED" -> "verificationLinkExpired"
+            "TERMS_NOT_PUBLISHED" -> "termsUnavailable"
+            "TERMS_VERSION_OUTDATED" -> "termsUpdated"
             "TOO_MANY_REQUESTS" -> "apiErrorTooManyRequests"
             "UNAUTHORIZED" -> "apiErrorUnauthorized"
             "UNSUPPORTED_MEDIA_TYPE" -> "apiErrorUnsupportedMedia"

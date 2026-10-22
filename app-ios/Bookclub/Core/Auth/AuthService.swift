@@ -78,7 +78,9 @@ final class AuthService {
         name: String,
         email: String,
         password: String,
-        confirmPassword: String
+        confirmPassword: String,
+        acceptedTermsVersion: String,
+        termsLocale: AppLanguage
     ) async throws {
         let response = try await client.post(
             path: "v1/auth/sign-up",
@@ -86,10 +88,66 @@ final class AuthService {
                 name: name,
                 email: email,
                 password: password,
-                confirmPassword: confirmPassword
+                confirmPassword: confirmPassword,
+                acceptedTerms: true,
+                acceptedTermsVersion: acceptedTermsVersion,
+                termsSource: "ios",
+                termsAppVersion: Self.boundedMetadata(
+                    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+                    maximumLength: 64
+                ),
+                termsBuildNumber: Self.boundedMetadata(
+                    Bundle.main.infoDictionary?["CFBundleVersion"] as? String,
+                    maximumLength: 32
+                ),
+                termsLocale: termsLocale.rawValue
             )
         )
         guard response.statusCode == 202 else { throw APIClientError.invalidResponse }
+    }
+
+    func currentTermsPolicy(language: AppLanguage) async throws -> CurrentTermsPolicy {
+        let response = try await client.get(
+            path: "v1/auth/terms",
+            query: [URLQueryItem(name: "locale", value: language.rawValue)],
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            response: CurrentTermsPolicy.self
+        )
+        let expectedPath = language == .portugueseBR ? "/terms" : "/terms/en"
+        let expectedQuery = [URLQueryItem(name: "version", value: response.value.version)]
+        let documentURL = URLComponents(url: response.value.url, resolvingAgainstBaseURL: false)
+        guard response.response.statusCode == 200,
+              response.value.version == response.value.documentSha256,
+              response.value.version.count == 64,
+              let documentURL,
+              allowsTermsDocumentTransport(documentURL),
+              documentURL.host != nil,
+              documentURL.path == expectedPath,
+              documentURL.queryItems == expectedQuery else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    private func allowsTermsDocumentTransport(_ documentURL: URLComponents) -> Bool {
+        guard let scheme = documentURL.scheme?.lowercased() else { return false }
+        if scheme == "https" { return true }
+
+        #if DEBUG
+        let localHosts: Set<String> = ["localhost", "127.0.0.1", "::1", "10.0.2.2"]
+        guard scheme == "http",
+              client.baseURL.scheme?.lowercased() == "http",
+              let apiHost = client.baseURL.host?.lowercased(),
+              localHosts.contains(apiHost),
+              documentURL.host?.lowercased() == apiHost else {
+            return false
+        }
+        let apiPort = client.baseURL.port ?? 80
+        let documentPort = documentURL.port ?? 80
+        return documentPort == apiPort
+        #else
+        return false
+        #endif
     }
 
     func signOut(
@@ -319,6 +377,18 @@ final class AuthService {
 
     private func invalidateSessionProjections() {
         sessionProjectionGeneration &+= 1
+    }
+
+    private static func boundedMetadata(
+        _ rawValue: String?,
+        maximumLength: Int
+    ) -> String? {
+        guard let value = rawValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty,
+              value.count <= maximumLength else {
+            return nil
+        }
+        return value
     }
 
     private func persistSessionToken(from response: HTTPURLResponse) throws {
