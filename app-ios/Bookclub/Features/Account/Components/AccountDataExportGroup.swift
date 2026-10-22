@@ -7,8 +7,10 @@ struct AccountDataExportGroup: View {
     let request: AccountExportRequest?
     let isLoading: Bool
     let isRequesting: Bool
+    let needsStatusRefresh: Bool
     let errorMessage: String?
     let onRequest: (String) -> Void
+    let onRefreshStatus: () -> Void
 
     @State private var isChoosingFormat = false
 
@@ -32,8 +34,8 @@ struct AccountDataExportGroup: View {
             BookclubSettingsRow(
                 title: copy.accountExportRow,
                 note: rowNote,
-                role: isEmailVerified && cooldownDate == nil && !isBusy ? .action : .disabled,
-                action: isEmailVerified && cooldownDate == nil && !isBusy ? { isChoosingFormat = true } : nil,
+                role: isEmailVerified && cooldownDate == nil && !isBusy && !needsStatusRefresh ? .action : .disabled,
+                action: isEmailVerified && cooldownDate == nil && !isBusy && !needsStatusRefresh ? { isChoosingFormat = true } : nil,
                 hasTrailingContent: true
             ) {
                 if isBusy {
@@ -72,6 +74,26 @@ struct AccountDataExportGroup: View {
                     .padding(.horizontal, BookclubSpace.cardPadding)
                     .padding(.vertical, BookclubSpace.stackSm)
                     .accessibilityIdentifier("account.data-export.error")
+            }
+            if needsStatusRefresh {
+                BookclubRowDivider()
+                BookclubSettingsRow(
+                    title: copy.accountExportRefreshStatus,
+                    role: .action,
+                    action: onRefreshStatus,
+                    hasTrailingContent: true
+                ) {
+                    if isLoading {
+                        ProgressView().tint(BookclubColor.primary)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .bookclubIcon(BookclubIcon.sm)
+                            .foregroundStyle(BookclubColor.primary)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityIdentifier("account.data-export.refresh")
+                .disabled(isLoading || isRequesting)
             }
         }
         .confirmationDialog(

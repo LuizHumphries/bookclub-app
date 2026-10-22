@@ -137,6 +137,7 @@ data class AccountUiState(
     val accountExportRequest: com.bookclub.app.core.product.accountexport.AccountExportRequest? = null,
     val isLoadingAccountExport: Boolean = false,
     val isRequestingAccountExport: Boolean = false,
+    val accountExportNeedsStatusRefresh: Boolean = false,
     val accountExportError: AccountExportError? = null,
     val engagementSettings: EngagementSettings? = null,
     val isLoadingEngagementSettings: Boolean = false,

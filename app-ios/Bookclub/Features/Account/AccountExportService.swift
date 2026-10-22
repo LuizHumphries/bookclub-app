@@ -33,7 +33,13 @@ private struct CreateAccountExportRequest: Encodable {
 }
 
 @MainActor
-final class AccountExportService {
+protocol AccountExportServicing {
+    func getStatus() async throws -> AccountExportRequest?
+    func request(format: String, mutationID: String) async throws -> AccountExportRequest?
+}
+
+@MainActor
+final class AccountExportService: AccountExportServicing {
     private let client: APIClient
 
     init(client: APIClient) {

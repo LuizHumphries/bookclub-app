@@ -82,8 +82,10 @@ struct AccountTabView: View {
                 request: model.accountExportRequest,
                 isLoading: model.isLoadingAccountExport,
                 isRequesting: model.isRequestingAccountExport,
+                needsStatusRefresh: model.needsAccountExportStatusRefresh,
                 errorMessage: model.accountExportErrorMessage,
-                onRequest: { format in model.requestAccountExport(format: format, language: settings.language) }
+                onRequest: { format in model.requestAccountExport(format: format, language: settings.language) },
+                onRefreshStatus: { Task { await model.loadAccountExportStatus(language: settings.language) } }
             )
 
             BookclubSettingsGroup(title: copy.accountSectionDanger) {

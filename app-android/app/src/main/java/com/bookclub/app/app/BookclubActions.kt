@@ -119,6 +119,7 @@ data class BookclubActions(
     val confirmDeleteAccount: () -> Unit = {},
     val loadAccountExportStatus: () -> Unit = {},
     val requestAccountExport: (String) -> Unit = {},
+    val refreshAccountExportStatus: () -> Unit = {},
     val enableNotifications: (Boolean) -> Unit = {},
     val disableNotifications: () -> Unit = {},
     val setStreakReminder: (Boolean) -> Unit = {},

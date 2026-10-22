@@ -48,6 +48,7 @@ extension BookclubCopy {
     var accountExportDeliveryUnknown: String { localized("We couldn't confirm delivery. Check your inbox; the 24-hour request limit still applies.", "Não foi possível confirmar o envio. Confira sua caixa de entrada; o limite de 24 horas continua valendo.") }
     var accountExportStatusUnavailable: String { localized("The latest export status is unavailable.", "O status da exportação mais recente está indisponível.") }
     var accountExportRequestFailed: String { localized("We couldn't request the export. Try again after checking your latest status.", "Não foi possível solicitar a exportação. Confira o status mais recente antes de tentar de novo.") }
+    var accountExportRefreshStatus: String { localized("Check export status", "Verificar status da exportação") }
     var accountExportCooldownPrefix: String { localized("You can request another export after ", "Você poderá solicitar outra exportação depois de ") }
 
     var accountNameRow: String { localized("Name", "Nome") }

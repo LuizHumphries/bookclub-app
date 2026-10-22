@@ -142,7 +142,6 @@ enum class OperationId(
     UPDATE_CLUB_BOOK_PAGE_REACTION("updateClubBookPageReaction", HttpMethod.PATCH, "/v1/clubs/{clubId}/club-books/{clubBookId}/pages/{bookPage}/reactions/{reactionId}", setOf(200)),
     DELETE_CLUB_BOOK_PAGE_REACTION("deleteClubBookPageReaction", HttpMethod.DELETE, "/v1/clubs/{clubId}/club-books/{clubBookId}/pages/{bookPage}/reactions/{reactionId}", setOf(204), true),
     GET_CLUB_BOOK_PAGE_REACTION_MEDIA("getClubBookPageReactionMedia", HttpMethod.GET, "/v1/clubs/{clubId}/club-books/{clubBookId}/pages/{bookPage}/reactions/{reactionId}/media", setOf(200)),
-    GET_CURRENT_TERMS_POLICY("getCurrentTermsPolicy", HttpMethod.GET, "/v1/auth/terms", setOf(200)),
     GET_ENTITLEMENT_CAPABILITIES("getEntitlementCapabilities", HttpMethod.GET, "/v1/entitlements", setOf(200)),
     CREATE_ENTITLEMENT_PURCHASE_IDENTITY("createEntitlementPurchaseIdentity", HttpMethod.POST, "/v1/entitlements/purchase-identities", setOf(201)),
     VERIFY_ENTITLEMENT_PURCHASE("verifyEntitlementPurchase", HttpMethod.POST, "/v1/entitlements/verify", setOf(200)),

@@ -61,6 +61,7 @@ private fun BookclubActions.withShellActions(vm: SessionViewModel): BookclubActi
         confirmDeleteAccount = vm::confirmDeleteAccount,
         loadAccountExportStatus = vm::loadAccountExportStatus,
         requestAccountExport = vm::requestAccountExport,
+        refreshAccountExportStatus = vm::refreshAccountExportStatus,
         enableNotifications = vm::enableNotifications,
         disableNotifications = vm::disableNotifications,
         setMilestoneNotifications = vm::setMilestoneNotifications,

@@ -101,5 +101,10 @@ both platforms. Both use the same `account.data-export.*` accessibility/test IDs
 display the server-verified address without an editable recipient, restore the
 request and cooldown on account entry, and disable repeat requests while the
 request is processing or the server cooldown is active. A failed POST refreshes
-status before the UI can offer another request; an ambiguous delivery is shown
-with the server's retained cooldown.
+status before the UI can offer another request; if both the POST and status read
+fail, the original attempt stays unresolved and the UI offers a GET-only status
+check. Processing requests also expose a manual status check, with no automatic
+polling. Both platforms fence older status reads from newer mutations and show
+the same server status/cooldown copy. The export action is disabled while status
+recovery is required; after `delivery_unknown`, it follows the server cooldown and
+can create a new mutation only after that cooldown expires.

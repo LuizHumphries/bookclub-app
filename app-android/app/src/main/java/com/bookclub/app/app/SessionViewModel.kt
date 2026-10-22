@@ -737,6 +737,8 @@ class SessionViewModel(
 
     fun loadAccountExportStatus() = accountExport.load()
 
+    fun refreshAccountExportStatus() = accountExport.refresh()
+
     fun requestAccountExport(format: String) = accountExport.request(format)
 
     fun updateBookPage(

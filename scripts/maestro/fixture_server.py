@@ -251,6 +251,7 @@ class FixtureState:
             self.clubs = [club()]
             self.reactions: list[dict] = []
             self.account_export_request: dict | None = None
+            self.account_export_attempts: list[dict] = []
             self.fail_next_path: str | None = None
             self.fail_sticky = False
             self.expire_next = False
@@ -357,6 +358,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if path == "/__fixture/status":
             with STATE.lock:
                 self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books)})
+            return
+        if path == "/__fixture/account-export-attempts":
+            with STATE.lock:
+                self._write(200, {"attempts": list(STATE.account_export_attempts)})
             return
         if path == "/__fixture/reading-timezone-evidence":
             with STATE.lock:
@@ -546,6 +551,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 return
             now = datetime.now(timezone.utc)
             with STATE.lock:
+                STATE.account_export_attempts.append({
+                    "format": body["format"],
+                    "clientMutationId": mutation_id,
+                })
                 if STATE.account_export_request is None:
                     STATE.account_export_request = {
                         "id": "00000000-0000-4000-8000-0000000000e1",

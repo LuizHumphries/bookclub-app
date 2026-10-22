@@ -1,14 +1,22 @@
 import Foundation
 import Observation
 
+private struct PendingAccountExportAttempt {
+    let mutationID: String
+    let format: String
+    let previousRequestID: String?
+}
+
 /// Sign-out is reversible, so it happens on the first tap. Deletion is not, so it
 /// costs a second step and the current password — which the API demands anyway.
 @MainActor
 @Observable
 final class AccountTabViewModel {
     @ObservationIgnored private let authService: AuthService?
-    @ObservationIgnored private let accountExportService: AccountExportService?
+    @ObservationIgnored private let accountExportService: (any AccountExportServicing)?
     @ObservationIgnored private var accountExportSessionGeneration: UUID?
+    @ObservationIgnored private var accountExportOperationGeneration: UInt64 = 0
+    @ObservationIgnored private var pendingAccountExportAttempt: PendingAccountExportAttempt?
 
     var isSigningOut = false
     var errorMessage: String?
@@ -17,6 +25,7 @@ final class AccountTabViewModel {
     var isLoadingAccountExport = false
     var isRequestingAccountExport = false
     var accountExportErrorMessage: String?
+    var needsAccountExportStatusRefresh = false
 
     var isChangingPassword = false
     var isSendingResetLink = false
@@ -43,9 +52,13 @@ final class AccountTabViewModel {
     /// Lives next to the password field inside the sheet, not on the screen behind it.
     var deleteErrorMessage: String?
 
-    init(authService: AuthService? = nil) {
+    init(
+        authService: AuthService? = nil,
+        accountExportService: (any AccountExportServicing)? = nil
+    ) {
         self.authService = authService
-        self.accountExportService = authService.map { AccountExportService(client: $0.apiClient) }
+        self.accountExportService = accountExportService
+            ?? authService.map { AccountExportService(client: $0.apiClient) }
     }
 
     func loadAccountExportStatus(language: AppLanguage = .englishUS) async {
@@ -53,21 +66,26 @@ final class AccountTabViewModel {
         let expectedGeneration = authService?.sessionGeneration
         prepareAccountExportSession(expectedGeneration)
         guard authService?.currentUser != nil else { return }
-        guard !isLoadingAccountExport else { return }
+        guard !isLoadingAccountExport, !isRequestingAccountExport else { return }
+        accountExportOperationGeneration &+= 1
+        let operation = accountExportOperationGeneration
         isLoadingAccountExport = true
+        accountExportErrorMessage = nil
         defer {
-            if authService?.sessionGeneration == expectedGeneration {
+            if isCurrentAccountExportOperation(operation, session: expectedGeneration) {
                 isLoadingAccountExport = false
             }
         }
         do {
             let request = try await accountExportService.getStatus()
-            guard authService?.sessionGeneration == expectedGeneration else { return }
-            accountExportRequest = request
-            accountExportErrorMessage = nil
+            guard isCurrentAccountExportOperation(operation, session: expectedGeneration) else { return }
+            publishAccountExportStatus(request, copy: BookclubCopy(language: language))
         } catch {
-            guard authService?.sessionGeneration == expectedGeneration else { return }
-            accountExportErrorMessage = BookclubCopy(language: language).accountExportStatusUnavailable
+            guard isCurrentAccountExportOperation(operation, session: expectedGeneration) else { return }
+            needsAccountExportStatusRefresh = true
+            accountExportErrorMessage = pendingAccountExportAttempt == nil
+                ? BookclubCopy(language: language).accountExportStatusUnavailable
+                : BookclubCopy(language: language).accountExportRequestFailed
         }
     }
 
@@ -77,50 +95,106 @@ final class AccountTabViewModel {
         prepareAccountExportSession(expectedGeneration)
         guard authService?.currentUser?.emailVerified == true,
               !isRequestingAccountExport,
+              pendingAccountExportAttempt == nil,
+              !needsAccountExportStatusRefresh,
               accountExportRequest?.status != "processing",
               accountExportRequest?.nextAllowedDate.map({ $0 > Date() }) != true else { return }
         let copy = BookclubCopy(language: language)
-        let previousRequestID = accountExportRequest?.id
+        let attempt = PendingAccountExportAttempt(
+            mutationID: UUID().uuidString,
+            format: format,
+            previousRequestID: accountExportRequest?.id
+        )
+        pendingAccountExportAttempt = attempt
+        accountExportOperationGeneration &+= 1
+        let operation = accountExportOperationGeneration
+        isLoadingAccountExport = false
         isRequestingAccountExport = true
         accountExportErrorMessage = nil
+        needsAccountExportStatusRefresh = false
         Task {
             defer {
-                if authService?.sessionGeneration == expectedGeneration {
+                if isCurrentAccountExportOperation(operation, session: expectedGeneration) {
                     isRequestingAccountExport = false
                 }
             }
             do {
-                let request = try await accountExportService.request(format: format)
-                guard authService?.sessionGeneration == expectedGeneration else { return }
-                guard let request else {
-                    accountExportErrorMessage = copy.accountExportRequestFailed
-                    return
+                let request = try await accountExportService.request(
+                    format: attempt.format,
+                    mutationID: attempt.mutationID
+                )
+                guard isCurrentAccountExportOperation(operation, session: expectedGeneration) else { return }
+                if let request {
+                    publishAccountExportStatus(request, copy: copy)
+                } else {
+                    await reconcileAccountExportAttempt(
+                        attempt,
+                        service: accountExportService,
+                        copy: copy,
+                        operation: operation,
+                        session: expectedGeneration
+                    )
                 }
-                accountExportRequest = request
             } catch {
-                guard authService?.sessionGeneration == expectedGeneration else { return }
-                do {
-                    let latestRequest = try await accountExportService.getStatus()
-                    guard authService?.sessionGeneration == expectedGeneration else { return }
-                    accountExportRequest = latestRequest
-                    accountExportErrorMessage = latestRequest?.id == previousRequestID
-                        ? copy.accountExportRequestFailed
-                        : nil
-                } catch {
-                    guard authService?.sessionGeneration == expectedGeneration else { return }
-                    accountExportErrorMessage = copy.accountExportRequestFailed
-                }
+                guard isCurrentAccountExportOperation(operation, session: expectedGeneration) else { return }
+                await reconcileAccountExportAttempt(
+                    attempt,
+                    service: accountExportService,
+                    copy: copy,
+                    operation: operation,
+                    session: expectedGeneration
+                )
             }
+        }
+    }
+
+    private func reconcileAccountExportAttempt(
+        _ attempt: PendingAccountExportAttempt,
+        service: any AccountExportServicing,
+        copy: BookclubCopy,
+        operation: UInt64,
+        session: UUID?
+    ) async {
+        do {
+            let request = try await service.getStatus()
+            guard isCurrentAccountExportOperation(operation, session: session) else { return }
+            publishAccountExportStatus(request, copy: copy)
+            accountExportErrorMessage = request?.id == attempt.previousRequestID
+                ? copy.accountExportRequestFailed
+                : nil
+        } catch {
+            guard isCurrentAccountExportOperation(operation, session: session) else { return }
+            needsAccountExportStatusRefresh = true
+            accountExportErrorMessage = copy.accountExportRequestFailed
+        }
+    }
+
+    private func publishAccountExportStatus(_ request: AccountExportRequest?, copy: BookclubCopy) {
+        let attempt = pendingAccountExportAttempt
+        pendingAccountExportAttempt = nil
+        accountExportRequest = request
+        needsAccountExportStatusRefresh = request?.status == "processing"
+        if let attempt, request?.id == attempt.previousRequestID {
+            accountExportErrorMessage = copy.accountExportRequestFailed
+        } else {
+            accountExportErrorMessage = nil
         }
     }
 
     private func prepareAccountExportSession(_ generation: UUID?) {
         guard accountExportSessionGeneration != generation else { return }
         accountExportSessionGeneration = generation
+        accountExportOperationGeneration &+= 1
+        pendingAccountExportAttempt = nil
         accountExportRequest = nil
         isLoadingAccountExport = false
         isRequestingAccountExport = false
         accountExportErrorMessage = nil
+        needsAccountExportStatusRefresh = false
+    }
+
+    private func isCurrentAccountExportOperation(_ operation: UInt64, session: UUID?) -> Bool {
+        authService?.sessionGeneration == session && accountExportOperationGeneration == operation
     }
 
     func signOut(

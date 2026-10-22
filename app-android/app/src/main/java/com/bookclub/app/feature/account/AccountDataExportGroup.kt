@@ -54,7 +54,7 @@ internal fun AccountDataExportGroup(
     val cooldown = request?.nextAllowedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
         ?.takeIf { it.isAfter(Instant.now()) }
     val busy = account.isLoadingAccountExport || account.isRequestingAccountExport || request?.status == "processing"
-    val enabled = user.emailVerified == true && cooldown == null && !busy
+    val enabled = user.emailVerified == true && cooldown == null && !busy && !account.accountExportNeedsStatusRefresh
     val note = if (user.emailVerified == true) {
         copy.text("accountExportDeliveryNote", language, parameters = mapOf("email" to user.email.orEmpty()))
     } else {
@@ -121,6 +121,16 @@ internal fun AccountDataExportGroup(
                     vertical = BookclubSpace.stackSm,
                 ),
             )
+        }
+        if (account.accountExportNeedsStatusRefresh) {
+            BookclubDivider()
+            TextButton(
+                onClick = actions.refreshAccountExportStatus,
+                enabled = !account.isLoadingAccountExport && !account.isRequestingAccountExport,
+                modifier = Modifier.testTag("account.data-export.refresh"),
+            ) {
+                Text(copy.text("accountExportRefreshStatus", language))
+            }
         }
     }
 

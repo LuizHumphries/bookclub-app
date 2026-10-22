@@ -128,4 +128,236 @@ extension AccountTests {
         XCTAssertNil(model.accountExportRequest)
         XCTAssertEqual(getCount, 1)
     }
+
+    func testFailedPostAndFailedReconciliationKeepOneAttemptUntilStatusRefreshSucceeds() async throws {
+        var getCount = 0
+        let requestFailedStatus = expectation(description: "ambiguous POST reconciliation finished")
+        let service = FakeAccountExportService(
+            get: {
+                getCount += 1
+                switch getCount {
+                case 1: return nil
+                case 2:
+                    requestFailedStatus.fulfill()
+                    throw URLError(.notConnectedToInternet)
+                default:
+                    return self.exportRequest(
+                        id: "10000000-0000-4000-8000-000000000020",
+                        status: "sent",
+                        nextAllowedAt: "2999-01-01T00:00:00Z"
+                    )
+                }
+            },
+            request: { _, _ in throw URLError(.notConnectedToInternet) }
+        )
+        let model = AccountTabViewModel(
+            authService: try verifiedExportAuthService(),
+            accountExportService: service
+        )
+
+        await model.loadAccountExportStatus()
+        model.requestAccountExport(format: "json")
+        await fulfillment(of: [requestFailedStatus], timeout: 1)
+        await waitForExportIdle(model)
+
+        XCTAssertTrue(model.needsAccountExportStatusRefresh)
+        XCTAssertEqual(service.requestCalls.count, 1)
+        let firstMutationID = try XCTUnwrap(service.requestCalls.first?.mutationID)
+        XCTAssertNotNil(UUID(uuidString: firstMutationID))
+
+        model.requestAccountExport(format: "csv")
+        XCTAssertEqual(service.requestCalls.count, 1, "an unresolved attempt must not create a new UUID")
+
+        await model.loadAccountExportStatus()
+        XCTAssertEqual(model.accountExportRequest?.id, "10000000-0000-4000-8000-000000000020")
+        XCTAssertFalse(model.needsAccountExportStatusRefresh)
+        XCTAssertEqual(service.requestCalls.map(\.mutationID), [firstMutationID])
+    }
+
+    func testInitialStatusFailureRequiresAStatusReadBeforeCreatingAnExport() async throws {
+        var getCount = 0
+        let requestFinished = expectation(description: "request sent after recovered status")
+        let service = FakeAccountExportService(
+            get: {
+                getCount += 1
+                if getCount == 1 { throw URLError(.notConnectedToInternet) }
+                if getCount == 2 { return nil }
+                return self.exportRequest(
+                    id: "10000000-0000-4000-8000-000000000021",
+                    status: "sent",
+                    nextAllowedAt: "2999-01-01T00:00:00Z"
+                )
+            },
+            request: { _, _ in
+                requestFinished.fulfill()
+                return self.exportRequest(
+                    id: "10000000-0000-4000-8000-000000000021",
+                    status: "sent",
+                    nextAllowedAt: "2999-01-01T00:00:00Z"
+                )
+            }
+        )
+        let model = AccountTabViewModel(
+            authService: try verifiedExportAuthService(),
+            accountExportService: service
+        )
+
+        await model.loadAccountExportStatus()
+        XCTAssertTrue(model.needsAccountExportStatusRefresh)
+        model.requestAccountExport(format: "csv")
+        XCTAssertTrue(service.requestCalls.isEmpty)
+
+        await model.loadAccountExportStatus()
+        XCTAssertFalse(model.needsAccountExportStatusRefresh)
+        model.requestAccountExport(format: "csv")
+        await fulfillment(of: [requestFinished], timeout: 1)
+        await waitForExportIdle(model)
+
+        XCTAssertEqual(service.requestCalls.count, 1)
+        XCTAssertEqual(model.accountExportRequest?.status, "sent")
+    }
+
+    func testDelayedProcessingReadCannotOverwriteNewerSentPost() async throws {
+        let oldReadStarted = expectation(description: "old status read started")
+        let postFinished = expectation(description: "POST returned sent")
+        let gate = ExportStatusGate()
+        var getCount = 0
+        let service = FakeAccountExportService(
+            get: {
+                getCount += 1
+                if getCount == 1 {
+                    oldReadStarted.fulfill()
+                    return await gate.wait()
+                }
+                return nil
+            },
+            request: { _, _ in
+                postFinished.fulfill()
+                return self.exportRequest(
+                    id: "10000000-0000-4000-8000-000000000022",
+                    status: "sent",
+                    nextAllowedAt: "2999-01-01T00:00:00Z"
+                )
+            }
+        )
+        let model = AccountTabViewModel(
+            authService: try verifiedExportAuthService(),
+            accountExportService: service
+        )
+
+        let oldLoad = Task { await model.loadAccountExportStatus() }
+        await fulfillment(of: [oldReadStarted], timeout: 1)
+        model.requestAccountExport(format: "json")
+        await fulfillment(of: [postFinished], timeout: 1)
+        await waitForExportIdle(model)
+        gate.resume(self.exportRequest(
+            id: "10000000-0000-4000-8000-000000000023",
+            status: "processing",
+            nextAllowedAt: "2999-01-01T00:00:00Z"
+        ))
+        await oldLoad.value
+
+        XCTAssertEqual(model.accountExportRequest?.id, "10000000-0000-4000-8000-000000000022")
+        XCTAssertEqual(model.accountExportRequest?.status, "sent")
+        XCTAssertFalse(model.needsAccountExportStatusRefresh)
+    }
+
+    func testManualStatusRefreshMovesProcessingToUnknownWithoutAnotherPost() async throws {
+        var getCount = 0
+        let service = FakeAccountExportService(
+            get: {
+                getCount += 1
+                return self.exportRequest(
+                    id: "10000000-0000-4000-8000-000000000024",
+                    status: getCount == 1 ? "processing" : "delivery_unknown",
+                    nextAllowedAt: "2999-01-01T00:00:00Z"
+                )
+            }
+        )
+        let model = AccountTabViewModel(
+            authService: try verifiedExportAuthService(),
+            accountExportService: service
+        )
+
+        await model.loadAccountExportStatus()
+        XCTAssertTrue(model.needsAccountExportStatusRefresh)
+        await model.loadAccountExportStatus()
+
+        XCTAssertEqual(model.accountExportRequest?.status, "delivery_unknown")
+        XCTAssertFalse(model.needsAccountExportStatusRefresh)
+        XCTAssertTrue(service.requestCalls.isEmpty)
+    }
+
+    private func verifiedExportAuthService() throws -> AuthService {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-1")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        authService.currentUser = AuthUser(
+            id: "reader-1",
+            name: "A Reader",
+            email: "reader@example.test",
+            emailVerified: true,
+            image: nil
+        )
+        return authService
+    }
+
+    private func exportRequest(id: String, status: String, nextAllowedAt: String) -> AccountExportRequest {
+        AccountExportRequest(
+            id: id,
+            format: "json",
+            status: status,
+            requestedAt: "2026-10-22T10:00:00Z",
+            nextAllowedAt: nextAllowedAt,
+            completedAt: status == "sent" ? "2026-10-22T10:00:02Z" : nil,
+            failureCode: nil
+        )
+    }
+
+    private func waitForExportIdle(_ model: AccountTabViewModel) async {
+        for _ in 0..<100 where model.isRequestingAccountExport {
+            await Task.yield()
+        }
+    }
+}
+
+@MainActor
+private final class FakeAccountExportService: AccountExportServicing {
+    typealias Get = () async throws -> AccountExportRequest?
+    typealias Request = (String, String) async throws -> AccountExportRequest?
+
+    var get: Get
+    var requestHandler: Request
+    private(set) var requestCalls: [(format: String, mutationID: String)] = []
+
+    init(
+        get: @escaping Get = { nil },
+        request: @escaping Request = { _, _ in nil }
+    ) {
+        self.get = get
+        self.requestHandler = request
+    }
+
+    func getStatus() async throws -> AccountExportRequest? {
+        try await get()
+    }
+
+    func request(format: String, mutationID: String) async throws -> AccountExportRequest? {
+        requestCalls.append((format, mutationID))
+        return try await requestHandler(format, mutationID)
+    }
+}
+
+@MainActor
+private final class ExportStatusGate {
+    private var continuation: CheckedContinuation<AccountExportRequest?, Never>?
+
+    func wait() async -> AccountExportRequest? {
+        await withCheckedContinuation { continuation = $0 }
+    }
+
+    func resume(_ request: AccountExportRequest?) {
+        continuation?.resume(returning: request)
+        continuation = nil
+    }
 }
