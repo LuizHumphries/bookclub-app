@@ -13,7 +13,11 @@ extension PushSettingsModel {
         isLoading = true
         errorMessage = nil
         do {
-            let settings = try await engagementService.get()
+            let settings = try await readingTimeZoneSynchronizer.synchronize(
+                accountID: accountID,
+                generation: expectedGeneration,
+                forceRefresh: true
+            )
             guard isCurrent(accountID: accountID, generation: expectedGeneration) else {
                 isLoading = false
                 return

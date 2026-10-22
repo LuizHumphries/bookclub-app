@@ -1,6 +1,6 @@
 # Push parity manifest (iOS)
 
-iOS push, engagement-settings and notification-permission code lives in
+iOS push and notification-permission code lives in
 `app-ios/Bookclub/Features/Push/`. It was split from `PushNotifications.swift` (1483 lines) and
 `PushPayload.swift`. Type names are unchanged. Members that were `private` and are now used by
 extensions in other files are internal (`PushInstallationSynchronizer` storage and helpers, and
@@ -13,13 +13,13 @@ There is no UI in this feature, so verification relies on the unit tests.
 | Type | File |
 | --- | --- |
 | `PushDestination`, `PushPayload` | `Models/<Type>.swift` |
-| `PushSyncResult`, `PushSyncModelError`, `PushInstallationError`, `EngagementSettings`, `PushInstallationRequest`, `PushDeleteInstallationRequest`, `EngagementSettingsRequest` | `Models/<Type>.swift` |
+| `PushSyncResult`, `PushSyncModelError`, `PushInstallationError`, `PushInstallationRequest`, `PushDeleteInstallationRequest` | `Models/<Type>.swift` |
 | `Notification.Name` push names | `Models/Notification+PushNames.swift` |
 | `PushCredentialStore`, `KeychainPushCredentialStore`, `InMemoryPushCredentialStore` | `Services/<Type>.swift` |
 | `PushInstallationIDProviding`, `UnavailablePushInstallationIDProvider`, `FirebasePushInstallationIDProvider` (STAGING) | `Services/<Type>.swift` |
 | `PushInstallationSynchronizer` (storage, init, consent, enable/disable/synchronize) | `Services/PushInstallationSynchronizer.swift` |
 | `PushInstallationSynchronizer` upsert, delete, journal, operation gate | `Services/PushInstallationSynchronizer+Synchronize/+Remove/+Journal/+OperationGate.swift` |
-| `EngagementSettingsService`, `NotificationPermissionRuntime` | `Services/<Type>.swift` |
+| `NotificationPermissionRuntime` | `Services/<Type>.swift` |
 | `PushNotificationCoordinator` (STAGING and fallback variants) | `PushNotificationCoordinator.swift` |
 | `BookclubAppDelegate` | `BookclubAppDelegate.swift` |
 | `PushSettingsModel` (storage, init, sign-out) | `State/PushSettingsModel.swift` |
@@ -36,10 +36,14 @@ wiring edits. Folder slots match iOS (`models/`, `services/`, `state/`). Renames
 `InstallationIdProvider` -> `PushInstallationIDProviding`, `FirebaseInstallationIdProvider` ->
 `FirebasePushInstallationIDProvider`. `PushDestination`, `PushSessionBinding` and the ID-provider
 interface were split into their own files (one type per file). Tests moved to
-`src/test/.../feature/push/{models,services}`. The Android `PushController` (iOS
-`PushSettingsModel`) carries the engagement settings, consent and changelog-acknowledge logic;
-`EngagementSettings` lives in `core/product/changelog` on Android and is not part of this package.
+`src/test/.../feature/push/{models,services}`. The Android `PushController` (iOS `PushSettingsModel`) carries notification preferences, consent
+and changelog-acknowledge logic. The account-settings contract is shared across features and lives
+in iOS `Core/Settings` and Android `core/settings`.
 There is no push UI on either platform.
+
+Reading timezone ownership and lifecycle synchronization are described in
+[`settings.md`](settings.md). Notification preference patches omit `timeZone`, so a stale
+notification-settings snapshot cannot restore an older account timezone.
 
 ## iOS and Android differences (recorded, not fixed)
 
@@ -47,7 +51,7 @@ There is no push UI on either platform.
   extensions; Android keeps it in one file (429 lines).
 - iOS `PushSettingsModel` is split into `+Load/+Changelog/+Preferences/+Updates`; Android
   `PushController` stays one file.
-- iOS request/error models (`PushInstallationRequest`, `EngagementSettingsRequest`, errors) and the
+- iOS request/error models (`PushInstallationRequest`, errors) and the
   `PushCredentialStore` family have no Android file: Android builds the JSON inline in the
   synchronizer and uses `core/security` `CredentialStore`.
 - The release-note presentation state is owned by `PushSettingsModel` on iOS (it shares the

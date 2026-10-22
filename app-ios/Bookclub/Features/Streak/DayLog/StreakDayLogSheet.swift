@@ -36,11 +36,11 @@ struct StreakDayLogSheet: View {
             }
             .padding(BookclubSpace.containerMargin)
         }
+        .accessibilityIdentifier("home.streak.daylog.sheet")
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .bookclubSheet([.large])
         .interactiveDismissDisabled(model.phase == .saving)
-        .accessibilityIdentifier("home.streak.daylog.sheet")
     }
 
     /// The primary action stays pinned below the scrolling form so it is never

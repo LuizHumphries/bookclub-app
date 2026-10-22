@@ -160,6 +160,11 @@ Sign-in only works on a recent emulator when all of the following hold:
 
 - `scripts/maestro/fixture_server.py` is in memory and per run; `fixture-reset.js`
   resets it at the start of each flow.
+- `home.streak-day-log.yaml` arms the account to UTC, denies notification
+  permission, and expects the smoke device configured to `America/Sao_Paulo`.
+  It checks the synthetic call journal for settings GET → timezone PATCH →
+  reading progress. The fixture exposes only the current timezone and those
+  synthetic event names through `GET /__fixture/reading-timezone-evidence`.
 - It follows the real API contract: `POST /v1/user-books` creates only a
   want-to-read entry. A reading record (and so "Page x of y" on Home and the
   On the go tile) exists only after `POST /v1/user-books/{id}/reading-records`.

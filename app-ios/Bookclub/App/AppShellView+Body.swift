@@ -46,20 +46,19 @@ extension AppShellView {
         .onReceive(NotificationCenter.default.publisher(for: .bookclubPushDestinationTapped)) { _ in
             handlePendingPushDestination()
         }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { await pushSettingsModel.load(language: settings.language) }
-        }
         .onReceive(NotificationCenter.default.publisher(
             for: .bookclubBadgeAffectingMutationSucceeded
         )) { _ in
             Task { await badges.refresh() }
         }
-        .task {
-            await badges.loadIfNeeded()
-            await pushSettingsModel.load(language: settings.language)
-            handlePendingPushDestination()
-        }
+        .modifier(AppShellReadingTimeZoneLifecycle(
+            refresh: { await refreshReadingTimeZoneAndStreak() },
+            load: {
+                await badges.loadIfNeeded()
+                await refreshReadingTimeZoneAndStreak()
+                handlePendingPushDestination()
+            }
+        ))
         .background {
             BadgeAwardPresentationProbe(
                 isWaiting: scenePhase == .active && badges.isAwardPresented && !awardPresentationReady,
@@ -216,5 +215,28 @@ extension AppShellView {
                 }
             }
         }
+    }
+
+    private func refreshReadingTimeZoneAndStreak() async {
+        await pushSettingsModel.load(language: settings.language)
+        await streak.refresh()
+    }
+}
+
+private struct AppShellReadingTimeZoneLifecycle: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+    let refresh: @MainActor () async -> Void
+    let load: @MainActor () async -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+                Task { await refresh() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { await refresh() }
+            }
+            .task { await load() }
     }
 }

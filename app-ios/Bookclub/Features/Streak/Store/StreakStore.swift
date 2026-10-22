@@ -16,14 +16,21 @@ final class StreakStore {
     @ObservationIgnored private let service: any StreakFetching
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let prepareReadingTimeZone: @MainActor () async throws -> Void
     private var loadedMonth: CalendarMonth?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var readerPaged = false
 
-    init(service: any StreakFetching, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+    init(
+        service: any StreakFetching,
+        calendar: Calendar = .current,
+        now: @escaping () -> Date = Date.init,
+        prepareReadingTimeZone: @escaping @MainActor () async throws -> Void = {}
+    ) {
         self.service = service
         self.calendar = calendar
         self.now = now
+        self.prepareReadingTimeZone = prepareReadingTimeZone
         self.visibleMonth = CalendarMonth(containing: CalendarDay(now(), calendar: calendar))
     }
 
@@ -64,6 +71,17 @@ final class StreakStore {
     func refresh() async {
         generation += 1
         let token = generation
+        do {
+            try await prepareReadingTimeZone()
+        } catch is CancellationError {
+            return
+        } catch {
+            guard token == generation else { return }
+            statsFailed = true
+            monthFailed = true
+            return
+        }
+        guard token == generation else { return }
         async let statsResult: ReadingStreakStats? = try? await service.getStats()
         let fetched = await statsResult
         if token == generation { statsFailed = fetched == nil }
@@ -122,11 +140,14 @@ final class StreakStore {
         isLoadingMonth = true
         defer { if token == generation { isLoadingMonth = false } }
         do {
+            try await prepareReadingTimeZone()
             let response = try await service.getCalendar(from: month.firstDay, to: month.lastDay)
             guard token == generation, month == visibleMonth else { return }
             daysByDate = Dictionary(response.days.map { ($0.date, $0) }, uniquingKeysWith: { $1 })
             loadedMonth = month
             monthFailed = false
+        } catch is CancellationError {
+            return
         } catch {
             guard token == generation, month == visibleMonth else { return }
             if loadedMonth != month { daysByDate = [:] }

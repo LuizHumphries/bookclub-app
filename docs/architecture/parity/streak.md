@@ -30,6 +30,11 @@ day log sheet were extracted into stateless views. Closure props end in `()`.
 | `StreakDayLogPagesStepper` | `DayLog/StreakDayLogPagesStepper.swift` | `copy`, `book`, `input` (binding), `errorText` |
 | `StreakDayLogPreviewCard` | `DayLog/StreakDayLogPreviewCard.swift` | `copy`, `from`, `to` |
 
+Streak statistics and calendar reads wait for the shared account-timezone synchronizer before
+requesting date-based data. Authenticated launch/resume and system timezone changes refresh the
+profile-local day first; a failed or canceled timezone refresh does not fall back to a device-local
+calendar request.
+
 Day log logic types (`StreakDayLogModel`, `StreakDayKind`, `StreakDayLogMode`, `StreakDayLogValidation`,
 `ActivityDayReason`, `StreakDayLogInFlight`, `StreakDayLogClock`, `streakDayLabel`) each have their own file in `DayLog/`.
 

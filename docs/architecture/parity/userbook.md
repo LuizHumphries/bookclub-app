@@ -18,6 +18,11 @@ Shared finish components live in the app-level component folders (`Bookclub/Comp
 
 Android leaves take the entry plus `copy`, `language` and actions; iOS leaves that are pure take pre-localized values plus closures, and the container components (`PersonalBookNoteRows`, `PersonalBookNotesCard`, `PersonalBookNotesSection`, `PersonalBookReviewPreview`, `PersonalBookAudienceChip`, `PersonalBookHeader`) take `entry`, `copy` and the `UserBookModel`. Identical prop lists are not possible: Android reads state from `BookclubUiState` and calls `BookclubActions`; iOS binds to the model.
 
+Both platforms reconcile the account reading timezone before page-advance and completion writes.
+The shared library mutation path covers Home, personal-book and Club-vault progress, including
+historical `readAt` values. Partial dates and existing activity rows remain unchanged by timezone
+updates; only future activity-day bucketing uses the new account zone.
+
 ## Component parity
 
 ```parity

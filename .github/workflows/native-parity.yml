@@ -115,6 +115,7 @@ jobs:
             -only-testing:BookclubTests/PageReactionTransportTests \
             -only-testing:BookclubTests/PushPayloadTests \
             -only-testing:BookclubTests/PushNotificationsTests \
+            -only-testing:BookclubTests/ReadingTimeZoneSynchronizerTests \
             -only-testing:BookclubTests/ParityViewTests \
             test
 

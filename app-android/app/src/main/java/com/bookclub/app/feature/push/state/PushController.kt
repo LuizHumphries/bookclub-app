@@ -7,11 +7,10 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.product.changelog.ChangelogPresentation
 import com.bookclub.app.core.product.changelog.ChangelogPresentationState
-import com.bookclub.app.core.product.changelog.EngagementSettings
+import com.bookclub.app.core.settings.EngagementSettings
 import com.bookclub.app.feature.push.models.PushSessionBinding
 import com.bookclub.app.feature.push.models.PushSyncResult
 import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
-import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -45,27 +44,6 @@ internal class PushController(
             val sessionBinding = pushSessionBinding(accountID, capturedSessionGeneration)
             val synchronizer = pushTokenSynchronizer
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            if (notificationPermissionGranted && synchronizer != null) {
-                val initialized = try {
-                    productRepository.updateEngagementSettings(
-                        timeZone = TimeZone.getDefault().id,
-                    )
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Throwable) {
-                    if (isCurrentPushSession(accountID, capturedSessionGeneration)) {
-                        updateAccountState {
-                            it.copy(
-                                isUpdatingEngagementSettings = false,
-                                notificationError = copy.text("notificationsUpdateFailed", itLanguage()),
-                            )
-                        }
-                    }
-                    return@launch
-                }
-                if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-                updateAccountState { it.copy(engagementSettings = initialized) }
-            }
             val result = synchronizer?.enable(
                 accountID,
                 notificationPermissionGranted,
@@ -224,7 +202,13 @@ internal class PushController(
         updateAccountState { it.copy(isLoadingEngagementSettings = true, notificationError = null) }
         viewModelScope.launch {
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            val result = sessionRunCatching { productRepository.getEngagementSettings() }
+            val result = sessionRunCatching {
+                store.synchronizeReadingTimeZone(
+                    accountID = accountID,
+                    generation = capturedSessionGeneration,
+                    forceRefresh = force,
+                )
+            }
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
             result
                 .onSuccess { settings ->
@@ -253,16 +237,14 @@ internal class PushController(
         }
     }
 
-    internal fun updateEngagementSettings(settings: com.bookclub.app.core.product.changelog.EngagementSettings) {
+    internal fun updateEngagementSettings(settings: com.bookclub.app.core.settings.EngagementSettings) {
         val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
         val capturedSessionGeneration = sessionGeneration
         updateAccountState { it.copy(isUpdatingEngagementSettings = true, notificationError = null) }
-        val timezone = TimeZone.getDefault().id
         viewModelScope.launch {
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
             val result = sessionRunCatching {
                 productRepository.updateEngagementSettings(
-                    timeZone = timezone,
                     streakReminderEnabled = settings.streakReminderEnabled,
                     streakReminderLocalHour = settings.streakReminderLocalHour,
                     newClubBookNotificationsEnabled = settings.newClubBookNotificationsEnabled,

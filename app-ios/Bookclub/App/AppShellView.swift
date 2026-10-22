@@ -59,11 +59,19 @@ struct AppShellView: View {
             currentAccountID: { [weak authService] in authService?.currentUser?.id },
             currentSessionGeneration: { [weak authService] in authService?.sessionGeneration }
         )
+        let engagementService = EngagementSettingsService(client: authService.apiClient)
+        let readingTimeZoneSynchronizer = ReadingTimeZoneSynchronizer(
+            settingsService: engagementService,
+            isCurrent: { [weak authService] accountID, generation in
+                authService?.currentUser?.id == accountID && authService?.sessionGeneration == generation
+            }
+        )
         _pushSettingsModel = State(
             initialValue: PushSettingsModel(
                 authService: authService,
                 pushSynchronizer: pushSynchronizer,
-                engagementService: EngagementSettingsService(client: authService.apiClient),
+                engagementService: engagementService,
+                readingTimeZoneSynchronizer: readingTimeZoneSynchronizer,
                 runtime: pushRuntime
             )
         )
@@ -71,9 +79,21 @@ struct AppShellView: View {
         let pendingMutationAccountScope = PendingMutationAccountScope(journal: pendingMutationJournal)
         pendingMutationAccountScope.bind(authService.currentUser?.id)
         self.pendingMutationAccountScope = pendingMutationAccountScope
+        let prepareReadingTimeZone: @MainActor () async throws -> Void = { [weak authService] in
+            guard let authService, let accountID = authService.currentUser?.id else {
+                throw CancellationError()
+            }
+            _ = try await readingTimeZoneSynchronizer.synchronize(
+                accountID: accountID,
+                generation: authService.sessionGeneration
+            )
+        }
         // Same client again, so the shelf is loaded with the session the sign-in wrote.
         let library = LibraryStore(
-            service: UserBookService(client: authService.apiClient),
+            service: UserBookService(
+                client: authService.apiClient,
+                prepareReadingTimeZone: prepareReadingTimeZone
+            ),
             clubService: clubService,
             pendingMutationJournal: pendingMutationJournal,
             pendingMutationAccountScope: pendingMutationAccountScope
@@ -84,7 +104,12 @@ struct AppShellView: View {
         let initialStore = library
         #endif
         _store = State(initialValue: initialStore)
-        _streak = State(initialValue: StreakStore(service: StreakService(client: authService.apiClient)))
+        _streak = State(
+            initialValue: StreakStore(
+                service: StreakService(client: authService.apiClient),
+                prepareReadingTimeZone: prepareReadingTimeZone
+            )
+        )
         _badges = State(
             initialValue: BadgesStore(
                 service: BadgeService(client: authService.apiClient),

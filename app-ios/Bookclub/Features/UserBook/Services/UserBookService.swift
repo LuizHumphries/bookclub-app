@@ -8,9 +8,18 @@ import Foundation
 @MainActor
 final class UserBookService {
     let client: APIClient
+    private let prepareReadingTimeZone: @MainActor () async throws -> Void
 
-    init(client: APIClient) {
+    init(
+        client: APIClient,
+        prepareReadingTimeZone: @escaping @MainActor () async throws -> Void = {}
+    ) {
         self.client = client
+        self.prepareReadingTimeZone = prepareReadingTimeZone
+    }
+
+    func prepareForReadingProgress() async throws {
+        try await prepareReadingTimeZone()
     }
 
     // MARK: Reading

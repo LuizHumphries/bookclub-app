@@ -1,4 +1,4 @@
-package com.bookclub.app.core.product.changelog
+package com.bookclub.app.core.settings
 
 import kotlinx.serialization.Serializable
 

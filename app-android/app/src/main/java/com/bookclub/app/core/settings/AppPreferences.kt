@@ -43,6 +43,13 @@ class AppPreferences(context: Context) {
         preferences.edit().putString(AppearanceKey, appearance.name).apply()
     }
 
+    fun lastReportedReadingTimeZone(accountID: String): String? =
+        preferences.getString(ReadingTimeZoneKeyPrefix + accountID, null)
+
+    fun setLastReportedReadingTimeZone(accountID: String, timeZone: String) {
+        preferences.edit().putString(ReadingTimeZoneKeyPrefix + accountID, timeZone).apply()
+    }
+
     /**
      * Claims the device-level v1 first-launch notification prompt. The synchronous
      * commit is intentional: callers invoke this immediately before launching the
@@ -65,6 +72,7 @@ class AppPreferences(context: Context) {
         const val Name = "bookclub.preferences"
         const val LanguageKey = "language"
         const val AppearanceKey = "appearance"
+        const val ReadingTimeZoneKeyPrefix = "reading_timezone.last_reported."
         const val NotificationPermissionPromptV1AttemptedKey =
             "notification_permission_prompt_v1_attempted"
     }

@@ -34,8 +34,15 @@ internal class ReadingController(
 
     fun updateBookPage(userBookId: String, page: Int, finish: Boolean, readAt: PartialDate? = null) {
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        val capturedSessionGeneration = store.sessionGeneration
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val bounded = page.coerceIn(0, entry.pageCount.coerceAtLeast(0))
+        val reusableRecord = entry.currentRecord?.takeIf {
+            it.readingStatus in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
+        }
+        val pageAdvancesActivity = bounded > (reusableRecord?.currentPage ?: 0)
+        val completionAdvancesActivity = finish && reusableRecord?.readingStatus != ReadingStatus.Completed
         val createIntent = readingCreateIntent(userBookId)
         var progressIntent: MutationIntent? = null
         var transitionIntent: MutationIntent? = null
@@ -45,9 +52,10 @@ internal class ReadingController(
             var progressAccepted: ReadingRecord? = null
             var transitionStarted = false
             try {
-                val startingRecord = entry.currentRecord?.takeIf {
-                    it.readingStatus in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
-                } ?: productRepository.createReadingRecord(
+                if (pageAdvancesActivity || completionAdvancesActivity) {
+                    prepareReadingTimeZoneForMutation(userBookId, accountID, capturedSessionGeneration)
+                }
+                val startingRecord = reusableRecord ?: productRepository.createReadingRecord(
                     userBookId,
                     mutationIntents.idFor(createIntent),
                 ).also {
@@ -154,8 +162,10 @@ internal class ReadingController(
         onResult: (Result<ActivityDayReason?>) -> Unit,
     ) {
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
+        val capturedSessionGeneration = store.sessionGeneration
         val record = entry?.currentRecord?.takeIf { it.readingStatus == ReadingStatus.Reading }
-        if (record == null || userBookId in mutableState.value.product.library.mutatingIds) {
+        if (record == null || accountID == null || userBookId in mutableState.value.product.library.mutatingIds) {
             onResult(Result.failure(IllegalStateException("The book cannot take progress right now")))
             return
         }
@@ -163,6 +173,7 @@ internal class ReadingController(
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             try {
+                prepareReadingTimeZoneForMutation(userBookId, accountID, capturedSessionGeneration)
                 val progressed = productRepository.recordProgress(
                     record.id, page, mutationIntents.idFor(intent), readAt,
                     // The sheet already gated the day against the profile-local today.
@@ -240,12 +251,21 @@ internal class ReadingController(
         val record = mutableState.value.product.library.entries
             .firstOrNull { it.id == userBookId }
             ?.currentRecord ?: return
+        val accountID = if (transition == ReadingTransition.Complete) {
+            (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        } else null
+        val capturedSessionGeneration = store.sessionGeneration
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val intent = readingTransitionIntent(record.id, transition.name)
         val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
-            sessionRunCatching { productRepository.transitionReading(record.id, transition, mutationId) }
+            sessionRunCatching {
+                if (accountID != null) {
+                    prepareReadingTimeZoneForMutation(userBookId, accountID, capturedSessionGeneration)
+                }
+                productRepository.transitionReading(record.id, transition, mutationId)
+            }
                 .onSuccess {
                     mutationIntents.complete(intent)
                     applyReadingRecord(it, removeRecordId = if (transition == ReadingTransition.Reset) record.id else null)
@@ -395,6 +415,22 @@ internal class ReadingController(
         }
     }
 
+    private suspend fun prepareReadingTimeZoneForMutation(
+        userBookId: String,
+        accountID: String,
+        capturedSessionGeneration: Long,
+    ) {
+        withReadingMutationCancellationCleanup(
+            isCurrentSession = {
+                store.sessionGeneration == capturedSessionGeneration &&
+                    (mutableState.value.session as? SessionState.Authenticated)?.user?.id == accountID
+            },
+            clearBusyState = { setLibraryMutation(userBookId, false) },
+        ) {
+            store.synchronizeReadingTimeZone(accountID, capturedSessionGeneration)
+        }
+    }
+
     private fun removeReadingRecordLocally(userBookId: String, recordId: String) {
         loadStreak()
         mutableState.update { current ->
@@ -420,4 +456,15 @@ internal class ReadingController(
 
     suspend fun loadProgressHistory(recordId: String, order: ProgressHistorySort, page: Int): ProgressHistory =
         productRepository.progressHistory(recordId, order, page)
+}
+
+internal suspend fun <T> withReadingMutationCancellationCleanup(
+    isCurrentSession: () -> Boolean,
+    clearBusyState: () -> Unit,
+    block: suspend () -> T,
+): T = try {
+    block()
+} catch (error: CancellationException) {
+    if (isCurrentSession()) clearBusyState()
+    throw error
 }

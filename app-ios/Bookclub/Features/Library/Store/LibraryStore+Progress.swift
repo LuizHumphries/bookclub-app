@@ -20,6 +20,9 @@ extension LibraryStore {
     @discardableResult
     func setPage(_ page: Int, readAt: PartialDate? = nil, for id: String) async throws -> LibraryBook? {
         guard let service, let entry = book(id: id) else { return nil }
+        if page > entry.currentPage {
+            try await service.prepareForReadingProgress()
+        }
         let record: APIReadingRecord
         var acceptedStartGeneration: UInt64? = nil
         if let existing = entry.record {
@@ -320,6 +323,9 @@ extension LibraryStore {
     @discardableResult
     func transition(id: String, to transition: ReadingTransition) async throws -> LibraryBook? {
         guard let service, let record = book(id: id)?.record else { return nil }
+        if transition == .complete {
+            try await service.prepareForReadingProgress()
+        }
         let key = "reading-transition:\(record.id):\(transition.rawValue)"
         let updated = try await service.transition(
             recordId: record.id,

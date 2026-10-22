@@ -17,9 +17,8 @@ final class EngagementSettingsService {
         ).value
     }
 
-    func update(_ settings: EngagementSettings, mutationID: String = UUID().uuidString) async throws -> EngagementSettings {
+    func updatePreferences(_ settings: EngagementSettings, mutationID: String = UUID().uuidString) async throws -> EngagementSettings {
         try await update(
-            timeZone: settings.timeZone,
             streakReminderEnabled: settings.streakReminderEnabled,
             streakReminderLocalHour: settings.streakReminderLocalHour,
             newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled,

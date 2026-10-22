@@ -5,11 +5,15 @@ tags:
   - platform-ios
   - platform-android
   - reading.progress.absolute
+  - reading.timezone.owner-boundary
 
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
+      notifications: allow
 - extendedWaitUntil:
     visible:
       id: auth.landing
@@ -69,6 +73,9 @@ tags:
     text: "A Field Guide to Wonder"
 - tapOn:
     id: tab.home
+- scrollUntilVisible:
+    element:
+      text: "Page 10 of 320"
 - assertVisible:
     text: "Page 10 of 320"
 - tapOn:
