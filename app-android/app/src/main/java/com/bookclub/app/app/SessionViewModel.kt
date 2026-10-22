@@ -1084,7 +1084,7 @@ class SessionViewModel(
 
     private fun loadEngagementSettings(force: Boolean = false) = push.loadEngagementSettings(force)
 
-    private fun updateEngagementSettings(settings: com.bookclub.app.core.product.changelog.EngagementSettings) = push.updateEngagementSettings(settings)
+    private fun updateEngagementSettings(settings: com.bookclub.app.core.settings.EngagementSettings) = push.updateEngagementSettings(settings)
 
     fun acknowledgeChangelog() = push.acknowledgeChangelog()
 

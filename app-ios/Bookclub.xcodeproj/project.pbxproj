@@ -2165,10 +2165,22 @@
 			children = (
 				D131942FDA05E191AB327771 /* Copy */,
 				222D23CD2761AA09CFB8520F /* Auth */,
+				D921CDAC2CADB926ADE2EDDE /* Settings */,
 				526A0D0E5F0534633E99E1E6 /* Network */,
 			);
 			name = Core;
 			path = Core;
+			sourceTree = "<group>";
+		};
+		D921CDAC2CADB926ADE2EDDE /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				4F69385BBDE2FAAFFC8212DB /* EngagementSettingsService.swift */,
+				9421F9AD59BD9227F4D123A0 /* EngagementSettings.swift */,
+				DF95E45F309983C6F6223F6C /* EngagementSettingsRequest.swift */,
+			);
+			name = Settings;
+			path = Settings;
 			sourceTree = "<group>";
 		};
 		33391C0D8E28DBFCB3E90138 /* Components */ = {
@@ -3362,7 +3374,6 @@
 		BF957E2D90095C3A12EC68F5 /* Services */ = {
 			isa = PBXGroup;
 			children = (
-				4F69385BBDE2FAAFFC8212DB /* EngagementSettingsService.swift */,
 				0D04BFAAA3F60EB55B427C55 /* FirebasePushInstallationIDProvider.swift */,
 				A75656CEA6D1514A3C44B7D6 /* InMemoryPushCredentialStore.swift */,
 				D05FF02C33E8DCF5B9C65628 /* KeychainPushCredentialStore.swift */,
@@ -3877,8 +3888,6 @@
 		FFDA8D80096B931A3694E884 /* Models */ = {
 			isa = PBXGroup;
 			children = (
-				9421F9AD59BD9227F4D123A0 /* EngagementSettings.swift */,
-				DF95E45F309983C6F6223F6C /* EngagementSettingsRequest.swift */,
 				5878E789D44291EE13D0FD0E /* Notification+PushNames.swift */,
 				EC1C1DD9CC293999F5EDB3DF /* PushDeleteInstallationRequest.swift */,
 				7067E5FCF306213C442733B2 /* PushDestination.swift */,

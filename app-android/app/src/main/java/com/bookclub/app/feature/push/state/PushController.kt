@@ -7,7 +7,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.product.changelog.ChangelogPresentation
 import com.bookclub.app.core.product.changelog.ChangelogPresentationState
-import com.bookclub.app.core.product.changelog.EngagementSettings
+import com.bookclub.app.core.settings.EngagementSettings
 import com.bookclub.app.feature.push.models.PushSessionBinding
 import com.bookclub.app.feature.push.models.PushSyncResult
 import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
@@ -253,7 +253,7 @@ internal class PushController(
         }
     }
 
-    internal fun updateEngagementSettings(settings: com.bookclub.app.core.product.changelog.EngagementSettings) {
+    internal fun updateEngagementSettings(settings: com.bookclub.app.core.settings.EngagementSettings) {
         val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
         val capturedSessionGeneration = sessionGeneration
         updateAccountState { it.copy(isUpdatingEngagementSettings = true, notificationError = null) }

@@ -6,7 +6,7 @@ import com.bookclub.app.core.product.clubs.ClubInvitation
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.clubs.ClubSummary
 import com.bookclub.app.core.product.badges.BadgeDefinition
-import com.bookclub.app.core.product.changelog.EngagementSettings
+import com.bookclub.app.core.settings.EngagementSettings
 import com.bookclub.app.core.product.clubs.IssuedClubInvitation
 import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.core.product.library.LibraryFilter

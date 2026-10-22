@@ -1,5 +1,6 @@
 package com.bookclub.app.core.product.badges
 
+import com.bookclub.app.core.settings.EngagementSettings
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeDecoded
