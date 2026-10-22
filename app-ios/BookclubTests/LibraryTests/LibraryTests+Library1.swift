@@ -244,7 +244,7 @@ extension LibraryTests {
                 "GET /v1/engagement-settings",
                 "GET /v1/engagement-settings",
                 "GET /v1/engagement-settings",
-                "POST /v1/reading-records/record-warm-cache/progress",
+                "POST /v1/reading-records/record-warm-cache-book/progress",
             ]
         )
     }
@@ -735,9 +735,9 @@ private actor ForcedReadingTimeZoneRefreshScript {
             }
         }
 
-        if method == "POST", path == "/v1/reading-records/record-warm-cache/progress" {
+        if method == "POST", path == "/v1/reading-records/record-warm-cache-book/progress" {
             return response(request, status: 200, body: """
-            {"id":"record-warm-cache","userBookId":"warm-cache-book","status":"reading","currentPage":25,"totalPagesSnapshot":100,"startedAt":"2026-08-01T00:00:00Z","completedAt":null,"updatedAt":"2026-08-04T00:00:00Z","book":{"id":"book-warm-cache-book","source":"google_books","externalId":"warm-cache-book","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}
+            {"id":"record-warm-cache-book","userBookId":"warm-cache-book","status":"reading","currentPage":25,"totalPagesSnapshot":100,"startedAt":"2026-08-01T00:00:00Z","completedAt":null,"updatedAt":"2026-08-04T00:00:00Z","book":{"id":"book-warm-cache-book","source":"google_books","externalId":"warm-cache-book","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}
             """)
         }
         return response(request, status: 500, body: "unexpected request")
