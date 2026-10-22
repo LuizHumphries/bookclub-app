@@ -20,6 +20,7 @@ tags:
       AUTH_EMAIL: "qa.reader@example.test"
       AUTH_PASSWORD: "fixture-password-123"
       AUTH_EXPECTED_ID: shell
+- runScript: ../scripts/maestro/fixture-seed-export-cooldown.js
 - tapOn:
     id: tab.account
 - scrollUntilVisible:
@@ -29,6 +30,22 @@ tags:
     centerElement: true
 - assertVisible:
     text: "We'll email the file to your verified address: qa.reader@example.test|Enviaremos o arquivo para seu e-mail verificado: qa.reader@example.test"
+- extendedWaitUntil:
+    visible:
+      text: '(Your data export is on its way by email\.|Sua exportação está a caminho por e-mail\.)\n\n(You can request another export after |Você poderá solicitar outra exportação depois de ).+'
+    timeout: 10000
+- tapOn:
+    id: account.data-export.open
+- assertNotVisible:
+    text: "JSON file|Arquivo JSON"
+- assertNotVisible:
+    text: "CSV spreadsheet|Planilha CSV"
+- extendedWaitUntil:
+    visible:
+      text: '^(Your data export is on its way by email\.|Sua exportação está a caminho por e-mail\.)$'
+    timeout: 45000
+- assertNotVisible:
+    text: "You can request another export after |Você poderá solicitar outra exportação depois de "
 - tapOn:
     id: account.data-export.open
 - runFlow:

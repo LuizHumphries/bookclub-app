@@ -13,10 +13,22 @@ struct AccountDataExportGroup: View {
     let onRefreshStatus: () -> Void
 
     @State private var isChoosingFormat = false
+    @State private var cooldownClock = Date()
+
+    private var cooldownTaskID: String? {
+        guard let request else { return nil }
+        return "\(request.id):\(request.nextAllowedAt)"
+    }
 
     private var cooldownDate: Date? {
-        guard let date = request?.nextAllowedDate, date > Date() else { return nil }
+        guard let date = request?.nextAllowedDate, date > cooldownClock else { return nil }
         return date
+    }
+
+    private var requiresStatusRefresh: Bool {
+        needsStatusRefresh || (request.map {
+            $0.status == "processing" || !["sent", "failed", "delivery_unknown"].contains($0.status)
+        } ?? false)
     }
 
     private var isBusy: Bool {
@@ -34,8 +46,8 @@ struct AccountDataExportGroup: View {
             BookclubSettingsRow(
                 title: copy.accountExportRow,
                 note: rowNote,
-                role: isEmailVerified && cooldownDate == nil && !isBusy && !needsStatusRefresh ? .action : .disabled,
-                action: isEmailVerified && cooldownDate == nil && !isBusy && !needsStatusRefresh ? { isChoosingFormat = true } : nil,
+                role: isEmailVerified && cooldownDate == nil && !isBusy && !requiresStatusRefresh ? .action : .disabled,
+                action: isEmailVerified && cooldownDate == nil && !isBusy && !requiresStatusRefresh ? { isChoosingFormat = true } : nil,
                 hasTrailingContent: true
             ) {
                 if isBusy {
@@ -75,7 +87,7 @@ struct AccountDataExportGroup: View {
                     .padding(.vertical, BookclubSpace.stackSm)
                     .accessibilityIdentifier("account.data-export.error")
             }
-            if needsStatusRefresh {
+            if requiresStatusRefresh {
                 BookclubRowDivider()
                 BookclubSettingsRow(
                     title: copy.accountExportRefreshStatus,
@@ -108,6 +120,19 @@ struct AccountDataExportGroup: View {
             Button(copy.cancelAction, role: .cancel) {}
         } message: {
             Text(copy.accountExportFormatMessage)
+        }
+        .task(id: cooldownTaskID) {
+            cooldownClock = Date()
+            guard let deadline = request?.nextAllowedDate else { return }
+            let remaining = deadline.timeIntervalSinceNow
+            guard remaining > 0 else { return }
+            do {
+                try await Task.sleep(for: .seconds(remaining))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            cooldownClock = Date()
         }
     }
 

@@ -536,6 +536,24 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 STATE.expire_next = True
             self._write(204)
             return
+        if path == "/__fixture/account-export-cooldown":
+            body = self._json_body()
+            if body != {"seconds": 30}:
+                self._write(400, {"code": "BAD_REQUEST", "message": "invalid export cooldown fixture"})
+                return
+            now = datetime.now(timezone.utc)
+            with STATE.lock:
+                STATE.account_export_request = {
+                    "id": "00000000-0000-4000-8000-0000000000e0",
+                    "format": "json",
+                    "status": "sent",
+                    "requestedAt": (now - timedelta(seconds=2)).isoformat().replace("+00:00", "Z"),
+                    "nextAllowedAt": (now + timedelta(seconds=30)).isoformat().replace("+00:00", "Z"),
+                    "completedAt": (now - timedelta(seconds=1)).isoformat().replace("+00:00", "Z"),
+                    "failureCode": None,
+                }
+            self._write(204)
+            return
         if path == "/v1/account/data-export":
             if not self._guard(path):
                 return
@@ -555,16 +573,21 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     "format": body["format"],
                     "clientMutationId": mutation_id,
                 })
-                if STATE.account_export_request is None:
-                    STATE.account_export_request = {
-                        "id": "00000000-0000-4000-8000-0000000000e1",
-                        "format": body["format"],
-                        "status": "sent",
-                        "requestedAt": now.isoformat().replace("+00:00", "Z"),
-                        "nextAllowedAt": (now + timedelta(hours=24)).isoformat().replace("+00:00", "Z"),
-                        "completedAt": now.isoformat().replace("+00:00", "Z"),
-                        "failureCode": None,
-                    }
+                previous = STATE.account_export_request
+                if previous is not None:
+                    previous_deadline = datetime.fromisoformat(previous["nextAllowedAt"].replace("Z", "+00:00"))
+                    if previous_deadline > now:
+                        self._write(429, {"code": "RATE_LIMITED", "message": "fixture export cooldown is active"})
+                        return
+                STATE.account_export_request = {
+                    "id": "00000000-0000-4000-8000-0000000000e1",
+                    "format": body["format"],
+                    "status": "sent",
+                    "requestedAt": now.isoformat().replace("+00:00", "Z"),
+                    "nextAllowedAt": (now + timedelta(hours=24)).isoformat().replace("+00:00", "Z"),
+                    "completedAt": now.isoformat().replace("+00:00", "Z"),
+                    "failureCode": None,
+                }
                 self._write(200, {"request": STATE.account_export_request})
             return
         if path == "/v1/auth/sign-up":

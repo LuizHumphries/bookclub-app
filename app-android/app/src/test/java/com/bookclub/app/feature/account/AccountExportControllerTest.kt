@@ -49,6 +49,47 @@ class AccountExportControllerTest : ProductRepositoryTestBase() {
     }
 
     @Test
+    fun unknownExpiredStatusFailsClosedUntilAnAuthoritativeRefresh(): Unit = runBlocking {
+        val unknown = exportRequest(
+            status = "future_server_status",
+            nextAllowedAt = "2000-01-01T00:00:00Z",
+        )
+        val failed = exportRequest(
+            id = "10000000-0000-4000-8000-000000000026",
+            status = "failed",
+            nextAllowedAt = "2000-01-01T00:00:00Z",
+        )
+        val sent = exportRequest(
+            id = "10000000-0000-4000-8000-000000000027",
+            nextAllowedAt = Instant.now().plusSeconds(86_400).toString(),
+        )
+        val repository = FakeAccountExportApi(
+            statusResponses = ArrayDeque(listOf(unknown, failed)),
+            requestResponse = { _, _ -> AccountExportStatusResponse(sent) },
+        )
+        val (store, scope) = store()
+        try {
+            val controller = AccountExportController(store, repository)
+
+            controller.load()
+            assertTrue(store.mutableState.value.product.account.accountExportNeedsStatusRefresh)
+            store.updateAccountState { it.copy(accountExportNeedsStatusRefresh = false) }
+            controller.request("json")
+            assertTrue(repository.requestCalls.isEmpty())
+
+            controller.refresh()
+            assertEquals("failed", store.mutableState.value.product.account.accountExportRequest?.status)
+            assertFalse(store.mutableState.value.product.account.accountExportNeedsStatusRefresh)
+            controller.request("json")
+
+            assertEquals(1, repository.requestCalls.size)
+            assertEquals(sent, store.mutableState.value.product.account.accountExportRequest)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun lostPostResponseRefreshesTheServerCooldownBeforeEnablingAnotherRequest(): Unit = runBlocking {
         val cooldown = exportRequest(nextAllowedAt = Instant.now().plusSeconds(86_400).toString())
         val repository = FakeAccountExportApi(
@@ -139,6 +180,8 @@ class AccountExportControllerTest : ProductRepositoryTestBase() {
         val repository = FakeAccountExportApi(
             getHandler = { call ->
                 if (call == 1) {
+                    AccountExportStatusResponse(null)
+                } else if (call == 2) {
                     started.complete(Unit)
                     withContext(NonCancellable) { oldRead.await() }
                 } else {
@@ -150,6 +193,7 @@ class AccountExportControllerTest : ProductRepositoryTestBase() {
         val (store, scope) = store()
         try {
             val controller = AccountExportController(store, repository)
+            controller.load()
             controller.load()
             started.await()
 
@@ -201,6 +245,7 @@ class AccountExportControllerTest : ProductRepositoryTestBase() {
         val (store, scope) = store()
         try {
             val controller = AccountExportController(store, repository)
+            controller.load()
             controller.request("json")
             assertEquals(1, repository.requestCalls.size)
 
