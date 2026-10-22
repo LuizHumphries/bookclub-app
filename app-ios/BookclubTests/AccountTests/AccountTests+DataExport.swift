@@ -95,6 +95,56 @@ extension AccountTests {
         XCTAssertFalse(model.isRequestingAccountExport)
     }
 
+    func testUnknownExpiredStatusFailsClosedUntilAnAuthoritativeRefresh() async throws {
+        var getCount = 0
+        let service = FakeAccountExportService(
+            get: {
+                getCount += 1
+                if getCount == 1 {
+                    return self.exportRequest(
+                        id: "10000000-0000-4000-8000-000000000025",
+                        status: "future_server_status",
+                        nextAllowedAt: "2000-01-01T00:00:00Z"
+                    )
+                }
+                return self.exportRequest(
+                    id: "10000000-0000-4000-8000-000000000026",
+                    status: "failed",
+                    nextAllowedAt: "2000-01-01T00:00:00Z"
+                )
+            },
+            request: { _, _ in
+                self.exportRequest(
+                    id: "10000000-0000-4000-8000-000000000027",
+                    status: "sent",
+                    nextAllowedAt: "2999-01-01T00:00:00Z"
+                )
+            }
+        )
+        let model = AccountTabViewModel(
+            authService: try verifiedExportAuthService(),
+            accountExportService: service
+        )
+
+        await model.loadAccountExportStatus()
+        XCTAssertEqual(model.accountExportRequest?.status, "future_server_status")
+        XCTAssertTrue(model.needsAccountExportStatusRefresh)
+
+        // The request owner must fail closed even if a stale UI flag is cleared.
+        model.needsAccountExportStatusRefresh = false
+        model.requestAccountExport(format: "json")
+        XCTAssertTrue(service.requestCalls.isEmpty)
+
+        await model.loadAccountExportStatus()
+        XCTAssertEqual(model.accountExportRequest?.status, "failed")
+        XCTAssertFalse(model.needsAccountExportStatusRefresh)
+
+        model.requestAccountExport(format: "json")
+        await waitForExportIdle(model)
+        XCTAssertEqual(service.requestCalls.count, 1)
+        XCTAssertEqual(model.accountExportRequest?.status, "sent")
+    }
+
     func testSigningOutClearsRestoredExportStateWithoutAnUnauthenticatedReload() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-1")
@@ -225,7 +275,8 @@ extension AccountTests {
         let service = FakeAccountExportService(
             get: {
                 getCount += 1
-                if getCount == 1 {
+                if getCount == 1 { return nil }
+                if getCount == 2 {
                     oldReadStarted.fulfill()
                     return await gate.wait()
                 }
@@ -245,6 +296,7 @@ extension AccountTests {
             accountExportService: service
         )
 
+        await model.loadAccountExportStatus()
         let oldLoad = Task { await model.loadAccountExportStatus() }
         await fulfillment(of: [oldReadStarted], timeout: 1)
         model.requestAccountExport(format: "json")

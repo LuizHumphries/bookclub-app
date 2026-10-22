@@ -11,14 +11,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.bookclub.app.app.AccountExportError
 import com.bookclub.app.app.AccountUiState
 import com.bookclub.app.app.BookclubActions
@@ -35,6 +39,8 @@ import com.bookclub.app.ui.components.BookclubSettingsRow
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import kotlinx.coroutines.delay
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -51,10 +57,26 @@ internal fun AccountDataExportGroup(
 ) {
     var chooseFormat by remember { mutableStateOf(false) }
     val request = account.accountExportRequest
-    val cooldown = request?.nextAllowedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
-        ?.takeIf { it.isAfter(Instant.now()) }
+    val deadline = request?.nextAllowedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var cooldownClock by remember(user.id, request?.id, request?.nextAllowedAt) {
+        mutableStateOf(Instant.now())
+    }
+    LaunchedEffect(lifecycleOwner, user.id, request?.id, request?.nextAllowedAt) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            cooldownClock = Instant.now()
+            val nextAllowedAt = deadline ?: return@repeatOnLifecycle
+            val remainingMillis = Duration.between(Instant.now(), nextAllowedAt).toMillis()
+            if (remainingMillis > 0) delay(remainingMillis + 1)
+            cooldownClock = Instant.now()
+        }
+    }
+    val cooldown = deadline?.takeIf { it.isAfter(cooldownClock) }
     val busy = account.isLoadingAccountExport || account.isRequestingAccountExport || request?.status == "processing"
-    val enabled = user.emailVerified == true && cooldown == null && !busy && !account.accountExportNeedsStatusRefresh
+    val requiresStatusRefresh = account.accountExportNeedsStatusRefresh || request?.let {
+        it.status == "processing" || it.status !in setOf("sent", "failed", "delivery_unknown")
+    } == true
+    val enabled = user.emailVerified == true && cooldown == null && !busy && !requiresStatusRefresh
     val note = if (user.emailVerified == true) {
         copy.text("accountExportDeliveryNote", language, parameters = mapOf("email" to user.email.orEmpty()))
     } else {
@@ -122,7 +144,7 @@ internal fun AccountDataExportGroup(
                 ),
             )
         }
-        if (account.accountExportNeedsStatusRefresh) {
+        if (requiresStatusRefresh) {
             BookclubDivider()
             TextButton(
                 onClick = actions.refreshAccountExportStatus,

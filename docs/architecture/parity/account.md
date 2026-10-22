@@ -112,5 +112,9 @@ fail, the original attempt stays unresolved and the UI offers a GET-only status
 check. Processing requests also expose a manual status check, with no automatic
 polling. Both platforms fence older status reads from newer mutations and show
 the same server status/cooldown copy. The export action is disabled while status
-recovery is required; after `delivery_unknown`, it follows the server cooldown and
-can create a new mutation only after that cooldown expires.
+recovery is required, including when a new server status is unknown. An
+authoritative GET resolves an unknown status; only a missing request or known
+terminal statuses can admit another mutation. After `delivery_unknown`, it follows
+the server cooldown and can create a new mutation only after that cooldown expires.
+Both groups schedule one cancellable refresh at `nextAllowedAt`, so a screen left
+open enables the action at the deadline without polling.

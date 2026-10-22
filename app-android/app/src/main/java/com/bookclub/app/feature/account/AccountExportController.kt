@@ -78,7 +78,7 @@ internal class AccountExportController(
 
         val currentRequest = state.product.account.accountExportRequest
         if (pendingAttempt != null || state.product.account.accountExportNeedsStatusRefresh) return
-        if (currentRequest?.status == "processing") return
+        if (currentRequest != null && currentRequest.status !in setOf("sent", "failed", "delivery_unknown")) return
         if (currentRequest?.nextAllowedAt?.let(::parseInstant)?.isAfter(Instant.now()) == true) return
 
         // Starting a newer mutation invalidates every earlier status read in this session.
@@ -150,7 +150,9 @@ internal class AccountExportController(
         store.updateAccountState {
             it.copy(
                 accountExportRequest = request,
-                accountExportNeedsStatusRefresh = request?.status == "processing",
+                accountExportNeedsStatusRefresh = request?.let {
+                    it.status == "processing" || it.status !in setOf("sent", "failed", "delivery_unknown")
+                } ?: false,
                 accountExportError = if (attempt != null && request?.id == attempt.previousRequestId) {
                     AccountExportError.RequestFailed
                 } else {
@@ -172,7 +174,7 @@ internal class AccountExportController(
                 accountExportRequest = null,
                 isLoadingAccountExport = false,
                 isRequestingAccountExport = false,
-                accountExportNeedsStatusRefresh = false,
+                accountExportNeedsStatusRefresh = true,
                 accountExportError = null,
             )
         }

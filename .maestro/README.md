@@ -35,7 +35,7 @@ Settings export.
 | `community.rating-and-notes.yaml` | Search shows the Bookclub community rating (1 voter, 12 voters); detail shows anonymous reader notes, a restricted placeholder, Report, and Show more pagination (iOS and Android). |
 | `community.absent.yaml` | A book with no community rating or notes shows no community rating on the card or detail and no notes block (iOS and Android). |
 | `reading.note-composer.yaml` | Library book: no reader notes on the page, "Create your note" opens the composer modal and saves, and "View more details" opens the book detail with Notes from readers (iOS and Android). |
-| `account.data-export.yaml` | Account Settings shows the verified recipient, selects JSON through each platform's native choice UI, and restores the sent status/cooldown after relaunch. Before another flow can reset fixture state, this flow verifies exactly one authenticated JSON POST with a valid mutation UUID (iOS and Android; no real email). |
+| `account.data-export.yaml` | Account Settings shows a seeded sent status and short cooldown, keeps format choice closed before the deadline, then enables it at expiry and restores the new sent status/cooldown after relaunch. Before another flow resets fixture state, it verifies exactly one authenticated JSON POST with a valid mutation UUID (iOS and Android; no real email). |
 
 Every flow carries the `regression` tag and a `platform-ios` and/or
 `platform-android` tag; the authentication flows also carry `smoke`. Flows can

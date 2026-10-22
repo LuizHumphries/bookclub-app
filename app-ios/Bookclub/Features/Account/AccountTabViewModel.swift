@@ -25,7 +25,9 @@ final class AccountTabViewModel {
     var isLoadingAccountExport = false
     var isRequestingAccountExport = false
     var accountExportErrorMessage: String?
-    var needsAccountExportStatusRefresh = false
+    // Until an authenticated GET confirms the current state, a missing request
+    // is not enough evidence that there is no server-side cooldown.
+    var needsAccountExportStatusRefresh = true
 
     var isChangingPassword = false
     var isSendingResetLink = false
@@ -97,7 +99,7 @@ final class AccountTabViewModel {
               !isRequestingAccountExport,
               pendingAccountExportAttempt == nil,
               !needsAccountExportStatusRefresh,
-              accountExportRequest?.status != "processing",
+              accountExportRequest.map({ ["sent", "failed", "delivery_unknown"].contains($0.status) }) ?? true,
               accountExportRequest?.nextAllowedDate.map({ $0 > Date() }) != true else { return }
         let copy = BookclubCopy(language: language)
         let attempt = PendingAccountExportAttempt(
@@ -173,7 +175,9 @@ final class AccountTabViewModel {
         let attempt = pendingAccountExportAttempt
         pendingAccountExportAttempt = nil
         accountExportRequest = request
-        needsAccountExportStatusRefresh = request?.status == "processing"
+        needsAccountExportStatusRefresh = request.map {
+            $0.status == "processing" || !["sent", "failed", "delivery_unknown"].contains($0.status)
+        } ?? false
         if let attempt, request?.id == attempt.previousRequestID {
             accountExportErrorMessage = copy.accountExportRequestFailed
         } else {
@@ -190,7 +194,7 @@ final class AccountTabViewModel {
         isLoadingAccountExport = false
         isRequestingAccountExport = false
         accountExportErrorMessage = nil
-        needsAccountExportStatusRefresh = false
+        needsAccountExportStatusRefresh = true
     }
 
     private func isCurrentAccountExportOperation(_ operation: UInt64, session: UUID?) -> Bool {
