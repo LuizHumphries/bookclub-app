@@ -68,10 +68,25 @@ tags:
 - inputText: "fixture-password-123"
 - runFlow:
     file: helpers/signup-submit.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: auth.create-account.name
+          direction: UP
 - assertVisible:
     id: auth.create-account.name
 - assertNotVisible:
     id: auth.email-instructions.resend
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: auth.create-account.terms-acceptance
 - runFlow:
     when:
       platform: iOS
