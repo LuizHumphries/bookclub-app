@@ -41,18 +41,20 @@ struct AppConfiguration: Equatable, Sendable {
     }
 }
 
-/// Build-provided public destinations. Legal documents are optional while their
-/// public operator URLs are being configured; invalid values fail closed.
+/// Build-provided public destinations. Missing or invalid URLs fail closed; canonical
+/// Terms URLs may carry the version hash used to retrieve a historical document.
 struct LegalAccessConfiguration: Equatable, Sendable {
     let privacyPolicyURL: URL?
     let termsURL: URL?
     let supportEmail: String?
+    private let apiBaseURL: URL?
 
     init(bundle: Bundle = .main) {
         self.init(infoDictionary: bundle.infoDictionary ?? [:])
     }
 
     init(infoDictionary: [String: Any]) {
+        apiBaseURL = Self.httpsAPIBaseURL(infoDictionary["API_BASE_URL"] as? String)
         privacyPolicyURL = Self.httpsURL(infoDictionary["BOOKCLUB_PRIVACY_POLICY_URL"] as? String)
         termsURL = Self.httpsURL(infoDictionary["BOOKCLUB_TERMS_URL"] as? String)
 
@@ -61,11 +63,20 @@ struct LegalAccessConfiguration: Equatable, Sendable {
         supportEmail = Self.isValidEmail(rawEmail) ? rawEmail : nil
     }
 
-    init(privacyPolicyURL: URL?, termsURL: URL?, supportEmail: String?) {
+    init(privacyPolicyURL: URL?, termsURL: URL?, supportEmail: String?, apiBaseURL: URL? = nil) {
         self.privacyPolicyURL = Self.httpsURL(privacyPolicyURL?.absoluteString)
         self.termsURL = Self.httpsURL(termsURL?.absoluteString)
+        self.apiBaseURL = Self.httpsAPIBaseURL(apiBaseURL?.absoluteString)
         let email = supportEmail?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.supportEmail = Self.isValidEmail(email) ? email : nil
+    }
+
+    func privacyPolicyURL(for language: AppLanguage) -> URL? {
+        localizedURL(privacyPolicyURL, document: .privacy, language: language)
+    }
+
+    func termsURL(for language: AppLanguage) -> URL? {
+        localizedURL(termsURL, document: .terms, language: language)
     }
 
     var supportURL: URL? {
@@ -83,10 +94,77 @@ struct LegalAccessConfiguration: Equatable, Sendable {
               let host = components.host, !host.isEmpty,
               components.user == nil,
               components.password == nil,
-              components.query == nil,
               components.fragment == nil,
+              permitsQuery(components.query, path: components.path),
               let url = components.url else { return nil }
         return url
+    }
+
+    private static func httpsAPIBaseURL(_ rawValue: String?) -> URL? {
+        guard let rawValue, !rawValue.isEmpty,
+              let components = URLComponents(string: rawValue),
+              components.scheme?.lowercased() == "https",
+              let host = components.host, !host.isEmpty,
+              components.user == nil,
+              components.password == nil,
+              components.query == nil,
+              components.fragment == nil else { return nil }
+        return components.url
+    }
+
+    private static func permitsQuery(_ query: String?, path: String) -> Bool {
+        guard let query else { return true }
+        guard path == "/terms" || path == "/terms/en" else { return false }
+        return query.range(of: #"^version=[0-9a-f]{64}$"#, options: .regularExpression) != nil
+    }
+
+    private func localizedURL(_ url: URL?, document: LegalDocument, language: AppLanguage) -> URL? {
+        guard let url else { return nil }
+        guard let apiBaseURL,
+              var current = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let apiBase = URLComponents(url: apiBaseURL, resolvingAgainstBaseURL: false),
+              Self.hasSameOrigin(current, apiBase) else { return url }
+
+        let isCanonicalPath: Bool
+        switch document {
+        case .privacy:
+            isCanonicalPath = current.path == "/privacy" || current.path == "/privacy/en"
+        case .terms:
+            isCanonicalPath = current.path == "/terms" || current.path == "/terms/en"
+        }
+        guard isCanonicalPath else { return url }
+
+        let suffix = language == .englishUS ? "/en" : ""
+        switch document {
+        case .privacy:
+            current.path = "/privacy\(suffix)"
+        case .terms:
+            current.path = "/terms\(suffix)"
+        }
+        return current.url ?? url
+    }
+
+    private static func hasSameOrigin(_ lhs: URLComponents, _ rhs: URLComponents) -> Bool {
+        guard lhs.scheme?.lowercased() == rhs.scheme?.lowercased(),
+              lhs.host?.lowercased() == rhs.host?.lowercased() else { return false }
+        return effectivePort(lhs) == effectivePort(rhs)
+    }
+
+    private static func effectivePort(_ components: URLComponents) -> Int? {
+        if let port = components.port { return port }
+        switch components.scheme?.lowercased() {
+        case "https":
+            return 443
+        case "http":
+            return 80
+        default:
+            return nil
+        }
+    }
+
+    private enum LegalDocument {
+        case privacy
+        case terms
     }
 
     private static func isValidEmail(_ email: String?) -> Bool {

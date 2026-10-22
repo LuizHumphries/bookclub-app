@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.legal.LegalAccessConfiguration
+import com.bookclub.app.core.legal.toAndroidUri
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubSpace
 
@@ -20,12 +21,14 @@ internal fun LegalGroup(
     language: ProductLanguage,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val privacyUri = configuration.privacyPolicyUri(language)?.toAndroidUri()
+    val termsUri = configuration.termsUri(language)?.toAndroidUri()
     var feedback by remember { mutableStateOf<String?>(null) }
     com.bookclub.app.ui.components.BookclubSettingsGroup(copy.text("accountSectionLegal", language)) {
         com.bookclub.app.ui.components.BookclubSettingsRow(
             title = copy.text("privacyPolicy", language),
             actionTone = true,
-            onClick = { configuration.privacyPolicyUri?.let { uri ->
+            onClick = { privacyUri?.let { uri ->
                 feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language)
             } ?: run { feedback = copy.text("legalLinkUnavailable", language) } },
         )
@@ -33,7 +36,7 @@ internal fun LegalGroup(
         com.bookclub.app.ui.components.BookclubSettingsRow(
             title = copy.text("termsAndCommunityStandards", language),
             actionTone = true,
-            onClick = { configuration.termsUri?.let { uri ->
+            onClick = { termsUri?.let { uri ->
                 feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language)
             } ?: run { feedback = copy.text("legalLinkUnavailable", language) } },
         )

@@ -47,6 +47,12 @@ Closure props end in `()`.
 `NotificationCategoryRow` replaces three copies of the same switch row. The master-switch guard is
 kept in the leaf through `acceptsChange`, and each caller supplies only the model mutation.
 
+The native legal-link components localize only recognized `/privacy` and `/terms` paths on the
+configured API's HTTPS origin. English uses the `/en` routes; Portuguese uses the base routes.
+Versioned Terms preserve their SHA-256 `version` query. Custom paths and external destinations stay
+as configured, and missing or invalid destinations remain unavailable rather than falling back to
+an inferred host.
+
 ## iOS and Android differences noticed (not fixed)
 
 - Android splits sign-in, sign-up, reset and verification into separate screens
