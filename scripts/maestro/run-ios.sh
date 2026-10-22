@@ -68,10 +68,6 @@ SELECTED_OUT="$("$ROOT/scripts/maestro/select-flows.sh" ios ${SELECT_ARGS[@]+"${
 FLOWS=()
 while IFS= read -r flow; do [[ -z "$flow" ]] || FLOWS+=("$flow"); done <<<"$SELECTED_OUT"
 if [[ ${#FLOWS[@]} -eq 0 ]]; then echo "No Maestro flows selected for ios" >&2; exit 2; fi
-ACCOUNT_EXPORT_FLOW=0
-for flow in "${FLOWS[@]}"; do
-  [[ "${flow##*/}" != "account.data-export.yaml" ]] || ACCOUNT_EXPORT_FLOW=1
-done
 echo "Maestro flows selected (${#FLOWS[@]}):"; printf '  %s\n' "${FLOWS[@]##*/}"
 for flow in "${FLOWS[@]}"; do maestro check-syntax "$flow"; done
 
@@ -105,8 +101,3 @@ maestro --udid "$IOS_DEVICE_ID" test "${FLOWS[@]}" \
   --output "$ARTIFACT_ROOT/junit.xml" \
   --test-output-dir "$ARTIFACT_ROOT/tests" \
   --debug-output "$ARTIFACT_ROOT/debug"
-
-if [[ "$ACCOUNT_EXPORT_FLOW" == "1" ]]; then
-  curl --fail "http://127.0.0.1:${FIXTURE_PORT}/__fixture/account-export-attempts" \
-    | python3 "$ROOT/scripts/maestro/assert-account-export-fixture.py"
-fi

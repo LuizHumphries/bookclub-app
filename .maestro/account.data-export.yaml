@@ -60,3 +60,4 @@ tags:
     id: account.data-export.csv
 - assertNotVisible:
     id: account.data-export.json
+- runScript: ../scripts/maestro/fixture-assert-account-export.js
