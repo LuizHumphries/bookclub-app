@@ -5,11 +5,16 @@ tags:
   - platform-android
   - home.streak-day-log
   - reading.timezone.owner-boundary
+  - reading.timezone.notifications-denied
 
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
+- runScript: ../scripts/maestro/fixture-arm-reading-timezone.js
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
+      notifications: deny
 - extendedWaitUntil:
     visible:
       id: auth.landing
@@ -73,7 +78,7 @@ tags:
     timeout: 15000
 - assertVisible:
     id: home.streak.flame
-- evalScript: ${output.today = new Date().toISOString().slice(0, 10)}
+- evalScript: ${output.today = String(new Date().getFullYear()) + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0')}
 - scrollUntilVisible:
     element:
       id: home.streak.calendar
@@ -104,3 +109,4 @@ tags:
     id: home.streak.daylog.result
 - assertVisible:
     id: home.streak.flame
+- runScript: ../scripts/maestro/fixture-assert-reading-timezone.js

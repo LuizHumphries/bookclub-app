@@ -18,13 +18,43 @@ import org.junit.Test
 
 class ReadingTimeZoneSynchronizerTest : ProductRepositoryTestBase() {
     @Test
+    fun invalidDeviceZoneDoesNotFallBackToUtcOrUseTheCachedResult() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "test-session")
+        server.enqueue(MockResponse.Builder().code(200).body(settings("UTC")).build())
+        server.enqueue(MockResponse.Builder().code(200).body(settings("Pacific/Kiritimati")).build())
+        // If an invalid device zone is replaced by UTC, these replies let the old behavior
+        // complete its GET/PATCH instead of hanging while the assertion detects the write.
+        server.enqueue(MockResponse.Builder().code(200).body(settings("Pacific/Kiritimati")).build())
+        server.enqueue(MockResponse.Builder().code(200).body(settings("UTC")).build())
+        var deviceZone = "Pacific/Kiritimati"
+        val savedZones = mutableMapOf<String, String>()
+        val synchronizer = synchronizer(
+            zone = { deviceZone },
+            lastReported = savedZones::get,
+            saveReported = { accountID, zone -> savedZones[accountID] = zone },
+        )
+
+        synchronizer.synchronize("account-a", 1L, isCurrent = { true })
+        assertEquals("Pacific/Kiritimati", savedZones["account-a"])
+        assertEquals(2, server.requestCount)
+
+        deviceZone = "Mars/Olympus_Mons"
+        assertThrows(InvalidDeviceReadingTimeZoneException::class.java) {
+            runBlocking { synchronizer.synchronize("account-a", 1L, isCurrent = { true }) }
+        }
+
+        assertEquals(2, server.requestCount)
+        assertEquals("Pacific/Kiritimati", savedZones["account-a"])
+    }
+
+    @Test
     fun firstAuthenticatedSyncReportsDeviceZoneWithoutNotificationPermission() = runBlocking {
         credentials.write(CredentialKey.SessionToken, "test-session")
         server.enqueue(MockResponse.Builder().code(200).body(settings("UTC")).build())
         server.enqueue(MockResponse.Builder().code(200).body(settings("Pacific/Kiritimati")).build())
         val savedZones = mutableMapOf<String, String>()
         val synchronizer = synchronizer(
-            zone = "Pacific/Kiritimati",
+            zone = { "Pacific/Kiritimati" },
             lastReported = savedZones::get,
             saveReported = { accountID, zone -> savedZones[accountID] = zone },
         )
@@ -49,7 +79,7 @@ class ReadingTimeZoneSynchronizerTest : ProductRepositoryTestBase() {
         server.enqueue(MockResponse.Builder().code(200).body(settings("Europe/London")).build())
         val savedZones = mutableMapOf("account-a" to "Pacific/Kiritimati")
         val synchronizer = synchronizer(
-            zone = "Pacific/Kiritimati",
+            zone = { "Pacific/Kiritimati" },
             lastReported = savedZones::get,
             saveReported = { accountID, zone -> savedZones[accountID] = zone },
         )
@@ -75,7 +105,7 @@ class ReadingTimeZoneSynchronizerTest : ProductRepositoryTestBase() {
         val isCurrent = AtomicBoolean(true)
         val savedZones = mutableMapOf<String, String>()
         val synchronizer = synchronizer(
-            zone = "Asia/Tokyo",
+            zone = { "Asia/Tokyo" },
             lastReported = savedZones::get,
             saveReported = { accountID, zone -> savedZones[accountID] = zone },
         )
@@ -92,14 +122,14 @@ class ReadingTimeZoneSynchronizerTest : ProductRepositoryTestBase() {
     }
 
     private fun synchronizer(
-        zone: String,
+        zone: () -> String,
         lastReported: (String) -> String?,
         saveReported: (String, String) -> Unit,
     ) = ReadingTimeZoneSynchronizer(
         productRepository = repository,
         lastReportedTimeZone = lastReported,
         saveReportedTimeZone = saveReported,
-        currentTimeZone = { zone },
+        currentTimeZone = zone,
     )
 
     private fun settings(zone: String) =

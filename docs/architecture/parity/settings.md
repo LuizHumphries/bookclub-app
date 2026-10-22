@@ -20,9 +20,11 @@ by an active device therefore becomes the account-wide timezone until another de
 Each client validates IANA identifiers, guards asynchronous results by account and session
 generation, and rejects a response if the device timezone changed during the request. Date-sensitive
 reads and positive-activity writes wait for synchronization; failure suppresses those requests
-rather than guessing a date from a stale zone. Notification-preference updates omit `timeZone` to
-avoid restoring a stale value. Changing the setting does not re-bucket historical activity rows or
-rewrite date-only partial dates.
+rather than guessing a date from a stale zone. If the operating system reports an unsupported device
+timezone, clients fail before fetching or patching settings instead of substituting UTC; a reading
+action reports its recoverable mutation error so it can be retried after the device zone is valid.
+Notification-preference updates omit `timeZone` to avoid restoring a stale value. Changing the
+setting does not re-bucket historical activity rows or rewrite date-only partial dates.
 
 ```parity
 ios: Core/Settings

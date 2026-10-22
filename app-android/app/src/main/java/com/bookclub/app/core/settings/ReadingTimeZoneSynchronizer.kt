@@ -88,3 +88,6 @@ internal class ReadingTimeZoneSynchronizer(
         const val RefreshDeduplicationMillis = 10_000L
     }
 }
+
+internal class InvalidDeviceReadingTimeZoneException :
+    IllegalStateException("The current device timezone is not a valid IANA timezone")

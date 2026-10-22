@@ -4,6 +4,120 @@ import XCTest
 
 @MainActor
 final class ReadingTimeZoneSynchronizerTests: BookclubTestCase {
+    func testInvalidDeviceTimezoneFailsBeforeRequestOrPreferenceWrite() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("timezone-test-token")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        authService.currentUser = AuthUser(
+            id: "timezone-reader",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let defaults = UserDefaults(suiteName: "reading-timezone-invalid-device.\(UUID().uuidString)")!
+        let script = EngagementSettingsResponseScript(timeZone: "America/Sao_Paulo")
+        MockURLProtocol.asyncRequestHandler = { request in
+            await script.respond(to: request)
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+        let generation = authService.sessionGeneration
+        let synchronizer = ReadingTimeZoneSynchronizer(
+            settingsService: EngagementSettingsService(client: authService.apiClient),
+            defaults: defaults,
+            currentTimeZoneIdentifier: { "Mars/Olympus_Mons" },
+            isCurrent: { accountID, currentGeneration in
+                authService.currentUser?.id == accountID && authService.sessionGeneration == currentGeneration
+            }
+        )
+
+        do {
+            _ = try await synchronizer.synchronize(accountID: "timezone-reader", generation: generation)
+            XCTFail("Invalid device timezones must not be replaced with UTC")
+        } catch let error as ReadingTimeZoneSyncError {
+            XCTAssertEqual(error, .invalidDeviceTimeZone)
+        }
+
+        let methods = await script.methods()
+        XCTAssertTrue(methods.isEmpty)
+        XCTAssertNil(defaults.string(forKey: "reading_timezone.last_reported.timezone-reader"))
+    }
+
+    func testUTCAccountZoneCanBeSynchronizedToTheDeviceZone() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("timezone-test-token")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        authService.currentUser = AuthUser(
+            id: "timezone-reader",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let defaults = UserDefaults(suiteName: "reading-timezone-utc.\(UUID().uuidString)")!
+        let script = EngagementSettingsResponseScript(timeZone: "UTC")
+        MockURLProtocol.asyncRequestHandler = { request in
+            await script.respond(to: request)
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+        let generation = authService.sessionGeneration
+        let synchronizer = ReadingTimeZoneSynchronizer(
+            settingsService: EngagementSettingsService(client: authService.apiClient),
+            defaults: defaults,
+            currentTimeZoneIdentifier: { "America/Sao_Paulo" },
+            isCurrent: { accountID, currentGeneration in
+                authService.currentUser?.id == accountID && authService.sessionGeneration == currentGeneration
+            }
+        )
+
+        let settings = try await synchronizer.synchronize(accountID: "timezone-reader", generation: generation)
+        let methods = await script.methods()
+        let patchedZones = await script.patchedZones()
+
+        XCTAssertEqual(settings.timeZone, "America/Sao_Paulo")
+        XCTAssertEqual(methods, ["GET", "PATCH"])
+        XCTAssertEqual(patchedZones, ["America/Sao_Paulo"])
+    }
+
+    func testInvalidServerTimezoneIsRejectedBeforePatchOrPersistence() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("timezone-test-token")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        authService.currentUser = AuthUser(
+            id: "timezone-reader",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let defaults = UserDefaults(suiteName: "reading-timezone-invalid.\(UUID().uuidString)")!
+        let script = EngagementSettingsResponseScript(timeZone: "Mars/Olympus_Mons")
+        MockURLProtocol.asyncRequestHandler = { request in
+            await script.respond(to: request)
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+        let generation = authService.sessionGeneration
+        let synchronizer = ReadingTimeZoneSynchronizer(
+            settingsService: EngagementSettingsService(client: authService.apiClient),
+            defaults: defaults,
+            currentTimeZoneIdentifier: { "America/Sao_Paulo" },
+            isCurrent: { accountID, currentGeneration in
+                authService.currentUser?.id == accountID && authService.sessionGeneration == currentGeneration
+            }
+        )
+
+        do {
+            _ = try await synchronizer.synchronize(accountID: "timezone-reader", generation: generation)
+            XCTFail("Invalid server timezones must not be accepted or overwritten")
+        } catch is ReadingTimeZoneSyncError {
+            // Expected: only server-accepted IANA identifiers may be cached or replaced.
+        }
+
+        let methods = await script.methods()
+        XCTAssertEqual(methods, ["GET"])
+        XCTAssertNil(defaults.string(forKey: "reading_timezone.last_reported.timezone-reader"))
+    }
+
     func testTimezoneChangeDuringPatchCannotPersistOrRestoreTheOlderDeviceZone() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("timezone-test-token")
@@ -60,6 +174,7 @@ final class ReadingTimeZoneSynchronizerTests: BookclubTestCase {
         let methods = await script.methods()
         XCTAssertEqual(methods, ["GET", "PATCH", "GET", "PATCH"])
     }
+
 }
 
 private actor TimeZoneChangeRequestScript {
@@ -113,4 +228,39 @@ private actor TimeZoneChangeRequestScript {
     }
 
     func methods() -> [String] { requestMethods }
+}
+
+private actor EngagementSettingsResponseScript {
+    private var storedTimeZone: String
+    private var requestMethods: [String] = []
+    private var patches: [String] = []
+
+    init(timeZone: String) {
+        storedTimeZone = timeZone
+    }
+
+    func respond(to request: URLRequest) -> (HTTPURLResponse, Data) {
+        let method = request.httpMethod ?? ""
+        requestMethods.append(method)
+        if method == "PATCH",
+           let body = MockURLProtocol.bodyData(for: request),
+           let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+           let timeZone = json["timeZone"] as? String {
+            storedTimeZone = timeZone
+            patches.append(timeZone)
+        }
+        let response = HTTPURLResponse(
+            url: request.url!,
+            statusCode: 200,
+            httpVersion: nil,
+            headerFields: nil
+        )!
+        let body = Data("""
+        {"timeZone":"\(storedTimeZone)","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":4}
+        """.utf8)
+        return (response, body)
+    }
+
+    func methods() -> [String] { requestMethods }
+    func patchedZones() -> [String] { patches }
 }

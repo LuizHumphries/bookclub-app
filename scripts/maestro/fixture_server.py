@@ -13,9 +13,10 @@ import json
 import secrets
 import socket
 import threading
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 USER_ID = "00000000-0000-4000-8000-000000000001"
@@ -39,9 +40,9 @@ CURRENT_CHANGELOG_SEQUENCE = 3
 MILESTONE_NOTIFICATIONS = {"enabled": True}
 
 
-def engagement_settings() -> dict:
+def engagement_settings(time_zone: str = "UTC") -> dict:
     return {
-        "timeZone": "UTC",
+        "timeZone": time_zone,
         "streakReminderEnabled": True,
         "streakReminderLocalHour": 20,
         "newClubBookNotificationsEnabled": True,
@@ -50,14 +51,14 @@ def engagement_settings() -> dict:
     }
 
 
-def utc_today() -> date:
-    return datetime.now(timezone.utc).date()
+def account_today(time_zone: str) -> date:
+    return datetime.now(ZoneInfo(time_zone)).date()
 
 
-def reading_stats() -> dict:
-    today = utc_today()
+def reading_stats(time_zone: str = "UTC") -> dict:
+    today = account_today(time_zone)
     return {
-        "timeZone": "UTC",
+        "timeZone": time_zone,
         "asOfDate": today.isoformat(),
         "pagesAdvanced": 120,
         "activeDays": 3,
@@ -69,9 +70,9 @@ def reading_stats() -> dict:
     }
 
 
-def reading_calendar(query: dict) -> dict:
+def reading_calendar(query: dict, time_zone: str = "UTC") -> dict:
     """Three consecutive read days ending today: two books today, one yesterday, one before."""
-    today = utc_today()
+    today = account_today(time_zone)
     book_a = {"bookId": BOOK_ID, "title": "A Field Guide to Wonder", "coverUrl": None}
     book_b = {"bookId": COMMUNITY_BOOK_ID, "title": "Community Reads", "coverUrl": None}
     days = [
@@ -239,6 +240,8 @@ class FixtureState:
             self.auth_replacement_release = threading.Event()
             self.user_books: list[dict] = []
             self.reading_page = 0
+            self.reading_time_zone = "UTC"
+            self.reading_time_zone_events: list[dict] = []
             # Adding a book creates only the user book (status "want to read"); a reading
             # record exists once the client posts /v1/user-books/{id}/reading-records.
             self.reading_started = False
@@ -352,6 +355,13 @@ class FixtureHandler(BaseHTTPRequestHandler):
             with STATE.lock:
                 self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books)})
             return
+        if path == "/__fixture/reading-timezone-evidence":
+            with STATE.lock:
+                self._write(200, {
+                    "timeZone": STATE.reading_time_zone,
+                    "events": list(STATE.reading_time_zone_events),
+                })
+            return
         if path == "/v1/health":
             self._write(200, {"status": "ok"})
             return
@@ -407,11 +417,12 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path == "/v1/badges":
                 self._write(200, {"items": [], "families": []})
             elif path == "/v1/reading-stats":
-                self._write(200, reading_stats())
+                self._write(200, reading_stats(STATE.reading_time_zone))
             elif path == "/v1/reading-calendar":
-                self._write(200, reading_calendar(parse_qs(parsed.query)))
+                self._write(200, reading_calendar(parse_qs(parsed.query), STATE.reading_time_zone))
             elif path == "/v1/engagement-settings":
-                self._write(200, engagement_settings())
+                STATE.reading_time_zone_events.append({"event": "settings.get"})
+                self._write(200, engagement_settings(STATE.reading_time_zone))
             elif path.startswith("/v1/user-books/") and path.endswith("/annotations"):
                 self._write(200, {"items": [], "page": 1, "limit": 100, "hasNextPage": False})
             elif path.startswith("/v1/user-books/") and path.endswith("/reactions"):
@@ -443,6 +454,21 @@ class FixtureHandler(BaseHTTPRequestHandler):
         path = parsed.path
         if path == "/__fixture/reset":
             STATE.reset()
+            self._write(204)
+            return
+        if path == "/__fixture/arm-reading-timezone":
+            body = self._json_body()
+            time_zone = body.get("timeZone")
+            try:
+                if not isinstance(time_zone, str) or not time_zone:
+                    raise ZoneInfoNotFoundError
+                ZoneInfo(time_zone)
+            except (ZoneInfoNotFoundError, ValueError):
+                self._write(400, {"code": "BAD_REQUEST", "message": "invalid fixture time zone"})
+                return
+            with STATE.lock:
+                STATE.reading_time_zone = time_zone
+                STATE.reading_time_zone_events.clear()
             self._write(204)
             return
         if path == "/__fixture/auth":
@@ -613,6 +639,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 self._write(201, STATE.user_books[0])
             elif path.startswith("/v1/user-books/") and path.endswith("/reading-records"):
                 STATE.reading_started = True
+                STATE.reading_time_zone_events.append({"event": "reading.start"})
                 self._write(201, record(STATE.reading_page))
             elif path.startswith("/v1/reading-records/") and path.endswith("/progress"):
                 STATE.reading_page = int(body.get("currentPage", body.get("page", 0)))
@@ -623,6 +650,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     "readAt": body.get("readAt"),
                     "readAtPrecision": body.get("readAtPrecision", "day"),
                 })
+                STATE.reading_time_zone_events.append({"event": "reading.progress"})
                 self._write(200, record(STATE.reading_page))
             elif path.startswith("/v1/user-books/") and "/pages/" in path and path.endswith("/reactions"):
                 reaction = {"reactionId": REACTION_ID, "bookPage": 1, "bookPageEnd": None, "visibility": body.get("visibility", "private"), "content": body.get("content", {"kind": "text", "text": "Fixture reaction"}), "clubBookIds": [], "createdAt": "2026-09-22T00:00:00Z", "updatedAt": "2026-09-22T00:00:00Z"}
@@ -639,7 +667,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path.startswith("/v1/badges/") and path.endswith("/seen"):
                 self._write(200, {"id": path.split("/")[3], "seenAt": "2026-09-22T00:00:00Z"})
             elif path.startswith("/v1/engagement-settings"):
-                self._write(200, engagement_settings())
+                self._write(200, engagement_settings(STATE.reading_time_zone))
             else:
                 print("fixture: unexpected POST route", flush=True)
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
@@ -658,7 +686,21 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path == "/v1/engagement-settings":
                 if isinstance(body.get("milestoneNotificationEnabled"), bool):
                     MILESTONE_NOTIFICATIONS["enabled"] = body["milestoneNotificationEnabled"]
-                self._write(200, engagement_settings())
+                if "timeZone" in body:
+                    time_zone = body.get("timeZone")
+                    try:
+                        if not isinstance(time_zone, str) or not time_zone:
+                            raise ZoneInfoNotFoundError
+                        ZoneInfo(time_zone)
+                    except (ZoneInfoNotFoundError, ValueError):
+                        self._write(400, {"code": "BAD_REQUEST", "message": "invalid time zone"})
+                        return
+                    STATE.reading_time_zone = time_zone
+                    STATE.reading_time_zone_events.append({
+                        "event": "settings.patch",
+                        "timeZone": time_zone,
+                    })
+                self._write(200, engagement_settings(STATE.reading_time_zone))
             else:
                 print("fixture: unexpected PATCH route", flush=True)
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})

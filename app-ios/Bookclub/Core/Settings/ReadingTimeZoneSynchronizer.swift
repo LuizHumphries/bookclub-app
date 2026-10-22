@@ -52,8 +52,8 @@ final class ReadingTimeZoneSynchronizer {
         generation: UUID,
         forceRefresh: Bool = false
     ) async throws -> EngagementSettings {
-        var key = makeKey(accountID: accountID, generation: generation)
         guard isCurrent(accountID, generation) else { throw CancellationError() }
+        var key = try makeKey(accountID: accountID, generation: generation)
 
         if let completed, completed.key == key {
             if !forceRefresh || now().timeIntervalSince(completed.refreshedAt) < 10 {
@@ -64,7 +64,7 @@ final class ReadingTimeZoneSynchronizer {
         while let pending = inFlight {
             let result = await pending.task.result
             guard isCurrent(accountID, generation) else { throw CancellationError() }
-            key = makeKey(accountID: accountID, generation: generation)
+            key = try makeKey(accountID: accountID, generation: generation)
             if pending.key == key {
                 return try result.get()
             }
@@ -99,7 +99,7 @@ final class ReadingTimeZoneSynchronizer {
         guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
         let fetched = try await settingsService.get()
         guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
-        guard makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
+        guard try makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
             throw CancellationError()
         }
         guard Self.isValidIANA(fetched.timeZone) else {
@@ -113,7 +113,7 @@ final class ReadingTimeZoneSynchronizer {
             guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
             settings = try await settingsService.updateTimeZone(key.deviceTimeZone)
             guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
-            guard makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
+            guard try makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
                 throw CancellationError()
             }
             guard Self.isValidIANA(settings.timeZone) else {
@@ -124,24 +124,27 @@ final class ReadingTimeZoneSynchronizer {
         }
 
         guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
-        guard makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
+        guard try makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
             throw CancellationError()
         }
         defaults.set(key.deviceTimeZone, forKey: preferenceKey)
         return settings
     }
 
-    private func makeKey(accountID: String, generation: UUID) -> Key {
+    private func makeKey(accountID: String, generation: UUID) throws -> Key {
         let current = currentTimeZoneIdentifier()
-        let zone = Self.isValidIANA(current) ? current : "UTC"
-        return Key(accountID: accountID, generation: generation, deviceTimeZone: zone)
+        guard Self.isValidIANA(current) else {
+            throw ReadingTimeZoneSyncError.invalidDeviceTimeZone
+        }
+        return Key(accountID: accountID, generation: generation, deviceTimeZone: current)
     }
 
     private static func isValidIANA(_ identifier: String) -> Bool {
-        TimeZone.knownTimeZoneIdentifiers.contains(identifier)
+        TimeZone(identifier: identifier) != nil
     }
 }
 
-enum ReadingTimeZoneSyncError: Error {
+enum ReadingTimeZoneSyncError: Error, Equatable {
+    case invalidDeviceTimeZone
     case invalidAccountTimeZone
 }
