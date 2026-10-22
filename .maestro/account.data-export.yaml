@@ -45,7 +45,7 @@ tags:
           text: "JSON file|Arquivo JSON"
 - extendedWaitUntil:
     visible:
-      text: "Your data export is on its way by email.|Sua exportação está a caminho por e-mail."
+      text: '(Your data export is on its way by email\.|Sua exportação está a caminho por e-mail\.)\n\n(You can request another export after |Você poderá solicitar outra exportação depois de ).+'
     timeout: 20000
 - assertVisible:
     id: account.data-export.status
@@ -64,7 +64,7 @@ tags:
     centerElement: true
 - extendedWaitUntil:
     visible:
-      text: "Your data export is on its way by email.|Sua exportação está a caminho por e-mail."
+      text: '(Your data export is on its way by email\.|Sua exportação está a caminho por e-mail\.)\n\n(You can request another export after |Você poderá solicitar outra exportação depois de ).+'
     timeout: 10000
 - tapOn:
     id: account.data-export.open
