@@ -92,7 +92,7 @@ tags:
 - evalScript: ${output.today = String(new Date().getFullYear()) + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0')}
 - scrollUntilVisible:
     element:
-      id: home.streak.calendar
+      id: home.streak.day.${output.today}
 # Tapping today opens the day drawer (past days are catch-up only; future days are inert).
 # The in-progress book (page 10 of 320) was set up above.
 - tapOn:
@@ -120,6 +120,10 @@ tags:
     id: home.streak.daylog.result
 - tapOn:
     id: home.streak.daylog.done
+- scrollUntilVisible:
+    element:
+      id: home.streak.frame.flame
+    direction: UP
 - assertVisible:
     id: home.streak.frame.flame
 - runScript: ../scripts/maestro/fixture-assert-reading-timezone.js
