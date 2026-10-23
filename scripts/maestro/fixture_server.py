@@ -37,6 +37,10 @@ CROWD_BOOK_ID = "00000000-0000-4000-8000-00000000000b"
 # iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 3.
 CURRENT_CHANGELOG_SEQUENCE = 3
 CURRENT_TERMS_VERSION = "705e194f066bb38f2dfadf89d33183d4d1b1fde81dbc2492a32de9c1b5efdc90"
+# The "terms-version-outdated" auth scenario publishes this revision after the first sign-up.
+REVISED_TERMS_VERSION = "9c1f3a6e2b7d4058a1e6c3f9b2d7e4a0c5f8b1d6e9a2c7f0b3e8d5a1c6f9b2e4"
+# Upper bound for holding the revised policy until a flow releases it (fixture-release-terms.js).
+TERMS_HOLD_TIMEOUT_SECONDS = 60
 
 
 MILESTONE_NOTIFICATIONS = {"enabled": True}
@@ -235,6 +239,9 @@ class FixtureState:
 
     def reset(self) -> None:
         with getattr(self, "lock", threading.RLock()):
+            # Never leave a held Terms request from a previous flow waiting.
+            if getattr(self, "terms_release", None) is not None:
+                self.terms_release.set()
             self.signed_in = False
             MILESTONE_NOTIFICATIONS["enabled"] = True
             self.auth_case = "default"
@@ -244,6 +251,11 @@ class FixtureState:
             self.reading_page = 0
             self.reading_time_zone = "UTC"
             self.reading_time_zone_events: list[dict] = []
+            self.terms_version = CURRENT_TERMS_VERSION
+            # Set when the revised policy is published; the Terms GET waits for release so a flow
+            # can assert the reloading form without racing a timer.
+            self.terms_release: threading.Event | None = None
+            self.terms_sign_up_versions: list[str] = []
             # Adding a book creates only the user book (status "want to read"); a reading
             # record exists once the client posts /v1/user-books/{id}/reading-records.
             self.reading_started = False
@@ -370,6 +382,13 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     "events": list(STATE.reading_time_zone_events),
                 })
             return
+        if path == "/__fixture/terms-evidence":
+            with STATE.lock:
+                self._write(200, {
+                    "currentVersion": STATE.terms_version,
+                    "signUpVersions": list(STATE.terms_sign_up_versions),
+                })
+            return
         if path == "/v1/health":
             self._write(200, {"status": "ok"})
             return
@@ -380,11 +399,18 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 return
             document_path = "/terms" if locale == "pt-BR" else "/terms/en"
             host = self.headers.get("Host", "127.0.0.1")
+            with STATE.lock:
+                release = STATE.terms_release
+            if release is not None:
+                # ThreadingHTTPServer: only this request waits.
+                release.wait(TERMS_HOLD_TIMEOUT_SECONDS)
+            with STATE.lock:
+                version = STATE.terms_version
             self._write(200, {
-                "version": CURRENT_TERMS_VERSION,
-                "documentSha256": CURRENT_TERMS_VERSION,
+                "version": version,
+                "documentSha256": version,
                 "effectiveDate": "2026-10-22",
-                "url": f"http://{host}{document_path}?version={CURRENT_TERMS_VERSION}",
+                "url": f"http://{host}{document_path}?version={version}",
             })
             return
         if path == "/v1/auth/me":
@@ -480,6 +506,12 @@ class FixtureHandler(BaseHTTPRequestHandler):
             STATE.reset()
             self._write(204)
             return
+        if path == "/__fixture/release-terms":
+            with STATE.lock:
+                if STATE.terms_release is not None:
+                    STATE.terms_release.set()
+            self._write(204)
+            return
         if path == "/__fixture/arm-reading-timezone":
             body = self._json_body()
             time_zone = body.get("timeZone")
@@ -504,6 +536,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 "sign-in-unverified",
                 "sign-up-failure",
                 "sign-up-retry",
+                "terms-version-outdated",
                 "reset-request-retry",
                 "verification-resend-rate-limit",
                 "verification-resend-retry",
@@ -599,6 +632,21 @@ class FixtureHandler(BaseHTTPRequestHandler):
             if self._auth_case() == "sign-up-retry" and self._next_auth_attempt(path) == 1:
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "fixture signup failure"})
                 return
+            if self._auth_case() == "terms-version-outdated":
+                accepted = self._json_body().get("acceptedTermsVersion")
+                with STATE.lock:
+                    STATE.terms_sign_up_versions.append(str(accepted))
+                    # The Terms change between acceptance and submit: the first sign-up
+                    # publishes the revision and holds its reload until the flow releases it.
+                    if STATE.terms_version != REVISED_TERMS_VERSION:
+                        STATE.terms_version = REVISED_TERMS_VERSION
+                        STATE.terms_release = threading.Event()
+                    if accepted != STATE.terms_version:
+                        self._write(409, {
+                            "code": "TERMS_VERSION_OUTDATED",
+                            "message": "The Terms changed. Review the current version and try again.",
+                        })
+                        return
             self._write(202)
             return
         if path == "/v1/auth/sign-in":
@@ -771,6 +819,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                             raise ZoneInfoNotFoundError
                         ZoneInfo(time_zone)
                     except (ZoneInfoNotFoundError, ValueError):
+                        STATE.reading_time_zone_events.append({"event": "settings.patch.rejected"})
                         self._write(400, {"code": "BAD_REQUEST", "message": "invalid time zone"})
                         return
                     STATE.reading_time_zone = time_zone

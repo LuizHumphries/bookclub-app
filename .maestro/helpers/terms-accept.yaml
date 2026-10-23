@@ -1,0 +1,17 @@
+# Toggle the Create account Terms acceptance. iOS: tap the switch at the trailing edge (a tap on
+# the label text is not reliably delivered to the Toggle). Android: the whole row is toggleable.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance
+          point: "95%,50%"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance

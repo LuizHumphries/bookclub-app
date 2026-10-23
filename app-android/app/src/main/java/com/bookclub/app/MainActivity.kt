@@ -20,6 +20,7 @@ import com.bookclub.app.app.SessionViewModel
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.app.BookclubApp
+import com.bookclub.app.app.debug.FixtureDeviceTimeZone
 import com.bookclub.app.ui.theme.BookclubTheme
 
 class MainActivity : ComponentActivity() {
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FixtureDeviceTimeZone.applyLaunchOverride(intent)
 
         val dependencies = (application as BookclubApplication).dependencies
         sessionViewModel = ViewModelProvider(

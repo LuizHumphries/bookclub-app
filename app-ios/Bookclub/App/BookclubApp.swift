@@ -8,6 +8,9 @@ struct BookclubApp: App {
     @State private var authService: AuthService
 
     init() {
+        #if DEBUG
+        FixtureDeviceTimeZone.applyLaunchOverride()
+        #endif
         do {
             configuration = try AppConfiguration(bundle: .main)
         } catch {

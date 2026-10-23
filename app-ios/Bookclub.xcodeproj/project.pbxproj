@@ -410,6 +410,7 @@
 		7CA8603984DCB18FF2B68BE2 /* AccountLandingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1D52B307344D5A8EC0083E /* AccountLandingView.swift */; };
 		7DAD02FD4FD2DBE5E25AEDA2 /* KeychainPendingMutationDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F923ED9F5537CB4B5ACCE046 /* KeychainPendingMutationDataStore.swift */; };
 		7DE2A501F37165B1966C66B8 /* BadgeAwardDebugPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6DA5A892B4AEBFDA8EFB68B /* BadgeAwardDebugPreview.swift */; };
+		0ABA4FED14934E688C74F019 /* FixtureDeviceTimeZone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DCC7675BAA4D1D983E9E89 /* FixtureDeviceTimeZone.swift */; };
 		7DF7C40C740861218B5C47B7 /* ReactionsLoadingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E40307F7FFB56436641BB203 /* ReactionsLoadingState.swift */; };
 		7E14A46AD000D484D3E40419 /* ClubBookSearchRequestGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8E4894175D393F69E993DC /* ClubBookSearchRequestGate.swift */; };
 		7E7215A24CF2DF59910216F7 /* HomeCarouselHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E5A7864838F3EEFC1EF466 /* HomeCarouselHeader.swift */; };
@@ -1529,6 +1530,7 @@
 		C5BE12AD9E62683B489A666B /* AuthSessionLifecycle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuthSessionLifecycle.swift; sourceTree = "<group>"; };
 		C6C8C04480592628842E6A6A /* BookclubCompletionStatsRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BookclubCompletionStatsRow.swift; sourceTree = "<group>"; };
 		C6DA5A892B4AEBFDA8EFB68B /* BadgeAwardDebugPreview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BadgeAwardDebugPreview.swift; sourceTree = "<group>"; };
+		02DCC7675BAA4D1D983E9E89 /* FixtureDeviceTimeZone.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FixtureDeviceTimeZone.swift; sourceTree = "<group>"; };
 		C700FDC4EDEAC19A46E6A99C /* ClubVaultView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubVaultView.swift; sourceTree = "<group>"; };
 		C733AEED65F1FA97D0D77052 /* streakDayLabel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = streakDayLabel.swift; sourceTree = "<group>"; };
 		C759A2E159A10E5EC6F204B2 /* ClubMembersView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubMembersView.swift; sourceTree = "<group>"; };
@@ -3740,6 +3742,7 @@
 			isa = PBXGroup;
 			children = (
 				C6DA5A892B4AEBFDA8EFB68B /* BadgeAwardDebugPreview.swift */,
+				02DCC7675BAA4D1D983E9E89 /* FixtureDeviceTimeZone.swift */,
 			);
 			name = Debug;
 			path = Debug;
@@ -4416,6 +4419,7 @@
 				D91CB6A8E02E9DB170790D72 /* ContentView+Navigation.swift in Sources */,
 				259BDEAE3FA29A1AB809792A /* ContentView.swift in Sources */,
 				7DE2A501F37165B1966C66B8 /* BadgeAwardDebugPreview.swift in Sources */,
+				0ABA4FED14934E688C74F019 /* FixtureDeviceTimeZone.swift in Sources */,
 				26934AEA52BE75E59D4903B4 /* AppDeepLink.swift in Sources */,
 				0CD36CEDEFD5E272718DBBD2 /* AppLinkCoordinator+Acceptance.swift in Sources */,
 				897DD595F85B01EBB494B7C3 /* AppLinkCoordinator+Presentation.swift in Sources */,

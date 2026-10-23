@@ -8,6 +8,7 @@ No behavior, copy, layout, animation or accessibility change; no type renames. V
 | --- | --- |
 | `BookclubApp.swift` | `@main` app |
 | `Debug/BadgeAwardDebugPreview.swift` | `#if DEBUG` badge award debug service and preview (file-private widened to internal) |
+| `Debug/FixtureDeviceTimeZone.swift` | `#if DEBUG` Maestro launch hook (`bookclubDeviceTimeZone`) that sets the process time zone; Android counterpart `app/debug/FixtureDeviceTimeZone.kt` (`BuildConfig.DEBUG` only) |
 | `ContentView.swift` (+`Body`, `+Navigation`) | Root auth/app switch: state, init, body, destination/navigation and auth-link handling |
 | `AuthSessionLifecycle.swift` | Session lifecycle helper |
 | `AppShellView.swift` (+`Body`, `+Tabs`, `+Navigation`) | Shell state/init; body overlays; tab content; destination, open, push destination, badge award, club reopen |

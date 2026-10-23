@@ -53,7 +53,7 @@ final class ReadingTimeZoneSynchronizer {
         forceRefresh: Bool = false
     ) async throws -> EngagementSettings {
         guard isCurrent(accountID, generation) else { throw CancellationError() }
-        var key = try makeKey(accountID: accountID, generation: generation)
+        var key = makeKey(accountID: accountID, generation: generation)
 
         // A settings read already in flight owns freshness for its key. Check it before
         // the successful-result cache so ordinary callers cannot bypass a forced resume
@@ -61,7 +61,7 @@ final class ReadingTimeZoneSynchronizer {
         while let pending = inFlight {
             let result = await pending.task.result
             guard isCurrent(accountID, generation) else { throw CancellationError() }
-            key = try makeKey(accountID: accountID, generation: generation)
+            key = makeKey(accountID: accountID, generation: generation)
             if pending.key == key {
                 return try result.get()
             }
@@ -101,7 +101,7 @@ final class ReadingTimeZoneSynchronizer {
         guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
         let fetched = try await settingsService.get()
         guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
-        guard try makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
+        guard makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
             throw CancellationError()
         }
         guard Self.isValidIANA(fetched.timeZone) else {
@@ -110,12 +110,15 @@ final class ReadingTimeZoneSynchronizer {
 
         let preferenceKey = "reading_timezone.last_reported.\(key.accountID)"
         let lastReported = defaults.string(forKey: preferenceKey)
+        // Offset-only device zones such as "GMT+0530" have no IANA name the API accepts.
+        // Keep the account's stored zone instead of blocking reading on them.
+        let canReportDeviceZone = Self.isReportable(key.deviceTimeZone)
         let settings: EngagementSettings
-        if lastReported != key.deviceTimeZone, fetched.timeZone != key.deviceTimeZone {
+        if canReportDeviceZone, lastReported != key.deviceTimeZone, fetched.timeZone != key.deviceTimeZone {
             guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
             settings = try await settingsService.updateTimeZone(key.deviceTimeZone)
             guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
-            guard try makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
+            guard makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
                 throw CancellationError()
             }
             guard Self.isValidIANA(settings.timeZone) else {
@@ -126,27 +129,31 @@ final class ReadingTimeZoneSynchronizer {
         }
 
         guard isCurrent(key.accountID, key.generation) else { throw CancellationError() }
-        guard try makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
+        guard makeKey(accountID: key.accountID, generation: key.generation).deviceTimeZone == key.deviceTimeZone else {
             throw CancellationError()
         }
-        defaults.set(key.deviceTimeZone, forKey: preferenceKey)
+        if canReportDeviceZone {
+            defaults.set(key.deviceTimeZone, forKey: preferenceKey)
+        }
         return settings
     }
 
-    private func makeKey(accountID: String, generation: UUID) throws -> Key {
-        let current = currentTimeZoneIdentifier()
-        guard Self.isValidIANA(current) else {
-            throw ReadingTimeZoneSyncError.invalidDeviceTimeZone
-        }
-        return Key(accountID: accountID, generation: generation, deviceTimeZone: current)
+    private func makeKey(accountID: String, generation: UUID) -> Key {
+        Key(accountID: accountID, generation: generation, deviceTimeZone: currentTimeZoneIdentifier())
     }
 
     private static func isValidIANA(_ identifier: String) -> Bool {
         TimeZone(identifier: identifier) != nil
     }
+
+    /// `TimeZone(identifier:)` also accepts offset forms such as "GMT+0530" that the API
+    /// rejects, so those device zones are never reported.
+    private static func isReportable(_ identifier: String) -> Bool {
+        isValidIANA(identifier)
+            && identifier.range(of: #"^(GMT|UTC)?[+-]"#, options: .regularExpression) == nil
+    }
 }
 
 enum ReadingTimeZoneSyncError: Error, Equatable {
-    case invalidDeviceTimeZone
     case invalidAccountTimeZone
 }

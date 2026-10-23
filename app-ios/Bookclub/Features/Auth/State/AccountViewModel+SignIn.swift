@@ -108,14 +108,15 @@ extension AccountViewModel {
         if !force, termsPolicyLocale == language, currentTermsPolicy != nil { return }
         termsPolicyRequestGeneration &+= 1
         let requestGeneration = termsPolicyRequestGeneration
-        let previousLocale = termsPolicyLocale
+        // Drop the previous policy and acceptance before awaiting, so sign-up cannot
+        // submit the old locale's acceptance while the new policy is loading.
+        currentTermsPolicy = nil
+        acceptedTermsVersion = nil
         isLoadingCurrentTermsPolicy = true
         termsPolicyRequestFailed = false
         termsPolicyLocale = language
 
         guard let authService else {
-            currentTermsPolicy = nil
-            acceptedTermsVersion = nil
             isLoadingCurrentTermsPolicy = false
             termsPolicyRequestFailed = true
             return
@@ -124,15 +125,10 @@ extension AccountViewModel {
         do {
             let policy = try await authService.currentTermsPolicy(language: language)
             guard requestGeneration == termsPolicyRequestGeneration else { return }
-            if previousLocale != language || currentTermsPolicy?.version != policy.version {
-                acceptedTermsVersion = nil
-            }
             currentTermsPolicy = policy
             termsPolicyRequestFailed = false
         } catch {
             guard requestGeneration == termsPolicyRequestGeneration else { return }
-            currentTermsPolicy = nil
-            acceptedTermsVersion = nil
             termsPolicyRequestFailed = true
         }
         isLoadingCurrentTermsPolicy = false

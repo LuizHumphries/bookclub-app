@@ -29,6 +29,8 @@ Settings export.
 | `auth.account-email-verification.yaml` | Existing unverified session requests a confirmation email; retry after server failure. |
 | `auth.account-password-reset.yaml` | Account Security sends a reset link instead of collecting a new password in-app; recovers from a server failure and succeeds on retry. |
 | `auth.delete-account.yaml` | Empty password validation, wrong-password response, Club ownership rejection, and successful deletion. |
+| `auth.terms-reload-clears-acceptance.yaml` | Sign-up answers `409 TERMS_VERSION_OUTDATED`; the form clears the old acceptance while the revised Terms load (the fixture holds the reload until the flow releases it), the reloaded toggle is unchecked (Android submit disabled), and only the re-accepted revised version is sent on retry (iOS and Android). |
+| `reading.offset-timezone-keeps-account-zone.yaml` | Device runs in the offset-only zone `GMT+05:30` (debug launch argument); signing in and saving progress keeps the account's `Asia/Kolkata` reading zone and never sends a timezone PATCH (iOS and Android). |
 | `home.stat-navigation.yaml` | Home stat tiles open the Library on On the go, Want to read, and Finished (iOS and Android). |
 | `home.streak-calendar.yaml` | Home shows the streak calendar section (streak line, month calendar with read-day marks, summary above the month selector, info button opening the reading-volume sheet); previous month pages back, next month is inert on the current month (iOS and Android). |
 | `club.stat-navigation.yaml` | Club Members tile opens the roster screen and Back returns to Club detail (iOS and Android). |
@@ -57,6 +59,10 @@ keyboard may cover.
 - Account profile name and photo edits through `PATCH /v1/auth/account` are
   separate profile-maintenance paths and are not part of this authentication
   suite.
+- A Terms reload caused by a language change while Create account is open is not
+  reachable before sign-in (the app language is fixed for the pre-auth screens),
+  so that race stays in the platform auth tests. The Maestro flow covers the
+  reachable reload, after `TERMS_VERSION_OUTDATED`.
 - The `signed-in-unverified` fixture represents an already-established session
   whose account still needs verification. New sign-ins with an unverified email
   use the dedicated signed-out handoff flow.
@@ -169,6 +175,16 @@ Sign-in only works on a recent emulator when all of the following hold:
   It checks the synthetic call journal for settings GET → timezone PATCH →
   reading progress. The fixture exposes only the current timezone and those
   synthetic event names through `GET /__fixture/reading-timezone-evidence`.
+- `reading.offset-timezone-keeps-account-zone.yaml` sets the device zone with the
+  debug-only `bookclubDeviceTimeZone` launch argument (`launchApp.arguments`),
+  read by `FixtureDeviceTimeZone` on iOS and Android. Neither the simulator nor the
+  emulator can select an offset-only zone. `fixture-arm-reading-timezone.js` takes
+  an optional `READING_TIME_ZONE` (default `UTC`).
+- The `terms-version-outdated` auth scenario rejects a sign-up whose
+  `acceptedTermsVersion` is not current with `409 TERMS_VERSION_OUTDATED`, then
+  serves a revised Terms version, holding that request until
+  `fixture-release-terms.js` (or the next reset). `GET /__fixture/terms-evidence`
+  returns the current version and every accepted version sent to sign-up.
 - It follows the real API contract: `POST /v1/user-books` creates only a
   want-to-read entry. A reading record (and so "Page x of y" on Home and the
   On the go tile) exists only after `POST /v1/user-books/{id}/reading-records`.

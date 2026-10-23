@@ -18,11 +18,12 @@ import org.junit.Test
 
 class ReadingTimeZoneSynchronizerTest : ProductRepositoryTestBase() {
     @Test
-    fun invalidDeviceZoneDoesNotFallBackToUtcOrUseTheCachedResult() = runBlocking {
+    fun offsetOnlyDeviceZoneKeepsTheStoredZoneWithoutPatchOrPreferenceWrite() = runBlocking {
         credentials.write(CredentialKey.SessionToken, "test-session")
-        server.enqueue(MockResponse.Builder().code(200).body(settings("UTC")).build())
-        server.enqueue(MockResponse.Builder().code(200).body(settings("Pacific/Kiritimati")).build())
-        var deviceZone = "Mars/Olympus_Mons"
+        server.enqueue(MockResponse.Builder().code(200).body(settings("America/Sao_Paulo")).build())
+        server.enqueue(MockResponse.Builder().code(200).body(settings("America/Sao_Paulo")).build())
+        server.enqueue(MockResponse.Builder().code(200).body(settings("Asia/Kolkata")).build())
+        var deviceZone = "GMT+05:30"
         val savedZones = mutableMapOf<String, String>()
         val synchronizer = synchronizer(
             zone = { deviceZone },
@@ -30,24 +31,23 @@ class ReadingTimeZoneSynchronizerTest : ProductRepositoryTestBase() {
             saveReported = { accountID, zone -> savedZones[accountID] = zone },
         )
 
-        assertThrows(InvalidDeviceReadingTimeZoneException::class.java) {
-            runBlocking { synchronizer.synchronize("account-a", 1L, isCurrent = { true }) }
-        }
-        assertEquals(0, server.requestCount)
+        val result = synchronizer.synchronize("account-a", 1L, isCurrent = { true })
+
+        assertEquals("America/Sao_Paulo", result.timeZone)
+        assertEquals(1, server.requestCount)
+        assertEquals("GET", requireNotNull(server.takeRequest(5, TimeUnit.SECONDS)).method)
         assertNull(savedZones["account-a"])
 
-        deviceZone = "Pacific/Kiritimati"
-        synchronizer.synchronize("account-a", 1L, isCurrent = { true })
-        assertEquals("Pacific/Kiritimati", savedZones["account-a"])
-        assertEquals(2, server.requestCount)
+        deviceZone = "Asia/Kolkata"
+        val reported = synchronizer.synchronize("account-a", 1L, isCurrent = { true })
 
-        deviceZone = "Mars/Olympus_Mons"
-        assertThrows(InvalidDeviceReadingTimeZoneException::class.java) {
-            runBlocking { synchronizer.synchronize("account-a", 1L, isCurrent = { true }) }
-        }
-
-        assertEquals(2, server.requestCount)
-        assertEquals("Pacific/Kiritimati", savedZones["account-a"])
+        assertEquals("Asia/Kolkata", reported.timeZone)
+        assertEquals("Asia/Kolkata", savedZones["account-a"])
+        assertEquals("GET", requireNotNull(server.takeRequest(5, TimeUnit.SECONDS)).method)
+        val patch = requireNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        assertEquals("PATCH", patch.method)
+        assertEquals(true, patch.body!!.utf8().contains("\"timeZone\":\"Asia/Kolkata\""))
+        assertEquals(3, server.requestCount)
     }
 
     @Test
