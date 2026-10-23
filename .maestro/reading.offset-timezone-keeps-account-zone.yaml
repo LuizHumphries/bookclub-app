@@ -1,0 +1,86 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - reading.timezone.offset-device-zone
+
+---
+# The device reports an offset-only zone ("GMT+05:30", e.g. a manual UTC offset) that the API
+# cannot store. The app must keep the account's Asia/Kolkata reading zone (no settings PATCH) and
+# still save progress. The debug-only `bookclubDeviceTimeZone` launch argument sets the process
+# zone, since neither the simulator nor the emulator can select an offset-only zone.
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-arm-reading-timezone.js
+    env:
+      READING_TIME_ZONE: Asia/Kolkata
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: allow
+    arguments:
+      bookclubDeviceTimeZone: "GMT+05:30"
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 30000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+# Fixture starts with an empty library: add a book and log progress (same setup as
+# home.streak-day-log.yaml).
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- tapOn:
+    id: tab.library
+- extendedWaitUntil:
+    visible:
+      text: "A Field Guide to Wonder"
+    timeout: 10000
+- tapOn:
+    text: "A Field Guide to Wonder"
+- tapOn:
+    id: reading.progress.open
+- tapOn:
+    text: "+10"
+- tapOn:
+    id: reading.progress.save
+- tapOn:
+    id: tab.home
+- extendedWaitUntil:
+    visible:
+      id: home.streak.frame.flame
+    timeout: 15000
+- runScript: ../scripts/maestro/fixture-assert-reading-timezone-kept.js

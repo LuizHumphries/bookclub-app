@@ -1,0 +1,139 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.registration.terms-reload-clears-acceptance
+
+---
+# The Terms change after the reader accepted them: sign-up answers 409 TERMS_VERSION_OUTDATED, the
+# app reloads the policy (the fixture holds that request until fixture-release-terms.js), and the
+# old acceptance must not survive. Evidence: exactly two sign-ups, the rejected old version, then the reloaded version.
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: terms-version-outdated
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: allow
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.create-account.open
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.name
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.terms-acceptance
+    timeout: 10000
+- tapOn:
+    id: auth.create-account.name
+- inputText: "QA Reader"
+- tapOn:
+    id: auth.create-account.email
+- inputText: "qa.terms-reload@example.test"
+- tapOn:
+    id: auth.create-account.password
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: eye
+          index: 0
+      - tapOn:
+          id: auth.create-account.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - eraseText: 60
+      - inputText: "fixture-password-123"
+      - pressKey: enter
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          file: helpers/reveal.yaml
+          env:
+            TARGET: auth.create-account.confirm-password
+      - tapOn:
+          id: auth.create-account.confirm-password
+- inputText: "fixture-password-123"
+# Submit once without accepting (blocked, no request): on iOS this also dismisses the keyboard
+# that covers the Terms toggle (same sequence as auth.terms-required-versioned-acceptance.yaml).
+- runFlow:
+    file: helpers/signup-submit.yaml
+- assertNotVisible:
+    id: auth.email-instructions.resend
+- runFlow:
+    file: helpers/reveal.yaml
+    env:
+      TARGET: auth.create-account.terms-acceptance
+- runFlow:
+    file: helpers/terms-accept.yaml
+- assertVisible:
+    id: auth.create-account.terms-acceptance
+    checked: true
+- runFlow:
+    file: helpers/signup-submit.yaml
+# 409: the acceptance is cleared while the revised policy is still loading.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: auth.create-account.terms-loading
+- assertVisible:
+    id: auth.create-account.terms-loading
+- assertNotVisible:
+    id: auth.create-account.terms-acceptance
+- runScript: ../scripts/maestro/fixture-release-terms.js
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.terms-acceptance
+    timeout: 15000
+- assertVisible:
+    id: auth.create-account.terms-acceptance
+    checked: false
+- assertNotVisible:
+    id: auth.email-instructions.resend
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          file: helpers/reveal.yaml
+          env:
+            TARGET: auth.create-account.submit
+      - assertVisible:
+          id: auth.create-account.submit
+          enabled: false
+- runFlow:
+    file: helpers/reveal.yaml
+    env:
+      TARGET: auth.create-account.terms-acceptance
+- runFlow:
+    file: helpers/terms-accept.yaml
+- assertVisible:
+    id: auth.create-account.terms-acceptance
+    checked: true
+- runFlow:
+    file: helpers/signup-submit.yaml
+- extendedWaitUntil:
+    visible:
+      id: auth.email-instructions.resend
+    timeout: 15000
+- assertVisible: "qa.terms-reload@example.test"
+- runScript: ../scripts/maestro/fixture-assert-terms-reload.js
