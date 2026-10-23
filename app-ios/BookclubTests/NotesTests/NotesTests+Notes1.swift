@@ -282,9 +282,11 @@ extension NotesTests {
         let service = try makeAuthService()
         let userBookService = UserBookService(client: service.apiClient)
         var requests: [URLRequest] = []
+        // Built here: the handler runs on a URL-loading thread, and the helper is MainActor-isolated.
+        let reviewBody = Data(annotationJSON(kind: "review").utf8)
         MockURLProtocol.requestHandler = { request in
             requests.append(request)
-            return (try Self.emptyResponse(for: request, status: 201), Data(self.annotationJSON(kind: "review").utf8))
+            return (try Self.emptyResponse(for: request, status: 201), reviewBody)
         }
         defer { MockURLProtocol.requestHandler = nil }
 
