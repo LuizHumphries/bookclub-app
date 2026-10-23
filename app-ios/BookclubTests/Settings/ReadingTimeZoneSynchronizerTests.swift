@@ -4,7 +4,7 @@ import XCTest
 
 @MainActor
 final class ReadingTimeZoneSynchronizerTests: BookclubTestCase {
-    func testInvalidDeviceTimezoneFailsBeforeRequestOrPreferenceWrite() async throws {
+    func testOffsetOnlyDeviceTimezoneKeepsTheStoredZoneWithoutPatchOrPreferenceWrite() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("timezone-test-token")
         let authService = try makeAuthService(tokenStore: tokenStore)
@@ -15,7 +15,8 @@ final class ReadingTimeZoneSynchronizerTests: BookclubTestCase {
             emailVerified: true,
             image: nil
         )
-        let defaults = UserDefaults(suiteName: "reading-timezone-invalid-device.\(UUID().uuidString)")!
+        var deviceZone = "GMT+0530"
+        let defaults = UserDefaults(suiteName: "reading-timezone-offset-device.\(UUID().uuidString)")!
         let script = EngagementSettingsResponseScript(timeZone: "America/Sao_Paulo")
         MockURLProtocol.asyncRequestHandler = { request in
             await script.respond(to: request)
@@ -25,22 +26,28 @@ final class ReadingTimeZoneSynchronizerTests: BookclubTestCase {
         let synchronizer = ReadingTimeZoneSynchronizer(
             settingsService: EngagementSettingsService(client: authService.apiClient),
             defaults: defaults,
-            currentTimeZoneIdentifier: { "Mars/Olympus_Mons" },
+            currentTimeZoneIdentifier: { deviceZone },
             isCurrent: { accountID, currentGeneration in
                 authService.currentUser?.id == accountID && authService.sessionGeneration == currentGeneration
             }
         )
 
-        do {
-            _ = try await synchronizer.synchronize(accountID: "timezone-reader", generation: generation)
-            XCTFail("Invalid device timezones must not be replaced with UTC")
-        } catch let error as ReadingTimeZoneSyncError {
-            XCTAssertEqual(error, .invalidDeviceTimeZone)
-        }
+        let settings = try await synchronizer.synchronize(accountID: "timezone-reader", generation: generation)
 
-        let methods = await script.methods()
-        XCTAssertTrue(methods.isEmpty)
+        XCTAssertEqual(settings.timeZone, "America/Sao_Paulo")
+        let offsetMethods = await script.methods()
+        XCTAssertEqual(offsetMethods, ["GET"])
         XCTAssertNil(defaults.string(forKey: "reading_timezone.last_reported.timezone-reader"))
+
+        deviceZone = "Asia/Kolkata"
+        let reported = try await synchronizer.synchronize(accountID: "timezone-reader", generation: generation)
+        let methods = await script.methods()
+        let patchedZones = await script.patchedZones()
+
+        XCTAssertEqual(reported.timeZone, "Asia/Kolkata")
+        XCTAssertEqual(methods, ["GET", "GET", "PATCH"])
+        XCTAssertEqual(patchedZones, ["Asia/Kolkata"])
+        XCTAssertEqual(defaults.string(forKey: "reading_timezone.last_reported.timezone-reader"), "Asia/Kolkata")
     }
 
     func testUTCAccountZoneCanBeSynchronizedToTheDeviceZone() async throws {

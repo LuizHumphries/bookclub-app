@@ -325,6 +325,62 @@ extension AuthTests {
         XCTAssertEqual(model.validationMessage, BookclubCopy(language: .englishUS).termsUpdated)
     }
 
+    func testLanguageChangeDuringTermsReloadCannotSubmitThePreviousAcceptance() async throws {
+        let service = try makeAuthService()
+        let gate = TermsRequestGate()
+        let portuguesePolicy = CurrentTermsPolicy(
+            version: Self.currentTermsPolicy.version,
+            documentSha256: Self.currentTermsPolicy.documentSha256,
+            effectiveDate: Self.currentTermsPolicy.effectiveDate,
+            url: URL(string: "https://bookclub.example/terms?version=\(Self.currentTermsPolicy.version)")!
+        )
+        var signUpCount = 0
+        MockURLProtocol.asyncRequestHandler = { request in
+            guard request.url?.path == "/v1/auth/terms" else {
+                signUpCount += 1
+                return (try Self.emptyResponse(for: request, status: 202), Data())
+            }
+            await gate.hold()
+            let body = try JSONSerialization.data(withJSONObject: [
+                "version": portuguesePolicy.version,
+                "documentSha256": portuguesePolicy.documentSha256,
+                "effectiveDate": portuguesePolicy.effectiveDate,
+                "url": portuguesePolicy.url.absoluteString,
+            ])
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let model = AccountViewModel(authService: service)
+        model.name = "Reader"
+        model.email = "reader@example.com"
+        model.password = "secret-password"
+        model.confirmPassword = model.password
+        model.currentTermsPolicy = Self.currentTermsPolicy
+        model.termsPolicyLocale = .englishUS
+        model.acceptedTermsVersion = Self.currentTermsPolicy.version
+        model.isLoadingCurrentTermsPolicy = false
+
+        let reload = Task { await model.loadCurrentTermsPolicy(language: .portugueseBR) }
+        await gate.waitUntilHeld()
+
+        XCTAssertNil(model.currentTermsPolicy)
+        XCTAssertNil(model.acceptedTermsVersion)
+        XCTAssertTrue(model.isLoadingCurrentTermsPolicy)
+        let accepted = await model.createAccount(language: .portugueseBR)
+        XCTAssertFalse(accepted)
+        XCTAssertEqual(model.validationMessage, BookclubCopy(language: .portugueseBR).termsAcceptanceRequired)
+
+        await gate.release()
+        await reload.value
+
+        XCTAssertEqual(signUpCount, 0)
+        XCTAssertEqual(model.currentTermsPolicy, portuguesePolicy)
+        XCTAssertEqual(model.termsPolicyLocale, .portugueseBR)
+        XCTAssertNil(model.acceptedTermsVersion)
+        XCTAssertFalse(model.isLoadingCurrentTermsPolicy)
+    }
+
     func testVerificationResendUsesPreservedEmailAndAcceptedCopy() async throws {
         let service = try makeAuthService()
         MockURLProtocol.requestHandler = { request in
@@ -396,5 +452,31 @@ extension AuthTests {
         } catch APIClientError.invalidResponse {
             // The operation-specific 202 contract remains enforced.
         }
+    }
+}
+
+private actor TermsRequestGate {
+    private var held = false
+    private var heldWaiters: [CheckedContinuation<Void, Never>] = []
+    private var releaseWaiter: CheckedContinuation<Void, Never>?
+    private var released = false
+
+    func hold() async {
+        held = true
+        heldWaiters.forEach { $0.resume() }
+        heldWaiters.removeAll()
+        if released { return }
+        await withCheckedContinuation { releaseWaiter = $0 }
+    }
+
+    func waitUntilHeld() async {
+        if held { return }
+        await withCheckedContinuation { heldWaiters.append($0) }
+    }
+
+    func release() {
+        released = true
+        releaseWaiter?.resume()
+        releaseWaiter = nil
     }
 }
