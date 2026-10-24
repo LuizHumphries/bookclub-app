@@ -90,6 +90,8 @@ struct BookSearchDetailView: View {
                 BookCommunityNotesSection(bookID: bookID)
             }
 
+            BookSourceAttribution(source: item.source, copy: copy)
+
             if showsAddAction {
                 SearchDetailAddButton(
                     copy: copy,

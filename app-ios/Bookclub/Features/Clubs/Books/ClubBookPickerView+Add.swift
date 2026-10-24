@@ -21,7 +21,7 @@ extension ClubBookPickerView {
         addingID = item.id
         errorMessage = nil
         defer { addingID = nil }
-        let mutationKey = "\(requestedPastRead ? "past" : "available"):\(externalId)"
+        let mutationKey = "\(requestedPastRead ? "past" : "available"):\(item.source.rawValue):\(externalId)"
         let mutationID = addingMutationKey == mutationKey
             ? (addingMutationID ?? UUID().uuidString)
             : UUID().uuidString
@@ -33,12 +33,14 @@ extension ClubBookPickerView {
             if requestedPastRead {
                 clubBook = try await service.createPastReadClubBook(
                     clubID: clubID,
+                    source: item.source.rawValue,
                     externalID: externalId,
                     mutationID: mutationID
                 )
             } else {
                 clubBook = try await service.createClubBook(
                     clubID: clubID,
+                    source: item.source.rawValue,
                     externalID: externalId
                 )
             }
@@ -79,7 +81,7 @@ extension ClubBookPickerView {
         }
 
         let mutationKey = [
-            "past", externalID, memberCompletion,
+            "past", item.source.rawValue, externalID, memberCompletion,
             notReadMembershipIDs.joined(separator: ","), readOn.map { "\($0.wireValue)/\($0.precision.rawValue)" } ?? ""
         ].joined(separator: ":")
         let mutationID = addingMutationKey == mutationKey
@@ -94,6 +96,7 @@ extension ClubBookPickerView {
         do {
             let clubBook = try await service.createPastReadClubBook(
                 clubID: clubID,
+                source: item.source.rawValue,
                 externalID: externalID,
                 memberCompletion: memberCompletion,
                 notReadMembershipIds: notReadMembershipIDs,

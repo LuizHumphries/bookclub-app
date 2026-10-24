@@ -27,7 +27,7 @@ struct ClubMutationRequest: Encodable {
 }
 
 struct ClubBookMutationRequest: Encodable {
-    let source = "google_books"
+    let source: String
     let externalId: String
     let clientMutationId: String
 }

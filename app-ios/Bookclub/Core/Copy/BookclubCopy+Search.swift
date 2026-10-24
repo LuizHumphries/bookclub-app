@@ -32,6 +32,8 @@ extension BookclubCopy {
     var searchDetailAddAction: String { localized("Add book to your library", "Adicionar livro à sua biblioteca") }
     var searchAdding: String { localized("Adding", "Adicionando") }
     var searchAdded: String { localized("In your library", "Na sua biblioteca") }
+    var bookSourceAttributionGoogleBooks: String { localized("Data: Google Books", "Dados: Google Books") }
+    var bookSourceAttributionOpenLibrary: String { localized("Data: Open Library", "Dados: Open Library") }
     var searchLoadMore: String { localized("Show more", "Mostrar mais") }
 
     var searchPublisherLabel: String { localized("Publisher", "Editora") }

@@ -173,11 +173,12 @@ extension ClubService {
 
     // MARK: PageReaction
 
-    func createClubBook(clubID: String, externalID: String) async throws -> APIClubBook {
+    func createClubBook(clubID: String, source: String, externalID: String) async throws -> APIClubBook {
         try await command("createClubBook:\(clubID):\(externalID)") {
             try await client.post(
                 path: "v1/clubs/\(clubID)/club-books",
                 body: ClubBookMutationRequest(
+                    source: source,
                     externalId: externalID,
                     clientMutationId: UUID().uuidString
                 ),

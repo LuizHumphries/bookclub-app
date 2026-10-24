@@ -162,6 +162,7 @@ struct ClubReadingSetupSheet: View {
                !externalID.isEmpty {
                 do {
                     let userBook = try await bookSearchService.addToLibrary(
+                        source: book.book.source,
                         externalId: externalID,
                         mutationID: UUID().uuidString
                     )
