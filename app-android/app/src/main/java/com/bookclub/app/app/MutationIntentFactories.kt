@@ -16,8 +16,8 @@ internal fun clubReadingWithdrawalIntent(clubId: String, readingId: String) =
     MutationIntent.safe("club.reading.withdraw", "$clubId/$readingId")
 internal fun clubBookMutationIntent(clubId: String, clubBookId: String, action: String) =
     MutationIntent.safe("club.book.$action", "$clubId/$clubBookId")
-internal fun clubBookCreateIntent(clubId: String, externalId: String, action: String = "create") =
-    MutationIntent.safe("club.book.$action", clubId, externalId)
+internal fun clubBookCreateIntent(clubId: String, source: String, externalId: String, action: String = "create") =
+    MutationIntent.safe("club.book.$action", clubId, "$source:$externalId")
 internal fun clubTransferIntent(clubId: String, candidateId: String) =
     MutationIntent.safe("club.transfer", "$clubId/$candidateId")
 internal fun userBookAddIntent(externalId: String) =

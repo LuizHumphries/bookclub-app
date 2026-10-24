@@ -68,6 +68,7 @@ fun SearchScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAct
                             onAdd = { actions.addSearchBook(item.id) },
                         )
                     }
+                    BookSourceAttributionList(items = search.results, copy = copy, language = language)
                 }
                 when {
                     search.isLoadingMore -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

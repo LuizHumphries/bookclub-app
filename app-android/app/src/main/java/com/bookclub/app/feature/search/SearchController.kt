@@ -210,6 +210,7 @@ internal class SearchController(
         viewModelScope.launch {
             sessionRunCatching {
                 productRepository.addUserBook(
+                    source = item.source,
                     externalId = externalId,
                     mutationId = mutationId,
                 )

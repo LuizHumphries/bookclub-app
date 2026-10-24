@@ -91,8 +91,8 @@ class ClubBooksRepositoryTest : ProductRepositoryTestBase() {
         server.enqueue(MockResponse.Builder().code(201).body(response).build())
         server.enqueue(MockResponse.Builder().code(200).body(response).build())
 
-        val first = repository.createPastReadClubBook("club-1", "external-1", "past-read-1")
-        val second = repository.createPastReadClubBook("club-1", "external-1", "past-read-1")
+        val first = repository.createPastReadClubBook("club-1", "google_books", "external-1", "past-read-1")
+        val second = repository.createPastReadClubBook("club-1", "google_books", "external-1", "past-read-1")
 
         assertEquals("past_read", first.state)
         assertEquals(first.id, second.id)
@@ -108,11 +108,26 @@ class ClubBooksRepositoryTest : ProductRepositoryTestBase() {
     }
 
     @Test
+    fun clubBookWritesSendBackTheRowSourceInsteadOfALiteral() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(201).body(pastReadClubBookJson()).build())
+        server.enqueue(MockResponse.Builder().code(201).body(pastReadClubBookJson()).build())
+
+        repository.createClubBook("club-1", "open_library", "external-1", "club-book-1")
+        repository.createPastReadClubBook("club-1", "open_library", "external-1", "past-read-2")
+
+        repeat(2) {
+            val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+            assertEquals("open_library", body["source"]?.toString()?.trim('"'))
+        }
+    }
+
+    @Test
     fun pastReadCreateIncludesCompletionDateAndRereadSelections() = runBlocking {
         server.enqueue(MockResponse.Builder().code(201).body(pastReadClubBookJson()).build())
 
         repository.createPastReadClubBook(
             clubId = "club-1",
+            source = "google_books",
             externalId = "external-1",
             mutationId = "past-read-selection",
             memberCompletionSelection = "some_not_read",
@@ -141,7 +156,7 @@ class ClubBooksRepositoryTest : ProductRepositoryTestBase() {
         listOf(tomorrow, nextYear, tooEarly).forEach { readOn ->
             assertThrows(Exception::class.java) {
                 runBlocking {
-                    repository.createPastReadClubBook(clubId = "club-1", externalId = "external-1", readOn = readOn)
+                    repository.createPastReadClubBook(clubId = "club-1", source = "google_books", externalId = "external-1", readOn = readOn)
                 }
             }
         }
@@ -154,6 +169,7 @@ class ClubBooksRepositoryTest : ProductRepositoryTestBase() {
 
         repository.createPastReadClubBook(
             clubId = "club-1",
+            source = "google_books",
             externalId = "external-1",
             readOn = PartialDate.of(2019, 7, 23, DatePrecision.Year),
         )
