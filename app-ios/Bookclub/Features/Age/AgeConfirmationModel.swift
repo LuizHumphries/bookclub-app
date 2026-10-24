@@ -15,8 +15,11 @@ final class AgeConfirmationModel {
     var errorCode: String?
     var isUnderMinimum = false
 
-    init(authService: AuthService) {
+    @ObservationIgnored private let onConfirmed: @MainActor () async -> Void
+
+    init(authService: AuthService, onConfirmed: @escaping @MainActor () async -> Void = {}) {
         self.authService = authService
+        self.onConfirmed = onConfirmed
     }
 
     var canSubmit: Bool { birthMonth != nil && birthYear != nil && !isSubmitting && !isUnderMinimum }
@@ -28,6 +31,7 @@ final class AgeConfirmationModel {
         defer { isSubmitting = false }
         do {
             try await authService.setBirthMonth(year: birthYear, month: birthMonth)
+            await onConfirmed()
         } catch {
             let code = (error as? APIClientError)?.errorCode?.rawValue
             switch code {
@@ -38,6 +42,7 @@ final class AgeConfirmationModel {
             case "AGE_ALREADY_SET":
                 // Someone else (another device) set it first: adopt the server's answer.
                 try? await authService.refreshCurrentUser()
+                await onConfirmed()
             default:
                 errorCode = code ?? "UNKNOWN"
             }
