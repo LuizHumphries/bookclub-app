@@ -25,4 +25,7 @@ appId: ${APP_ID}
       - tapOn: "June"
       - tapOn:
           id: ${PREFIX}.birth-year
+      - scrollUntilVisible:
+          element: "2000"
+          direction: DOWN
       - tapOn: "2000"

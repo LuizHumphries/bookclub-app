@@ -39,8 +39,11 @@ internal class AgeController(
                 .map { it.age.age to accountId(it) }
                 .distinctUntilChanged()
                 .collect { (age, accountId) ->
+                    // The generation is bound before the provider is asked, so a signal requested for
+                    // one account can never be posted with the next account's bearer.
+                    val generation = store.sessionGeneration
                     store.scope.launch {
-                        coordinator.run(age, accountId) { source, result -> recordSignal(source, result) }
+                        coordinator.run(age, accountId) { source, result -> recordSignal(generation, source, result) }
                     }
                 }
         }
@@ -113,8 +116,8 @@ internal class AgeController(
         host.loadEngagementSettings(true)
     }
 
-    private suspend fun recordSignal(source: String, result: String) {
-        val generation = store.sessionGeneration
+    private suspend fun recordSignal(generation: Long, source: String, result: String) {
+        if (store.sessionGeneration != generation) return
         val outcome = repository.recordAgeSignal(source, result)
         if (store.sessionGeneration != generation) return
         if (outcome is AgeResult.Updated) update { it.copy(age = outcome.age) }
