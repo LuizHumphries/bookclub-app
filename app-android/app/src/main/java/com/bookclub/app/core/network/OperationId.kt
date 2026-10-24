@@ -122,6 +122,8 @@ enum class OperationId(
     UNBLOCK_CLUB_MEMBERSHIP("unblockClubMembership", HttpMethod.POST, "/v1/clubs/{clubId}/memberships/{membershipId}/unblock", setOf(200)),
     UPDATE_ACCOUNT("updateAccount", HttpMethod.PATCH, "/v1/auth/account", setOf(200)),
     UPDATE_ENGAGEMENT_SETTINGS("updateEngagementSettings", HttpMethod.PATCH, "/v1/engagement-settings", setOf(200)),
+    SET_BIRTH_MONTH("setBirthMonth", HttpMethod.PUT, "/v1/auth/age", setOf(200)),
+    RECORD_AGE_SIGNAL("recordAgeSignal", HttpMethod.PUT, "/v1/auth/age-signal", setOf(200)),
     UPDATE_CLUB("updateClub", HttpMethod.PATCH, "/v1/clubs/{clubId}", setOf(200)),
     UPDATE_USER_BOOK("updateUserBook", HttpMethod.PATCH, "/v1/user-books/{userBookId}", setOf(200)),
     UPDATE_USER_BOOK_ANNOTATION("updateUserBookAnnotation", HttpMethod.PATCH, "/v1/user-books/{userBookId}/annotations/{annotationId}", setOf(200)),

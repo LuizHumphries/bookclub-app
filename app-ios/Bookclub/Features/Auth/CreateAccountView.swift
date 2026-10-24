@@ -25,6 +25,8 @@ struct CreateAccountView: View {
         Task {
             if await model.createAccount(language: settings.language) {
                 onNavigate(.verifyEmail)
+            } else if model.underAgeRejected {
+                onNavigate(.underAge)
             }
         }
     }
@@ -36,6 +38,9 @@ struct CreateAccountView: View {
             decoration: .authPattern,
             topPadding: BookclubSpace.s2
         ) {
+            if !model.birthStepCompleted {
+                birthStep
+            } else {
             BookclubAuthHeader(
                 title: copy.createTitle,
                 subtitle: copy.createSubtitle
@@ -142,6 +147,7 @@ struct CreateAccountView: View {
             ) {
                 onNavigate(.signIn)
             }
+            }
         }
         .accessibilityIdentifier("auth.create-account")
         .navigationBarTitleDisplayMode(.inline)
@@ -150,6 +156,34 @@ struct CreateAccountView: View {
         }
         // The native back button pops without any closure; re-mask the inherited password.
         .onDisappear { model.screenDidDisappear() }
+    }
+
+    @ViewBuilder
+    private var birthStep: some View {
+        BookclubAuthHeader(title: copy.ageStepTitle, subtitle: copy.ageStepSubtitle)
+
+        BirthDatePicker(
+            copy: copy,
+            language: settings.language,
+            month: $model.birthMonth,
+            year: $model.birthYear,
+            idPrefix: "auth.create-account"
+        )
+
+        Text(copy.ageStepPrivacyNote)
+            .bookclubText(.labelSm)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+        Button(action: model.completeBirthStep) {
+            Text(copy.ageContinueAction)
+        }
+        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+        .accessibilityIdentifier("auth.create-account.birth-continue")
+        .disabled(!model.hasBirthSelection)
+
+        AccountFooterLink(prompt: copy.alreadyHaveAccount, action: copy.signInInstead) {
+            onNavigate(.signIn)
+        }
     }
 
     @ViewBuilder

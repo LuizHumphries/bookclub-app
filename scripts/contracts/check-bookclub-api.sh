@@ -57,6 +57,8 @@ EXPECTED_OPERATIONS='[
   {"id":"getReadingStats","method":"get","path":"/v1/reading-stats","status":"200"},
   {"id":"getEngagementSettings","method":"get","path":"/v1/engagement-settings","status":"200"},
   {"id":"updateEngagementSettings","method":"patch","path":"/v1/engagement-settings","status":"200"},
+  {"id":"setBirthMonth","method":"put","path":"/v1/auth/age","status":"200"},
+  {"id":"recordAgeSignal","method":"put","path":"/v1/auth/age-signal","status":"200"},
   {"id":"upsertPushInstallation","method":"put","path":"/v1/push-installations/current","status":"204"},
   {"id":"deletePushInstallation","method":"delete","path":"/v1/push-installations/current","status":"204"},
   {"id":"getClubLeaderboard","method":"get","path":"/v1/clubs/{clubId}/leaderboard","status":"200"},

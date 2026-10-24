@@ -42,7 +42,7 @@ from pathlib import Path
 
 # Features whose iOS and Android trees have not been aligned yet. Remove a feature from this list
 # in the same change that adds its `parity` block.
-PENDING_FEATURES: list[str] = []
+PENDING_FEATURES: list[str] = ["age"]  # Android 2.3 ports Features/Age
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs" / "architecture" / "parity"

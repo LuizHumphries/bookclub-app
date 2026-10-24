@@ -24,6 +24,8 @@ tags:
     timeout: 10000
 - tapOn:
     id: auth.create-account.open
+- runFlow:
+    file: helpers/birth-date.yaml
 - extendedWaitUntil:
     visible:
       id: auth.create-account.terms-acceptance

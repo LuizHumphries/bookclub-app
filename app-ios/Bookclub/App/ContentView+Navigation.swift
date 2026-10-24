@@ -17,6 +17,8 @@ extension ContentView {
                 model: accountModel,
                 onNavigate: navigate
             )
+        case .underAge:
+            UnderAgeView(onBackToStart: resetToLanding)
         case .forgotPassword:
             PasswordResetRequestView(model: accountModel)
         case .verifyEmail:

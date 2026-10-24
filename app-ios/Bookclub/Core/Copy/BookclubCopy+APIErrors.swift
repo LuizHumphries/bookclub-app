@@ -8,6 +8,10 @@ extension BookclubCopy {
     /// for diagnostics, but it is not shown because it has no language guarantee.
     func apiErrorMessage(code: String?, fallback: String? = nil) -> String {
         switch code {
+        case "AGE_REQUIRED": return apiErrorAgeRequired
+        case "AGE_ALREADY_SET": return apiErrorAgeAlreadySet
+        case "AGE_UNDER_MINIMUM": return ageUnderBody
+        case "PURCHASE_AGE_UNVERIFIED", "PURCHASE_NOT_ADULT", "PURCHASE_STORE_SIGNAL_MINOR": return apiErrorPurchaseBlocked
         case "BAD_GATEWAY": return apiErrorBadGateway
         case "BAD_REQUEST": return apiErrorBadRequest
         case "BOOK_EDITION_UNAVAILABLE": return searchEditionUnavailable

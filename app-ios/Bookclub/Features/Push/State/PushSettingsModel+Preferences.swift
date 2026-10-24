@@ -38,7 +38,9 @@ extension PushSettingsModel {
             streakReminderLocalHour: settings.streakReminderLocalHour,
             newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled,
             milestoneNotificationEnabled: settings.milestoneNotificationEnabled,
-            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence
+            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence,
+            leaderboardParticipationEnabled: settings.leaderboardParticipationEnabled,
+            quietHoursEnabled: settings.quietHoursEnabled
         )
         isUpdating = true
         Task {
@@ -64,7 +66,9 @@ extension PushSettingsModel {
             streakReminderLocalHour: settings.streakReminderLocalHour,
             newClubBookNotificationsEnabled: enabled,
             milestoneNotificationEnabled: settings.milestoneNotificationEnabled,
-            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence
+            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence,
+            leaderboardParticipationEnabled: settings.leaderboardParticipationEnabled,
+            quietHoursEnabled: settings.quietHoursEnabled
         )
         isUpdating = true
         Task {
@@ -90,7 +94,9 @@ extension PushSettingsModel {
             streakReminderLocalHour: settings.streakReminderLocalHour,
             newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled,
             milestoneNotificationEnabled: enabled,
-            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence
+            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence,
+            leaderboardParticipationEnabled: settings.leaderboardParticipationEnabled,
+            quietHoursEnabled: settings.quietHoursEnabled
         )
         isUpdating = true
         Task {

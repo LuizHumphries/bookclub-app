@@ -69,6 +69,9 @@ struct AccountTabView: View {
 
             if let pushSettingsModel {
                 NotificationsGroup(copy: copy, model: pushSettingsModel)
+                if let engagement = pushSettingsModel.engagementSettings {
+                    ProtectionsGroup(copy: copy, settings: engagement)
+                }
             }
 
             PreferencesGroup(copy: copy)

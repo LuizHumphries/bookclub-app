@@ -20,6 +20,9 @@ enum APIErrorCode: Equatable {
     }
 
     static let knownValues: Set<String> = [
+        "AGE_ALREADY_SET",
+        "AGE_REQUIRED",
+        "AGE_UNDER_MINIMUM",
         "BAD_GATEWAY",
         "BOOK_EDITION_UNAVAILABLE",
         "BOOK_METADATA_INVALID",
@@ -74,6 +77,9 @@ enum APIErrorCode: Equatable {
         "PASSWORD_TOO_LONG",
         "PASSWORD_TOO_SHORT",
         "PAYLOAD_TOO_LARGE",
+        "PURCHASE_AGE_UNVERIFIED",
+        "PURCHASE_NOT_ADULT",
+        "PURCHASE_STORE_SIGNAL_MINOR",
         "READING_RECORD_CONNECTED",
         "REVIEW_ALREADY_EXISTS",
         "SERVICE_UNAVAILABLE",

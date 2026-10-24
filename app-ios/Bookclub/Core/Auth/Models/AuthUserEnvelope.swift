@@ -7,4 +7,6 @@ import Observation
 /// verification flag. Hence the wrapper.
 struct AuthUserEnvelope: Decodable {
     let user: AuthUser
+    /// Present on `auth/me`; sign-in does not carry it.
+    let age: AccountAge?
 }

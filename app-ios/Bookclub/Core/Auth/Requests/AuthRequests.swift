@@ -17,6 +17,32 @@ struct SignUpRequest: Encodable {
     let termsAppVersion: String?
     let termsBuildNumber: String?
     let termsLocale: String
+    let birthYear: Int?
+    let birthMonth: Int?
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(email, forKey: .email)
+        try container.encode(password, forKey: .password)
+        try container.encode(confirmPassword, forKey: .confirmPassword)
+        try container.encode(acceptedTerms, forKey: .acceptedTerms)
+        try container.encode(acceptedTermsVersion, forKey: .acceptedTermsVersion)
+        try container.encode(termsSource, forKey: .termsSource)
+        try container.encodeIfPresent(termsAppVersion, forKey: .termsAppVersion)
+        try container.encodeIfPresent(termsBuildNumber, forKey: .termsBuildNumber)
+        try container.encode(termsLocale, forKey: .termsLocale)
+        // Sent together or not at all; an absent pair keeps older flows valid.
+        if let birthYear, let birthMonth {
+            try container.encode(birthYear, forKey: .birthYear)
+            try container.encode(birthMonth, forKey: .birthMonth)
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, email, password, confirmPassword, acceptedTerms, acceptedTermsVersion
+        case termsSource, termsAppVersion, termsBuildNumber, termsLocale, birthYear, birthMonth
+    }
 }
 
 struct CurrentTermsPolicy: Decodable, Equatable, Sendable {

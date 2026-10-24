@@ -42,6 +42,10 @@ final class AccountViewModel {
     var isLoadingCurrentTermsPolicy = true
     var termsPolicyRequestFailed = false
     var acceptedTermsVersion: String?
+    var birthMonth: Int?
+    var birthYear: Int?
+    var birthStepCompleted = false
+    var underAgeRejected = false
 
     var acceptsCurrentTerms: Bool {
         get {

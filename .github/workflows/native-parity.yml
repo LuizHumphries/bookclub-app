@@ -84,6 +84,7 @@ jobs:
             -parallel-testing-enabled NO \
             -only-testing:BookclubTests/APIClientTests \
             -only-testing:BookclubTests/APIErrorCopyTests \
+            -only-testing:BookclubTests/AgeGateTests \
             -only-testing:BookclubTests/AccountTests \
             -only-testing:BookclubTests/AppConfigurationTests \
             -only-testing:BookclubTests/AuthTests \

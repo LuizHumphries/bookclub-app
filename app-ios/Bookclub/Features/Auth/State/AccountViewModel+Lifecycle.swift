@@ -70,6 +70,7 @@ extension AccountViewModel {
     }
 
     func clearFormState() {
+        clearBirthState()
         name = ""
         email = ""
         password = ""
@@ -81,5 +82,21 @@ extension AccountViewModel {
         resetPasswordResultState = .idle
         resetConfirmationState()
         resetFeedback()
+    }
+}
+
+extension AccountViewModel {
+    var hasBirthSelection: Bool { birthMonth != nil && birthYear != nil }
+
+    func completeBirthStep() {
+        guard hasBirthSelection else { return }
+        birthStepCompleted = true
+    }
+
+    func clearBirthState() {
+        birthMonth = nil
+        birthYear = nil
+        birthStepCompleted = false
+        underAgeRejected = false
     }
 }

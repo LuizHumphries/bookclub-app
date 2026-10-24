@@ -50,6 +50,7 @@ extension AccountViewModel {
 
     func createAccount(language: AppLanguage = .englishUS) async -> Bool {
         guard !isSubmitting else { return false }
+        underAgeRejected = false
         guard validateCreateAccount(language: language) else { return false }
 
         let copy = BookclubCopy(language: language)
@@ -77,13 +78,22 @@ extension AccountViewModel {
                 password: password,
                 confirmPassword: confirmPassword,
                 acceptedTermsVersion: currentTermsPolicy.version,
-                termsLocale: language
+                termsLocale: language,
+                birthYear: birthYear,
+                birthMonth: birthMonth
             )
             password = ""
             confirmPassword = ""
             isPasswordRevealed = false
             return true
         } catch {
+            if (error as? APIClientError)?.errorCode?.rawValue == "AGE_UNDER_MINIMUM" {
+                // Keep nothing from an under-16 attempt: no name, email, password or birth date.
+                clearFormState()
+                acceptedTermsVersion = nil
+                underAgeRejected = true
+                return false
+            }
             if (error as? APIClientError)?.errorCode?.rawValue == "TERMS_VERSION_OUTDATED" {
                 acceptedTermsVersion = nil
                 await loadCurrentTermsPolicy(language: language, force: true)

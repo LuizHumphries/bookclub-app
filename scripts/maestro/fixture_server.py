@@ -54,6 +54,8 @@ def engagement_settings(time_zone: str = "UTC") -> dict:
         "newClubBookNotificationsEnabled": True,
         "milestoneNotificationEnabled": MILESTONE_NOTIFICATIONS["enabled"],
         "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE,
+        "leaderboardParticipationEnabled": True,
+        "quietHoursEnabled": False,
     }
 
 
@@ -245,6 +247,8 @@ class FixtureState:
             self.signed_in = False
             MILESTONE_NOTIFICATIONS["enabled"] = True
             self.auth_case = "default"
+            self.age_confirmed = False
+            self.age_requests: list[dict] = []
             self.auth_attempts: dict[str, int] = {}
             self.auth_replacement_release = threading.Event()
             self.user_books: list[dict] = []
@@ -352,6 +356,25 @@ class FixtureHandler(BaseHTTPRequestHandler):
             pass
         self.connection.close()
 
+    def _age(self) -> dict:
+        with STATE.lock:
+            required = self._auth_case() == "age-required" and not STATE.age_confirmed
+        if required:
+            return {
+                "ageStatus": "required",
+                "ageBand": "unknown",
+                "ageAssurance": None,
+                "canPurchase": False,
+                "purchaseBlockReason": "AGE_REQUIRED",
+            }
+        return {
+            "ageStatus": "complete",
+            "ageBand": "16_17" if self._auth_case() == "age-required" else "18_plus",
+            "ageAssurance": "self_declared",
+            "canPurchase": False,
+            "purchaseBlockReason": "AGE_ASSURANCE_INSUFFICIENT",
+        }
+
     def _auth_user(self) -> dict:
         verified = self._auth_case() != "signed-in-unverified"
         return {
@@ -361,7 +384,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 "email": "qa.reader@example.test",
                 "emailVerified": verified,
                 "image": None,
-            }
+            },
+            "age": self._age(),
         }
 
     def do_GET(self) -> None:  # noqa: N802
@@ -547,6 +571,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 "delete-invalid-password",
                 "delete-club-owner",
                 "sign-out-unauthorized",
+                "under-16",
+                "age-required",
             }
             if scenario not in allowed:
                 self._write(400, {"code": "BAD_REQUEST", "message": "unknown fixture auth scenario"})
@@ -625,6 +651,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return
         if path == "/v1/auth/sign-up":
             if not self._guard(path, authenticated=False):
+                return
+            if self._auth_case() == "under-16":
+                self._write(403, {"code": "AGE_UNDER_MINIMUM", "message": "You must be 16 or older."})
                 return
             if self._auth_case() == "sign-up-failure":
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "fixture signup failure"})
@@ -797,6 +826,29 @@ class FixtureHandler(BaseHTTPRequestHandler):
             else:
                 print("fixture: unexpected POST route", flush=True)
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
+
+    def do_PUT(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if not self._guard(path):
+            return
+        body = self._json_body()
+        if path == "/v1/auth/age":
+            if self._auth_case() == "under-16":
+                self._write(403, {"code": "AGE_UNDER_MINIMUM", "message": "You must be 16 or older."})
+                return
+            with STATE.lock:
+                STATE.age_requests.append(body)
+                STATE.age_confirmed = True
+            self._write(200, {"age": self._age()})
+            return
+        if path == "/v1/auth/age-signal":
+            with STATE.lock:
+                STATE.age_requests.append(body)
+            self._write(200, {"age": self._age()})
+            return
+        print("fixture: unexpected PUT route", flush=True)
+        self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
 
     def do_PATCH(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)

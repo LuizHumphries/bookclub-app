@@ -74,6 +74,21 @@ struct APIClient {
         ).response
     }
 
+    func put<Body: Encodable, Response: Decodable>(
+        path: String,
+        body: Body,
+        response: Response.Type,
+        authenticated: Bool = false
+    ) async throws -> APIResponse<Response> {
+        try await send(
+            method: "PUT",
+            path: path,
+            body: try Self.encoder.encode(body),
+            response: response,
+            authenticated: authenticated
+        )
+    }
+
     func get<Response: Decodable>(
         path: String,
         query: [URLQueryItem] = [],
