@@ -57,17 +57,7 @@ extension AppShellView {
             AccountTabView(
                 user: authService.currentUser,
                 sessionIsMemoryOnly: authService.sessionIsMemoryOnly,
-                onSignOut: {
-                    defer { pushSettingsModel.finishSignOutAttempt() }
-                    await accountModel.signOut(language: settings.language) { accountID, generation in
-                        guard await pushSettingsModel.disableBeforeSignOut(
-                            accountID: accountID,
-                            expectedGeneration: generation
-                        ) else { return false }
-                        appLinkCoordinator.explicitSignOut()
-                        return true
-                    }
-                },
+                onSignOut: { await signOutFromShell() },
                 model: accountModel,
                 pushSettingsModel: pushSettingsModel,
                 badges: badges,

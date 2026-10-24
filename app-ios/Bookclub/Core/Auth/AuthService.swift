@@ -13,7 +13,12 @@ final class AuthService {
     @ObservationIgnored private var sessionProjectionGeneration: UInt = 0
     @ObservationIgnored private var restoreTask: Task<Void, Error>?
 
-    var currentUser: AuthUser?
+    var currentUser: AuthUser? {
+        didSet { if currentUser == nil { age = nil } }
+    }
+    /// The server's age projection for the signed-in account. Nil until `auth/me` answers;
+    /// sign-in does not carry it.
+    private(set) var age: AccountAge?
     var isRestoringSession = false
     /// Launch recovery is distinct from signed-out. A reader with a valid saved token
     /// can retry a transient `/auth/me` failure without signing in again.
@@ -71,6 +76,7 @@ final class AuthService {
         try persistSessionToken(from: response.response)
         sessionGeneration = UUID()
         installCurrentUser(response.value.user)
+        age = response.value.age
         return response.value.user
     }
 
@@ -80,7 +86,9 @@ final class AuthService {
         password: String,
         confirmPassword: String,
         acceptedTermsVersion: String,
-        termsLocale: AppLanguage
+        termsLocale: AppLanguage,
+        birthYear: Int? = nil,
+        birthMonth: Int? = nil
     ) async throws {
         let response = try await client.post(
             path: "v1/auth/sign-up",
@@ -100,7 +108,9 @@ final class AuthService {
                     Bundle.main.infoDictionary?["CFBundleVersion"] as? String,
                     maximumLength: 32
                 ),
-                termsLocale: termsLocale.rawValue
+                termsLocale: termsLocale.rawValue,
+                birthYear: birthYear,
+                birthMonth: birthMonth
             )
         )
         guard response.statusCode == 202 else { throw APIClientError.invalidResponse }
@@ -345,6 +355,7 @@ final class AuthService {
             let user = response.value.user
             guard generation == sessionProjectionGeneration else { return }
             currentUser = user
+            age = response.value.age
             restoreState = .authenticated
         } catch let error as APIClientError where error.isUnauthorized {
             guard generation == sessionProjectionGeneration else { return }
@@ -367,6 +378,32 @@ final class AuthService {
             restoreState = .signedOut
         }
         try tokenStore.delete()
+    }
+
+    /// Stores the reader's birth month once. The server owns every age rule: under-16
+    /// answers 403 `AGE_UNDER_MINIMUM` and a second write answers 409 `AGE_ALREADY_SET`.
+    func setBirthMonth(year: Int, month: Int) async throws {
+        let response = try await client.put(
+            path: "v1/auth/age",
+            body: BirthMonthRequest(birthYear: year, birthMonth: month),
+            response: AccountAgeEnvelope.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        age = response.value.age
+    }
+
+    /// Reports the store's adult/minor signal. The server treats it as untrusted and can
+    /// only tighten assurance with it.
+    func recordAgeSignal(source: String, result: String) async throws {
+        let response = try await client.put(
+            path: "v1/auth/age-signal",
+            body: AgeSignalRequest(source: source, result: result),
+            response: AccountAgeEnvelope.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        age = response.value.age
     }
 
     private func installCurrentUser(_ user: AuthUser) {

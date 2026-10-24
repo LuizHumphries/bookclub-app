@@ -15,6 +15,7 @@ extension AppShellView {
                 destination(for: route)
             }
         }
+        .modifier(AgeGateModifier(authService: authService, onSignOut: { await signOutFromShell() }))
         // Adding a book is a decision about that book, so open its edit screen directly;
         // the search tab remains underneath instead of sending the reader through Library.
         .onChange(of: searchModel.addedBook) { _, added in
