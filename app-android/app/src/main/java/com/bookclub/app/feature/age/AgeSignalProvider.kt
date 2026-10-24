@@ -1,10 +1,15 @@
 package com.bookclub.app.feature.age
 
+import android.app.Activity
 import android.content.Context
 import com.bookclub.app.core.auth.models.AccountAge
+import com.google.android.gms.tasks.Task
+import com.google.android.play.agesignals.AgeSignalsAccessRequest
 import com.google.android.play.agesignals.AgeSignalsManagerFactory
 import com.google.android.play.agesignals.AgeSignalsRequest
+import com.google.android.play.agesignals.model.AgeSignalsStatus
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.lang.ref.WeakReference
 import kotlin.coroutines.resume
 
 /**
@@ -25,26 +30,52 @@ interface AgeSignalProviding {
  * Any failure (Play services missing, API unavailable, user not in a regulated region)
  * reports no signal and the app behaves as before.
  */
-class PlayAgeSignalsProvider(context: Context) : AgeSignalProviding {
+class PlayAgeSignalsProvider(
+    context: Context,
+    private val foregroundActivity: () -> Activity? = ForegroundActivityHolder::current,
+) : AgeSignalProviding {
     private val appContext = context.applicationContext
 
-    override suspend fun requestAdultSignal(): AgeSignalResult? = suspendCancellableCoroutine { continuation ->
-        val task = runCatching {
-            AgeSignalsManagerFactory.create(appContext).checkAgeSignals(AgeSignalsRequest.builder().build())
-        }.getOrNull()
+    /**
+     * Play requires an Activity-backed access request first, so a person who chose "Ask before
+     * sharing" sees the consent prompt. Only `SHARED` proceeds to the signal; declined, not
+     * shared, verification-required, no foreground Activity or any error means no signal.
+     */
+    override suspend fun requestAdultSignal(): AgeSignalResult? {
+        val activity = foregroundActivity() ?: return null
+        val manager = runCatching { AgeSignalsManagerFactory.create(appContext) }.getOrNull() ?: return null
+        val access = awaitTask {
+            manager.requestAgeSignalsAccess(AgeSignalsAccessRequest.builder().setActivity(activity).build())
+        } ?: return null
+        if (access.ageSignalsStatus() != AgeSignalsStatus.SHARED) return null
+        val signal = awaitTask { manager.checkAgeSignals(AgeSignalsRequest.builder().build()) } ?: return null
+        return adultSignalFor(signal.ageLower(), signal.ageUpper())
+    }
+
+    private suspend fun <T> awaitTask(start: () -> Task<T>): T? = suspendCancellableCoroutine { continuation ->
+        val task = runCatching(start).getOrNull()
         if (task == null) {
             continuation.resume(null)
             return@suspendCancellableCoroutine
         }
-        task.addOnSuccessListener { result ->
-            if (continuation.isActive) continuation.resume(adultSignalFor(result.ageLower(), result.ageUpper()))
-        }
-        task.addOnFailureListener {
-            if (continuation.isActive) continuation.resume(null)
-        }
-        task.addOnCanceledListener {
-            if (continuation.isActive) continuation.resume(null)
-        }
+        task.addOnSuccessListener { if (continuation.isActive) continuation.resume(it) }
+        task.addOnFailureListener { if (continuation.isActive) continuation.resume(null) }
+        task.addOnCanceledListener { if (continuation.isActive) continuation.resume(null) }
+    }
+}
+
+/** The started Activity, weakly held so a retained ViewModel never leaks it. */
+object ForegroundActivityHolder {
+    private var reference: WeakReference<Activity>? = null
+
+    val current: Activity? get() = reference?.get()
+
+    fun onStart(activity: Activity) {
+        reference = WeakReference(activity)
+    }
+
+    fun onStop(activity: Activity) {
+        if (reference?.get() === activity) reference = null
     }
 }
 

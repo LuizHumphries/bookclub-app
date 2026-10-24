@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.bookclub.app.app.SessionViewModel
+import com.bookclub.app.feature.age.ForegroundActivityHolder
 import com.bookclub.app.feature.age.PlayAgeSignalsProvider
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppearance
@@ -108,6 +109,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        ForegroundActivityHolder.onStart(this)
         if (!timeZoneReceiverRegistered) {
             ContextCompat.registerReceiver(
                 this,
@@ -124,6 +126,7 @@ class MainActivity : ComponentActivity() {
             unregisterReceiver(timeZoneChangeReceiver)
             timeZoneReceiverRegistered = false
         }
+        ForegroundActivityHolder.onStop(this)
         super.onStop()
     }
 
