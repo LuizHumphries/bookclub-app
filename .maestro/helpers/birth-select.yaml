@@ -1,0 +1,28 @@
+# Choose a birth month and year with the shared BirthDatePicker (both platforms).
+# Env: PREFIX (the picker idPrefix). The fixture decides outcomes by scenario, never by the date.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          from:
+            id: ${PREFIX}.birth-month
+          direction: UP
+          duration: 400
+      - swipe:
+          from:
+            id: ${PREFIX}.birth-year
+          direction: UP
+          duration: 400
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: ${PREFIX}.birth-month
+      - tapOn: "June"
+      - tapOn:
+          id: ${PREFIX}.birth-year
+      - tapOn: "2000"

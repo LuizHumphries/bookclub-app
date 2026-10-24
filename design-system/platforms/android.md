@@ -411,3 +411,11 @@ Signup success shows the mailbox password-setup instructions without installing 
 source-level link mapping does not certify a deployed page or configure a production origin. Privacy
 and deletion publication details, production destinations, release signing and store submission
 remain separate operator decisions.
+
+## Age gate (birth month and year)
+
+`BirthDatePicker` replaces the iOS wheel pickers with two Material `DropdownMenu` selects (month, year). Each opens
+with a leading "Select" row meaning no value, so no age is ever preselected. The field frame uses
+`BookclubSpace.selectFieldBorderWidth` and `BookclubRadius.input`; targets stay 48dp or taller and each select exposes
+`"<label>, <value>"` to TalkBack. Month and year option rows carry `<idPrefix>.birth-<month|year>.option.<n>` tags.
+`AgeConfirmationScreen` and `AgeLoadFailedScreen` are non-dismissible (`BackHandler`).

@@ -13,6 +13,8 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.feature.age.AgeConfirmationScreen
+import com.bookclub.app.feature.age.AgeLoadFailedScreen
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 
 @Composable
@@ -32,6 +34,10 @@ fun BookclubApp(
         when {
             isExternalAuthRoute -> SignedOutFlow(state, copy, actions, legalAccess)
             state.session is SessionState.Restoring -> LaunchScreen(state, copy)
+            state.session is SessionState.Authenticated && state.age.age?.requiresBirthDate == true ->
+                AgeConfirmationScreen(state, copy, actions)
+            state.session is SessionState.Authenticated && state.age.age == null ->
+                AgeLoadFailedScreen(state, copy, actions)
             state.session is SessionState.Authenticated -> SignedInApp(
                 state = state,
                 user = state.session.user,

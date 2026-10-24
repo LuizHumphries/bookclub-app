@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.bookclub.app.app.SessionViewModel
+import com.bookclub.app.feature.age.PlayAgeSignalsProvider
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.app.BookclubApp
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
                 profileImages = dependencies.profileImages,
                 mutationIntents = dependencies.mutationIntentStore,
                 pushTokenSynchronizer = dependencies.pushTokenSynchronizer,
+                ageSignalProvider = PlayAgeSignalsProvider(applicationContext),
             ),
         )[SessionViewModel::class.java]
         dependencies.apiClient.onSessionInvalidated = { requestToken ->

@@ -508,6 +508,7 @@ object BookclubSpace {
     val floatingAction = 56.dp
     val floatingActionProminent = 64.dp
     val controlHeight = 56.dp
+    val selectFieldBorderWidth = 1.dp
     val controlHeightMd = 48.dp
     val controlHeightSm = 40.dp
     val clubMarkLarge = 72.dp

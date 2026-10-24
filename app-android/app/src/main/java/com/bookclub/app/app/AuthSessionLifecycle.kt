@@ -116,6 +116,7 @@ internal class AuthSessionLifecycle(
                     session = SessionState.Authenticated(result.user),
                     authRoute = AppRoute.AccountLanding,
                     form = AuthFormState(),
+                    age = AgeUiState(age = result.age),
                     reactions = ReactionsUiState(),
                     product = current.product.copy(
                         account = current.product.account.copy(
@@ -148,12 +149,14 @@ internal class AuthSessionLifecycle(
                     detailRoute = null,
                     detailBackStack = emptyList(),
                     reactions = ReactionsUiState(),
+                    age = AgeUiState(),
                     product = ProductUiState(
                         badges = BadgesUiState(state = BadgesLoadState.SessionLost),
                     ),
                 )
                 is AuthResult.Failure -> current.copy(
                     session = SessionState.SignedOut,
+                    age = AgeUiState(),
                     form = current.form.copy(
                         isSubmitting = false,
                         invalidField = null,
@@ -164,6 +167,7 @@ internal class AuthSessionLifecycle(
             }
         }
         if (result is AuthResult.Authenticated) {
+            loadAge()
             loadProduct()
             loadBadges()
             loadStreak()

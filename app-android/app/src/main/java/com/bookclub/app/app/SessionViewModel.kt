@@ -35,6 +35,11 @@ import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.feature.account.AccountControllers
+import com.bookclub.app.feature.age.AgeSignalCoordinator
+import com.bookclub.app.feature.age.AgeSignalProviding
+import com.bookclub.app.feature.age.NoAgeSignalProvider
+import com.bookclub.app.feature.age.state.AgeController
+import com.bookclub.app.feature.age.state.AgeHost
 import com.bookclub.app.feature.account.AccountExportController
 import com.bookclub.app.feature.account.AccountHost
 import com.bookclub.app.feature.badges.BadgesController
@@ -76,6 +81,7 @@ class SessionViewModel(
     private val profileImages: ProfileImageStore,
     private val mutationIntents: MutationIntentStore = MutationIntentStore(),
     private val pushTokenSynchronizer: PushInstallationSynchronizer? = null,
+    ageSignalProvider: AgeSignalProviding = NoAgeSignalProvider,
 ) : ViewModel() {
     private val initialPreferences = preferences.load()
     private val mutableState = MutableStateFlow(
@@ -124,6 +130,15 @@ class SessionViewModel(
     )
     private val reactions = ReactionsController(store, productRepository, helpers)
     private val pageReactions = PageReactionsControllers(store, productRepository, copy, mutationIntents, helpers, feedHelpers)
+    private val age: AgeController = AgeController(
+        store,
+        repository,
+        AgeSignalCoordinator(ageSignalProvider),
+        object : AgeHost {
+            override fun installAuthenticatedUser(user: AuthUser): Unit = authSession.installAuthenticatedUser(user)
+            override fun loadEngagementSettings(force: Boolean) = this@SessionViewModel.loadEngagementSettings(force)
+        },
+    )
     private val accountHost = object : AccountHost {
         override fun applyAuthResult(result: AuthResult, signedOutRoute: AppRoute, signedOutForm: AuthFormState): Unit =
             authSession.applyAuthResult(result, signedOutRoute, signedOutForm)
@@ -460,6 +475,8 @@ class SessionViewModel(
         override fun loadStreak(month: java.time.LocalDate?) = this@SessionViewModel.loadStreak(month)
 
         override fun loadEngagementSettings(force: Boolean) = this@SessionViewModel.loadEngagementSettings(force)
+
+        override fun loadAge() { age.loadAge() }
 
         override fun synchronizePush(permissionGranted: Boolean) =
             this@SessionViewModel.synchronizePush(permissionGranted)
@@ -1057,6 +1074,12 @@ class SessionViewModel(
 
     fun createAccount() = account.auth.createAccount()
 
+    fun selectSignUpBirthMonth(month: Int?) = account.auth.selectBirthMonth(month)
+
+    fun selectSignUpBirthYear(year: Int?) = account.auth.selectBirthYear(year)
+
+    fun completeBirthStep() = account.auth.completeBirthStep()
+
     fun loadCurrentTermsPolicy(language: ProductLanguage, force: Boolean = false) =
         account.auth.loadCurrentTermsPolicy(language, force)
 
@@ -1112,6 +1135,14 @@ class SessionViewModel(
     private fun itLanguage(): ProductLanguage = store.itLanguage()
 
     fun signOut() = authSession.signOut()
+
+    fun retryAgeLoad() = age.loadAge()
+
+    fun selectBirthMonth(month: Int?) = age.selectBirthMonth(month)
+
+    fun selectBirthYear(year: Int?) = age.selectBirthYear(year)
+
+    fun submitBirthDate() = age.submitBirth()
 
     fun invalidateSession(requestToken: String) = authSession.invalidateSession(requestToken)
 
@@ -1198,6 +1229,7 @@ class SessionViewModel(
         private val profileImages: ProfileImageStore,
         private val mutationIntents: MutationIntentStore,
         private val pushTokenSynchronizer: PushInstallationSynchronizer? = null,
+        private val ageSignalProvider: AgeSignalProviding = NoAgeSignalProvider,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -1211,6 +1243,7 @@ class SessionViewModel(
                 profileImages,
                 mutationIntents,
                 pushTokenSynchronizer,
+                ageSignalProvider,
             ) as T
         }
     }

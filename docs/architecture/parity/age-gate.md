@@ -1,6 +1,6 @@
-# Age gate and minor defaults parity manifest (iOS)
+# Age gate and minor defaults parity manifest (iOS <-> Android)
 
-Phase 2.2. Android 2.3 ports this 1:1 with the same component names, props, testTags and copy keys. Age logic stays on
+Phase 2.2 (iOS) and 2.3 (Android). Android ports this 1:1 with the same component names, props, testTags and copy keys. Age logic stays on
 the server (API 2.1): the client renders `age` and never computes eligibility.
 
 ## UI components
@@ -30,6 +30,18 @@ Behaviour:
   `apple_declared_age_range` with `adult` or `minor`. Decline, error or unavailable posts nothing. Android uses the
   Play Age Signals API with source `google_play_age_signals`.
 - Account shows a read-only Protections group (no controls): Quiet hours and Leaderboard, from the server defaults.
+
+## Android mapping
+
+| iOS | Android | Notes |
+| --- | --- | --- |
+| `AgeConfirmationView` | `AgeConfirmationScreen` (`feature/age`) | state in `AgeUiState`, logic in `AgeController` |
+| `AgeLoadFailedView` | `AgeLoadFailedScreen` (`feature/age`) | |
+| `AgeGateModifier` | `BookclubApp` gate branches | shown around `SignedInApp` |
+| `AgeSignalProvider` | `AgeSignalProvider.kt`: `PlayAgeSignalsProvider`, `AgeSignalCoordinator` | Play Age Signals `age-signals:0.0.4`; `ageLower >= 18` -> adult, `ageUpper < 18` -> minor, otherwise nothing |
+| `BirthDatePicker` | `BirthDatePicker` (Material `DropdownMenu` selects, see `design-system/platforms/android.md`) | |
+| `UnderAgeView` | `UnderAgeScreen` | |
+| `ProtectionsGroup` | `ProtectionsGroup` | |
 
 ## TestTags
 
@@ -83,7 +95,7 @@ Behaviour:
   the PATCH request never sends them.
 - No purchase UI (billing is gated). The Declared Age Range entitlement (`com.apple.developer.declared-age-range`) is not
   added; the owner must enable the capability on the App ID before iOS 26 builds can receive signals.
-- Maestro: `auth.signup-age-gate`, `account.age-confirm`, `helpers/birth-date.yaml` (iOS-only; Android no-op until 2.3).
+- Maestro: `auth.signup-age-gate`, `account.age-confirm`, `helpers/birth-date.yaml` (both platforms).
   Fixture scenarios `under-16` and `age-required`.
 
 ## Failure and refresh behaviour
@@ -93,3 +105,11 @@ Behaviour:
   unknown age.
 - After a successful birth-month confirmation (or `AGE_ALREADY_SET`), the shared engagement settings are reloaded so
   Protections and notification controls show the server-applied minor defaults.
+
+```parity
+ios: Features/Age
+android: feature/age
+AgeConfirmationView <-> AgeConfirmationScreen
+AgeSignalProvider <-> AgeSignalProvider
+AgeConfirmationModel <-> AgeController
+```

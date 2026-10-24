@@ -1,25 +1,13 @@
-# Complete the Create account birth-date step (iOS only; Android ports the step in 2.3 and is a no-op here).
-# The fixture decides the outcome by scenario, never by the chosen date, so any wheel position works:
-# swipe each wheel off the empty "Select" row, then continue.
+# Complete the Create account birth-date step (both platforms). Choose a month and year, then continue.
 appId: ${APP_ID}
 ---
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.birth-continue
+    timeout: 10000
 - runFlow:
-    when:
-      platform: iOS
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: auth.create-account.birth-continue
-          timeout: 10000
-      - swipe:
-          from:
-            id: auth.create-account.birth-month
-          direction: UP
-          duration: 400
-      - swipe:
-          from:
-            id: auth.create-account.birth-year
-          direction: UP
-          duration: 400
-      - tapOn:
-          id: auth.create-account.birth-continue
+    file: birth-select.yaml
+    env:
+      PREFIX: auth.create-account
+- tapOn:
+    id: auth.create-account.birth-continue

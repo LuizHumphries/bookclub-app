@@ -78,6 +78,7 @@ VerificationBadge <-> VerificationBadge
 ProfileGroup <-> ProfileGroup
 SecurityGroup <-> SecurityGroup
 NotificationsGroup <-> NotificationsGroup
+ProtectionsGroup <-> ProtectionsGroup
 NotificationCategoryRow <-> NotificationCategoryRow
 PreferencesGroup <-> PreferencesGroup
 ChoiceRow <-> ChoiceRow
@@ -100,7 +101,6 @@ android-only: AccountVerificationController - Android email verification control
 android-only: AuthController - Android sign-in and sign-up controller; iOS counterpart is AccountViewModel (Features/Auth/State)
 android-only: AuthFormWriter - Android auth form state writer; iOS AccountViewModel mutates its own fields
 android-only: AuthMessages - Android auth error copy mapping; iOS maps messages inside AccountViewModel+SignIn
-ios-only: ProtectionsGroup - Android port lands in Phase 2.3 (docs/architecture/parity/age-gate.md)
 ```
 
 The data-export group follows Legal and precedes the final Account/danger group on

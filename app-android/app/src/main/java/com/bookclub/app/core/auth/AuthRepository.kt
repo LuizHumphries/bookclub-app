@@ -1,5 +1,9 @@
 package com.bookclub.app.core.auth
 
+import com.bookclub.app.core.auth.models.AccountAge
+import com.bookclub.app.core.auth.models.AccountAgeEnvelope
+import com.bookclub.app.core.auth.models.AgeSignalRequest
+import com.bookclub.app.core.auth.models.BirthMonthRequest
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
@@ -29,7 +33,7 @@ data class AuthUser(
 }
 
 @Serializable
-private data class AuthUserEnvelope(val user: AuthUser)
+private data class AuthUserEnvelope(val user: AuthUser, val age: AccountAge? = null)
 
 @Serializable
 private data class SignInRequest(val email: String, val password: String)
@@ -46,6 +50,8 @@ private data class SignUpRequest(
     val termsAppVersion: String?,
     val termsBuildNumber: String?,
     val termsLocale: String,
+    val birthYear: Int? = null,
+    val birthMonth: Int? = null,
 )
 
 @Serializable
@@ -80,9 +86,15 @@ private data class ResetPasswordRequest(
 
 sealed interface AuthResult {
     data object SignedOut : AuthResult
-    data class Authenticated(val user: AuthUser) : AuthResult
+    data class Authenticated(val user: AuthUser, val age: AccountAge? = null) : AuthResult
     data object SignupAccepted : AuthResult
     data class Failure(val reason: AuthFailure) : AuthResult
+}
+
+sealed interface AgeResult {
+    data class Updated(val age: AccountAge) : AgeResult
+    data class Failure(val failure: ApiFailure) : AgeResult
+    data object InvalidResponse : AgeResult
 }
 
 sealed interface AuthFailure {
@@ -140,6 +152,8 @@ class AuthRepository(
         confirmPassword: String,
         acceptedTermsVersion: String,
         termsLocale: String,
+        birthYear: Int? = null,
+        birthMonth: Int? = null,
     ): AuthResult = when (
         val result = client.execute(
             operation = OperationId.SIGN_UP,
@@ -159,6 +173,9 @@ class AuthRepository(
                         .toString()
                         .takeIf { it.length <= 32 },
                     termsLocale = termsLocale,
+                    // The pair is sent together or not at all.
+                    birthYear = birthYear.takeIf { birthMonth != null },
+                    birthMonth = birthMonth.takeIf { birthYear != null },
                 )
             ),
             authenticated = false,
@@ -245,6 +262,28 @@ class AuthRepository(
         is ApiResult.Failure -> AuthResult.Failure(AuthFailure.Api(result.failure))
     }
 
+    /** Stores the birth month; the server answers with the new age projection. */
+    suspend fun setBirthMonth(year: Int, month: Int): AgeResult = ageRequest(
+        OperationId.SET_BIRTH_MONTH,
+        client.json.encodeToString(BirthMonthRequest(birthYear = year, birthMonth = month)),
+    )
+
+    suspend fun recordAgeSignal(source: String, result: String): AgeResult = ageRequest(
+        OperationId.RECORD_AGE_SIGNAL,
+        client.json.encodeToString(AgeSignalRequest(source = source, result = result)),
+    )
+
+    private suspend fun ageRequest(operation: OperationId, body: String): AgeResult =
+        when (val result = client.execute(operation = operation, jsonBody = body)) {
+            is ApiResult.Failure -> AgeResult.Failure(result.failure)
+            is ApiResult.Success -> runCatching {
+                client.json.decodeFromString<AccountAgeEnvelope>(result.body).age
+            }.fold(
+                onSuccess = { AgeResult.Updated(it) },
+                onFailure = { AgeResult.InvalidResponse },
+            )
+        }
+
     suspend fun updateName(name: String): AuthResult = updateAccount(
         buildJsonObject { put("name", name) }.toString()
     )
@@ -328,9 +367,9 @@ class AuthRepository(
     }
 
     private fun decodeUser(body: String): AuthResult = runCatching {
-        client.json.decodeFromString<AuthUserEnvelope>(body).user
+        client.json.decodeFromString<AuthUserEnvelope>(body)
     }.fold(
-        onSuccess = { AuthResult.Authenticated(it) },
+        onSuccess = { AuthResult.Authenticated(it.user, it.age) },
         onFailure = { AuthResult.Failure(AuthFailure.InvalidResponse) },
     )
 }
