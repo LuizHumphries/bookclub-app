@@ -21,12 +21,14 @@ interface ClubBooksApi {
 
     suspend fun createClubBook(
         clubId: String,
+        source: String,
         externalId: String,
         mutationId: String = mutationId(),
     ): ClubBook
 
     suspend fun createPastReadClubBook(
         clubId: String,
+        source: String,
         externalId: String,
         mutationId: String = mutationId(),
         memberCompletionSelection: String = "all_read",

@@ -22,7 +22,7 @@ interface UserBookApi {
 
     suspend fun getUserBook(id: String): UserBook
 
-    suspend fun addUserBook(externalId: String, mutationId: String = mutationId()): UserBook
+    suspend fun addUserBook(source: String, externalId: String, mutationId: String = mutationId()): UserBook
 
     suspend fun updateUserBook(
         id: String,

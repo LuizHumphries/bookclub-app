@@ -41,7 +41,11 @@ data class SearchBook(
         val expected = normalizedAuthor(author)
         return expected.isNotEmpty() && authors.any { normalizedAuthor(it) == expected }
     }
-    val isAddable: Boolean get() = source == "google_books" && !externalId.isNullOrBlank()
+    /** Typed view of [source]; the wire string stays on the model so unknown values round-trip. */
+    val bookSource: Source get() = Source.fromWire(source)
+
+    /** The write endpoints re-resolve the book through its provider, so only provider rows can be added. */
+    val isAddable: Boolean get() = bookSource.isProvider && !externalId.isNullOrBlank()
     val publishedYear: String? get() = publishedDate?.takeIf { it.length >= 4 }?.take(4)
     val normalizedCoverUrl: String? get() = coverImageUrl?.replaceFirst("http://", "https://")
     val averageRatingValue: Double?
@@ -63,6 +67,27 @@ data class SearchBook(
                 .joinToString("\n\n")
                 .ifBlank { null }
         }
+
+    sealed class Source(val rawValue: String) {
+        data object GoogleBooks : Source("google_books")
+        data object OpenLibrary : Source("open_library")
+        data object Manual : Source("manual")
+        data class Unknown(val value: String) : Source(value)
+
+        val isProvider: Boolean get() = this is GoogleBooks || this is OpenLibrary
+
+        companion object {
+            fun fromWire(wireValue: String): Source = when (wireValue) {
+                "google_books" -> GoogleBooks
+                "open_library" -> OpenLibrary
+                "manual" -> Manual
+                else -> Unknown(wireValue)
+            }
+
+            /** Provider rows only; a manual or unrecognised source never reaches a write body. */
+            fun isProvider(wireValue: String): Boolean = fromWire(wireValue).isProvider
+        }
+    }
 
     private fun normalizedAuthor(author: String): String = Normalizer
         .normalize(author, Normalizer.Form.NFD)

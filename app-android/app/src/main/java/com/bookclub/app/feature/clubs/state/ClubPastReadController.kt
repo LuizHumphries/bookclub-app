@@ -42,7 +42,8 @@ internal class ClubPastReadController(
         if (clubs.bookPickerAddingId != null) return
         val item = clubs.bookPickerResults.firstOrNull { it.id == searchBookId }
         val externalId = item?.externalId ?: return
-        val intent = pastReadCreateIntent(clubId, externalId, draft)
+        val source = item.source
+        val intent = pastReadCreateIntent(clubId, source, externalId, draft)
         val mutationId = mutationIdOrNull(intent) ?: return
         val mutationGeneration = ++pickerFence.bookPickerMutationGeneration
         pickerFence.bookPickerMutationIntent = intent
@@ -59,6 +60,7 @@ internal class ClubPastReadController(
             sessionRunCatching {
                 productRepository.createPastReadClubBook(
                     clubId = clubId,
+                    source = source,
                     externalId = externalId,
                     mutationId = mutationId,
                     memberCompletionSelection = draft.memberCompletionSelection,
