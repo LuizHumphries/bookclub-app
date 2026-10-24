@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// The reader's one review on the Reviews tab, in an emphasized card. Tapping the text
+/// The reader's one review, in an emphasized card. Tapping the text
 /// edits it; the kind itself never changes. The text is clamped to a fixed height and the
 /// overflow fades into the card; the full height is reported back to the model so the
 /// footer can offer "view more".
 struct PersonalBookReviewPreview: View {
     let review: APIUserBookAnnotation
-    let entry: LibraryBook
     let copy: BookclubCopy
     @Bindable var model: UserBookModel
 
@@ -19,7 +18,7 @@ struct PersonalBookReviewPreview: View {
             BookclubCard(padding: BookclubSpace.stackSm, fill: accent.fill) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                        Button { model.composerTarget = NoteComposerTarget(annotation: review) } label: {
+                        Button { model.composerTarget = ReviewEditorTarget(annotation: review) } label: {
                             clampedText
                         }
                         .buttonStyle(BookclubPressStyle())
@@ -27,7 +26,7 @@ struct PersonalBookReviewPreview: View {
                         .accessibilityIdentifier("review.edit")
 
                         Button {
-                            model.askToDelete(noteAt: 0, notes: entry.notes, annotationID: review.annotationId)
+                            model.askToDelete(review: review)
                         } label: {
                             Image(systemName: "trash")
                                 .bookclubIcon(BookclubIcon.sm)
@@ -40,22 +39,13 @@ struct PersonalBookReviewPreview: View {
                         .accessibilityLabel(copy.bookDeleteReview)
                     }
 
-                    PersonalBookAudienceChip(
-                        annotation: review,
-                        audience: review.audience,
-                        accent: accent,
-                        entry: entry,
-                        copy: copy,
-                        model: model
-                    )
-
                     PersonalBookAnnotationFooter(
                         writeLabel: copy.bookEditReviewShort,
                         writeID: "review.write",
                         viewMoreLabel: copy.bookViewMore,
                         viewMoreID: "review.see-all",
                         isEnabled: !model.isWorking,
-                        onWrite: { model.composerTarget = NoteComposerTarget(annotation: review) },
+                        onWrite: { model.composerTarget = ReviewEditorTarget(annotation: review) },
                         onViewMore: fullHeight > BookclubReviewMetric.previewMaxHeight
                             ? { model.isShowingReview = true } : nil
                     )

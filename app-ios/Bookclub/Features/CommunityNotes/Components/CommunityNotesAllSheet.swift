@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Every note or review for the book, five per page. The report and review sheets that can
+/// Every review for the book, five per page. The report and review sheets that can
 /// open from here are attached by the owner, so they present from this sheet.
 struct CommunityNotesAllSheet: View {
     let model: CommunityNotesModel
-    @Binding var tab: UserBookAnnotationKind
     let copy: BookclubCopy
     let onDone: () -> Void
     let onOpenReview: (CommunityNote) -> Void
@@ -15,10 +14,8 @@ struct CommunityNotesAllSheet: View {
             ScrollViewReader { proxy in
             BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    // A new page starts at its first note, not where the Next button was.
+                    // A new page starts at its first review, not where the Next button was.
                     Color.clear.frame(height: 0).id("community-notes.sheet.top")
-                    CommunityNotesKindPicker(tab: $tab, copy: copy)
-                        .onChange(of: tab) { model.resetSheet() }
                     ForEach(model.sheetNotes) { note in
                         CommunityNoteRow(note: note, copy: copy, onOpenReview: onOpenReview, onReport: onReport)
                     }
@@ -45,7 +42,7 @@ struct CommunityNotesAllSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.bookNoteAudienceDone, action: onDone)
+                    Button(copy.bookReviewDone, action: onDone)
                 }
             }
         }

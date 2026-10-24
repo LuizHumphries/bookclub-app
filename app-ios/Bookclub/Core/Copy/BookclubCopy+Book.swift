@@ -108,17 +108,10 @@ extension BookclubCopy {
 
     var bookRatingTitle: String { localized("Your rating", "Sua nota") }
     var bookRatingEmpty: String { localized("Not rated", "Sem nota") }
-    var bookNotesTitle: String { localized("Notes and Reviews", "Anotações e resenhas") }
-    var bookTabNotes: String { localized("Notes", "Anotações") }
+    var bookReviewSectionTitle: String { localized("Review", "Resenha") }
+    var bookKindReview: String { localized("Review", "Resenha") }
     var bookTabReviews: String { localized("Reviews", "Resenhas") }
     var bookCreateReview: String { localized("Write your review", "Escrever sua resenha") }
-    var bookNotesLoading: String { localized("Loading your notes…", "Carregando suas anotações…") }
-    var bookNotesEmpty: String {
-        localized(
-            "A line that stayed with you? Keep it here.",
-            "Uma frase que ficou com você? Guarde aqui."
-        )
-    }
     var bookReviewsEmpty: String {
         localized(
             "How did this book land? Say it once, keep it forever.",
@@ -126,75 +119,20 @@ extension BookclubCopy {
         )
     }
     var bookViewMore: String { localized("View more", "Ver mais") }
-    var bookWriteNote: String { localized("Write note", "Escrever anotação") }
     var bookEditReviewShort: String { localized("Edit review", "Editar resenha") }
-    var bookNotePlaceholder: String { localized("Write your note", "Escreva sua anotação") }
-    var bookAddNote: String { localized("Add note", "Adicionar anotação") }
-    var bookCreateNote: String { localized("Create your note", "Criar sua anotação") }
-    var bookNewNoteTitle: String { localized("New note", "Nova anotação") }
     var clubBookDetailsAction: String { localized("Details", "Detalhes") }
     var bookViewMoreDetails: String { localized("View more details", "Ver mais detalhes") }
-    var bookNoteSave: String { localized("Save", "Salvar") }
-    var bookNoteDiscardTitle: String { localized("Discard this note?", "Descartar esta anotação?") }
-    var bookNoteDiscardBody: String {
+    var bookReviewSave: String { localized("Save", "Salvar") }
+    var bookReviewDone: String { localized("Done", "Concluído") }
+    var reviewShareAnonymouslyLabel: String { localized("Share anonymously", "Compartilhar anonimamente") }
+    var reviewShareAnonymouslyHelp: String {
         localized(
-            "Your draft will be lost.",
-            "O rascunho será perdido."
+            "Readers of this book see your review without your name.",
+            "Quem lê este livro vê sua resenha sem o seu nome."
         )
     }
-    var bookNoteDiscard: String { localized("Discard", "Descartar") }
-    func bookNoteSaved(for audience: String) -> String {
-        localized("Note added for \(audience)", "Anotação adicionada para \(audience)")
-    }
-    var bookNoteAudienceTitle: String { localized("Who can see this?", "Quem pode ver?") }
-    var bookNoteAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
-    var bookNoteAudiencePrivate: String { localized("Everything private", "Tudo privado") }
-    var bookNoteAudiencePerClub: String { localized("Per club", "Por clube") }
-    var bookNoteAudienceOneClub: String { localized("1 club", "1 clube") }
-    func bookNoteAudienceCount(_ count: Int) -> String {
-        localized("\(count) clubs", "\(count) clubes")
-    }
-    var bookNoteAudienceNoClubs: String {
-        localized(
-            "No eligible clubs for this book yet.",
-            "Ainda não há clubes elegíveis para este livro."
-        )
-    }
-    var bookNoteAudienceSelectAll: String { localized("Select all", "Selecionar todos") }
-    var bookNoteAudienceOnlyMe: String { localized("Only me", "Só eu") }
-    var bookNoteAudienceMyClubs: String { localized("Pick clubs", "Escolher clubes") }
-    var bookNoteAudienceAnonymousSuffix: String {
-        localized(" · Public", " · Pública")
-    }
-    var bookNotesAllTitle: String { localized("All notes", "Todas as anotações") }
-    func bookNotesSeeAll(_ count: Int) -> String {
-        localized("All notes · \(count)", "Todas as anotações · \(count)")
-    }
-    var bookNoteAudienceDone: String { localized("Done", "Concluído") }
-    var bookNoteAudienceLoading: String { localized("Loading clubs…", "Carregando clubes…") }
-    var bookNoteAudienceChange: String {
-        localized("Change note privacy", "Alterar privacidade da anotação")
-    }
-    func bookNoteAudienceAccessibility(_ audience: String) -> String {
-        localized("Note privacy: \(audience)", "Privacidade da anotação: \(audience)")
-    }
-    var bookNotePrivacySaved: String {
-        localized("Note privacy saved", "Privacidade da anotação salva")
-    }
-    var bookNotePrivacySaveFailed: String {
-        localized(
-            "Couldn't save note privacy",
-            "Não foi possível salvar a privacidade da anotação"
-        )
-    }
-    var bookDeleteNote: String { localized("Delete note", "Excluir anotação") }
-    var bookDeleteNoteTitle: String { localized("Delete this note?", "Excluir esta anotação?") }
-    var bookDeleteNoteBody: String {
-        localized("This note will be permanently deleted.", "Esta anotação será excluída e não poderá ser recuperada.")
-    }
-    var bookNoteDeleted: String { localized("Note deleted", "Anotação excluída") }
-    var bookNoteDeleteFailed: String {
-        localized("We couldn't delete this note. Try again.", "Não foi possível excluir esta anotação. Tente de novo.")
+    func reviewCounterAccessibility(count: Int, max: Int) -> String {
+        localized("\(count) of \(max) characters", "\(count) de \(max) caracteres")
     }
     var bookReviewTitle: String { localized("Your review", "Sua resenha") }
     var bookNewReviewTitle: String { localized("New review", "Nova resenha") }
@@ -202,10 +140,6 @@ extension BookclubCopy {
     var bookReviewLabel: String { localized("Review", "Resenha") }
     var bookReviewPlaceholder: String { localized("Write your review", "Escreva sua resenha") }
     var bookReviewEdit: String { localized("Edit your review", "Editar sua resenha") }
-    var bookEditNoteTitle: String { localized("Edit note", "Editar anotação") }
-    var bookNoteKindPicker: String { localized("Type", "Tipo") }
-    var bookKindNote: String { localized("Note", "Anotação") }
-    var bookKindReview: String { localized("Review", "Resenha") }
     var bookReviewExists: String {
         localized(
             "You already have a review for this book. Edit it instead.",

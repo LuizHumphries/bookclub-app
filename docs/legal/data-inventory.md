@@ -40,7 +40,7 @@ remain unresolved. The mobile September 5 work adds Android legal-link parity.
 | Personal library | OpenAPI and `app-ios/Bookclub/Features/Library/`, `Features/UserBook/`; backend `infra/db/schemas/user-book-schema.ts`. | Books, notes, ratings, progress, reading cycles/dates and derived statistics can identify a reader and reveal sensitive interests. |
 | Club visibility | Backend `src/modules/v1/clubs/club-books.schemas.ts` and `club-books.repository.ts` expose other participating members' ID/name/image, rating, notes and tracked pages. The OpenAPI versions `listClubBookShared`. | Do not promise that all personal notes/ratings are private. The policy needs an explicit disclosure of sharing in a connected ClubBook context. Club privacy is not per-reader secrecy. |
 | Polls | Backend `shared-reading-polls.presenter.ts` returns aggregates and the viewer's vote without voter membership identities; vote persistence links membership and choice. | Differentiate server-held votes from what other members see. |
-| Profile photos | `app-ios/Bookclub/Features/Account/Components/ProfileGroup.swift` and `AppSettings.swift`; Android `core/settings/ProfileImageStore.kt`. A selected image becomes a JPEG data reference sent by `updateAccount`; a thumbnail is cached locally. | Do not describe the photo as device-only or assert access to all photos. |
+| Profile avatars | `app-ios/Bookclub/Core/Avatar/AvatarPreset.swift`, `AvatarPresetPicker.swift`; the account and owned/administered clubs store one of 24 preset keys (`book-01`..`book-24`) or none (initials). User photo upload, camera and library access, crop and local thumbnail caching were removed in 2.5B; the app collects no photos. | Do not claim photo collection. The preset key is account data. No photo-library or camera permission strings exist. |
 | Local storage | `AuthTokenStore.swift`, `AppSettings.swift`; Android `core/security/AndroidKeystoreCredentialStore.kt`, `core/settings/`. | Protected credentials, ordinary local preferences and cached profile art are distinct. Avoid claiming all local state is server-side collection. |
 | Book search | Backend `src/modules/v1/books/books.adapter.ts` forwards the query to `https://www.googleapis.com/books/v1/volumes`. | Name Google Books and search terms. The adapter does not add the Bookclub user's name/email to that search request. |
 | Remote imagery | iOS remote image URLs and Android `ui/components/BookclubBitmap.kt` image loading. | Direct remote image requests expose connection metadata to the image host even if the book-search request passes through the API. |
@@ -107,7 +107,7 @@ Important limits:
 
 ## Before completing store data forms
 
-Review name, email, user identifiers, photos/user content, reading and club
+Review name, email, user identifiers, user content, reading and club
 activity, searches, technical/security data and any configured device/SDK
 identifiers under each store's definitions. Determine linkage, purposes, optional
 versus required data and sharing exemptions separately; the two forms do not use

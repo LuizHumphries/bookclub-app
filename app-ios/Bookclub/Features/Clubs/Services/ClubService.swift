@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -44,7 +43,6 @@ final class ClubService {
     /// what. See `command(_:_:)`.
     var inFlight: Set<String> = []
     var settled: [String: Date] = [:]
-    let hydratedClubImages = NSCache<NSString, NSString>()
     /// Invitation acceptance is the one mutation whose view can be replaced by an
     /// incoming link while a request is unresolved. Keep a service-wide gate as a
     /// second line of defence so the manual token form and the received-link sheet
@@ -63,8 +61,6 @@ final class ClubService {
     init(client: APIClient) {
         self.client = client
         self.contractService = ClubContractService(client: client)
-        hydratedClubImages.countLimit = 12
-        hydratedClubImages.totalCostLimit = 12_000_000
     }
 
 }

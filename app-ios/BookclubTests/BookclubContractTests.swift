@@ -120,30 +120,6 @@ final class BookclubContractTests: XCTestCase {
         XCTAssertTrue(club.can(.close))
     }
 
-    func testClubImageUsesAuthenticatedVersionedPathAndPreservesReference() async throws {
-        let original = "data:image/png;base64,iVBORw0KGgo="
-        let service = try makeService(status: 200, data: Data(#"{"image":"data:image/png;base64,iVBORw0KGgo="}"#.utf8)) { request in
-            XCTAssertEqual(request.httpMethod, "GET")
-            XCTAssertEqual(
-                request.url?.path,
-                "/v1/clubs/00000000-0000-4000-8000-000000000001/image"
-            )
-            XCTAssertEqual(request.url?.query, "v=2026-08-23T00:00:00Z")
-            XCTAssertEqual(
-                request.value(forHTTPHeaderField: "Authorization"),
-                "Bearer session-token-for-contract-tests"
-            )
-            XCTAssertNil(request.httpBody)
-        }
-
-        let response = try await service.clubImage(
-            clubID: "00000000-0000-4000-8000-000000000001",
-            revision: "2026-08-23T00:00:00Z"
-        )
-
-        XCTAssertEqual(response.image, original)
-    }
-
     func testInvitationIssueAndAcceptanceReject202DespiteValidResponseBodies() async throws {
         defer { MockURLProtocol.requestHandler = nil }
 

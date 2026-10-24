@@ -9,6 +9,41 @@ typealias APIClubBookPageReaction = APIPageReaction
 
 typealias PageReactionContentInput = PageReactionContent
 
+/// Text, the single emoji and the one limit they share.
+enum PageReactionLimit {
+    /// Total characters of a reaction: the text plus the emoji.
+    static let characters = 200
+
+    /// Characters a draft occupies. Counted as Swift characters so a composed emoji is one.
+    static func count(text: String, emoji: String?) -> Int {
+        text.count + (emoji?.count ?? 0)
+    }
+
+    /// Trims `value` so the draft, with its emoji, stays within the limit.
+    static func limitedText(_ value: String, emoji: String?) -> String {
+        let allowed = max(characters - (emoji?.count ?? 0), 0)
+        return value.count <= allowed ? value : String(value.prefix(allowed))
+    }
+
+    static func isSingleEmoji(_ value: String) -> Bool {
+        guard value.count == 1, let character = value.first else { return false }
+        let scalars = character.unicodeScalars
+        guard scalars.contains(where: { $0.properties.isEmoji }) else { return false }
+        return scalars.count > 1 || scalars.first?.properties.isEmojiPresentation == true
+    }
+}
+
+private func isValidPageReactionContent(_ content: PageReactionContent) -> Bool {
+    switch content {
+    case let .text(value, emoji):
+        guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        if let emoji, !PageReactionLimit.isSingleEmoji(emoji) { return false }
+        return PageReactionLimit.count(text: value, emoji: emoji) <= PageReactionLimit.characters
+    case let .emoji(value):
+        return PageReactionLimit.isSingleEmoji(value)
+    }
+}
+
 /// Shared request validation keeps owner and ClubBook mutations subject to the same limits before
 /// they reach the server. The service never replaces an unknown content kind with a preset.
 func validatePageReactionInput(
@@ -27,41 +62,8 @@ func validatePageReactionInput(
     if visibility != .club && !clubBookIDs.isEmpty {
         throw UserBookAnnotationServiceError.invalidAudience
     }
-    switch content {
-    case let .text(value):
-        guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              value.unicodeScalars.count <= 280 else {
-            throw UserBookAnnotationServiceError.invalidContent
-        }
-    case let .emoji(value):
-        guard value.count == 1,
-              value.unicodeScalars.contains(where: {
-                  $0.properties.isEmojiPresentation || $0.value == 0xFE0F
-              }) else {
-            throw UserBookAnnotationServiceError.invalidContent
-        }
-    case let .image(dataURL, altText, caption), let .gif(dataURL, altText, caption):
-        guard !altText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              altText.unicodeScalars.count <= 300,
-              caption.map({
-                  !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                      && $0.unicodeScalars.count <= 280
-              }) ?? true,
-              let comma = dataURL.firstIndex(of: ","),
-              dataURL[..<comma].contains(";base64"),
-              let mime = dataURL.split(separator: ":", maxSplits: 1).last?
-                  .split(separator: ";", maxSplits: 1).first.map(String.init),
-              ["image/jpeg", "image/png", "image/webp", "image/gif"].contains(mime) else {
-            throw UserBookAnnotationServiceError.invalidContent
-        }
-
-        guard let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
-              data.count > 0, data.count <= 1_000_000 else {
-            throw UserBookAnnotationServiceError.invalidContent
-        }
-        if case .gif = content, mime != "image/gif" {
-            throw UserBookAnnotationServiceError.invalidContent
-        }
+    guard isValidPageReactionContent(content) else {
+        throw UserBookAnnotationServiceError.invalidContent
     }
 }
 
@@ -81,31 +83,7 @@ func validatePageReactionPatch(
             throw UserBookAnnotationServiceError.invalidAudience
         }
     }
-    if let content {
-        switch content {
-        case let .text(value):
-            guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  value.unicodeScalars.count <= 280 else {
-                throw UserBookAnnotationServiceError.invalidContent
-            }
-        case let .emoji(value):
-            guard value.count == 1,
-                  value.unicodeScalars.contains(where: {
-                      $0.properties.isEmojiPresentation || $0.value == 0xFE0F
-                  }) else {
-                throw UserBookAnnotationServiceError.invalidContent
-            }
-        case let .image(dataURL, altText, caption), let .gif(dataURL, altText, caption):
-            try validatePageReactionInput(
-                page: 1,
-                pageEnd: nil,
-                content: content,
-                visibility: .private,
-                clubBookIDs: []
-            )
-            // The call above validates the media union; keep these bindings explicit so a future
-            // content case cannot accidentally bypass the input limits.
-            _ = (dataURL, altText, caption)
-        }
+    if let content, !isValidPageReactionContent(content) {
+        throw UserBookAnnotationServiceError.invalidContent
     }
 }

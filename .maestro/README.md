@@ -36,7 +36,9 @@ Settings export.
 | `club.stat-navigation.yaml` | Club Members tile opens the roster screen and Back returns to Club detail (iOS and Android). |
 | `community.rating-and-notes.yaml` | Search shows the Bookclub community rating (1 voter, 12 voters); detail shows anonymous reader notes, a restricted placeholder, Report, and Show more pagination (iOS and Android). |
 | `community.absent.yaml` | A book with no community rating or notes shows no community rating on the card or detail and no notes block (iOS and Android). |
-| `reading.note-composer.yaml` | Library book: no reader notes on the page, "Create your note" opens the composer modal and saves, and "View more details" opens the book detail with Notes from readers (iOS and Android). |
+| `book.review.yaml` | Library book: "Write your review" opens the Review editor (2,000-character counter, "Share anonymously" toggle), saves, then Edit review reopens it (iOS). |
+| `reading.page-reaction.yaml` | Page reaction composer has the emoji slot and 200-character counter and no media picker; a text reaction publishes (iOS). |
+| `account.avatar-preset.yaml` | Account avatar opens the preset picker (24 presets plus "Use initials") and choosing one returns to the account (iOS). |
 | `auth.signup-age-gate.yaml` | Create account opens on the birth-date step (Continue disabled until month and year are chosen); an under-16 sign-up shows the calm `auth.under-age` screen and returns to the start (iOS; Android in 2.3). |
 | `account.age-confirm.yaml` | A signed-in account with age required is blocked by the confirm-birth-date sheet until a month and year are submitted, then reaches the shell (iOS; Android in 2.3). |
 | `account.data-export.yaml` | Account Settings shows a seeded sent status and short cooldown, keeps format choice closed before the deadline, then enables it at expiry and restores the new sent status/cooldown after relaunch. Before another flow resets fixture state, it verifies exactly one authenticated JSON POST with a valid mutation UUID (iOS and Android; no real email). |

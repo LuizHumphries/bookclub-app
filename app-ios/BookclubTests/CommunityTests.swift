@@ -103,27 +103,6 @@ final class CommunityTests: XCTestCase {
 
     // MARK: Share rules
 
-    func testShareSwitchOfferedOnlyForSharableAudiences() {
-        XCTAssertTrue(CommunityShareRules.isOffered(forNewNoteIn: .allClubs))
-        XCTAssertFalse(CommunityShareRules.isOffered(forNewNoteIn: .allPrivate))
-        XCTAssertFalse(CommunityShareRules.isOffered(forNewNoteIn: .perClub))
-        XCTAssertTrue(UserBookAnnotationVisibility.isSharable(.club))
-        XCTAssertFalse(UserBookAnnotationVisibility.isSharable(.private))
-    }
-
-    func testShareDraftClearsWhenAudienceBecomesPrivate() {
-        XCTAssertTrue(CommunityShareRules.draft(true, afterChangingTo: .allClubs))
-        XCTAssertFalse(CommunityShareRules.draft(true, afterChangingTo: .allPrivate))
-        XCTAssertFalse(CommunityShareRules.draft(false, afterChangingTo: .allClubs))
-    }
-
-    func testSavedNoteOffersSwitchOnlyWhenNotPrivate() throws {
-        let priv = try decode(APIUserBookAnnotation.self, annotationJSON(visibility: "private"))
-        let club = try decode(APIUserBookAnnotation.self, annotationJSON(visibility: "club"))
-        XCTAssertFalse(CommunityShareRules.isOffered(for: priv))
-        XCTAssertTrue(CommunityShareRules.isOffered(for: club))
-    }
-
     // MARK: Safety target
 
     func testCommunityNoteTargetEncodesWithoutAuthor() throws {
@@ -294,31 +273,6 @@ final class CommunityTests: XCTestCase {
 
     // MARK: Annotation service rule
 
-    func testServiceRejectsSharingForPrivateAudience() async throws {
-        let tokenStore = InMemoryTokenStore()
-        try tokenStore.save("token")
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [MockURLProtocol.self]
-        let counter = RequestCount()
-        MockURLProtocol.requestHandler = { request in
-            counter.bump()
-            throw URLError(.badServerResponse)
-        }
-        defer { MockURLProtocol.requestHandler = nil }
-        let service = UserBookService(client: APIClient(
-            baseURL: URL(string: "https://bookclub-api-staging.vercel.app")!,
-            session: URLSession(configuration: configuration),
-            tokenStore: tokenStore
-        ))
-        do {
-            _ = try await service.updateAnnotation(
-                userBookId: "u1", annotationID: "a1", mutationID: "m1",
-                audience: .private, sharedWithCommunity: true
-            )
-            XCTFail("expected invalidAudience")
-        } catch UserBookAnnotationServiceError.invalidAudience {}
-        XCTAssertEqual(counter.count, 0)
-    }
 }
 
 private actor AsyncGate {

@@ -2,28 +2,9 @@ import Foundation
 import SwiftUI
 
 extension ReactionsModel {
-    func beginAudienceEdit(_ row: ReactionProjection) {
-        guard route.userBookID != nil else { return }
-        let annotationID = row.annotationID
-        audiencePageReaction = nil
-        audienceAnnotationID = annotationID
-        audienceInitialSelection = row.audience ?? .private
-        isShowingAudiencePicker = true
-        isLoadingAudienceOptions = true
-        Task { @MainActor in
-            if let sourceBook = entry?.book ?? book {
-                clubOptions = await store.annotationAudienceOptions(for: sourceBook)
-            } else {
-                clubOptions = []
-            }
-            isLoadingAudienceOptions = false
-        }
-    }
-
     func beginPageReactionAudienceEdit(_ reaction: APIPageReaction) {
         guard route.userBookID != nil else { return }
         audiencePageReaction = reaction
-        audienceAnnotationID = nil
         let initialVisibility: UserBookAnnotationVisibility
         switch reaction.visibility {
         case .allClubs: initialVisibility = .allClubs
@@ -44,11 +25,6 @@ extension ReactionsModel {
             }
             isLoadingAudienceOptions = false
         }
-    }
-
-    func beginDelete(_ row: ReactionProjection) {
-        pendingDelete = row
-        isConfirmingDelete = true
     }
 
     func deletePageReaction(_ reaction: APIPageReaction) {
@@ -74,7 +50,7 @@ extension ReactionsModel {
                 } else {
                     owner = try await resolveOwnedPageReaction(reaction)
                 }
-                guard let owner else { throw BookNoteDeletionError.unavailable }
+                guard let owner else { throw BookReviewError.unavailable }
                 try await store.deletePageReaction(owner.reaction, for: owner.userBookID)
                 ownerLoadGeneration += 1
                 pageReactions.removeAll { $0.reactionId == owner.reaction.reactionId }
@@ -93,43 +69,6 @@ extension ReactionsModel {
         }
     }
 
-    func delete(_ row: ReactionProjection) async {
-        guard let userBookID = route.userBookID else { return }
-        isWorking = true
-        do {
-            _ = try await store.deleteReaction(annotationID: row.annotationID, for: userBookID)
-            suppressedAnnotationIDs.insert(row.annotationID)
-            isWorking = false
-            toasts?.show(copy.reactionsDeleted)
-        } catch {
-            isWorking = false
-            loadError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.reactionsDeleteFailed)
-            toasts?.show(copy.reactionsDeleteFailed)
-        }
-    }
-
-    func hide(_ row: ReactionProjection) {
-        guard let userBookID = route.userBookID,
-              let clubBookID = activeClubBookID else { return }
-        isWorking = true
-        Task { @MainActor in
-            do {
-                _ = try await store.hideReactionFromClub(
-                    annotationID: row.annotationID,
-                    clubBookID: clubBookID,
-                    for: userBookID
-                )
-                suppressedClubReactionIDs.insert(clubReactionSuppressionKey(for: row.annotationID, clubBookID: clubBookID))
-                isWorking = false
-                toasts?.show(copy.reactionsHidden)
-            } catch {
-                isWorking = false
-                loadError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.reactionsHideFailed)
-                toasts?.show(copy.reactionsHideFailed)
-            }
-        }
-    }
-
     func hidePageReaction(_ reaction: APIPageReaction) {
         guard scope == .club,
               activeClubID != nil,
@@ -144,16 +83,16 @@ extension ReactionsModel {
                 // viewer's private UserBook projection first so a public `club` row can
                 // never be used as the source for a destructive audience mutation.
                 guard let (ownerUserBookID, ownedReaction) = try await resolveOwnedPageReaction(reaction) else {
-                    throw BookNoteDeletionError.unavailable
+                    throw BookReviewError.unavailable
                 }
                 let eligibleIDs: [String]
                 if ownedReaction.visibility == .allClubs {
-                    guard let sourceBook = book else { throw BookNoteDeletionError.unavailable }
+                    guard let sourceBook = book else { throw BookReviewError.unavailable }
                     // all_clubs needs a fresh eligibility projection to preserve every
                     // other ClubBook. Never fall back to stale/partial picker options
                     // and accidentally privatize a reaction.
                     eligibleIDs = try await store.pageReactionAudienceOptions(for: sourceBook).map(\.clubBookID)
-                    guard !eligibleIDs.isEmpty else { throw BookNoteDeletionError.unavailable }
+                    guard !eligibleIDs.isEmpty else { throw BookReviewError.unavailable }
                 } else {
                     eligibleIDs = []
                 }
@@ -162,7 +101,7 @@ extension ReactionsModel {
                     clubBookID: clubBookID,
                     eligibleClubBookIDs: eligibleIDs
                 ) else {
-                    throw BookNoteDeletionError.unavailable
+                    throw BookReviewError.unavailable
                 }
                 let updated = try await store.updatePageReaction(
                     ownedReaction,
@@ -248,14 +187,6 @@ extension ReactionsModel {
         "\(clubBookID ?? activeClubBookID ?? ""):\(annotationID)"
     }
 
-    func report(_ row: ReactionProjection) {
-        guard row.viewerIdentityKnown,
-              let annotation = clubAnnotations.first(where: { $0.annotationId == row.annotationID }),
-              !row.isViewer else { return }
-        reportAnnotation = annotation
-        isShowingReport = true
-    }
-
     func selectClub(_ option: ClubBookAudienceOption) {
         selectedClub = option
         clubSnapshot = nil
@@ -301,21 +232,6 @@ extension ReactionsModel {
                 }
             }
             return
-        }
-        guard let annotationID = audienceAnnotationID, let userBookID = route.userBookID else { return }
-        isWorking = true
-        Task { @MainActor in
-            do {
-                try await store.updateNoteAudience(selection, annotationID: annotationID, for: userBookID)
-                isWorking = false
-                isShowingAudiencePicker = false
-                audienceAnnotationID = nil
-                toasts?.show(copy.reactionsPrivacySaved)
-            } catch {
-                isWorking = false
-                loadError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.reactionsPrivacySaveFailed)
-                toasts?.show(copy.reactionsPrivacySaveFailed)
-            }
         }
     }
 
@@ -366,7 +282,7 @@ extension ReactionsModel {
                     _ = await store.reload()
                     await loadClub()
                 } else {
-                    throw BookNoteDeletionError.unavailable
+                    throw BookReviewError.unavailable
                 }
                 isWorking = false
                 isShowingReactionComposer = false

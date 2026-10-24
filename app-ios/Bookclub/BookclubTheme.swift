@@ -2040,43 +2040,41 @@ struct BookclubNotice: View {
     }
 }
 
-/// Always circular; initials stand in until there is a picture.
+/// The one avatar for people and clubs: a preset picture (`avatarPreset`) or, without one, initials
+/// on a token colour derived from the owner's id so the same owner keeps the same colour on every
+/// screen and after every relaunch. Always circular.
 struct BookclubAvatar: View {
-    var image: UIImage?
-    var remoteImage: UIImage? = nil
-    var remoteURL: URL? = nil
+    /// A club's own screen.
+    static let clubSize: CGFloat = 72
+
     var name: String = ""
+    /// The user or club id that selects the accent. Falls back to the name while an id is unknown.
+    var id: String = ""
+    var preset: String? = nil
     var size: CGFloat = BookclubSpace.avatarDefault
 
-    private var accent: BookclubAccent { BookclubAccent.forKey(name) }
+    private var accent: BookclubAccent { BookclubAccent.forKey(id.isEmpty ? name : id) }
 
+    /// Up to two initials, from the first and last meaningful word. Portuguese names are full of
+    /// "do"/"da"/"de", which are not initials.
     private var initials: String {
-        name.split(separator: " ")
-            .prefix(2)
-            .compactMap { $0.first.map(String.init)?.uppercased() }
-            .joined()
+        let skipped: Set<String> = ["do", "da", "de", "dos", "das", "e", "of", "the", "and"]
+        let words = name
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            .filter { !skipped.contains($0.lowercased()) }
+        guard let first = words.first else { return "?" }
+        guard let last = words.last, words.count > 1 else {
+            return String(first.prefix(2)).uppercased()
+        }
+        return (String(first.prefix(1)) + String(last.prefix(1))).uppercased()
     }
 
     var body: some View {
         Group {
-            if let image {
-                Image(uiImage: image)
+            if let key = AvatarPreset.resolved(preset) {
+                Image(key)
                     .resizable()
                     .scaledToFill()
-            } else if let remoteImage {
-                Image(uiImage: remoteImage)
-                    .resizable()
-                    .scaledToFill()
-            } else if let remoteURL {
-                BookclubCachedRemoteImage(url: remoteURL) { image in
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                } placeholder: {
-                    initialsView
-                } failure: {
-                    initialsView
-                }
             } else {
                 initialsView
             }

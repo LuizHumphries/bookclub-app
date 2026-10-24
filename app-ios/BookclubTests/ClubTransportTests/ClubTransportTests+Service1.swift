@@ -36,7 +36,7 @@ extension ClubTransportTests {
     func testClubServiceCreatesClubWithTheUpdatedContract() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","image":"data:image/jpeg;base64,abc","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","avatarPreset":"book-04","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -50,7 +50,7 @@ extension ClubTransportTests {
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
             XCTAssertEqual(json["name"] as? String, "Thursday readers")
             XCTAssertEqual(json["description"] as? String, "A shared room")
-            XCTAssertEqual(json["image"] as? String, "data:image/jpeg;base64,abc")
+            XCTAssertEqual(json["avatarPreset"] as? String, "book-04")
             XCTAssertEqual(json["readingMode"] as? String, "shared_reading")
             XCTAssertEqual(json["sharedReadingDurationDays"] as? Int, 30)
             XCTAssertEqual(json["lateJoinPolicy"] as? String, "join_current")
@@ -72,7 +72,7 @@ extension ClubTransportTests {
         let club = try await clubService.createClub(
             name: "Thursday readers",
             description: "A shared room",
-            image: "data:image/jpeg;base64,abc",
+            avatarPreset: "book-04",
             readingMode: .sharedReading,
             sharedReadingDurationDays: 30,
             lateJoinPolicy: .joinCurrent,
@@ -80,23 +80,23 @@ extension ClubTransportTests {
         )
 
         XCTAssertEqual(club.id, "club-1")
-        XCTAssertEqual(club.image, "data:image/jpeg;base64,abc")
+        XCTAssertEqual(club.avatarPreset, "book-04")
         XCTAssertEqual(club.viewerMembership?.role, "owner")
         MockURLProtocol.requestHandler = nil
     }
 
-    func testClubServiceCreateAndListSucceedWhenAuthenticatedImageHydrationFails() async throws {
+    func testClubServiceCreateAndListSucceedWhenPresetAvatar() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
 
         let clubID = contractFixtureUUID(41)
-        let imageReference = "/v1/clubs/\(clubID)/image?v=2026-08-23T00:00:00Z"
+        let imageReference = "book-04"
         let createJSON = Data("""
-        {"id":"\(clubID)","name":"Thursday readers","description":"A shared room","image":"\(imageReference)","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}
+        {"id":"\(clubID)","name":"Thursday readers","description":"A shared room","avatarPreset":"\(imageReference)","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}
         """.utf8)
         let listJSON = Data("""
-        [{"id":"\(clubID)","name":"Thursday readers","description":"A shared room","image":"\(imageReference)","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"},"availableActions":[],"summary":{"memberCount":1,"bookCount":0,"bookConnections":[],"viewerReading":null}}]
+        [{"id":"\(clubID)","name":"Thursday readers","description":"A shared room","avatarPreset":"\(imageReference)","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"},"availableActions":[],"summary":{"memberCount":1,"bookCount":0,"bookConnections":[],"viewerReading":null}}]
         """.utf8)
         var requests: [(method: String, path: String)] = []
         MockURLProtocol.requestHandler = { request in
@@ -112,7 +112,7 @@ extension ClubTransportTests {
             case ("POST", "/v1/clubs"):
                 let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
                 let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
-                XCTAssertEqual(json["image"] as? String, "data:image/png;base64,iVBORw0KGgo=")
+                XCTAssertEqual(json["avatarPreset"] as? String, "book-04")
                 return (
                     try XCTUnwrap(HTTPURLResponse(
                         url: try XCTUnwrap(request.url), statusCode: 201,
@@ -149,19 +149,17 @@ extension ClubTransportTests {
         let created = try await clubService.createClub(
             name: "Thursday readers",
             description: "A shared room",
-            image: "data:image/png;base64,iVBORw0KGgo="
+            avatarPreset: "book-04"
         )
-        XCTAssertEqual(created.image, imageReference)
+        XCTAssertEqual(created.avatarPreset, imageReference)
 
         let listed = try await clubService.listClubs()
-        XCTAssertEqual(listed.map(\.image), [imageReference])
+        XCTAssertEqual(listed.map(\.avatarPreset), [imageReference])
         XCTAssertEqual(
             requests.map { "\($0.method) \($0.path)" },
             [
                 "POST /v1/clubs",
-                "GET /v1/clubs/\(clubID)/image",
-                "GET /v1/clubs",
-                "GET /v1/clubs/\(clubID)/image"
+                "GET /v1/clubs"
             ]
         )
     }

@@ -90,8 +90,8 @@ DeleteAccountSheet <-> DeleteAccountSheet
 AccountTabViewModel <-> AccountController
 AccountDataExportGroup <-> AccountDataExportGroup
 ios-only: AccountExportService - Android's equivalent transport is in core/product/accountexport
+ios-only: AccountAvatarSheet - preset avatar picker sheet; Android port pending (2.5C)
 android-only: AccountExportController - iOS keeps this request lifecycle in AccountTabViewModel
-ios-only: PhotoPickerLabel - SwiftUI PhotosPicker label closure is not main-actor isolated; Android BookclubTextButton styles its own label
 android-only: AccountSheet - one ModalBottomSheet host that dispatches ProductSheet; iOS presents each sheet with .sheet modifiers
 android-only: LegalLink - Android row leaf for the legal links list; iOS builds the rows with a private legalRow helper
 android-only: ExternalDestination - Android intent launcher for external URLs; iOS uses openURL

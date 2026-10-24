@@ -15,7 +15,6 @@ struct ClubOpenedReviewSheet: View {
             BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
                 ClubVaultEntry(
                     entry: opened.entry,
-                    kind: .review,
                     copy: copy,
                     isViewer: opened.entry.membershipId == viewerMembershipID,
                     viewerRating: viewerRating,
@@ -28,7 +27,7 @@ struct ClubOpenedReviewSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.bookNoteAudienceDone) { onDone() }
+                    Button(copy.bookReviewDone) { onDone() }
                 }
             }
         }

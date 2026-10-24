@@ -1,11 +1,9 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
-/// A club's identity, typeset. Original Club artwork is hydrated through the
-/// authenticated Club image endpoint before this header renders it.
+/// A club's identity, typeset. The mark is the club's preset avatar, or its initials.
 ///
 /// It is also **not a card**. The old version was a card that cancelled the page margin
 /// with negative padding while keeping `radius-card` and `level-1`, so its corners were
@@ -22,7 +20,12 @@ struct ClubIdentityHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            ClubMark(name: displayName, image: markImage, url: markImageURL, size: .lg)
+            BookclubAvatar(
+                name: displayName,
+                id: club.id,
+                preset: club.isRestricted ? nil : club.avatarPreset,
+                size: BookclubAvatar.clubSize
+            )
 
             Text(displayName)
                 .bookclubText(.headlineLg)
@@ -63,12 +66,4 @@ struct ClubIdentityHeader: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    private var markImage: UIImage? {
-        guard !club.isRestricted else { return nil }
-        return ClubImageCache.shared.image(for: club.id, version: club.updatedAt)
-            ?? club.image?.bookclubImage
-    }
-
-    private var markImageURL: URL? { club.isRestricted ? nil : club.image?.bookclubImageURL }
 }

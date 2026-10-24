@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -10,7 +9,7 @@ struct APICreateClubResponse: Decodable {
     let id: String
     let name: String
     let description: String?
-    let image: String?
+    let avatarPreset: String?
     let state: ClubState
     let allowsReadingImport: Bool
     let readingMode: String?
@@ -23,7 +22,7 @@ struct APICreateClubResponse: Decodable {
     let isRestricted: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, description, image, state
+        case id, name, description, avatarPreset, state
         case allowsReadingImport
         case readingMode, sharedReadingDurationDays, lateJoinPolicy
         case closedAt, createdAt, updatedAt, viewerMembership, isRestricted
@@ -36,7 +35,7 @@ struct APICreateClubResponse: Decodable {
         // `createClub` omits only `availableActions`; every other property is still a
         // required response key, including keys whose value is allowed to be null.
         let decodedDescription = try container.decode(String?.self, forKey: .description)
-        let decodedImage = try container.decode(String?.self, forKey: .image)
+        let decodedPreset = try container.decodeIfPresent(String.self, forKey: .avatarPreset)
         state = try container.decode(ClubState.self, forKey: .state)
         allowsReadingImport = try container.decode(Bool.self, forKey: .allowsReadingImport)
         readingMode = try container.decodeIfPresent(String.self, forKey: .readingMode)
@@ -48,7 +47,7 @@ struct APICreateClubResponse: Decodable {
         viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
         let restricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
         description = restricted ? nil : decodedDescription
-        image = restricted ? nil : decodedImage
+        avatarPreset = restricted ? nil : decodedPreset
         isRestricted = restricted
     }
 
@@ -57,7 +56,7 @@ struct APICreateClubResponse: Decodable {
             id: id,
             name: name,
             description: description,
-            image: image,
+            avatarPreset: avatarPreset,
             state: state,
             allowsReadingImport: allowsReadingImport,
             readingMode: readingMode,

@@ -1,13 +1,12 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
 extension ClubService {
     func listClubs() async throws -> [APIClub] {
         let responses = try await listClubItems()
-        return try await hydrateClubImages(responses.map { $0.club.asAPIClub() })
+        return responses.map { $0.club.asAPIClub() }
     }
 
     func listClubItems() async throws -> [APIClubListItemResponse] {
@@ -198,7 +197,7 @@ extension ClubService {
             response: APIClubSuccessResponse.self,
             authenticated: true
         )
-        return try await hydrateClubImage(response.value.asAPIClub())
+        return response.value.asAPIClub()
     }
 
     func memberships(clubID: String) async throws -> ClubMembershipsResult {

@@ -19,16 +19,11 @@ extension LibraryStore {
         apply(annotations: annotations, for: id)
     }
 
-    func deleteNote(_ deletion: BookNoteDeletion, for id: String) async throws {
+    func deleteReview(annotationID: String, for id: String) async throws {
         guard let current = book(id: id),
-              let annotationID = deletion.annotationID,
+              current.reviewAnnotation?.annotationId == annotationID,
               let service else {
-            throw BookNoteDeletionError.notesChanged
-        }
-        // Reviews are not in the notes array, so the note-index check only guards notes.
-        let isReview = current.reviewAnnotation?.annotationId == annotationID
-        guard isReview || deletion.remainingNotes(in: current.notes) != nil else {
-            throw BookNoteDeletionError.notesChanged
+            throw BookReviewError.notesChanged
         }
         let key = "user-book-annotation-delete:\(id):\(annotationID)"
         try await service.deleteAnnotation(

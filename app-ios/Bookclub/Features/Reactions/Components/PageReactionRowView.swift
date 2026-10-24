@@ -7,17 +7,13 @@ struct PageReactionRowView: View {
     let scope: ReactionsScope
     let isViewer: Bool
     let viewerName: String?
-    let viewerImage: String?
+    let viewerPreset: String?
     let canMutateViewer: Bool
-    let loadMedia: ((APIPageReaction) async throws -> Data)?
     let onDelete: () -> Void
     let onAudience: (() -> Void)?
     let onHide: (() -> Void)?
     let onReport: (() -> Void)?
-    @State private var mediaData: Data?
-    @State private var mediaLoadFailed = false
     @State private var isShowingOwnerActions = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var author: String {
         if scope == .club && reaction.profileRestricted {
@@ -53,6 +49,10 @@ struct PageReactionRowView: View {
             return author
         }
         return viewerName ?? author
+    }
+
+    private var memberIdentityID: String {
+        reaction.author?.profile?.userId ?? ""
     }
 
     private var accent: BookclubAccent { BookclubAccent.forKey(memberIdentityName) }
@@ -114,16 +114,6 @@ struct PageReactionRowView: View {
             Button(copy.reactionsDeleteAction, role: .destructive, action: onDelete)
             Button(copy.bookCancel, role: .cancel) { }
         }
-        .task(id: reaction.reactionId) {
-            guard isMedia, let loadMedia else { return }
-            do {
-                mediaData = try await loadMedia(reaction)
-            } catch is CancellationError {
-                return
-            } catch {
-                mediaLoadFailed = true
-            }
-        }
     }
 
     private var ownerStrip: some View {
@@ -134,9 +124,9 @@ struct PageReactionRowView: View {
                 .foregroundStyle(accent.ink)
                 .fixedSize(horizontal: false, vertical: true)
             BookclubAvatar(
-                remoteImage: reaction.profileRestricted ? nil : (isOwned ? (viewerImage?.bookclubImage ?? reaction.author?.profile?.image?.bookclubImage) : reaction.author?.profile?.image?.bookclubImage),
-                remoteURL: reaction.profileRestricted ? nil : (isOwned ? (viewerImage?.bookclubImageURL ?? reaction.author?.profile?.image?.bookclubImageURL) : reaction.author?.profile?.image?.bookclubImageURL),
                 name: memberIdentityName,
+                id: memberIdentityID,
+                preset: reaction.profileRestricted ? nil : (isOwned ? (viewerPreset ?? reaction.author?.profile?.avatarPreset) : reaction.author?.profile?.avatarPreset),
                 size: BookclubSpace.avatarDefault
             )
         }
@@ -146,9 +136,9 @@ struct PageReactionRowView: View {
     private var otherAuthorStrip: some View {
         HStack(spacing: BookclubSpace.stackSm) {
             BookclubAvatar(
-                remoteImage: reaction.profileRestricted ? nil : reaction.author?.profile?.image?.bookclubImage,
-                remoteURL: reaction.profileRestricted ? nil : reaction.author?.profile?.image?.bookclubImageURL,
                 name: memberIdentityName,
+                id: memberIdentityID,
+                preset: reaction.profileRestricted ? nil : reaction.author?.profile?.avatarPreset,
                 size: BookclubSpace.avatarDefault
             )
             Text(author)
@@ -169,28 +159,23 @@ struct PageReactionRowView: View {
         }
     }
 
-    private var isMedia: Bool {
-        if case .image = reaction.content { return true }
-        if case .gif = reaction.content { return true }
-        return false
-    }
-
     @ViewBuilder
     private var contentView: some View {
         switch reaction.content {
-        case let .text(text):
-            Text(text)
-                .bookclubText(.bodyLg)
-                .foregroundStyle(accent.ink)
-                .multilineTextAlignment(isOwned ? .trailing : .leading)
+        case let .text(text, emoji):
+            VStack(alignment: isOwned ? .trailing : .leading, spacing: BookclubSpace.s1) {
+                Text(text)
+                    .bookclubText(.bodyLg)
+                    .foregroundStyle(accent.ink)
+                    .multilineTextAlignment(isOwned ? .trailing : .leading)
+                if let emoji {
+                    Text(emoji).font(.system(size: BookclubIcon.lg))
+                }
+            }
         case let .emoji(emoji):
             Text(emoji)
                 .font(.system(size: BookclubIcon.lg))
                 .accessibilityLabel(copy.reactionsEmojiContent)
-        case let .image(_, altText, caption):
-            mediaContent(altText: altText, caption: caption, animated: false)
-        case let .gif(_, altText, caption):
-            mediaContent(altText: altText, caption: caption, animated: !reduceMotion)
         case nil:
             Text(copy.reactionsContentRestricted)
                 .bookclubText(.bodyMd)
@@ -198,30 +183,4 @@ struct PageReactionRowView: View {
                 .multilineTextAlignment(isOwned ? .trailing : .leading)
         }
     }
-
-    @ViewBuilder
-    private func mediaContent(altText: String, caption: String?, animated: Bool) -> some View {
-        VStack(alignment: isOwned ? .trailing : .leading, spacing: BookclubSpace.s1) {
-            if let mediaData {
-                PageReactionMediaView(data: mediaData, animated: animated)
-                    .frame(maxWidth: .infinity, minHeight: 80, maxHeight: BookclubSpace.s6 * 8, alignment: isOwned ? .trailing : .leading)
-                    .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                    .accessibilityLabel(altText)
-            } else if mediaLoadFailed {
-                Label(altText, systemImage: "photo.badge.exclamationmark")
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-            } else {
-                BookclubSkeletonLine(.bodyLg, width: BookclubSpace.s6 * 3)
-                    .accessibilityLabel(copy.reactionsMediaLoading)
-            }
-            if let caption, !caption.isEmpty {
-                Text(caption)
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(accent.ink)
-                    .multilineTextAlignment(isOwned ? .trailing : .leading)
-            }
-        }
-    }
-
 }

@@ -223,37 +223,6 @@ class PageReactionServiceTest {
         assertEquals(0, server.requestCount)
     }
 
-    @Test
-    fun mediaBodyIsFencedWhenCredentialsChangeWhileBodyStreams(): Unit = runBlocking {
-        val mediaBytes = ByteArray(2_048) { 7 }
-        server.enqueue(
-            MockResponse.Builder()
-                .code(200)
-                .addHeader("Content-Type", "image/png")
-                .body(Buffer().write(mediaBytes))
-                .throttleBody(1, 1, TimeUnit.MILLISECONDS)
-                .build(),
-        )
-
-        val pending = async(Dispatchers.IO) {
-            service.getMedia("book-1", 4, "reaction-1")
-        }
-        server.takeRequest()
-        delay(50)
-        credentials.write(CredentialKey.SessionToken, "session-2")
-
-        assertThrows(kotlinx.coroutines.CancellationException::class.java) { runBlocking { pending.await() } }
-    }
-
-    @Test
-    fun binaryHelperRejectsNonMediaOperation(): Unit = runBlocking {
-        val client = ApiClient(server.url("/"), OkHttpClient(), credentials)
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { client.executeBytes(OperationId.GET_SESSION) }
-        }
-        assertEquals(0, server.requestCount)
-    }
-
     private fun ownerPageJson(page: Int, reactionIds: List<String>, hasNext: Boolean): String =
         """{"items":[${reactionIds.joinToString { ownerReactionJson(reactionId = it) }}],"page":$page,"limit":100,"hasNextPage":$hasNext}"""
 

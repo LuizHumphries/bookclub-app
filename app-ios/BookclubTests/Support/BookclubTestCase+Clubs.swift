@@ -83,7 +83,7 @@ extension BookclubTestCase {
             id: id,
             name: "Thursday readers",
             description: nil,
-            image: nil,
+            avatarPreset: nil,
             state: state,
             closedAt: nil,
             createdAt: nil,
@@ -197,7 +197,7 @@ extension BookclubTestCase {
             blockedAt: nil,
             createdAt: "2026-08-24T00:00:00Z",
             updatedAt: "2026-08-24T00:00:00Z",
-            user: APIClubUser(id: "user-\(id)", name: "Reader \(id)", image: nil),
+            user: APIClubUser(id: "user-\(id)", name: "Reader \(id)", avatarPreset: nil),
             availableActions: availableActions
         )
     }

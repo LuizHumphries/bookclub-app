@@ -47,60 +47,6 @@ extension AccountTests {
         XCTAssertEqual(makeSettings(region: "US", defaults: defaults).theme, .dark)
     }
 
-    func testProfileImageIsStoredSquareAndCanBeCleared() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-        let settings = makeSettings(
-            region: "US",
-            profileImages: ProfileImageStore(directory: directory)
-        )
-        defer { try? FileManager.default.removeItem(at: directory) }
-
-        try settings.setProfileImage(XCTUnwrap(makeImageData(width: 400, height: 200)))
-
-        let stored = try XCTUnwrap(settings.profileImage)
-        XCTAssertEqual(stored.size.width, stored.size.height)
-
-        settings.clearProfileImage()
-        XCTAssertNil(settings.profileImage)
-    }
-
-    func testProfileImageReferenceIsCompactAndPortable() throws {
-        let settings = makeSettings(region: "US")
-        let reference = try settings.profileImageReference(
-            XCTUnwrap(makeImageData(width: 400, height: 200))
-        )
-
-        XCTAssertTrue(reference.hasPrefix("data:image/jpeg;base64,"))
-        XCTAssertLessThanOrEqual(reference.utf8.count, 1_900)
-        XCTAssertNotNil(reference.bookclubImage)
-    }
-
-    func testClubImageReferencePreservesOriginalPNGBytesAndDimensions() throws {
-        let settings = makeSettings(region: "US")
-        let original = try XCTUnwrap(makeImageData(width: 400, height: 200))
-        let reference = try settings.imageReference(original)
-
-        XCTAssertTrue(reference.hasPrefix("data:image/png;base64,"))
-        let encoded = String(reference.drop(while: { $0 != "," }).dropFirst())
-        XCTAssertEqual(Data(base64Encoded: encoded), original)
-        let sourceImage = try XCTUnwrap(UIImage(data: original))
-        let decoded = try XCTUnwrap(reference.bookclubImage)
-        XCTAssertEqual(decoded.cgImage?.width, sourceImage.cgImage?.width)
-        XCTAssertEqual(decoded.cgImage?.height, sourceImage.cgImage?.height)
-    }
-
-    func testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes() throws {
-        let settings = makeSettings(region: "US")
-        let oversized = Data(repeating: 0, count: 3_000_001)
-
-        XCTAssertThrowsError(try settings.imageReference(oversized)) { error in
-            guard case ProfileImageError.tooLarge = error else {
-                return XCTFail("Expected ProfileImageError.tooLarge, got \(error)")
-            }
-        }
-    }
-
     func testAppIconMapsBackFromItsAlternateName() {
         XCTAssertEqual(AppIcon.forAlternateName(nil), .nooklingA1)
         XCTAssertEqual(AppIcon.forAlternateName("AppIconA2"), .nooklingA2)

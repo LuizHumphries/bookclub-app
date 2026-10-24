@@ -43,7 +43,7 @@ struct PageReactionComposerAudienceStep: View {
                 )
             }
             if audienceOptionsLoading {
-                BookclubNotice(text: copy.bookNoteAudienceLoading, leading: .progress)
+                BookclubNotice(text: copy.reactionsAudienceLoading, leading: .progress)
             } else if let audienceOptionsError {
                 BookclubNotice(text: audienceOptionsError, isError: true)
                 Button(copy.reactionsAudienceRetry, action: onRetryAudience)

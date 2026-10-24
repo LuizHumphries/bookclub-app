@@ -14,17 +14,17 @@ extension ClubLifecycleTests {
         XCTAssertEqual(announcer.messages, [message])
     }
 
-    func testNoteDeletionToastAnnouncesFailureAndResetsItsErrorToneAfterSuccess() {
+    func testReviewDeletionToastAnnouncesFailureAndResetsItsErrorToneAfterSuccess() {
         let announcer = RecordingAccessibilityAnnouncer()
         let center = BookclubToastCenter(announcer: announcer)
         let copy = BookclubCopy(language: .portugueseBR)
 
-        center.show(copy.bookNoteDeleteFailed, isError: true)
+        center.show(copy.bookReviewDeleteFailed, isError: true)
         XCTAssertTrue(center.isError)
-        XCTAssertEqual(center.message, copy.bookNoteDeleteFailed)
+        XCTAssertEqual(center.message, copy.bookReviewDeleteFailed)
 
-        center.show(copy.bookNoteDeleted)
+        center.show(copy.bookReviewDeleted)
         XCTAssertFalse(center.isError)
-        XCTAssertEqual(announcer.messages, [copy.bookNoteDeleteFailed, copy.bookNoteDeleted])
+        XCTAssertEqual(announcer.messages, [copy.bookReviewDeleteFailed, copy.bookReviewDeleted])
     }
 }

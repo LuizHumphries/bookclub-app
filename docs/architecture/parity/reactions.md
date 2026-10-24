@@ -30,7 +30,9 @@ ReactionAudienceSheet <-> ReactionAudienceDialog
 PageReactionComposerSheet <-> PageReactionComposerDialog
 PageReactionPersonalizedClubPicker <-> PageReactionPersonalizedClubPickerDialog
 PageReactionComposerContentSummary <-> PageReactionDraftSummary
-PageReactionComposerMediaPreview <-> PageReactionPickedMediaPreview
+ios-only: PageReactionComposerEmojiPicker - single emoji slot palette replacing media pickers; Android port pending (2.5C)
+ios-only: PageReactionComposerToolButtons - iOS wraps the emoji slot button under the text field; Android port pending (2.5C)
+android-only: PageReactionPickedMediaPreview - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 PageReactionComposerReviewSection <-> PageReactionReviewCard
 MergedReactionSectionHeader <-> MergedReactionSectionHeader
 PageReactionComposerAudienceChoice <-> PageReactionComposerAudienceChoice
@@ -40,24 +42,24 @@ PageReactionComposerCloseButton <-> PageReactionComposerCloseButton
 PageReactionComposerComposeStep <-> PageReactionComposerComposeStep
 PageReactionComposerFooter <-> PageReactionComposerFooter
 PageReactionComposerHeader <-> PageReactionComposerHeader
-PageReactionComposerMediaPill <-> PageReactionComposerMediaPill
+android-only: PageReactionComposerMediaPill - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 PageReactionComposerPagesStep <-> PageReactionComposerPagesStep
 PageReactionComposerReviewStep <-> PageReactionComposerReviewStep
 PageReactionComposerStepCounter <-> PageReactionComposerStepCounter
 PageReactionDeleteDialog <-> PageReactionDeleteDialog
-PageReactionMediaView <-> PageReactionMediaView
+android-only: PageReactionMediaView - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 PageReactionNumberField <-> PageReactionNumberField
 PageReactionRowItems <-> PageReactionRowItems
 PageReactionRowView <-> PageReactionRowView
 ReactionGlyph <-> ReactionGlyph
-ReactionRow <-> ReactionRow
-ReactionRowItems <-> ReactionRowItems
+android-only: ReactionRow - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
+android-only: ReactionRowItems - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 ReactionScopeTab <-> ReactionScopeTab
 ReactionSparkleBurst <-> ReactionSparkleBurst
 ReactionsAddAction <-> ReactionsAddAction
 ReactionsControlsBar <-> ReactionsControlsBar
 ReactionsControlsItem <-> ReactionsControlsItem
-ReactionsDeleteDialog <-> ReactionsDeleteDialog
+android-only: ReactionsDeleteDialog - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 ReactionsEmptyState <-> ReactionsEmptyState
 ReactionsErrorItems <-> ReactionsErrorItems
 ReactionsExactPageEmptyState <-> ReactionsExactPageEmptyState
@@ -73,7 +75,6 @@ ReactionsUtilityControl <-> ReactionsUtilityControl
 ios-only: ReactionsSheets - SwiftUI presenter modifier (.sheet on the host view); Compose shows the Jump, Club picker, audience and composer dialogs through ReactionsDialogs hosted by ReactionsScreen, so there is no host-view modifier to pair
 ios-only: ReactionsReportSheets - SwiftUI presenter modifier for the two safety report sheets; Compose reports through BookclubActions.reportSafetyConcern with no sheet of its own
 ios-only: ReactionsUtilityLayout - SwiftUI custom Layout (side by side, stacked at accessibility sizes); Compose measures the same breakpoint with BoxWithConstraints inside ReactionsControlsBar
-ios-only: PageReactionComposerToolButtons - iOS wraps the system PhotosPicker plus the GIF file importer; Android launches its own pickers from ComposeStep
 ios-only: PageReactionComposerReviewContentSection - iOS wraps the content summary in a slot section; Android PageReactionReviewCard carries the same Edit action directly
 android-only: ReactionsDialogs - Compose host that shows the Jump, Club picker, audience and delete dialogs from controller state; iOS attaches them as modifiers on ReactionsView
 android-only: PageReactionAudienceDialog - iOS reuses one ReactionAudienceSheet for legacy rows and page reactions; Compose keeps a separate dialog for page reactions

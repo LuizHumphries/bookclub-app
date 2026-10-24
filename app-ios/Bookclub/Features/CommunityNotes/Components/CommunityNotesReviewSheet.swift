@@ -16,7 +16,7 @@ struct CommunityNotesReviewSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.bookNoteAudienceDone, action: onDone)
+                    Button(copy.bookReviewDone, action: onDone)
                 }
             }
         }

@@ -29,14 +29,17 @@ updates; only future activity-day bucketing uses the new account zone.
 ios: Features/UserBook
 android: feature/userbook
 UserBookView <-> UserBookScreen
-BookNoteComposerSheet <-> BookNoteComposerSheet
+ios-only: ReviewEditorSheet - Review editor with 2,000-character counter and anonymous switch; Android port pending (2.5C)
+ios-only: PersonalBookReviewSection - single Review section replacing Notes; Android port pending (2.5C)
+ios-only: PersonalBookDeleteReviewDialog - destructive Review delete confirmation; Android port pending (2.5C)
+android-only: BookNoteComposerSheet - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 BookPageSheet <-> BookPageSheet
-PersonalBookAllNotesSheet <-> PersonalBookAllNotesSheet
+android-only: PersonalBookAllNotesSheet - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 PersonalBookAnnotationFooter <-> PersonalBookAnnotationFooter
-PersonalBookAudienceChip <-> PersonalBookAudienceChip
+android-only: PersonalBookAudienceChip - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 PersonalBookBadges <-> PersonalBookBadges
 PersonalBookCorrectCompletionDialog <-> PersonalBookCorrectCompletionDialog
-PersonalBookDeleteNoteDialog <-> PersonalBookDeleteNoteDialog
+android-only: PersonalBookDeleteNoteDialog - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 PersonalBookDeleteReadingDialog <-> PersonalBookDeleteReadingDialog
 PersonalBookFinishedCard <-> PersonalBookFinishedCard
 PersonalBookHeader <-> PersonalBookHeader
@@ -45,10 +48,10 @@ PersonalBookHistorySection <-> PersonalBookHistorySection
 PersonalBookLoadingState <-> PersonalBookLoadingState
 PersonalBookMenu <-> PersonalBookMenu
 PersonalBookMissing <-> PersonalBookMissing
-PersonalBookNoteCard <-> PersonalBookNoteCard
-PersonalBookNoteRows <-> PersonalBookNoteRows
-PersonalBookNotesCard <-> PersonalBookNotesCard
-PersonalBookNotesSection <-> PersonalBookNotesSection
+android-only: PersonalBookNoteCard - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
+android-only: PersonalBookNoteRows - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
+android-only: PersonalBookNotesCard - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
+android-only: PersonalBookNotesSection - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 PersonalBookProgressCard <-> PersonalBookProgressCard
 PersonalBookRatingSection <-> PersonalBookRatingSection
 PersonalBookReactionsLink <-> PersonalBookReactionsLink
@@ -58,10 +61,9 @@ PersonalBookReviewPreview <-> PersonalBookReviewPreview
 PersonalBookReviewSheet <-> PersonalBookReviewSheet
 PersonalBookSummary <-> PersonalBookSummary
 PersonalBookTopBar <-> PersonalBookTopBar
-UserBookNoteAudienceEditor <-> UserBookNoteAudienceEditor
+android-only: UserBookNoteAudienceEditor - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 ios-only: PersonalBookPendingImport - Android shows imported-reading confirmation inline in PersonalBookFinishedCard and the history row; iOS renders it as its own card above the progress panel
 ios-only: PersonalBookSheets - SwiftUI presenter modifier (.sheet on the host view); Compose shows these through ProductSheet in sheets/BookSheet and local if-blocks in UserBookScreen, so there is no host-view modifier to pair
-ios-only: PersonalBookAllNotesPresentations - SwiftUI presenter modifier applied inside the all-notes NavigationStack so its audience sheet and delete dialog present from there; Compose dialogs are hosted by UserBookScreen
 android-only: BookSheet - ProductSheet host: Compose shows book sheets (delete reading, remove) from AppState; iOS uses confirmationDialog modifiers
 android-only: SheetColumn - Compose bottom-sheet column scaffold; iOS uses .bookclubSheet detents
 android-only: PersonalBookSheetFrame - Nook ModalBottomSheet chrome shared by the Compose sheets; iOS uses the .bookclubSheet modifier

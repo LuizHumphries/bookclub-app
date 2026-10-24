@@ -380,11 +380,11 @@ extension AuthTests {
     }
     #endif
 
-    func testAuthServicePatchesNameAndImageAndRefreshesTheUser() async throws {
+    func testAuthServicePatchesNameAndAvatarPresetAndRefreshesTheUser() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-3")
         let service = try makeAuthService(tokenStore: tokenStore)
-        let userJSON = Data(#"{"user":{"id":"user-3","name":"New Name","email":"reader@example.com","emailVerified":true,"image":"data:image/jpeg;base64,abc"}}"#.utf8)
+        let userJSON = Data(#"{"user":{"id":"user-3","name":"New Name","email":"reader@example.com","emailVerified":true,"image":null,"avatarPreset":"book-02"}}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "PATCH")
@@ -397,7 +397,7 @@ extension AuthTests {
             let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
             XCTAssertEqual(json["name"] as? String, "New Name")
-            XCTAssertEqual(json["image"] as? String, "data:image/jpeg;base64,abc")
+            XCTAssertEqual(json["avatarPreset"] as? String, "book-02")
 
             return (
                 try XCTUnwrap(HTTPURLResponse(
@@ -412,11 +412,11 @@ extension AuthTests {
 
         let user = try await service.updateAccount(
             name: "New Name",
-            image: .some("data:image/jpeg;base64,abc")
+            avatarPreset: .some("book-02")
         )
 
-        XCTAssertEqual(user.name, "New Name")
-        XCTAssertEqual(service.currentUser?.image, "data:image/jpeg;base64,abc")
+        XCTAssertEqual(service.currentUser?.avatarPreset, "book-02")
+        XCTAssertEqual(user.avatarPreset, "book-02")
         MockURLProtocol.requestHandler = nil
     }
 

@@ -133,7 +133,7 @@ struct UserBookView: View {
                 BookclubCommunityRating(rating: community, language: settings.language)
             }
 
-            PersonalBookNotesSection(entry: entry, copy: copy, model: model)
+            PersonalBookReviewSection(entry: entry, copy: copy, model: model)
 
             PersonalBookReactionsLink(
                 userBookID: entry.id,

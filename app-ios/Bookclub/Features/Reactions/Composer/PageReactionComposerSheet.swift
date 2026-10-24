@@ -1,10 +1,9 @@
 import Foundation
-import PhotosUI
 import SwiftUI
 
 /// Native, content-driven PageReaction composer. The order is intentionally fixed: audience,
-/// page, content, then review/publish. Historical ranges remain readable in the feed, while new
-/// creation always submits one page and omits `bookPageEnd`.
+/// page, content (text plus at most one emoji, 200 characters in all), then review/publish.
+/// Historical ranges remain readable in the feed, while new creation always submits one page.
 struct PageReactionComposerSheet: View {
     let copy: BookclubCopy
     let audienceOptions: [ClubBookAudienceOption]
@@ -83,7 +82,6 @@ struct PageReactionComposerSheet: View {
             )
 
             if let errorMessage { BookclubNotice(text: errorMessage, isError: true) }
-            if let mediaError = model.mediaError { BookclubNotice(text: mediaError, isError: true) }
 
             switch model.step {
             case .audience:
@@ -108,15 +106,11 @@ struct PageReactionComposerSheet: View {
             case .compose:
                 PageReactionComposerComposeStep(
                     copy: copy,
-                    mediaData: model.mediaData,
-                    isAnimatedMedia: model.isAnimatedMedia,
-                    isLoadingMedia: model.isLoadingMedia,
                     text: $model.text,
-                    altText: $model.altText,
-                    photoItem: $model.photoItem,
+                    emoji: model.emoji,
+                    characterCount: model.characterCount,
                     focusedField: $focusedField,
-                    onAddGIF: { model.isImportingGIF = true },
-                    onRemoveMedia: model.removeMedia
+                    onOpenEmoji: { model.isShowingEmojiPicker = true }
                 )
             case .review:
                 PageReactionComposerReviewStep(
@@ -124,8 +118,6 @@ struct PageReactionComposerSheet: View {
                     audienceSummary: model.audienceSummary,
                     pageSummary: model.parsedStartPage.map(copy.reactionsPage) ?? copy.reactionsPagesStep,
                     content: model.content,
-                    mediaData: model.mediaData,
-                    isAnimatedMedia: model.isAnimatedMedia,
                     onEdit: { model.step = $0 }
                 )
             }
@@ -133,7 +125,7 @@ struct PageReactionComposerSheet: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             PageReactionComposerFooter(
                 label: model.step == .review ? copy.reactionsReviewPublish : copy.reactionsContinue,
-                identifier: model.step == .review ? "reactions.publish" : "reactions.continue",
+                identifier: model.step == .review ? "reaction.composer.submit" : "reactions.continue",
                 isLoading: isSaving,
                 isEnabled: model.canContinue,
                 onTap: model.advanceOrPublish
@@ -143,17 +135,19 @@ struct PageReactionComposerSheet: View {
         .interactiveDismissDisabled(isSaving)
         .onChange(of: isSaving) { _, saving in if !saving { model.didSubmit = false } }
         .onChange(of: model.text) { _, value in
-            model.text = PageReactionComposerMedia.limitedToUnicodeScalars(value, limit: 280)
-        }
-        .onChange(of: model.altText) { _, value in
-            model.altText = PageReactionComposerMedia.limitedToUnicodeScalars(value, limit: 300)
+            model.text = PageReactionLimit.limitedText(value, emoji: model.emoji)
         }
         .onChange(of: audienceOptionsLoaded) { _, loaded in model.audienceOptionsLoadedChanged(loaded) }
         .onChange(of: audienceOptions) { _, _ in model.audienceOptionsChanged() }
-        .fileImporter(isPresented: $model.isImportingGIF, allowedContentTypes: [.gif], allowsMultipleSelection: false) { result in
-            model.importGIF(result)
+        .sheet(isPresented: $model.isShowingEmojiPicker) {
+            PageReactionComposerEmojiPicker(
+                copy: copy,
+                selected: model.emoji,
+                onSelect: model.selectEmoji,
+                onClear: model.clearEmoji
+            )
+            .bookclubSheet([.height(BookclubSpace.s6 * 9)])
         }
-        .onChange(of: model.photoItem) { _, item in model.loadPhoto(item) }
         .sheet(isPresented: $model.isShowingPersonalizedClubPicker) {
             PageReactionPersonalizedClubPicker(
                 copy: copy,

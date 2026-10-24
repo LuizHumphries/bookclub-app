@@ -5,7 +5,7 @@ extension LibraryStore {
     func createClub(
         name: String,
         description: String?,
-        image: String? = nil,
+        avatarPreset: String? = nil,
         readingMode: ClubReadingMode = .freeChoice,
         sharedReadingDurationDays: Int? = nil,
         lateJoinPolicy: ClubLateJoinPolicy? = nil,
@@ -15,7 +15,7 @@ extension LibraryStore {
         let club = try await clubService.createClub(
             name: name,
             description: description,
-            image: image,
+            avatarPreset: avatarPreset,
             readingMode: readingMode,
             sharedReadingDurationDays: sharedReadingDurationDays,
             lateJoinPolicy: lateJoinPolicy,

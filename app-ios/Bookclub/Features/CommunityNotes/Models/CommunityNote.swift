@@ -10,7 +10,7 @@ struct CommunityNote: Equatable, Identifiable, Sendable, Decodable {
     let restricted: Bool
     let createdAt: String
     let updatedAt: String
-    /// Notes and reviews share one list, newest first; the kind only drives a label.
+    /// Reviews (migrated notes read as reviews), newest first; the kind only drives a label.
     let kind: UserBookAnnotationKind
 
     var id: String { noteID }
@@ -21,7 +21,7 @@ struct CommunityNote: Equatable, Identifiable, Sendable, Decodable {
         restricted: Bool,
         createdAt: String,
         updatedAt: String,
-        kind: UserBookAnnotationKind = .note
+        kind: UserBookAnnotationKind = .review
     ) {
         self.noteID = noteID
         self.text = text
@@ -38,7 +38,7 @@ struct CommunityNote: Equatable, Identifiable, Sendable, Decodable {
         restricted = try c.decode(Bool.self, forKey: .restricted)
         createdAt = try c.decode(String.self, forKey: .createdAt)
         updatedAt = try c.decode(String.self, forKey: .updatedAt)
-        kind = try c.decodeIfPresent(UserBookAnnotationKind.self, forKey: .kind) ?? .note
+        kind = try c.decodeIfPresent(UserBookAnnotationKind.self, forKey: .kind) ?? .review
     }
 
     private enum CodingKeys: String, CodingKey {

@@ -20,34 +20,30 @@ extension LibraryStore {
         return applied
     }
 
+    /// Creates the reader's one Review of a book. It starts visible to all the reader's clubs;
+    /// `sharedWithCommunity` only decides whether the same text also shows anonymously.
     @discardableResult
-    func addNote(
+    func addReview(
         _ text: String,
-        kind: UserBookAnnotationKind = .note,
         for id: String,
-        audience: UserBookAnnotationAudience = .allClubs,
         sharedWithCommunity: Bool = false
     ) async throws -> LibraryBook? {
         guard let current = book(id: id), current.userBook.annotations != nil, let service else {
-            throw BookNoteDeletionError.unavailable
+            throw BookReviewError.unavailable
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, audience.isValid else { throw BookNoteDeletionError.unavailable }
-        if kind == .review, current.reviewAnnotation != nil {
-            throw BookNoteDeletionError.reviewAlreadyExists
+        guard !trimmed.isEmpty else { throw BookReviewError.unavailable }
+        if current.reviewAnnotation != nil {
+            throw BookReviewError.reviewAlreadyExists
         }
-        // A private note is never shared; the flag is dropped rather than sent and rejected.
-        let shares = sharedWithCommunity && audience.visibility != .private
-        let key = "user-book-annotation-create:\(id):\(audience.mutationKey):\(shares):\(kind.rawValue):\(trimmed)"
+        let key = "user-book-review-create:\(id):\(sharedWithCommunity):\(trimmed)"
         let annotation: APIUserBookAnnotation
         do {
             annotation = try await service.createAnnotation(
                 userBookId: id,
-                kind: kind,
                 text: trimmed,
                 mutationID: try mutationID(for: key),
-                audience: audience,
-                sharedWithCommunity: shares ? true : nil
+                sharedWithCommunity: sharedWithCommunity
             )
         } catch {
             settleFailedMutation(key, error: error)
@@ -62,30 +58,33 @@ extension LibraryStore {
         return applied
     }
 
-    /// Replaces one saved annotation's text. The kind never changes, so the limit is the
-    /// annotation's own: 200 for a note, 2,000 for a review.
+    /// Replaces the Review's text and anonymous-sharing switch. The limit is the Review's own:
+    /// 2,000 characters, or the length a migrated Review arrived with if that is longer.
     @discardableResult
-    func updateAnnotationText(
+    func updateReview(
         _ text: String,
+        sharedWithCommunity: Bool,
         annotationID: String,
         for id: String
     ) async throws -> LibraryBook? {
         guard let current = book(id: id),
               let annotation = current.noteAnnotations.first(where: { $0.annotationId == annotationID }),
               let service else {
-            throw BookNoteDeletionError.unavailable
+            throw BookReviewError.unavailable
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.unicodeScalars.count <= annotation.kind.characterLimit else {
-            throw BookNoteDeletionError.unavailable
+        guard !trimmed.isEmpty, trimmed.unicodeScalars.count <= annotation.characterLimit else {
+            throw BookReviewError.unavailable
         }
-        let key = "user-book-annotation-update:\(id):\(annotationID):text:\(trimmed)"
+        let sharedChanged = sharedWithCommunity != annotation.sharedWithCommunity
+        let key = "user-book-review-update:\(id):\(annotationID):\(sharedWithCommunity):\(trimmed)"
         let updated: APIUserBookAnnotation
         do {
             updated = try await service.updateAnnotation(
                 userBookId: id,
                 annotationID: annotationID,
-                text: .value(trimmed),
+                text: trimmed,
+                sharedWithCommunity: sharedChanged ? sharedWithCommunity : nil,
                 mutationID: try mutationID(for: key)
             )
         } catch {

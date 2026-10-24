@@ -11,7 +11,7 @@ final class ReactionsModel {
     @ObservationIgnored let store: LibraryStore
     @ObservationIgnored let service: ClubService
     let viewerName: String?
-    let viewerImage: String?
+    let viewerPreset: String?
     /// Static golden fixtures can opt out of their initial network task while still
     /// exercising the same refreshable production path. Production keeps this enabled.
     let loadInitialClubData: Bool
@@ -42,14 +42,9 @@ final class ReactionsModel {
     var pageReactionSaveError: String?
     var isAudienceOptionsLoaded = false
     var audienceOptionsError: String?
-    var audienceAnnotationID: String?
     var audiencePageReaction: APIPageReaction?
     var audienceInitialSelection = UserBookAnnotationAudience.private
     var isLoadingAudienceOptions = false
-    var suppressedAnnotationIDs = Set<String>()
-    var suppressedClubReactionIDs = Set<String>()
-    var pendingDelete: ReactionProjection?
-    var isConfirmingDelete = false
     var pendingPageReactionDelete: APIPageReaction?
     var isConfirmingPageReactionDelete = false
     var isWorking = false
@@ -70,7 +65,7 @@ final class ReactionsModel {
         store: LibraryStore,
         service: ClubService,
         viewerName: String? = nil,
-        viewerImage: String? = nil,
+        viewerPreset: String? = nil,
         initialClubSnapshot: ClubSnapshot? = nil,
         initialClubAnnotations: [APIClubBookAnnotation] = [],
         initialClubPageReactions: [APIPageReaction] = [],
@@ -81,7 +76,7 @@ final class ReactionsModel {
         self.store = store
         self.service = service
         self.viewerName = viewerName
-        self.viewerImage = viewerImage
+        self.viewerPreset = viewerPreset
         self.loadInitialClubData = loadInitialClubData
         let resolvedScope: ReactionsScope
         switch route.initialScope {
@@ -180,51 +175,6 @@ final class ReactionsModel {
         )
     }
 
-    private var personalRows: [ReactionProjection] {
-        let rows = reactionProjections(from: personalAnnotations)
-        guard privacyFilter != .all else { return rows }
-        return rows.filter { row in
-            switch privacyFilter {
-            case .all: true
-            case .shared:
-                switch row.audience?.visibility {
-                case .allClubs, .club: true
-                case .private, .unknown, nil: false
-                }
-            case .private:
-                row.audience?.visibility == .private
-            }
-        }
-    }
-
-    private var clubRows: [ReactionProjection] {
-        let byID = Dictionary(uniqueKeysWithValues: personalAnnotations.map { ($0.annotationId, $0) })
-        return reactionProjections(
-            from: clubAnnotations,
-            personalByID: byID,
-            viewerMembershipID: clubSnapshot?.club.viewerMembership?.id
-        )
-            .filter { row in
-                guard !suppressedAnnotationIDs.contains(row.annotationID),
-                      !suppressedClubReactionIDs.contains(clubReactionSuppressionKey(for: row.annotationID)) else {
-                    return false
-                }
-                guard row.isViewer,
-                      entry?.userBook.annotations != nil else {
-                    return true
-                }
-                return viewerClubReactionIsVisible(
-                    row,
-                    personal: byID[row.annotationID],
-                    clubBookID: activeClubBookID
-                )
-            }
-    }
-
-    var rows: [ReactionProjection] {
-        scope == .yours ? personalRows : clubRows
-    }
-
     var visiblePageReactions: [APIPageReaction] {
         let source = scope == .yours ? pageReactions : clubPageReactions
         let audienceFiltered = scope == .yours ? source.filter { reaction in
@@ -247,18 +197,8 @@ final class ReactionsModel {
         }
     }
 
-    private var groups: [ReactionGroup] {
-        groupedReactions(rows, sort: sort)
-    }
-
-    private var displayedGroups: [ReactionGroup] {
-        guard let exactPage else { return groups }
-        return reactionGroups(onPage: exactPage, from: groups)
-    }
-
     var feedSections: [ReactionsFeedSection] {
         orderedReactionsFeedSections(
-            legacy: displayedGroups,
             pageReactions: scope == .yours ? pageReactions : clubPageReactions,
             exactPage: exactPage,
             privacyFilter: privacyFilter,

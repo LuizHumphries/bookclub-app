@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -12,8 +11,8 @@ struct APIClub: Hashable, Sendable, Identifiable {
     let id: String
     let name: String
     let description: String?
-    /// The API stores the club artwork as the same string image reference used by accounts.
-    let image: String?
+    /// One of `AvatarPreset.keys`; nil renders initials.
+    let avatarPreset: String?
     let state: ClubState
     let allowsReadingImport: Bool?
     let readingMode: String?
@@ -30,7 +29,7 @@ struct APIClub: Hashable, Sendable, Identifiable {
         id: String,
         name: String,
         description: String?,
-        image: String?,
+        avatarPreset: String?,
         state: ClubState,
         allowsReadingImport: Bool? = nil,
         readingMode: String? = nil,
@@ -46,7 +45,7 @@ struct APIClub: Hashable, Sendable, Identifiable {
         self.id = id
         self.name = name
         self.description = description
-        self.image = image
+        self.avatarPreset = avatarPreset
         self.state = state
         self.allowsReadingImport = allowsReadingImport
         self.readingMode = readingMode

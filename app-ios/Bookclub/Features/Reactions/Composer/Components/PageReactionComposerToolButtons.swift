@@ -1,41 +1,36 @@
-import PhotosUI
 import SwiftUI
 
-/// Image (photo library) and GIF (file importer) entry points. They stack vertically when the
-/// pills do not fit on one line.
+/// The composer's single emoji slot: a button that opens the emoji picker and shows the chosen
+/// emoji once there is one.
 struct PageReactionComposerToolButtons: View {
     let copy: BookclubCopy
-    @Binding var photoItem: PhotosPickerItem?
-    let onAddGIF: () -> Void
+    let emoji: String?
+    let onOpenEmoji: () -> Void
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: BookclubSpace.s1) {
-                imageTool
-                gifTool
+        Button(action: onOpenEmoji) {
+            if let emoji {
+                Text(emoji)
+                    .font(.system(size: BookclubIcon.lg))
+                    .frame(minWidth: BookclubSpace.tapTarget, minHeight: BookclubSpace.tapTarget)
+                    .background(BookclubAccent.sunset.fill, in: Capsule())
+            } else {
+                Label {
+                    Text(copy.reactionComposerEmojiLabel).lineLimit(1)
+                } icon: {
+                    Image(systemName: "face.smiling")
+                        .font(.system(size: BookclubIcon.md, weight: .medium))
+                }
+                .bookclubText(.labelSm)
+                .frame(minHeight: BookclubSpace.tapTarget)
+                .padding(.horizontal, BookclubSpace.s2)
+                .foregroundStyle(BookclubAccent.sunset.ink)
+                .background(BookclubAccent.sunset.fill, in: Capsule())
+                .contentShape(Capsule())
             }
-            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                imageTool
-                gifTool
-            }
         }
-    }
-
-    private var imageTool: some View {
-        PhotosPicker(selection: $photoItem, matching: .images) {
-            PageReactionComposerMediaPill(title: copy.reactionsAddImage, icon: "photo", accent: .lagoon)
-        }
-        .bookclubText(.labelSm)
         .buttonStyle(BookclubPressStyle())
-        .accessibilityLabel(copy.reactionsAddImage)
-    }
-
-    private var gifTool: some View {
-        Button(action: onAddGIF) {
-            PageReactionComposerMediaPill(title: copy.reactionsAddGIF, icon: "play.rectangle", accent: .sunset)
-        }
-        .bookclubText(.labelSm)
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityLabel(copy.reactionsAddGIF)
+        .accessibilityLabel(emoji.map(copy.reactionComposerEmojiSelectedLabel) ?? copy.reactionComposerEmojiLabel)
+        .accessibilityIdentifier("reaction.composer.emoji")
     }
 }

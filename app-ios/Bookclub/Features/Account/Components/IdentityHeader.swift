@@ -30,10 +30,9 @@ struct IdentityHeader: View {
 
     private var avatar: some View {
         BookclubAvatar(
-            image: settings.profileImage,
-            remoteImage: user?.image?.bookclubImage,
-            remoteURL: user?.image?.bookclubImageURL,
             name: user?.displayName ?? "",
+            id: user?.id ?? "",
+            preset: user?.avatarPreset,
             size: BookclubSpace.avatarProfile
         )
     }

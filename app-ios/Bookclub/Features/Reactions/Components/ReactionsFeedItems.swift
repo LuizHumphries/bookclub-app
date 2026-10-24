@@ -6,7 +6,7 @@ struct ReactionsFeedItems: View {
     let copy: BookclubCopy
 
     var body: some View {
-        if model.isLoading && model.rows.isEmpty && model.visiblePageReactions.isEmpty {
+        if model.isLoading && model.visiblePageReactions.isEmpty {
             ReactionsLoadingState(copy: copy, isClub: model.scope == .club)
         } else if !model.feedSections.isEmpty {
             VStack(alignment: .leading, spacing: BookclubSpace.zero) {
@@ -41,28 +41,15 @@ struct ReactionsFeedItems: View {
                 onToggle: { model.toggle(section) }
             )
             if isExpanded {
-                ReactionRowItems(
-                    rows: visibleRows.legacyRows,
-                    scope: model.scope,
-                    copy: copy,
-                    canMutateViewer: model.route.userBookID != nil,
-                    viewerName: model.viewerName,
-                    viewerImage: model.viewerImage,
-                    onAudience: model.beginAudienceEdit,
-                    onDelete: model.beginDelete,
-                    onHide: model.hide,
-                    onReport: model.report
-                )
                 PageReactionRowItems(
-                    reactions: visibleRows.pageRows,
+                    reactions: visibleRows,
                     scope: model.scope,
                     copy: copy,
                     viewerMembershipID: viewerMembershipID,
                     viewerName: model.viewerName,
-                    viewerImage: model.viewerImage,
+                    viewerPreset: model.viewerPreset,
                     canMutateViewer: model.route.userBookID != nil,
                     canMutatePageReaction: model.scope == .club && model.clubSnapshot?.club.viewerMembership != nil,
-                    loadMedia: model.loadMedia,
                     onDelete: model.deletePageReaction,
                     onAudience: model.beginPageReactionAudienceEdit,
                     onHide: model.hidePageReaction,

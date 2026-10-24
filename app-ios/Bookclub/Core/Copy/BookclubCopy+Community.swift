@@ -24,42 +24,32 @@ extension BookclubCopy {
             "Avaliação do Bookclub \(value) de 5 com \(communityRatingVoters(count))"
         )
     }
-    var communityNotesTitle: String { localized("Notes from readers", "Anotações de leitores") }
+    var communityNotesTitle: String { localized("Reviews from readers", "Resenhas de leitores") }
     var communityNotesIntro: String {
         localized(
             "Shared anonymously by Bookclub readers.",
             "Compartilhadas de forma anônima por leitores do Bookclub."
         )
     }
-    var communityNotesLoading: String { localized("Loading notes from readers", "Carregando anotações de leitores") }
+    var communityNotesLoading: String { localized("Loading reviews from readers", "Carregando resenhas de leitores") }
     var communityNotesEmpty: String {
-        localized("No readers have shared a note on this book yet.", "Nenhum leitor compartilhou uma anotação neste livro ainda.")
+        localized("No readers have shared a review of this book yet.", "Nenhum leitor compartilhou uma resenha deste livro ainda.")
     }
     var communityNotesError: String {
-        localized("We couldn't load notes from readers.", "Não foi possível carregar as anotações de leitores.")
+        localized("We couldn't load reviews from readers.", "Não foi possível carregar as resenhas de leitores.")
     }
     var communityNotesNotFound: String {
         localized("This book isn't available anymore.", "Este livro não está mais disponível.")
     }
     var communityNotesRetry: String { localized("Try again", "Tentar de novo") }
-    var communityNotesSeeMore: String { localized("See more notes", "Ver mais anotações") }
+    var communityNotesSeeMore: String { localized("See more reviews", "Ver mais resenhas") }
     var communityNotesPreviousPage: String { localized("Previous", "Anterior") }
     var communityNotesNextPage: String { localized("Next", "Próxima") }
     var communityNotesRestricted: String {
-        localized("This note isn't available.", "Esta anotação não está disponível.")
+        localized("This review isn't available.", "Esta resenha não está disponível.")
     }
     var communityNotesReportHint: String {
-        localized("Report this note from a reader", "Denunciar esta anotação de um leitor")
-    }
-    var shareWithCommunityLabel: String { localized("Show on the book page", "Mostrar na página do livro") }
-    var shareWithCommunityHelp: String {
-        localized(
-            "Readers see it anonymously, never your name.",
-            "Leitores veem de forma anônima, nunca seu nome."
-        )
-    }
-    var shareWithCommunityFailed: String {
-        localized("We couldn't change sharing for this note.", "Não foi possível alterar o compartilhamento desta anotação.")
+        localized("Report this review from a reader", "Denunciar esta resenha de um leitor")
     }
 
     func searchPageCount(_ pages: Int) -> String {

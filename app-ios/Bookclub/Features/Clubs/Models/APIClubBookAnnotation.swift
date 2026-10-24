@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -12,7 +11,7 @@ struct APIClubBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
         struct Profile: Decodable, Hashable, Sendable {
             let userId: String
             let displayName: String
-            let image: String?
+            let avatarPreset: String?
         }
 
         let membershipId: String
@@ -44,14 +43,14 @@ struct APIClubBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
             return APIClubUser(
                 id: author.profile?.userId ?? "restricted-\(author.membershipId)",
                 name: nil,
-                image: nil,
+                avatarPreset: nil,
                 isRestricted: true
             )
         }
         return APIClubUser(
             id: profile.userId,
             name: profile.displayName,
-            image: profile.image
+            avatarPreset: profile.avatarPreset
         )
     }
 }

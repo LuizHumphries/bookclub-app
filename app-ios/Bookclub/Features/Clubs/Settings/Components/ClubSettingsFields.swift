@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 
 /// What the field focus can rest on.
@@ -11,27 +10,24 @@ enum ClubSettingsField {
 struct ClubSettingsFields: View {
     let copy: BookclubCopy
     let isRestricted: Bool
-    let remoteImage: String?
-    let localImage: UIImage?
-    let imageErrorMessage: String?
-    @Binding var pickedPhoto: PhotosPickerItem?
+    let clubID: String
+    @Binding var avatarPreset: String?
     let name: Binding<String>
     let description: Binding<String>
     let nameWasEdited: Bool
     let descriptionWasEdited: Bool
     let nameError: String?
     let focus: FocusState<ClubSettingsField?>.Binding
-    let onRemoveImage: () -> Void
 
     var body: some View {
-        ClubImagePicker(
-            copy: copy,
-            selectedItem: $pickedPhoto,
-            localImage: localImage,
-            remoteImage: remoteImage,
-            errorMessage: imageErrorMessage,
-            onRemove: onRemoveImage
-        )
+        if !isRestricted {
+            ClubAvatarPicker(
+                copy: copy,
+                clubName: name.wrappedValue,
+                clubID: clubID,
+                preset: $avatarPreset
+            )
+        }
 
         BookclubField(
             label: copy.clubSettingsNameLabel,

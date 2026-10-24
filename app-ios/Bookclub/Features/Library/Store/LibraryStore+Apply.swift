@@ -67,7 +67,6 @@ extension LibraryStore {
     func apply(annotations: [APIUserBookAnnotation], for id: String) -> LibraryBook? {
         guard let index = books.firstIndex(where: { $0.id == id }) else { return nil }
         books[index].userBook.annotations = annotations
-        books[index].userBook.notes = annotations.filter { $0.kind == .note }.compactMap(\.text)
         return books[index]
     }
 

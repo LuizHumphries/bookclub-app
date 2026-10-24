@@ -55,7 +55,7 @@ struct PageReactionPersonalizedClubPicker: View {
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
 
             if isLoading {
-                BookclubNotice(text: copy.bookNoteAudienceLoading, leading: .progress)
+                BookclubNotice(text: copy.reactionsAudienceLoading, leading: .progress)
             } else if let errorMessage {
                 BookclubNotice(text: errorMessage, isError: true)
                 Button(copy.reactionsAudienceRetry, action: onRetry)
@@ -72,7 +72,7 @@ struct PageReactionPersonalizedClubPicker: View {
             HStack(spacing: BookclubSpace.stackSm) {
                 Button(copy.bookCancel) { dismiss() }
                     .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                Button(copy.bookNoteAudienceDone) {
+                Button(copy.bookReviewDone) {
                     guard canApply else { return }
                     onDone(validSelection)
                     dismiss()

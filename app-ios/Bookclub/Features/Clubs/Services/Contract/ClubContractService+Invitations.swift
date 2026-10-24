@@ -13,19 +13,6 @@ extension ClubContractService {
         return response.value
     }
 
-    /// Loads the original Club image through the authenticated Membership boundary.
-    func clubImage(clubID: String, revision: String? = nil) async throws -> APIClubImageResponse {
-        let safeClubID = try Self.pathComponent(clubID)
-        let response = try await client.get(
-            path: "v1/clubs/\(safeClubID)/image",
-            query: revision.map { [URLQueryItem(name: "v", value: $0)] } ?? [],
-            response: APIClubImageResponse.self,
-            authenticated: true
-        )
-        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
-        return response.value
-    }
-
     func submitSafetyReport(
         target: SafetyReportTarget,
         reason: SafetyReportReason,

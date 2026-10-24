@@ -1,11 +1,10 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
 /// Edits a club's profile, rules and, for the owner, reaches invitations and deletion.
-/// State, init and the save/image actions live here.
+/// State, init and the save action live here.
 /// Android counterpart: `ClubSettingsSheet`.
 struct ClubSettingsView: View {
     let club: APIClub
@@ -18,11 +17,8 @@ struct ClubSettingsView: View {
     @Environment(AppSettings.self) var settings
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @State var pickedPhoto: PhotosPickerItem?
-    @State var clubImage: UIImage?
-    @State var clubImageReference: String?
-    @State var clubImageChanged = false
-    @State var clubImageErrorMessage: String?
+    @State var avatarPreset: String?
+    @State var avatarPresetChanged = false
     @State var name: String
     @State var nameWasEdited = false
     @State var description: String
@@ -45,6 +41,16 @@ struct ClubSettingsView: View {
 
     var canEditSettings: Bool {
         surfaceCapabilities.canEditSettings
+    }
+
+    var avatarPresetBinding: Binding<String?> {
+        Binding(
+            get: { avatarPreset },
+            set: {
+                avatarPresetChanged = true
+                avatarPreset = $0
+            }
+        )
     }
 
     var nameBinding: Binding<String> {
@@ -79,13 +85,7 @@ struct ClubSettingsView: View {
         self.onSaved = onSaved
         self.onInvitationsClubUpdated = onInvitationsClubUpdated
         self.onDeleted = onDeleted
-        _clubImage = State(
-            initialValue: club.isRestricted
-                ? nil
-                : (ClubImageCache.shared.image(for: club.id, version: club.updatedAt)
-                    ?? club.image?.bookclubImage)
-        )
-        _clubImageReference = State(initialValue: club.isRestricted ? nil : club.image)
+        _avatarPreset = State(initialValue: club.isRestricted ? nil : club.avatarPreset)
         _name = State(initialValue: club.isRestricted ? "" : club.name)
         _description = State(initialValue: club.isRestricted ? "" : (club.description ?? ""))
         _allowsReadingImport = State(initialValue: club.allowsReadingImport ?? true)
@@ -127,22 +127,17 @@ struct ClubSettingsView: View {
         defer { isSaving = false }
 
         do {
-            let imageUpdate: String?? = clubImageChanged ? .some(clubImageReference) : nil
+            let avatarUpdate: String?? = avatarPresetChanged ? .some(avatarPreset) : nil
             let updated = try await service.updateClub(
                 id: club.id,
                 name: submittedName,
                 description: submittedDescription,
-                image: imageUpdate,
+                avatarPreset: avatarUpdate,
                 allowsReadingImport: allowsReadingImport,
                 readingMode: readingMode,
                 sharedReadingDurationDays: readingMode == .sharedReading ? sharedReadingDurationDays : nil,
                 lateJoinPolicy: readingMode == .sharedReading ? lateJoinPolicy : nil
             )
-            if clubImageChanged, let clubImage {
-                ClubImageCache.shared.insert(clubImage, for: club.id, version: updated.updatedAt)
-            } else if clubImageChanged {
-                ClubImageCache.shared.remove(for: club.id)
-            }
             onSaved(updated)
             dismiss()
         } catch is CancellationError {
@@ -152,40 +147,13 @@ struct ClubSettingsView: View {
         }
     }
 
-    func loadClubImage(_ item: PhotosPickerItem?) async {
-        defer { pickedPhoto = nil }
-        guard let item else { return }
-
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data) else {
-                clubImageErrorMessage = copy.clubImageFailed
-                return
-            }
-            clubImageReference = try settings.imageReference(data)
-            clubImage = image
-            clubImageChanged = true
-            clubImageErrorMessage = nil
-        } catch let error as ProfileImageError {
-            switch error {
-            case .tooLarge:
-                clubImageErrorMessage = copy.clubImageTooLarge
-            case .unreadable:
-                clubImageErrorMessage = copy.clubImageFailed
-            }
-        } catch {
-            clubImageErrorMessage = copy.clubImageFailed
-        }
-    }
-
     /// A refresh can replace the projection while this sheet is presented.
     /// Retire every field that belonged to the formerly visible profile so a
     /// stale name, description, or locally cached artwork cannot be submitted
     /// or remain on screen after access is masked.
     func retireRestrictedFields() {
-        clubImage = nil
-        clubImageReference = nil
-        clubImageChanged = false
+        avatarPreset = nil
+        avatarPresetChanged = false
         name = ""
         nameWasEdited = false
         description = ""
@@ -201,22 +169,14 @@ struct ClubSettingsView: View {
                     ClubSettingsFields(
                         copy: copy,
                         isRestricted: club.isRestricted,
-                        remoteImage: club.isRestricted || clubImageChanged ? nil : club.image,
-                        localImage: clubImage,
-                        imageErrorMessage: clubImageErrorMessage,
-                        pickedPhoto: $pickedPhoto,
+                        clubID: club.id,
+                        avatarPreset: avatarPresetBinding,
                         name: nameBinding,
                         description: descriptionBinding,
                         nameWasEdited: nameWasEdited,
                         descriptionWasEdited: descriptionWasEdited,
                         nameError: nameError,
-                        focus: $focusedField,
-                        onRemoveImage: {
-                            clubImage = nil
-                            clubImageReference = nil
-                            clubImageChanged = true
-                            clubImageErrorMessage = nil
-                        }
+                        focus: $focusedField
                     )
 
                     ClubSettingsRulesSection(
@@ -263,10 +223,6 @@ struct ClubSettingsView: View {
             .toolbar {
                 ClubSettingsToolbar(copy: copy, onCancel: { dismiss() })
             }
-        }
-        .onChange(of: pickedPhoto) { _, item in
-            guard item != nil else { return }
-            Task { await loadClubImage(item) }
         }
         .onChange(of: club.isRestricted) { _, isRestricted in
             guard isRestricted else { return }

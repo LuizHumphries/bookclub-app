@@ -1,14 +1,7 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
-
-/// Authenticated Club artwork transport. The response carries the original data URL
-/// so the caller can decode the exact bytes selected on another device.
-struct APIClubImageResponse: Decodable, Hashable, Sendable {
-    let image: String
-}
 
 /// The list endpoint has the same Club identity as a detail response plus a bounded,
 /// server-computed summary. Keeping this as a separate transport projection prevents a

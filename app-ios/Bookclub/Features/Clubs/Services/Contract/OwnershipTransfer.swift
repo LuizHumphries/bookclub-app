@@ -115,20 +115,18 @@ struct OwnershipTransferPreview: Decodable, Hashable, Sendable {
 private struct OwnershipTransferUserResponse: Decodable {
     let id: String
     let name: String
-    let image: String?
+    let avatarPreset: String?
     let isRestricted: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, image, isRestricted
+        case id, name, avatarPreset, isRestricted
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
-        // The nullable key is required by the contract; a missing image is not a
-        // valid ownership-transfer result.
-        image = try container.decode(String?.self, forKey: .image)
+        avatarPreset = try container.decodeIfPresent(String.self, forKey: .avatarPreset)
         isRestricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
     }
 }
@@ -174,7 +172,7 @@ private struct OwnershipTransferMembershipResponse: Decodable {
             user: APIClubUser(
                 id: user.id,
                 name: user.name,
-                image: user.image,
+                avatarPreset: user.avatarPreset,
                 isRestricted: user.isRestricted
             ),
             availableActions: availableActions

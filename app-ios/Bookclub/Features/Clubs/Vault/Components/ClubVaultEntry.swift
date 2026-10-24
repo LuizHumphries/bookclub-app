@@ -3,7 +3,6 @@ import SwiftUI
 /// One member's verdict: who, how far, what they gave it, what they wrote.
 struct ClubVaultEntry: View {
     let entry: APIClubBookShared
-    let kind: UserBookAnnotationKind
     let copy: BookclubCopy
     let isViewer: Bool
     let viewerRating: Double?
@@ -35,10 +34,9 @@ struct ClubVaultEntry: View {
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 HStack(spacing: BookclubSpace.stackSm) {
                     BookclubAvatar(
-                        image: nil,
-                        remoteImage: entry.user.isRestricted ? nil : entry.user.image?.bookclubImage,
-                        remoteURL: entry.user.isRestricted ? nil : entry.user.image?.bookclubImageURL,
                         name: name,
+                        id: entry.user.id,
+                        preset: entry.user.isRestricted ? nil : entry.user.avatarPreset,
                         size: BookclubSpace.tapTarget
                     )
 
@@ -81,35 +79,16 @@ struct ClubVaultEntry: View {
                     BookclubNotice(text: copy.clubVaultNotesRestrictedNotice, tone: .info)
                 }
 
-                if kind == .review {
-                    ForEach(reviewAnnotations) { annotation in
-                        ClubVaultReview(
-                            text: annotation.text ?? "",
-                            accent: accent,
-                            viewMoreLabel: copy.bookViewMore,
-                            display: reviewDisplay,
-                            reportLabel: isViewer || reviewDisplay.isFull ? nil : copy.safetyReportNotesAction,
-                            onReport: isViewer || reviewDisplay.isFull ? nil : { onReport(annotation) },
-                            onOpen: reviewDisplay.openAction.map { open in { open(annotation) } }
-                        )
-                    }
-                } else if entry.annotations.isEmpty {
-                    // Compatibility previews may still provide only presentation text.
-                    // The live annotation projection always carries IDs for reporting.
-                    ForEach(Array(entry.notes.enumerated()), id: \.offset) { _, note in
-                        ClubVaultNote(text: note, accent: accent)
-                    }
-                } else {
-                    ForEach(entry.annotations.filter { !$0.isReview && !$0.notesRestricted && $0.text != nil }) { annotation in
-                        let reportLabel = isViewer ? nil : copy.safetyReportNotesAction
-                        let reportAction: (() -> Void)? = isViewer ? nil : { onReport(annotation) }
-                        ClubVaultNote(
-                            text: annotation.text ?? "",
-                            accent: accent,
-                            reportLabel: reportLabel,
-                            onReport: reportAction
-                        )
-                    }
+                ForEach(reviewAnnotations) { annotation in
+                    ClubVaultReview(
+                        text: annotation.text ?? "",
+                        accent: accent,
+                        viewMoreLabel: copy.bookViewMore,
+                        display: reviewDisplay,
+                        reportLabel: isViewer || reviewDisplay.isFull ? nil : copy.safetyReportNotesAction,
+                        onReport: isViewer || reviewDisplay.isFull ? nil : { onReport(annotation) },
+                        onOpen: reviewDisplay.openAction.map { open in { open(annotation) } }
+                    )
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

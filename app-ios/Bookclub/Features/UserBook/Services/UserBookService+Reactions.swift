@@ -130,12 +130,4 @@ extension UserBookService {
         )
         guard response.statusCode == 204 else { throw APIClientError.invalidResponse }
     }
-
-    func getUserBookPageReactionMedia(userBookId: String, page: Int, reactionID: String) async throws -> APIResponse<Data> {
-        guard page > 0 else { throw UserBookAnnotationServiceError.invalidContent }
-        return try await client.getData(
-            path: "v1/user-books/\(userBookId)/pages/\(page)/reactions/\(reactionID)/media",
-            authenticated: true
-        )
-    }
 }

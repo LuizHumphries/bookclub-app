@@ -8,46 +8,26 @@ extension UserBookService {
         )
     }
 
-    // MARK: Progress history
-
-    /// Creates a text annotation. New notes are visible in every currently
-    /// eligible Club for this book unless the caller chooses another audience.
+    /// Creates the reader's one Review of a book. It is visible in every eligible Club;
+    /// `sharedWithCommunity` only decides whether the same text also shows anonymously.
     func createAnnotation(
         userBookId: String,
-        kind: UserBookAnnotationKind = .note,
-        text: String? = nil,
-        reaction: String? = nil,
+        text: String,
         mutationID: String,
-        audience: UserBookAnnotationAudience = .allClubs,
-        page: Int? = nil,
-        readingRecordID: String? = nil,
-        sharedWithCommunity: Bool? = nil
+        sharedWithCommunity: Bool = false
     ) async throws -> APIUserBookAnnotation {
-        guard audience.isValid else {
-            throw UserBookAnnotationServiceError.invalidAudience
-        }
-        let trimmedText = text?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmedText?.isEmpty == false || (kind == .note && reaction != nil) else {
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedText.isEmpty, trimmedText.unicodeScalars.count <= UserBookAnnotationKind.reviewLimit else {
             throw UserBookAnnotationServiceError.invalidContent
-        }
-        guard (trimmedText?.unicodeScalars.count ?? 0) <= kind.characterLimit else {
-            throw UserBookAnnotationServiceError.invalidContent
-        }
-        // Mirrors the server rule so a private note never even asks to be shared.
-        if sharedWithCommunity == true, audience.visibility == .private {
-            throw UserBookAnnotationServiceError.invalidAudience
         }
         return try await client.post(
             path: "v1/user-books/\(userBookId)/annotations",
             body: CreateAnnotationRequest(
-                kind: kind,
+                kind: .review,
                 text: trimmedText,
-                reaction: reaction,
-                visibility: audience.visibility.rawValue,
-                clubBookIds: audience.clubBookIDs,
-                page: page,
-                readingRecordId: readingRecordID,
-                sharedWithCommunity: sharedWithCommunity,
+                visibility: UserBookAnnotationVisibility.allClubs.rawValue,
+                clubBookIds: [],
+                sharedWithCommunity: sharedWithCommunity ? true : nil,
                 clientMutationId: mutationID
             ),
             response: APIUserBookAnnotation.self,
@@ -55,81 +35,17 @@ extension UserBookService {
         ).value
     }
 
-    func createReaction(
-        userBookId: String,
-        reaction: String,
-        page: Int? = nil,
-        readingRecordID: String? = nil,
-        commentary: String? = nil,
-        audience: UserBookAnnotationAudience = .private,
-        mutationID: String
-    ) async throws -> APIUserBookAnnotation {
-        try await createAnnotation(
-            userBookId: userBookId,
-            text: commentary,
-            reaction: reaction,
-            mutationID: mutationID,
-            audience: audience,
-            page: page,
-            readingRecordID: readingRecordID
-        )
-    }
-
-    /// Compatibility seam for callers that intentionally create a private note.
-    func createPrivateAnnotation(
-        userBookId: String,
-        text: String,
-        mutationID: String
-    ) async throws -> APIUserBookAnnotation {
-        try await createAnnotation(
-            userBookId: userBookId,
-            text: text,
-            mutationID: mutationID,
-            audience: .private
-        )
-    }
-
     func updateAnnotation(
         userBookId: String,
         annotationID: String,
-        text: String,
-        mutationID: String,
-        audience: UserBookAnnotationAudience? = nil
+        text: String? = nil,
+        sharedWithCommunity: Bool? = nil,
+        mutationID: String
     ) async throws -> APIUserBookAnnotation {
-        try await updateAnnotation(
-            userBookId: userBookId,
-            annotationID: annotationID,
-            text: .value(text),
-            reaction: .omit,
-            mutationID: mutationID,
-            audience: audience
-        )
-    }
-
-    /// PATCHes only the fields the caller owns. In particular, reaction-only changes
-    /// leave text omitted, while removing a reaction sends an explicit JSON null.
-    func updateAnnotation(
-        userBookId: String,
-        annotationID: String,
-        text: AnnotationPatch<String> = .omit,
-        reaction: AnnotationPatch<String> = .omit,
-        mutationID: String,
-        audience: UserBookAnnotationAudience? = nil,
-        sharedWithCommunity: Bool? = nil
-    ) async throws -> APIUserBookAnnotation {
-        if let audience, !audience.isValid {
-            throw UserBookAnnotationServiceError.invalidAudience
-        }
-        if sharedWithCommunity == true, audience?.visibility == .private {
-            throw UserBookAnnotationServiceError.invalidAudience
-        }
-        return try await client.patch(
+        try await client.patch(
             path: "v1/user-books/\(userBookId)/annotations/\(annotationID)",
             body: UpdateAnnotationRequest(
                 text: text,
-                reaction: reaction,
-                visibility: audience?.visibility.rawValue,
-                clubBookIds: audience?.clubBookIDs,
                 sharedWithCommunity: sharedWithCommunity,
                 clientMutationId: mutationID
             ),

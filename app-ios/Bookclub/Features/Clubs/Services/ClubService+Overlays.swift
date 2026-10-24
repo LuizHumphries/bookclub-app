@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -36,12 +35,6 @@ extension ClubService {
         guard acceptsClubBookLoad(snapshot),
               !invalidatedSnapshotIDs.contains(snapshot.club.id) else {
             return snapshots[snapshot.club.id] ?? snapshot
-        }
-
-        if snapshot.club.isRestricted {
-            // A fresh masking response retires any locally selected artwork. The
-            // restricted projection must win over an image loaded before access changed.
-            ClubImageCache.shared.remove(for: snapshot.club.id)
         }
 
         reconcilePostMutationCollection(snapshot)

@@ -7,10 +7,9 @@ struct PageReactionRowItems: View {
     let copy: BookclubCopy
     let viewerMembershipID: String?
     let viewerName: String?
-    let viewerImage: String?
+    let viewerPreset: String?
     let canMutateViewer: Bool
     let canMutatePageReaction: Bool
-    let loadMedia: ((APIPageReaction) async throws -> Data)?
     let onDelete: (APIPageReaction) -> Void
     let onAudience: (APIPageReaction) -> Void
     let onHide: (APIPageReaction) -> Void
@@ -27,9 +26,8 @@ struct PageReactionRowItems: View {
                 scope: scope,
                 isViewer: isViewer,
                 viewerName: viewerName,
-                viewerImage: viewerImage,
+                viewerPreset: viewerPreset,
                 canMutateViewer: scope == .yours ? canMutateViewer : canMutatePageReaction,
-                loadMedia: loadMedia,
                 onDelete: { onDelete(reaction) },
                 onAudience: scope == .yours && canMutateViewer ? { onAudience(reaction) } : nil,
                 onHide: scope == .club && isViewer ? { onHide(reaction) } : nil,

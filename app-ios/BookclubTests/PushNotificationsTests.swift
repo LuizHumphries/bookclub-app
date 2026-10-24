@@ -472,11 +472,7 @@ final class PushNotificationsTests: XCTestCase {
         for requestResult in [true, false] {
             let defaults = UserDefaults(suiteName: "notification-prompt.\(UUID().uuidString)")!
             let settings = AppSettings(
-                defaults: defaults,
-                profileImages: ProfileImageStore(
-                    directory: FileManager.default.temporaryDirectory
-                        .appendingPathComponent(UUID().uuidString)
-                )
+                defaults: defaults
             )
             let runtime = NotificationPermissionRuntimeStub(
                 status: .notDetermined,
@@ -521,11 +517,7 @@ final class PushNotificationsTests: XCTestCase {
     func testFirstLaunchPromptDoesNotRepeatAfterRelaunchOrDuplicateLaunch() async {
         let defaults = UserDefaults(suiteName: "notification-prompt.\(UUID().uuidString)")!
         let firstSettings = AppSettings(
-            defaults: defaults,
-            profileImages: ProfileImageStore(
-                directory: FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-            )
+            defaults: defaults
         )
         let firstRuntime = NotificationPermissionRuntimeStub(status: .notDetermined)
         let firstCoordinator = FirstLaunchNotificationPermissionCoordinator(
@@ -536,11 +528,7 @@ final class PushNotificationsTests: XCTestCase {
         await firstCoordinator.attemptIfNeeded(settings: firstSettings)
 
         let relaunchedSettings = AppSettings(
-            defaults: defaults,
-            profileImages: ProfileImageStore(
-                directory: FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-            )
+            defaults: defaults
         )
         let relaunchedRuntime = NotificationPermissionRuntimeStub(status: .notDetermined)
         let relaunchedCoordinator = FirstLaunchNotificationPermissionCoordinator(
@@ -799,11 +787,7 @@ final class PushNotificationsTests: XCTestCase {
 
     private func makePromptSettings() -> AppSettings {
         AppSettings(
-            defaults: UserDefaults(suiteName: "notification-prompt.\(UUID().uuidString)")!,
-            profileImages: ProfileImageStore(
-                directory: FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-            )
+            defaults: UserDefaults(suiteName: "notification-prompt.\(UUID().uuidString)")!
         )
     }
 

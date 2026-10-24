@@ -60,7 +60,9 @@ extension BookclubCopy {
         case "PAGE_COUNT_EXCEEDED": return apiErrorPageCountExceeded
         case "PAGE_REACTION_ALREADY_EXISTS": return apiErrorBadRequest
         case "PAGE_REACTION_LIMIT_REACHED": return apiErrorPageReactionLimit
-        case "PAGE_REACTION_MEDIA_QUOTA_EXCEEDED": return apiErrorPageReactionMediaQuota
+        case "PAGE_REACTION_TOO_LONG": return apiErrorPageReactionTooLong
+        case "NOTES_REMOVED": return apiErrorNotesRemoved
+        case "GONE": return apiErrorGone
         case "PASSWORD_TOO_LONG": return apiErrorPasswordTooLong
         case "PASSWORD_TOO_SHORT": return passwordTooShort
         case "PAYLOAD_TOO_LARGE": return apiErrorPayloadTooLarge
@@ -175,11 +177,14 @@ extension BookclubCopy {
             "Você atingiu o limite de reações deste livro. Exclua uma reação existente antes de adicionar outra."
         )
     }
-    var apiErrorPageReactionMediaQuota: String {
-        localized(
-            "You've reached the media storage limit. Remove an existing image or GIF reaction, or publish text instead.",
-            "Você atingiu o limite de armazenamento de mídia. Remova uma reação existente com imagem ou GIF, ou publique texto."
-        )
+    var apiErrorPageReactionTooLong: String {
+        localized("That reaction is too long. Keep it to 200 characters.", "Essa reação é longa demais. Use até 200 caracteres.")
+    }
+    var apiErrorNotesRemoved: String {
+        localized("Notes were replaced by reviews. Write a review instead.", "As notas foram substituídas por resenhas. Escreva uma resenha.")
+    }
+    var apiErrorGone: String {
+        localized("This feature is no longer available.", "Este recurso não está mais disponível.")
     }
     var apiErrorPayloadTooLarge: String {
         localized("That file is too large. Choose a smaller one.", "Esse arquivo é grande demais. Escolha um menor.")

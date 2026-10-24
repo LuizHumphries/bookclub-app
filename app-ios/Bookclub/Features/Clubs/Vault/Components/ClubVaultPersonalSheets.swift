@@ -1,14 +1,11 @@
 import SwiftUI
 
-/// The reader's own sheets: the page editor and the note/review composer.
+/// The reader's own sheets: the page editor.
 struct ClubVaultPersonalSheets: ViewModifier {
     let localBook: LibraryBook?
-    let store: LibraryStore
     let copy: BookclubCopy
     @Binding var isEditingPage: Bool
-    @Binding var noteComposerContext: ClubVaultNoteContext?
     let onSavePage: (_ entry: LibraryBook, _ page: Int, _ finish: Bool, _ readAt: PartialDate?) async -> Bool
-    let onNoteSaved: (_ context: ClubVaultNoteContext, _ audience: UserBookAnnotationAudience?) -> Void
 
     func body(content: Content) -> some View {
         content
@@ -19,17 +16,6 @@ struct ClubVaultPersonalSheets: ViewModifier {
                     }
                     .bookclubSheet([.large])
                 }
-            }
-            .sheet(item: $noteComposerContext) { context in
-                ClubVaultNoteSheet(
-                    context: context,
-                    store: store,
-                    copy: copy,
-                    onSaved: { audience in
-                        onNoteSaved(context, audience)
-                    }
-                )
-                .bookclubSheet([.medium, .large])
             }
     }
 }

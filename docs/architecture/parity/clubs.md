@@ -93,7 +93,8 @@ ClubDurationField <-> ClubDurationField
 ClubEntriesPager <-> ClubEntriesPager
 ClubEntriesSheet <-> ClubEntriesSheet
 ClubIdentityHeader <-> ClubIdentityHeader
-ClubImagePicker <-> ClubImagePicker
+ios-only: ClubAvatarPicker - preset avatar picker for owned/administered clubs; Android port pending (2.5C)
+android-only: ClubImagePicker - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 ClubInvitationRevokeSheet <-> ClubInvitationRevokeSheet
 ClubInvitationRow <-> ClubInvitationRow
 ClubInvitationsEmptyState <-> ClubInvitationsEmptyState
@@ -140,9 +141,9 @@ ClubVaultLoadError <-> ClubVaultLoadError
 ClubVaultLoadingRows <-> ClubVaultLoadingRows
 ClubVaultLoadingState <-> ClubVaultLoadingState
 ClubVaultManageMenu <-> ClubVaultManageMenu
-ClubVaultNote <-> ClubVaultNote
+android-only: ClubVaultNote - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 ClubVaultNotesHeader <-> ClubVaultNotesHeader
-ClubVaultNoteSheet <-> ClubVaultNoteSheet
+android-only: ClubVaultNoteSheet - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 ClubVaultNotesSection <-> ClubVaultNotesSection
 ClubVaultPersonalRating <-> ClubVaultPersonalRating
 ClubVaultProgress <-> ClubVaultProgress
@@ -166,10 +167,8 @@ ios-only: ClubInvitationsAccessLost - iOS pops back through dismiss(); Compose r
 ios-only: ClubInvitationsSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubLeaveSheetModifier - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubManagementSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
-ios-only: ClubMark - iOS wraps the club image with its fallback; Compose uses the shared BookclubClubMark
 ios-only: ClubMemberSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubMembersSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
-ios-only: ClubPhotoPickerLabel - PhotosPicker needs a SwiftUI label view; Compose launches PickVisualMedia from a BookclubTextButton
 ios-only: ClubReactionsCard - iOS label card inside a NavigationLink; Compose draws the row directly in ClubVaultReactionsLink
 ios-only: ClubSettingsSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubSettingsToolbar - SwiftUI ToolbarContent for the nav bar; Compose draws the cancel action with CancelSheet inside the sheet

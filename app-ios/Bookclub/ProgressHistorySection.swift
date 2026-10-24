@@ -81,7 +81,7 @@ struct ProgressHistorySection: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.bookNoteAudienceDone) { isShowingSheet = false }
+                    Button(copy.bookReviewDone) { isShowingSheet = false }
                 }
             }
             .task(id: currentKey) {

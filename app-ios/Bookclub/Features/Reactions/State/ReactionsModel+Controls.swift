@@ -32,23 +32,6 @@ extension ReactionsModel {
         }
     }
 
-    func loadMedia(_ reaction: APIPageReaction) async throws -> Data {
-        if scope == .yours, let userBookID = route.userBookID {
-            return try await store.pageReactionMedia(reaction, for: userBookID).value
-        }
-        if scope == .club,
-           let clubID = activeClubID,
-           let clubBookID = activeClubBookID {
-            return try await service.getClubBookPageReactionMedia(
-                clubID: clubID,
-                clubBookID: clubBookID,
-                page: reaction.bookPage,
-                reactionID: reaction.reactionId
-            ).value
-        }
-        throw BookNoteDeletionError.unavailable
-    }
-
     func selectScope(_ value: ReactionsScope) {
         guard value != scope else { return }
         if value == .club, !route.hasClubScope {

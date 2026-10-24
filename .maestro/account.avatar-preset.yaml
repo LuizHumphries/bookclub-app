@@ -1,0 +1,59 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - account.avatar-preset
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.account
+- extendedWaitUntil:
+    visible:
+      id: account.avatar.change
+    timeout: 10000
+- tapOn:
+    id: account.avatar.change
+- extendedWaitUntil:
+    visible:
+      id: avatar-preset.picker
+    timeout: 10000
+- assertVisible: "Use initials|Usar iniciais"
+- tapOn:
+    id: avatar-preset.book-03
+- extendedWaitUntil:
+    visible:
+      id: account.avatar.change
+    timeout: 10000

@@ -28,18 +28,18 @@ struct ReactionAudienceSheet: View {
 
     var body: some View {
         BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.stackMd) {
-            Text(copy.bookNoteAudienceTitle)
+            Text(copy.reactionsAudienceTitle)
                 .bookclubText(.headlineMd)
                 .foregroundStyle(BookclubColor.onSurface)
-            audienceButton(.allClubs, label: copy.bookNoteAudienceAllClubs, icon: "globe")
-            audienceButton(.private, label: copy.bookNoteAudiencePrivate, icon: "lock.fill")
-            audienceButton(.club, label: copy.bookNoteAudiencePerClub, icon: "person.2.fill")
+            audienceButton(.allClubs, label: copy.reactionsAudienceAllClubs, icon: "globe")
+            audienceButton(.private, label: copy.reactionsAudiencePrivate, icon: "lock.fill")
+            audienceButton(.club, label: copy.reactionsAudiencePerClub, icon: "person.2.fill")
 
             if case .club = selection.visibility {
                 if isLoading {
-                    BookclubNotice(text: copy.bookNoteAudienceLoading, leading: .progress)
+                    BookclubNotice(text: copy.reactionsAudienceLoading, leading: .progress)
                 } else if options.isEmpty {
-                    BookclubNotice(text: copy.bookNoteAudienceNoClubs, isError: true)
+                    BookclubNotice(text: copy.reactionsAudienceNoClubs, isError: true)
                 } else {
                     VStack(spacing: BookclubSpace.zero) {
                         ForEach(options) { option in
@@ -58,7 +58,7 @@ struct ReactionAudienceSheet: View {
             HStack(spacing: BookclubSpace.stackSm) {
                 Button(copy.bookCancel) { dismiss() }
                     .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                Button(copy.bookNoteAudienceDone) {
+                Button(copy.bookReviewDone) {
                     guard selection.isValid else { return }
                     onApply(selection)
                 }

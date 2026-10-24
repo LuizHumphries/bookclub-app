@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -12,7 +11,7 @@ struct ClubDetailLoadingState: View {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                     Circle().fill(BookclubColor.surfaceContainerHigh)
-                        .frame(width: ClubMark.Size.lg.side, height: ClubMark.Size.lg.side)
+                        .frame(width: BookclubAvatar.clubSize, height: BookclubAvatar.clubSize)
                     BookclubSkeletonLine(.headlineLg, width: BookclubSpace.s6 * 4)
                     BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 3)
                     BookclubSkeletonLine(.bodyMd)

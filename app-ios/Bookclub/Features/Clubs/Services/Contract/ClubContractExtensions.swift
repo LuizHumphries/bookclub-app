@@ -27,26 +27,6 @@ extension APIClub {
     var isReadOnly: Bool {
         state.isReadOnly
     }
-
-    func replacingImage(_ image: String?) -> APIClub {
-        APIClub(
-            id: id,
-            name: name,
-            description: description,
-            image: image,
-            state: state,
-            allowsReadingImport: allowsReadingImport,
-            readingMode: readingMode,
-            sharedReadingDurationDays: sharedReadingDurationDays,
-            lateJoinPolicy: lateJoinPolicy,
-            closedAt: closedAt,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-            viewerMembership: viewerMembership,
-            availableActions: availableActions,
-            isRestricted: isRestricted
-        )
-    }
 }
 
 extension APIClubMembership {

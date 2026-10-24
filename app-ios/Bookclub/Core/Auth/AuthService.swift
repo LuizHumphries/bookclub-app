@@ -274,10 +274,10 @@ final class AuthService {
     /// Updates the authenticated profile and replaces the local safe user projection
     /// with the server's response so every visible surface changes together.
     @discardableResult
-    func updateAccount(name: String? = nil, image: String?? = nil) async throws -> AuthUser {
+    func updateAccount(name: String? = nil, avatarPreset: String?? = nil) async throws -> AuthUser {
         let response = try await client.patch(
             path: "v1/auth/account",
-            body: UpdateAccountRequest(name: name, image: image),
+            body: UpdateAccountRequest(name: name, avatarPreset: avatarPreset),
             response: AuthUserEnvelope.self,
             authenticated: true
         )

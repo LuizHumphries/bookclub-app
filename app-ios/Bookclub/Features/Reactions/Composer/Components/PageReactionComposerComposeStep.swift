@@ -1,38 +1,37 @@
-import PhotosUI
 import SwiftUI
 
-/// Step 3: text/emoji or image/GIF with alt text. Media state lives in the host; the step
-/// reports tool taps and removal through closures.
+/// Step 3: text plus at most one emoji, with a visible character counter. Draft state lives in
+/// the host; the step reports the emoji tap through a closure.
 struct PageReactionComposerComposeStep: View {
     let copy: BookclubCopy
-    let mediaData: Data?
-    let isAnimatedMedia: Bool
-    let isLoadingMedia: Bool
     @Binding var text: String
-    @Binding var altText: String
-    @Binding var photoItem: PhotosPickerItem?
+    let emoji: String?
+    let characterCount: Int
     var focusedField: FocusState<PageReactionComposerField?>.Binding
-    let onAddGIF: () -> Void
-    let onRemoveMedia: () -> Void
+    let onOpenEmoji: () -> Void
+
+    private var isAtLimit: Bool { characterCount >= PageReactionLimit.characters }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             Text(copy.reactionsComposeStep).bookclubText(.headlineSm).foregroundStyle(BookclubColor.onSurface)
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                TextField(
-                    mediaData == nil ? copy.reactionsComposePlaceholder : copy.reactionsMediaCaption,
-                    text: $text,
-                    axis: .vertical
-                )
-                .lineLimit(3...8)
-                .textFieldStyle(.plain)
-                .bookclubText(.bodyLg)
-                .accessibilityIdentifier("reactions.compose.text")
-                .focused(focusedField, equals: .text)
+                TextField(copy.reactionsComposePlaceholder, text: $text, axis: .vertical)
+                    .lineLimit(3...8)
+                    .textFieldStyle(.plain)
+                    .bookclubText(.bodyLg)
+                    .accessibilityIdentifier("reaction.composer.text")
+                    .focused(focusedField, equals: .text)
                 Divider()
                 HStack(spacing: BookclubSpace.s1) {
-                    PageReactionComposerToolButtons(copy: copy, photoItem: $photoItem, onAddGIF: onAddGIF)
+                    PageReactionComposerToolButtons(copy: copy, emoji: emoji, onOpenEmoji: onOpenEmoji)
                     Spacer(minLength: BookclubSpace.zero)
+                    Text("\(characterCount)/\(PageReactionLimit.characters)")
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(isAtLimit ? BookclubColor.error : BookclubColor.onSurfaceVariant)
+                        .monospacedDigit()
+                        .accessibilityLabel(copy.reactionComposerCounter(count: characterCount))
+                        .accessibilityIdentifier("reaction.composer.counter")
                 }
             }
             .padding(BookclubSpace.s2)
@@ -42,24 +41,6 @@ struct PageReactionComposerComposeStep: View {
                     .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
             }
             .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-            if let mediaData {
-                PageReactionComposerMediaPreview(
-                    data: mediaData,
-                    isAnimated: isAnimatedMedia,
-                    accessibilityText: altText.isEmpty ? copy.reactionsMediaAltText : altText,
-                    removeLabel: copy.reactionsRemoveMedia,
-                    onRemove: onRemoveMedia
-                )
-                Text(copy.reactionsMediaAltText)
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onSurface)
-                TextField(copy.reactionsMediaAltText, text: $altText)
-                    .textFieldStyle(.roundedBorder)
-                    .focused(focusedField, equals: .altText)
-            }
-            if isLoadingMedia {
-                BookclubNotice(text: copy.reactionsMediaLoading, leading: .progress)
-            }
         }
     }
 }

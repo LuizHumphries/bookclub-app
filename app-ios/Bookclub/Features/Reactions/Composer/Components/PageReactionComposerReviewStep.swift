@@ -6,8 +6,6 @@ struct PageReactionComposerReviewStep: View {
     let audienceSummary: String
     let pageSummary: String
     let content: PageReactionContent?
-    let mediaData: Data?
-    let isAnimatedMedia: Bool
     let onEdit: (PageReactionComposerStep) -> Void
 
     var body: some View {
@@ -31,12 +29,7 @@ struct PageReactionComposerReviewStep: View {
                     editLabel: copy.reactionsEdit,
                     onEdit: { onEdit(.compose) }
                 ) {
-                    PageReactionComposerContentSummary(
-                        copy: copy,
-                        content: content,
-                        mediaData: mediaData,
-                        isAnimatedMedia: isAnimatedMedia
-                    )
+                    PageReactionComposerContentSummary(content: content)
                 }
             }
         }
