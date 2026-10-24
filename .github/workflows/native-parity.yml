@@ -88,6 +88,7 @@ jobs:
             -only-testing:BookclubTests/AppConfigurationTests \
             -only-testing:BookclubTests/AuthTests \
             -only-testing:BookclubTests/BadgesTests \
+            -only-testing:BookclubTests/BookSourceTests \
             -only-testing:BookclubTests/ClubBooksTests \
             -only-testing:BookclubTests/ClubCapabilitiesTests \
             -only-testing:BookclubTests/ClubInvitationsTests \
