@@ -390,6 +390,8 @@ final class AuthService {
             authenticated: true
         )
         guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        // An older in-flight /me refresh must not overwrite this newer age.
+        invalidateSessionProjections()
         age = response.value.age
     }
 
@@ -403,6 +405,8 @@ final class AuthService {
             authenticated: true
         )
         guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        // An older in-flight /me refresh must not overwrite this newer age.
+        invalidateSessionProjections()
         age = response.value.age
     }
 
