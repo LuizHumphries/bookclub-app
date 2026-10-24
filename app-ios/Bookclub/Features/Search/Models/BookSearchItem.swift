@@ -36,24 +36,42 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
 
     enum Source: Equatable, Decodable, Sendable {
         case googleBooks
+        case openLibrary
         case manual
         case unknown(String)
+
+        var isProvider: Bool {
+            switch self {
+            case .googleBooks, .openLibrary: true
+            case .manual, .unknown: false
+            }
+        }
+
+        /// Provider rows only; a manual or unrecognised source never reaches a write body.
+        static func isProvider(wireValue: String) -> Bool {
+            Source(wireValue: wireValue).isProvider
+        }
+
+        init(wireValue: String) {
+            switch wireValue {
+            case "google_books": self = .googleBooks
+            case "open_library": self = .openLibrary
+            case "manual": self = .manual
+            default: self = .unknown(wireValue)
+            }
+        }
 
         var rawValue: String {
             switch self {
             case .googleBooks: "google_books"
+            case .openLibrary: "open_library"
             case .manual: "manual"
             case let .unknown(value): value
             }
         }
 
         init(from decoder: any Decoder) throws {
-            let rawValue = try decoder.singleValueContainer().decode(String.self)
-            switch rawValue {
-            case "google_books": self = .googleBooks
-            case "manual": self = .manual
-            default: self = .unknown(rawValue)
-            }
+            self.init(wireValue: try decoder.singleValueContainer().decode(String.self))
         }
     }
 
@@ -93,10 +111,11 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
         return URL(string: coverImageUrl)
     }
 
-    /// `POST /v1/user-books` only accepts a Google Books id. A manual row — one someone
-    /// typed into the catalogue by hand — cannot be added through it.
+    /// The write endpoints re-resolve the book through its provider, so only provider
+    /// rows can be added. A manual row — one someone typed into the catalogue by hand —
+    /// cannot be added through them.
     var isAddable: Bool {
-        source == .googleBooks && !(externalId ?? "").isEmpty
+        source.isProvider && !(externalId ?? "").isEmpty
     }
 
     private static func normalizedAuthor(_ author: String) -> String {
@@ -191,7 +210,7 @@ extension BookSearchItem {
     /// the community notes and the "added" state resolve from its id.
     init(book: APIBook) {
         bookID = book.id
-        source = book.source == "manual" ? .manual : .googleBooks
+        source = Source(wireValue: book.source)
         externalId = book.externalId
         title = book.title
         subtitle = book.subtitle

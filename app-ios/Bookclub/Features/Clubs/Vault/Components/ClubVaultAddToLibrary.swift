@@ -36,7 +36,7 @@ struct ClubVaultAddToLibrary: View {
             )
             .disabled(
                 isAdding ||
-                    book.book.source != "google_books" ||
+                    !BookSearchItem.Source.isProvider(wireValue: book.book.source) ||
                     book.book.externalId?.isEmpty != false
             )
         }

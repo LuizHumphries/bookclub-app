@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 struct AddUserBookRequest: Encodable {
-    let source = "google_books"
+    let source: String
     let externalId: String
     /// The server rejects a repeat of this value, so it is the reader's protection
     /// against a double tap landing two copies of the same book.
@@ -54,10 +54,10 @@ final class BookSearchService {
 
     /// `200` means the reader already had it, `201` that it was just created. Both answer
     /// with the user-book, which is what the shelf and the book screen need.
-    func addToLibrary(externalId: String, mutationID: String) async throws -> APIUserBook {
+    func addToLibrary(source: String, externalId: String, mutationID: String) async throws -> APIUserBook {
         try await client.post(
             path: "v1/user-books",
-            body: AddUserBookRequest(externalId: externalId, clientMutationId: mutationID),
+            body: AddUserBookRequest(source: source, externalId: externalId, clientMutationId: mutationID),
             response: APIUserBook.self,
             authenticated: true
         ).value

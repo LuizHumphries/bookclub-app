@@ -283,6 +283,7 @@ final class SearchViewModel {
             }
             do {
                 let added = try await service.addToLibrary(
+                    source: item.source.rawValue,
                     externalId: externalId,
                     mutationID: mutationID
                 )

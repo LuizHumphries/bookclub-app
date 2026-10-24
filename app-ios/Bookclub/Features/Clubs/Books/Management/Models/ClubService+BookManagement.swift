@@ -10,6 +10,7 @@ import SwiftUI
 extension ClubService {
     func createPastReadClubBook(
         clubID: String,
+        source: String,
         externalID: String,
         memberCompletion: String = "all_read",
         notReadMembershipIds: [String] = [],
@@ -26,6 +27,7 @@ extension ClubService {
         return try await command("createPastReadClubBook:\(clubID):\(externalID):\(payloadKey)") {
             try await self.contractService.createPastReadClubBook(
                 clubID: clubID,
+                source: source,
                 externalID: externalID,
                 memberCompletion: memberCompletion,
                 notReadMembershipIds: notReadMembershipIds,

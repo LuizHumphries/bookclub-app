@@ -52,6 +52,11 @@ tags:
 - pressKey: ENTER
 - assertVisible:
     text: "A Field Guide to Wonder"
+- scrollUntilVisible:
+    element:
+      id: search.attribution.google_books
+- assertVisible:
+    id: search.attribution.google_books
 - tapOn:
     id: search.add.field-guide-to-wonder
 - assertVisible:

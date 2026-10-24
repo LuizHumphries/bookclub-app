@@ -63,6 +63,8 @@ struct SearchView: View {
                             }
                         }
 
+                        BookSourceAttributionList(items: model.results, copy: copy)
+
                         if model.canLoadMore {
                             Button(copy.searchLoadMore) { model.loadMore(language: settings.language) }
                                 .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))

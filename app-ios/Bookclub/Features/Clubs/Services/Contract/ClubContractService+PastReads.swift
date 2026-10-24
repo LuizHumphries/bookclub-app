@@ -3,6 +3,7 @@ import Foundation
 extension ClubContractService {
     func createPastReadClubBook(
         clubID: String,
+        source: String,
         externalID: String,
         memberCompletion: String = "all_read",
         notReadMembershipIds: [String] = [],
@@ -20,7 +21,7 @@ extension ClubContractService {
         let response = try await client.post(
             path: "v1/clubs/\(safeClubID)/past-reads",
             body: PastReadClubBookRequest(
-                source: "google_books",
+                source: source,
                 externalId: externalID,
                 readOn: readOn,
                 memberCompletion: PastReadMemberCompletionRequest(

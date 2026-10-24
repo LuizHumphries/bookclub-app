@@ -668,7 +668,7 @@ final class BookclubContractTests: XCTestCase {
             )
             let body = try Self.body(request)
             XCTAssertEqual(Set(body.keys), Set(["source", "externalId", "memberCompletion", "clientMutationId"]))
-            XCTAssertEqual(body["source"] as? String, "google_books")
+            XCTAssertEqual(body["source"] as? String, "open_library")
             XCTAssertEqual(body["externalId"] as? String, "external-replay")
             let memberCompletion = try XCTUnwrap(body["memberCompletion"] as? [String: Any])
             XCTAssertEqual(memberCompletion["selection"] as? String, "all_read")
@@ -686,11 +686,13 @@ final class BookclubContractTests: XCTestCase {
 
         let created = try await service.createPastReadClubBook(
             clubID: "00000000-0000-4000-8000-000000000001",
+            source: "open_library",
             externalID: "external-replay",
             clientMutationId: mutationID
         )
         let replayed = try await service.createPastReadClubBook(
             clubID: "00000000-0000-4000-8000-000000000001",
+            source: "open_library",
             externalID: "external-replay",
             clientMutationId: mutationID
         )
@@ -719,6 +721,7 @@ final class BookclubContractTests: XCTestCase {
 
         _ = try await service.createPastReadClubBook(
             clubID: "00000000-0000-4000-8000-000000000001",
+            source: "google_books",
             externalID: "external-replay",
             memberCompletion: "some_not_read",
             notReadMembershipIds: [notReadID],
@@ -740,6 +743,7 @@ final class BookclubContractTests: XCTestCase {
             }
             _ = try await service.createPastReadClubBook(
                 clubID: "00000000-0000-4000-8000-000000000001",
+                source: "google_books",
                 externalID: "external-replay",
                 readOn: readOn,
                 clientMutationId: mutationID
@@ -802,6 +806,7 @@ final class BookclubContractTests: XCTestCase {
         do {
             _ = try await service.createPastReadClubBook(
                 clubID: "00000000-0000-4000-8000-000000000001",
+                source: "google_books",
                 externalID: "external-replay",
                 clientMutationId: mutationID
             )
@@ -811,6 +816,7 @@ final class BookclubContractTests: XCTestCase {
         }
         _ = try await service.createPastReadClubBook(
             clubID: "00000000-0000-4000-8000-000000000001",
+            source: "google_books",
             externalID: "external-replay",
             clientMutationId: mutationID
         )

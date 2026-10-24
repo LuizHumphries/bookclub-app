@@ -704,7 +704,12 @@ authenticated API transport owns the request and session-generation fence.
 | `confirmImportedReadingRecord` | `POST /v1/reading-records/{readingRecordId}/confirm-import` with mutation ID | Confirmed imported record |
 
 For `listReadingRecords`, `source` and `externalId` must either both be present
-or both be absent. Current client source is `google_books`.
+or both be absent. Clients send back the `source` the API gave a book
+(`google_books | open_library`; `manual` rows are not addable) on `createUserBook`,
+`createClubBook` and `createPastReadClubBook`, and never hard-code it. Where
+provider results show, the book source line “Dados: Google Books” / “Dados: Open
+Library” credits the provider (search results end, one line per source present,
+and book detail).
 
 ### Clubs and collection
 

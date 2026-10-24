@@ -106,7 +106,7 @@ extension ClubVaultView {
     func addToLibrary(_ book: APIClubBook) async {
         guard !isAddingToLibrary,
               localBook == nil,
-              book.book.source == "google_books",
+              BookSearchItem.Source.isProvider(wireValue: book.book.source),
               let externalID = book.book.externalId,
               !externalID.isEmpty else { return }
 
@@ -118,6 +118,7 @@ extension ClubVaultView {
 
         do {
             let userBook = try await bookSearchService.addToLibrary(
+                source: book.book.source,
                 externalId: externalID,
                 mutationID: mutationID
             )
