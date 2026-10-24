@@ -42,10 +42,10 @@ struct AgeGateModifier: ViewModifier {
         authService.currentUser != nil && authService.age?.requiresBirthDate == true
     }
 
-    /// The age is unknown (the `/me` fetch failed), so the shell stays blocked until a
-    /// retry succeeds; otherwise an age-required account could reach it ungated.
+    /// The age is unknown (the `/me` fetch is pending or failed), so the shell stays blocked
+    /// until it loads; otherwise an age-required account could reach it ungated.
     private var isBlockedOnLoad: Bool {
-        authService.currentUser != nil && authService.age == nil && loadFailed
+        authService.currentUser != nil && authService.age == nil
     }
 
     private func loadAge() async {
@@ -70,6 +70,7 @@ struct AgeGateModifier: ViewModifier {
                     AgeConfirmationView(model: model, onSignOut: { Task { await onSignOut() } })
                 } else {
                     AgeLoadFailedView(
+                        hasFailed: loadFailed,
                         isRetrying: isRetrying,
                         onRetry: {
                             Task {
@@ -94,6 +95,7 @@ struct AgeGateModifier: ViewModifier {
 
 /// Blocking retry shown when the account's age could not be loaded.
 struct AgeLoadFailedView: View {
+    let hasFailed: Bool
     let isRetrying: Bool
     let onRetry: () -> Void
     let onSignOut: () -> Void
@@ -104,8 +106,14 @@ struct AgeLoadFailedView: View {
 
     var body: some View {
         BookclubPage(flow: .form, backdrop: .none, decoration: .none, topPadding: BookclubSpace.s2) {
-            BookclubNotice(text: copy.apiErrorMessage(code: "UNKNOWN"), isError: true)
-                .accessibilityIdentifier("account.age-load.error")
+            if !hasFailed {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("account.age-load.loading")
+            } else {
+                BookclubNotice(text: copy.apiErrorMessage(code: "UNKNOWN"), isError: true)
+                    .accessibilityIdentifier("account.age-load.error")
+            }
             Button(action: onRetry) { Text(copy.retryAction) }
                 .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isRetrying))
                 .accessibilityIdentifier("account.age-load.retry")

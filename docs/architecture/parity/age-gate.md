@@ -36,7 +36,7 @@ Behaviour:
 `auth.create-account.birth-month`, `auth.create-account.birth-year`, `auth.create-account.birth-continue`,
 `auth.under-age`, `auth.under-age.back`, `account.age-confirm`, `account.age-confirm.birth-month`,
 `account.age-confirm.birth-year`, `account.age-confirm.submit`, `account.age-confirm.under-minimum`,
-`account.age-load`, `account.age-load.error`, `account.age-load.retry`, `account.age-load.sign-out`, `account.age-confirm.error`, `account.age-confirm.sign-out`, `account.protections`,
+`account.age-load`, `account.age-load.loading`, `account.age-load.error`, `account.age-load.retry`, `account.age-load.sign-out`, `account.age-confirm.error`, `account.age-confirm.sign-out`, `account.protections`,
 `account.protections.quiet-hours`, `account.protections.leaderboard`.
 
 ## Copy keys
@@ -88,8 +88,8 @@ Behaviour:
 
 ## Failure and refresh behaviour
 
-- If `GET /v1/auth/me` fails while `age` is unknown, the shell stays blocked by `AgeLoadFailedView` (generic API error
-  notice, `retryAction`, `signOutAction`; no new copy keys) until a retry succeeds. The shell is never reachable with an
+- While `age` is unknown (`GET /v1/auth/me` pending or failed) the shell stays blocked by `AgeLoadFailedView` (spinner while loading; after a failure a generic API error
+  notice with `retryAction` and `signOutAction`, no new copy keys) until it loads. The shell is never reachable with an
   unknown age.
 - After a successful birth-month confirmation (or `AGE_ALREADY_SET`), the shared engagement settings are reloaded so
   Protections and notification controls show the server-applied minor defaults.
