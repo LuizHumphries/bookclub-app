@@ -1,0 +1,88 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - auth.registration.age-gate
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: under-16
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: allow
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.create-account.open
+# The birth-date step comes first and cannot be continued until both values are chosen.
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.birth-continue
+    timeout: 10000
+- assertVisible:
+    id: auth.create-account.birth-continue
+    enabled: false
+- swipe:
+    from:
+      id: auth.create-account.birth-month
+    direction: UP
+    duration: 400
+- swipe:
+    from:
+      id: auth.create-account.birth-year
+    direction: UP
+    duration: 400
+- tapOn:
+    id: auth.create-account.birth-continue
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.terms-acceptance
+    timeout: 10000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance
+          point: "95%,50%"
+- runFlow:
+    file: helpers/ios-reveal-passwords.yaml
+- tapOn:
+    id: auth.create-account.name
+- inputText: "QA Reader"
+- tapOn:
+    id: auth.create-account.email
+- inputText: "qa.minor@example.test"
+- runFlow:
+    file: helpers/type-password.yaml
+    env:
+      TARGET: auth.create-account.password
+      VALUE: "fixture-password-123"
+- runFlow:
+    file: helpers/type-confirm.yaml
+    env:
+      TARGET: auth.create-account.confirm-password
+      VALUE: "fixture-password-123"
+- runFlow:
+    file: helpers/signup-submit.yaml
+# The server rejects under-16: a calm screen, nothing kept, back to the start.
+- extendedWaitUntil:
+    visible:
+      id: auth.under-age
+    timeout: 15000
+- assertNotVisible:
+    id: shell
+- tapOn:
+    id: auth.under-age.back
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000

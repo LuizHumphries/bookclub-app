@@ -37,6 +37,8 @@ Settings export.
 | `community.rating-and-notes.yaml` | Search shows the Bookclub community rating (1 voter, 12 voters); detail shows anonymous reader notes, a restricted placeholder, Report, and Show more pagination (iOS and Android). |
 | `community.absent.yaml` | A book with no community rating or notes shows no community rating on the card or detail and no notes block (iOS and Android). |
 | `reading.note-composer.yaml` | Library book: no reader notes on the page, "Create your note" opens the composer modal and saves, and "View more details" opens the book detail with Notes from readers (iOS and Android). |
+| `auth.signup-age-gate.yaml` | Create account opens on the birth-date step (Continue disabled until month and year are chosen); an under-16 sign-up shows the calm `auth.under-age` screen and returns to the start (iOS; Android in 2.3). |
+| `account.age-confirm.yaml` | A signed-in account with age required is blocked by the confirm-birth-date sheet until a month and year are submitted, then reaches the shell (iOS; Android in 2.3). |
 | `account.data-export.yaml` | Account Settings shows a seeded sent status and short cooldown, keeps format choice closed before the deadline, then enables it at expiry and restores the new sent status/cooldown after relaunch. Before another flow resets fixture state, it verifies exactly one authenticated JSON POST with a valid mutation UUID (iOS and Android; no real email). |
 
 Every flow carries the `regression` tag and a `platform-ios` and/or
@@ -202,8 +204,9 @@ Sign-in only works on a recent emulator when all of the following hold:
   resource ids, so `reactions.composer-privacy` drives it by visible text on Android.
 - iOS Create account / Create club forms: `hideKeyboard` fails and secure fields garble the
   first keystrokes until revealed. Flows use `helpers/ios-reveal-passwords.yaml`,
-  `type-password.yaml`, `type-confirm.yaml`, `signup-submit.yaml` (Return-key chain) and a
+  `birth-date.yaml` (iOS birth-date step before the sign-up form), `type-password.yaml`, `type-confirm.yaml`, `signup-submit.yaml` (Return-key chain) and a
   swipe-scroll instead. A `scrollDismissesKeyboard` change in the app would simplify them.
 
 Unlike the earlier draft of this suite, the flows have now been run on both
 platforms; see the pull request for the latest pass counts.
+- The `under-16` auth scenario makes sign-up and `PUT /v1/auth/age` return `AGE_UNDER_MINIMUM`; `age-required` makes `/v1/auth/me` report `ageStatus: required` until `PUT /v1/auth/age` is called. The fixture decides by scenario, never by the chosen date.

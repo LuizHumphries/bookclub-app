@@ -1,0 +1,67 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - account.age-confirm
+
+# An existing account whose age is required cannot use the app until it confirms a birth month.
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: age-required
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+# The blocking sheet covers the shell until a birth month is confirmed.
+- extendedWaitUntil:
+    visible:
+      id: account.age-confirm
+    timeout: 15000
+- assertVisible:
+    id: account.age-confirm.submit
+    enabled: false
+- swipe:
+    from:
+      id: account.age-confirm.birth-month
+    direction: UP
+    duration: 400
+- swipe:
+    from:
+      id: account.age-confirm.birth-year
+    direction: UP
+    duration: 400
+- tapOn:
+    id: account.age-confirm.submit
+- extendedWaitUntil:
+    notVisible:
+      id: account.age-confirm
+    timeout: 15000
+- assertVisible:
+    id: shell
