@@ -47,11 +47,11 @@ internal class UserBookRepository(
         pathParameters = mapOf("userBookId" to id),
     )
 
-    override suspend fun addUserBook(externalId: String, mutationId: String): UserBook =
+    override suspend fun addUserBook(source: String, externalId: String, mutationId: String): UserBook =
         client.executeDecoded(
             OperationId.CREATE_USER_BOOK,
             jsonBody = body(
-                "source" to JsonPrimitive("google_books"),
+                "source" to JsonPrimitive(source),
                 "externalId" to JsonPrimitive(externalId),
                 "clientMutationId" to JsonPrimitive(mutationId),
             ),

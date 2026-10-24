@@ -14,12 +14,14 @@ internal fun badgeSeenIntent(id: String): MutationIntent =
 
 internal fun pastReadCreateIntent(
     clubId: String,
+    source: String,
     externalId: String,
     draft: PastReadImportDraft,
 ): MutationIntent = MutationIntent.safe(
     operation = "club.book.pastRead",
     target = clubId,
     payload = listOf(
+        source,
         externalId,
         draft.memberCompletionSelection,
         draft.notReadMembershipIds.distinct().sorted().joinToString(","),

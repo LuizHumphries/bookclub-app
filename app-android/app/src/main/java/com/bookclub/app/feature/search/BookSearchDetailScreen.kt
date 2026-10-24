@@ -106,6 +106,7 @@ internal fun ColumnScope.BookSearchDetailScreen(
         if (item.existsLocally == true && item.bookId != null) {
             CommunityNotesSection(item.bookId, state, copy, actions, allowsReport = showsAddAction)
         }
+        BookSourceAttribution(source = item.bookSource, copy = copy, language = language)
         if (showsAddAction) {
             SearchDetailAddButton(
                 copy = copy,

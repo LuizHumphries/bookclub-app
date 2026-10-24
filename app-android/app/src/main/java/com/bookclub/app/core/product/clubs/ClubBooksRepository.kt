@@ -97,13 +97,14 @@ internal class ClubBooksRepository(
 
     override suspend fun createClubBook(
         clubId: String,
+        source: String,
         externalId: String,
         mutationId: String,
     ): ClubBook = client.executeDecoded(
         OperationId.CREATE_CLUB_BOOK,
         pathParameters = mapOf("clubId" to clubId),
         jsonBody = body(
-            "source" to JsonPrimitive("google_books"),
+            "source" to JsonPrimitive(source),
             "externalId" to JsonPrimitive(externalId),
             "clientMutationId" to JsonPrimitive(mutationId),
         ),
@@ -111,6 +112,7 @@ internal class ClubBooksRepository(
 
     override suspend fun createPastReadClubBook(
         clubId: String,
+        source: String,
         externalId: String,
         mutationId: String,
         memberCompletionSelection: String,
@@ -132,7 +134,7 @@ internal class ClubBooksRepository(
                 put("readOn", it.wireValue)
                 put("readOnPrecision", it.precision.wireValue)
             }
-            put("source", "google_books")
+            put("source", source)
             put("externalId", externalId)
             put("memberCompletion", buildJsonObject {
                 put("selection", memberCompletionSelection)

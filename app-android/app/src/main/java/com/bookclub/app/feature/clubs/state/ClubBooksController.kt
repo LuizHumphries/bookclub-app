@@ -45,7 +45,8 @@ internal class ClubBooksController(
         }
         val item = mutableState.value.product.clubs.bookPickerResults.firstOrNull { it.id == searchBookId }
         val externalId = item?.externalId ?: return
-        val intent = clubBookCreateIntent(clubId, externalId)
+        val source = item.source
+        val intent = clubBookCreateIntent(clubId, source, externalId)
         val mutationId = mutationIdOrNull(intent) ?: return
         val mutationGeneration = ++pickerFence.bookPickerMutationGeneration
         pickerFence.bookPickerMutationIntent = intent
@@ -59,7 +60,7 @@ internal class ClubBooksController(
             )
         }
         viewModelScope.launch {
-            sessionRunCatching { productRepository.createClubBook(clubId, externalId, mutationId) }
+            sessionRunCatching { productRepository.createClubBook(clubId, source, externalId, mutationId) }
                 .onSuccess { clubBook ->
                     if (mutationGeneration != pickerFence.bookPickerMutationGeneration ||
                         pickerFence.bookPickerMutationIntent != intent
