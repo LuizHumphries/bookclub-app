@@ -44,6 +44,7 @@ import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.feature.auth.components.AccountFooterLink
+import com.bookclub.app.feature.auth.components.BirthDatePicker
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.LocalDate
@@ -65,6 +66,10 @@ internal fun CreateAccountScreen(
         if (state.authRoute == AppRoute.CreateAccount) {
             actions.loadCurrentTermsPolicy(state.language, false)
         }
+    }
+    if (!state.form.birthStepCompleted) {
+        BirthStep(state, copy, actions)
+        return
     }
     AuthPageWithBack(onBack = { actions.navigate(AppRoute.AccountLanding) }, backLabel = copy.text("backAction", state.language)) {
         BookclubAuthHeader(
@@ -237,6 +242,45 @@ internal fun CreateAccountScreen(
                 state.form.termsPolicyLocale == state.language &&
                 state.form.acceptedTermsVersion == policy.version,
             isLoading = state.form.isSubmitting,
+        )
+        AccountFooterLink(
+            prompt = copy.text("alreadyHaveAccount", state.language),
+            action = copy.text("signInInstead", state.language),
+            onTap = { actions.navigate(AppRoute.SignIn) },
+        )
+    }
+}
+
+@Composable
+private fun BirthStep(
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    AuthPageWithBack(onBack = { actions.navigate(AppRoute.AccountLanding) }, backLabel = copy.text("backAction", state.language)) {
+        BookclubAuthHeader(
+            copy.text("ageStepTitle", state.language),
+            copy.text("ageStepSubtitle", state.language),
+        )
+        BirthDatePicker(
+            month = state.form.birthMonth,
+            year = state.form.birthYear,
+            onMonthChange = actions.selectSignUpBirthMonth,
+            onYearChange = actions.selectSignUpBirthYear,
+            copy = copy,
+            language = state.language,
+            idPrefix = "auth.create-account",
+        )
+        Text(
+            copy.text("ageStepPrivacyNote", state.language),
+            style = BookclubThemeValues.type.labelBold.copy(fontWeight = FontWeight.Normal),
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        BookclubButton(
+            label = copy.text("ageContinueAction", state.language),
+            onClick = actions.completeBirthStep,
+            modifier = Modifier.testTag("auth.create-account.birth-continue"),
+            enabled = state.form.hasBirthSelection,
         )
         AccountFooterLink(
             prompt = copy.text("alreadyHaveAccount", state.language),

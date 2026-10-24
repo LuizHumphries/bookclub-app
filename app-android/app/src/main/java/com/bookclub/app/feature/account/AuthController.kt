@@ -34,6 +34,14 @@ internal class AuthController(
         }
     }
 
+    fun selectBirthMonth(value: Int?) = mutableState.update { it.copy(form = it.form.copy(birthMonth = value)) }
+
+    fun selectBirthYear(value: Int?) = mutableState.update { it.copy(form = it.form.copy(birthYear = value)) }
+
+    fun completeBirthStep() = mutableState.update {
+        if (it.form.hasBirthSelection) it.copy(form = it.form.copy(birthStepCompleted = true)) else it
+    }
+
     fun updateName(value: String) = authForm.updateField(AccountField.Name) { copy(name = value) }
 
     fun updateEmail(value: String) = authForm.updateField(AccountField.Email) { copy(email = value) }
@@ -191,6 +199,8 @@ internal class AuthController(
                 confirmPassword = form.confirmPassword,
                 acceptedTermsVersion = termsPolicy.version,
                 termsLocale = language.tag,
+                birthYear = form.birthYear.takeIf { form.birthStepCompleted },
+                birthMonth = form.birthMonth.takeIf { form.birthStepCompleted },
             )
             val current = mutableState.value
             if (!requestOwnsScreen(
@@ -204,6 +214,14 @@ internal class AuthController(
             val failure = (result as? AuthResult.Failure)?.reason as? com.bookclub.app.core.auth.AuthFailure.Api
             val apiFailure = failure?.failure as? com.bookclub.app.core.network.ApiFailure.UnexpectedStatus
             when (apiFailure?.code?.rawValue) {
+                "AGE_UNDER_MINIMUM" -> {
+                    // Keep nothing from an under-16 attempt: no name, email, password or birth date.
+                    authForm.authScreenGeneration++
+                    mutableState.update { state -> state.copy(
+                        authRoute = AppRoute.UnderAge,
+                        form = AuthFormState(underAgeRejected = true),
+                    ) }
+                }
                 "TERMS_VERSION_OUTDATED" -> {
                     mutableState.update { state -> state.copy(form = state.form.copy(
                         isSubmitting = false,

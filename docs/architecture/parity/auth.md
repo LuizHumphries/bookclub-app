@@ -57,6 +57,6 @@ android-only: AuthPresentation - iOS AccountViewModel maps field errors itself
 android-only: FormNotice - iOS renders BookclubNotice inline
 android-only: ResendingIndicator - iOS renders the spinner and pending text inline
 android-only: BookclubHeroArtwork - iOS shares the artwork through BookclubTheme
-ios-only: BirthDatePicker - Android port lands in Phase 2.3 (docs/architecture/parity/age-gate.md)
-ios-only: UnderAgeView - Android port lands in Phase 2.3 (docs/architecture/parity/age-gate.md)
+BirthDatePicker <-> BirthDatePicker
+UnderAgeView <-> UnderAgeScreen
 ```

@@ -15,6 +15,8 @@ internal interface AuthSessionHost {
 
     fun loadEngagementSettings(force: Boolean = false)
 
+    fun loadAge()
+
     fun synchronizePush(permissionGranted: Boolean)
 
     fun pushSessionBinding(accountID: String, generation: Long): PushSessionBinding

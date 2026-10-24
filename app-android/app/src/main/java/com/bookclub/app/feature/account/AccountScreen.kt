@@ -47,6 +47,8 @@ fun AccountScreen(
 
         NotificationsGroup(state, copy, actions)
 
+        ProtectionsGroup(state, copy)
+
         PreferencesGroup(state, copy, actions)
 
         LegalGroup(legalAccess, copy, language)

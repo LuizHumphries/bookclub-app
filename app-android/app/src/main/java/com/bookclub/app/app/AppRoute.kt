@@ -10,6 +10,7 @@ sealed interface AppRoute {
     data object AccountLanding : AppRoute
     data object SignIn : AppRoute
     data object CreateAccount : AppRoute
+    data object UnderAge : AppRoute
     data object PasswordResetRequest : AppRoute
     data object EmailVerificationInstructions : AppRoute
     data object VerificationRecovery : AppRoute

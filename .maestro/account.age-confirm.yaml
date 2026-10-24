@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags:
   - regression
   - platform-ios
+  - platform-android
   - account.age-confirm
 
 # An existing account whose age is required cannot use the app until it confirms a birth month.
@@ -47,16 +48,10 @@ tags:
 - assertVisible:
     id: account.age-confirm.submit
     enabled: false
-- swipe:
-    from:
-      id: account.age-confirm.birth-month
-    direction: UP
-    duration: 400
-- swipe:
-    from:
-      id: account.age-confirm.birth-year
-    direction: UP
-    duration: 400
+- runFlow:
+    file: helpers/birth-select.yaml
+    env:
+      PREFIX: account.age-confirm
 - tapOn:
     id: account.age-confirm.submit
 - extendedWaitUntil:

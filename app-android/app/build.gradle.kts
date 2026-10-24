@@ -253,6 +253,7 @@ dependencies {
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.play.age.signals)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)

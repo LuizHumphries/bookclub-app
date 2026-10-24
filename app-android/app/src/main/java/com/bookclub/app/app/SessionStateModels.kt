@@ -3,6 +3,7 @@ package com.bookclub.app.app
 import com.bookclub.app.core.auth.AuthFailure
 import com.bookclub.app.core.auth.CurrentTermsPolicy
 import com.bookclub.app.core.auth.AuthUser
+import com.bookclub.app.core.auth.models.AccountAge
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiCallException
@@ -99,6 +100,13 @@ internal fun AuthFormState.leavingScreen(): AuthFormState = copy(
     acceptedTermsVersion = null,
 )
 
+/** Drops the in-progress birth selection (sign-up form reset). */
+internal fun AuthFormState.clearingBirthState(): AuthFormState = copy(
+    birthMonth = null,
+    birthYear = null,
+    birthStepCompleted = false,
+)
+
 /**
  * True while an in-flight auth request still belongs to the screen visit that started it.
  * Leaving the screen bumps the generation, so a late completion cannot write into the form
@@ -131,7 +139,13 @@ data class AuthFormState(
     val isLoadingCurrentTermsPolicy: Boolean = false,
     val termsPolicyRequestFailed: Boolean = false,
     val acceptedTermsVersion: String? = null,
-)
+    val birthMonth: Int? = null,
+    val birthYear: Int? = null,
+    val birthStepCompleted: Boolean = false,
+    val underAgeRejected: Boolean = false,
+) {
+    val hasBirthSelection: Boolean get() = birthMonth != null && birthYear != null
+}
 
 sealed interface SessionState {
     data object Restoring : SessionState
@@ -151,7 +165,22 @@ data class BookclubUiState(
     val appIcon: BookclubAppIcon = BookclubAppIcon.NooklingA1,
     val product: ProductUiState = ProductUiState(),
     val reactions: ReactionsUiState = ReactionsUiState(),
+    val age: AgeUiState = AgeUiState(),
 )
+
+/** Server-owned age projection plus the transient state of the blocking age screens. */
+data class AgeUiState(
+    val age: AccountAge? = null,
+    val isLoading: Boolean = false,
+    val loadFailed: Boolean = false,
+    val birthMonth: Int? = null,
+    val birthYear: Int? = null,
+    val isSubmitting: Boolean = false,
+    val errorCode: String? = null,
+    val isUnderMinimum: Boolean = false,
+) {
+    val canSubmit: Boolean get() = birthMonth != null && birthYear != null && !isSubmitting && !isUnderMinimum
+}
 
 /** Dedicated signed-out handoff for the one sign-in failure that permits recovery UI. */
 internal fun emailNotVerifiedState(state: BookclubUiState, email: String): BookclubUiState =

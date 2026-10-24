@@ -10,4 +10,6 @@ data class EngagementSettings(
     val newClubBookNotificationsEnabled: Boolean = true,
     val milestoneNotificationEnabled: Boolean = true,
     val lastPresentedChangelogSequence: Int = 0,
+    val leaderboardParticipationEnabled: Boolean = true,
+    val quietHoursEnabled: Boolean = false,
 )
