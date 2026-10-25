@@ -101,7 +101,7 @@ struct HomeView: View {
             await store.loadIfNeeded()
             if let badges { await badges.loadIfNeeded() }
             if let streak { await streak.refresh() }
-            if let readingGoal { await readingGoal.loadIfNeeded() }
+            if let readingGoal { await readingGoal.refresh() }
         }
         // A progress mutation is also what can extend the streak.
         .onReceive(NotificationCenter.default.publisher(for: .bookclubBadgeAffectingMutationSucceeded)) { _ in

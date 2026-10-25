@@ -38,6 +38,11 @@ struct LibraryListRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(BookclubPressStyle())
+        .contextMenu {
+            if let onSetPlannedYear {
+                LibraryPlannedYearMenu(entry: entry, copy: copy, onSelect: onSetPlannedYear)
+            }
+        }
     }
 
     @ViewBuilder
