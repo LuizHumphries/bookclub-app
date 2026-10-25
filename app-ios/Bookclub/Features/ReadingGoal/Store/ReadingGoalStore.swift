@@ -122,13 +122,14 @@ final class ReadingGoalStore {
     func loadMore(year: Int, list: ReadingGoalList) async {
         guard let view = viewsByYear[year], !loadingMoreYears.contains(year) else { return }
         loadingMoreYears.insert(year)
+        let token = generations[year] ?? 0
         defer { loadingMoreYears.remove(year) }
         do {
             switch list {
             case .finished:
                 guard view.finishedBooks.hasNextPage else { return }
                 let next = try await service.getGoal(year: year, page: view.finishedBooks.page + 1)
-                guard var latest = viewsByYear[year] else { return }
+                guard generations[year] == token, var latest = viewsByYear[year] else { return }
                 let known = Set(latest.finishedBooks.items.map(\.id))
                 latest.finishedBooks = ReadingGoalBookPage(
                     items: latest.finishedBooks.items + next.finishedBooks.items.filter { !known.contains($0.id) },
@@ -140,7 +141,7 @@ final class ReadingGoalStore {
             case .planned:
                 guard view.plannedBooks.hasNextPage else { return }
                 let next = try await service.getGoal(year: year, page: view.plannedBooks.page + 1)
-                guard var latest = viewsByYear[year] else { return }
+                guard generations[year] == token, var latest = viewsByYear[year] else { return }
                 let known = Set(latest.plannedBooks.items.map(\.id))
                 latest.plannedBooks = ReadingGoalBookPage(
                     items: latest.plannedBooks.items + next.plannedBooks.items.filter { !known.contains($0.id) },
