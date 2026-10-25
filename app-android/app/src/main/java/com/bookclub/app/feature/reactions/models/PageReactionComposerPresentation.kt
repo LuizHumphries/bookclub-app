@@ -66,7 +66,7 @@ internal fun pageReactionDraftContent(
         }
     }
     val value = text.trim()
-    if (value.isEmpty() || value.codePointCount(0, value.length) > 280) return null
+    if (value.isEmpty() || value.codePointCount(0, value.length) > 200) return null
     return if (isSingleRGIEmoji(value)) PageReactionContentInput.Emoji(value)
     else PageReactionContentInput.Text(value)
 }

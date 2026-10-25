@@ -65,7 +65,7 @@ internal fun PageReactionComposerComposeStep(
         Column {
             BasicTextField(
                 value = text,
-                onValueChange = { onTextChange(it.takeCodePoints(280)) },
+                onValueChange = { onTextChange(it.takeCodePoints(200)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("reactions.compose.text")

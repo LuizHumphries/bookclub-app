@@ -48,7 +48,7 @@ internal fun PageReactionContentView(
     when (content) {
         is com.bookclub.app.core.product.reactions.PageReactionContent.Text -> {
             Text(
-                content.value,
+                listOfNotNull(content.value, content.emoji).joinToString(" "),
                 style = BookclubThemeValues.type.bodyLarge,
                 textAlign = if (owned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
             )

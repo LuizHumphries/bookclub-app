@@ -325,8 +325,8 @@ class PageReactionService(private val client: ApiClient) {
     private fun validateContent(content: PageReactionContentInput) {
         when (content) {
             is PageReactionContentInput.Text -> {
-                if (content.value.trim().isEmpty() || content.value.codePointCount(0, content.value.length) > 280) {
-                    throw PageReactionValidationException("text must contain 1-280 Unicode code points")
+                if (content.value.trim().isEmpty() || content.value.codePointCount(0, content.value.length) > 200) {
+                    throw PageReactionValidationException("text must contain 1-200 Unicode code points")
                 }
             }
             is PageReactionContentInput.Emoji -> {

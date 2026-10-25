@@ -25,7 +25,6 @@ internal fun PersonalBookAllNotesSheet(
     copy: ProductCopy,
     language: ProductLanguage,
     onDismiss: () -> Unit,
-    onWrite: () -> Unit,
     onOpenAudience: (annotationId: String?, initialAudience: UserBookAnnotationAudience, initialShared: Boolean) -> Unit,
     onDelete: (BookNoteDeletion) -> Unit,
 ) {
@@ -39,14 +38,6 @@ internal fun PersonalBookAllNotesSheet(
             modifier = Modifier.semantics { heading() },
             style = BookclubThemeValues.type.headlineSmall,
             color = BookclubThemeValues.colors.onSurface,
-        )
-        BookclubButton(
-            label = copy.text("bookWriteNote", language),
-            onClick = onWrite,
-            modifier = Modifier.testTag("notes.write"),
-            variant = BookclubButtonVariant.Ghost,
-            size = BookclubButtonSize.Medium,
-            enabled = entry.notesLoaded && !isWorking,
         )
         PersonalBookNoteRows(entry, null, isWorking, copy, language, onOpenAudience, onDelete)
     }

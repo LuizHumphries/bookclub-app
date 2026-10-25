@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 internal const val MAX_MEDIA_BYTES = 1_000_000
@@ -17,7 +18,10 @@ internal fun decodePageReactionContent(element: JsonElement): PageReactionConten
     val objectValue = element as? JsonObject
         ?: throw SerializationException("PageReaction content must be an object")
     return when (objectValue["kind"]?.jsonPrimitive?.content) {
-        "text" -> PageReactionContent.Text(objectValue.requiredString("text"))
+        "text" -> PageReactionContent.Text(
+            objectValue.requiredString("text"),
+            (objectValue["emoji"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull,
+        )
         "emoji" -> PageReactionContent.Emoji(objectValue.requiredString("emoji"))
         "image", "gif" -> {
             val kind = if (objectValue["kind"]!!.jsonPrimitive.content == "image") {
@@ -57,6 +61,7 @@ internal fun PageReactionContent.toJsonElement(): JsonObject = when (this) {
     is PageReactionContent.Text -> buildJsonObject {
         put("kind", "text")
         put("text", value)
+        emoji?.let { put("emoji", it) }
     }
     is PageReactionContent.Emoji -> buildJsonObject {
         put("kind", "emoji")

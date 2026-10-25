@@ -43,3 +43,5 @@ Interim Android contract fixes shipped with 2.5B: the account profile no longer 
 Android club create and settings no longer show the photo picker, and the club repository never sends `image` on create or update (the contract accepts only `avatarPreset`); 2.5C adds the preset picker.
 
 The Android page-reaction composer hides the image and GIF pickers (`enableMediaPickers` defaults to false), so it can only submit text or emoji, matching the contract. 2.5C deletes the media code.
+
+- Android interim (until 2.5C): the page reaction text limit is 200 code points (text plus emoji), matching the 2.5A contract; the text reaction projection keeps `emoji` and renders it after the text; Notes writing is hidden (the contract removed notes, 410 `NOTES_REMOVED`), so only Reviews can be written from the personal book screen.

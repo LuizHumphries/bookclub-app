@@ -22,7 +22,7 @@ sealed interface PageReactionContentInput {
 /** Server content projection. Unknown kinds fail closed instead of becoming a guessed preset. */
 @Serializable(with = PageReactionContentSerializer::class)
 sealed interface PageReactionContent {
-    data class Text(val value: String) : PageReactionContent
+    data class Text(val value: String, val emoji: String? = null) : PageReactionContent
     data class Emoji(val value: String) : PageReactionContent
     data class Media(
         val kind: Kind,
