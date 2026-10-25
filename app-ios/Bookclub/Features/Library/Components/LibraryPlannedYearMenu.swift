@@ -6,6 +6,7 @@ struct LibraryPlannedYearMenu: View {
     let entry: LibraryBook
     let copy: BookclubCopy
     var currentYear = Calendar.current.component(.year, from: .now)
+    // Callers pass the account-local year; the default is only the device year.
     let onSelect: (Int?) -> Void
 
     var body: some View {

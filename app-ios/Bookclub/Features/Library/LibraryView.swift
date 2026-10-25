@@ -13,6 +13,8 @@ struct LibraryView: View {
     var isFilterRequested = false
     let onNavigate: (HomeRoute) -> Void
     let onOpenBook: (String) -> Void
+    /// The account-local year, which bounds the planned years the server accepts.
+    var plannedYearBase = Calendar.current.component(.year, from: .now)
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -141,8 +143,7 @@ struct LibraryView: View {
                                 if query.hasContentFilters,
                                    !store.entries(for: filter, query: query.withoutContentFilters).isEmpty {
                                     LibraryQueryEmptyState(copy: copy) {
-                                        query.genre = .all
-                                        query.date = .all
+                                        query = query.withoutContentFilters
                                     }
                                 } else {
                                     LibraryFilterEmptyState(copy: copy, filter: filter) {
@@ -163,6 +164,7 @@ struct LibraryView: View {
                                         copy: copy,
                                         namespace: namespace,
                                         onOpen: { onOpenBook(entry.id) },
+                                        plannedYearBase: plannedYearBase,
                                         onSetPlannedYear: { setPlannedYear($0, for: entry.id) }
                                     )
                                 }
@@ -175,6 +177,7 @@ struct LibraryView: View {
                                 copy: copy,
                                 namespace: namespace,
                                 onOpenBook: { onOpenBook($0) },
+                                plannedYearBase: plannedYearBase,
                                 onSetPlannedYear: { setPlannedYear($1, for: $0) }
                             )
                             .transition(.opacity)

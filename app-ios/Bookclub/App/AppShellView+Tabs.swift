@@ -40,7 +40,8 @@ extension AppShellView {
                 filter: $navigation.libraryFilter,
                 isFilterRequested: navigation.isLibraryFilterRequested,
                 onNavigate: navigate,
-                onOpenBook: open
+                onOpenBook: open,
+                plannedYearBase: streak.today.year
             )
         case .clubs:
             ClubsView(

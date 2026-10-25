@@ -8,6 +8,7 @@ struct LibraryTile: View {
     let copy: BookclubCopy
     var namespace: Namespace.ID?
     let onOpen: () -> Void
+    var plannedYearBase = Calendar.current.component(.year, from: .now)
     var onSetPlannedYear: ((Int?) -> Void)?
 
     var body: some View {
@@ -39,7 +40,7 @@ struct LibraryTile: View {
         .buttonStyle(BookclubPressStyle())
         .contextMenu {
             if let onSetPlannedYear {
-                LibraryPlannedYearMenu(entry: entry, copy: copy, onSelect: onSetPlannedYear)
+                LibraryPlannedYearMenu(entry: entry, copy: copy, currentYear: plannedYearBase, onSelect: onSetPlannedYear)
             }
         }
     }

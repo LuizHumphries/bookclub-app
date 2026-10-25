@@ -10,6 +10,7 @@ struct UserBookView: View {
     let bookID: String
     let store: LibraryStore
     var namespace: Namespace.ID?
+    var plannedYearBase = Calendar.current.component(.year, from: .now)
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
@@ -18,7 +19,13 @@ struct UserBookView: View {
 
     @State private var model: UserBookModel
 
-    init(bookID: String, store: LibraryStore, namespace: Namespace.ID? = nil) {
+    init(
+        bookID: String,
+        store: LibraryStore,
+        namespace: Namespace.ID? = nil,
+        plannedYearBase: Int = Calendar.current.component(.year, from: .now)
+    ) {
+        self.plannedYearBase = plannedYearBase
         self.bookID = bookID
         self.store = store
         self.namespace = namespace
@@ -128,6 +135,7 @@ struct UserBookView: View {
                     title: copy.plannedYearPickerTitle,
                     plannedYear: entry.userBook.plannedYear,
                     copy: copy,
+                    currentYear: plannedYearBase,
                     onChange: model.isWorking ? nil : { model.setPlannedYear($0) }
                 )
             }
