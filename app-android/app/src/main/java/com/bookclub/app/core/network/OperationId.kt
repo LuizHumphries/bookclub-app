@@ -151,4 +151,11 @@ enum class OperationId(
     REVOKE_OPERATOR_ENTITLEMENT_GRANT("revokeOperatorEntitlementGrant", HttpMethod.POST, "/v1/entitlements/operators/grants/{entitlementId}/revoke", setOf(200)),
     RECEIVE_APPLE_ENTITLEMENT_NOTIFICATION("receiveAppleEntitlementNotification", HttpMethod.POST, "/v1/entitlements/providers/apple/notifications", setOf(200)),
     RECEIVE_GOOGLE_PLAY_RTDN("receiveGooglePlayRtdn", HttpMethod.POST, "/v1/entitlements/providers/google/rtdn", setOf(200)),
+    GET_ADVANCED_STATS("getAdvancedStats", HttpMethod.GET, "/v1/advanced-stats", setOf(200)),
+    GET_RETROSPECTIVA("getRetrospectiva", HttpMethod.GET, "/v1/retrospectiva", setOf(200)),
+    LIST_UNLOCKED_RETROSPECTIVA_YEARS("listUnlockedRetrospectivaYears", HttpMethod.GET, "/v1/retrospectiva/years", setOf(200)),
+    CREATE_LIBRARY_IMPORT("createLibraryImport", HttpMethod.POST, "/v1/imports", setOf(202)),
+    GET_LIBRARY_IMPORT("getLibraryImport", HttpMethod.GET, "/v1/imports/{id}", setOf(200)),
+    LIST_LIBRARY_IMPORT_ROWS("listLibraryImportRows", HttpMethod.GET, "/v1/imports/{id}/rows", setOf(200)),
+    RESOLVE_LIBRARY_IMPORT_ROW("resolveLibraryImportRow", HttpMethod.PATCH, "/v1/imports/{id}/rows/{rowId}", setOf(200)),
 }

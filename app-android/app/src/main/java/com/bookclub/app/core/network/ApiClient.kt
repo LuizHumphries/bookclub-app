@@ -31,6 +31,10 @@ data class ApiErrorCode(
 ) {
     companion object {
         private val KnownValues = setOf(
+            "IMPORT_ROW_PROCESSING",
+            "PERK_REQUIRED",
+            "RETROSPECTIVA_LOCKED",
+
             "BAD_GATEWAY",
             "BOOK_EDITION_UNAVAILABLE",
             "BOOK_METADATA_INVALID",
