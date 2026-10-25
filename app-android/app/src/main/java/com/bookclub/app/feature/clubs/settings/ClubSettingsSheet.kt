@@ -1,18 +1,14 @@
 package com.bookclub.app.feature.clubs.settings
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.feature.clubs.create.ClubAvatarPicker
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.sheets.CancelSheet
 import com.bookclub.app.feature.clubs.sheets.ClubMutationNotice
@@ -22,9 +18,6 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal fun isClubSettingsSaveEnabled(
     canSettings: Boolean,
@@ -54,36 +47,34 @@ internal fun ClubSettingsSheet(
     val readingMode = draft.readingMode
     val durationDays = draft.sharedReadingDurationDays
     val lateJoinPolicy = draft.lateJoinPolicy
-    val staged = state.product.clubs.settingsImageReferences
-    val imageWasEdited = staged.containsKey(clubId)
-    val imageReference = if (imageWasEdited) staged[clubId] else club.visibleImage
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            }
-            bytes?.let { actions.selectClubSettingsImage(clubId, it) }
-        }
-    }
+    val avatarPreset = draft.avatarPreset
+    val avatarPresetWasEdited = draft.avatarPresetWasEdited
     ClubSheetColumn {
         Text(copy.text("clubSettingsTitle", language), style = BookclubThemeValues.type.headlineMedium)
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
             ClubSettingsNotices(club, copy, language)
+            if (capabilities.canSettings) {
+                ClubAvatarPicker(
+                    clubName = club.displayName(copy, language),
+                    clubId = club.id,
+                    preset = avatarPreset,
+                    copy = copy,
+                    language = language,
+                    onSelect = {
+                        actions.updateClubSettingsDraft(draft.copy(avatarPreset = it, avatarPresetWasEdited = true))
+                    },
+                    isDisabled = state.product.clubs.isMutating,
+                )
+            }
             ClubSettingsFields(
                 copy = copy,
                 language = language,
                 isRestricted = club.isRestricted,
                 clubName = club.displayName(copy, language),
-                imageReference = imageReference,
-                imageError = state.product.clubs.imageErrors[clubId],
                 name = name,
                 description = description,
                 nameWasEdited = nameWasEdited,
                 descriptionWasEdited = descriptionWasEdited,
-                onPickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                onRemoveImage = { actions.removeClubSettingsImage(clubId) },
                 onNameChange = { actions.updateClubSettingsDraft(draft.copy(name = it, nameWasEdited = true)) },
                 onDescriptionChange = {
                     actions.updateClubSettingsDraft(draft.copy(description = it, descriptionWasEdited = true))
@@ -118,14 +109,14 @@ internal fun ClubSettingsSheet(
                         clubId,
                         name.trim().takeIf { !club.isRestricted || nameWasEdited },
                         description.trim().ifBlank { null },
-                        imageReference,
+                        avatarPreset,
                         allowsReadingImport,
                         readingMode,
                         durationDays,
                         lateJoinPolicy,
                         !club.isRestricted || nameWasEdited,
                         !club.isRestricted || descriptionWasEdited,
-                        imageWasEdited,
+                        avatarPresetWasEdited,
                     )
                 },
                 enabled = isClubSettingsSaveEnabled(

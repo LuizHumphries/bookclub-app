@@ -11,9 +11,6 @@ import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.core.product.reactions.APIClubBookPageReaction
 import com.bookclub.app.core.product.reactions.APIUserBookPageReaction
-import com.bookclub.app.core.product.reactions.PageReactionMediaRequest
-import com.bookclub.app.feature.reactions.models.PAGE_REACTION_MAX_MEDIA_BYTES
-import com.bookclub.app.feature.reactions.models.loadPageReactionMedia
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,7 +29,7 @@ internal class ReactionsController(
     val userBookReactionJobs = mutableMapOf<String, Job>()
     val clubBookReactionJobs = mutableMapOf<String, Job>()
 
-    /** Loads the book-wide owner PageReaction projection without requesting media bytes. */
+    /** Loads the book-wide owner PageReaction projection. */
     fun loadUserBookReactions(userBookId: String, force: Boolean = false) {
         if (mutableState.value.session !is SessionState.Authenticated) return
         val current = mutableState.value.reactions
@@ -88,7 +85,7 @@ internal class ReactionsController(
         }
     }
 
-    /** Loads the book-wide ClubBook PageReaction projection without requesting media bytes. */
+    /** Loads the book-wide ClubBook PageReaction projection. */
     fun loadClubBookReactions(clubId: String, clubBookId: String, force: Boolean = false) {
         if (mutableState.value.session !is SessionState.Authenticated) return
         val key = "$clubId:$clubBookId"
@@ -185,32 +182,5 @@ internal class ReactionsController(
                 )
             }
         }
-    }
-
-    /** Loads protected PageReaction media using the immutable range start and current session. */
-    suspend fun loadPageReactionMedia(request: PageReactionMediaRequest): ByteArray? {
-        if (mutableState.value.session !is SessionState.Authenticated) return null
-        if (!request.target.isOwner && !request.target.isClub) return null
-        val capturedSessionGeneration = sessionGeneration
-        val response = if (request.target.isOwner) {
-            productRepository.getUserBookPageReactionMedia(
-                userBookId = request.target.userBookId!!,
-                bookPage = request.bookPage,
-                reactionId = request.reactionId,
-            )
-        } else {
-            productRepository.getClubBookPageReactionMedia(
-                clubId = request.target.clubId!!,
-                clubBookId = request.target.clubBookId!!,
-                bookPage = request.bookPage,
-                reactionId = request.reactionId,
-            )
-        }
-        if (capturedSessionGeneration != sessionGeneration) return null
-        return response.bytes.takeIf { it.isNotEmpty() && it.size <= PAGE_REACTION_MAX_MEDIA_BYTES }
-    }
-
-    private companion object {
-        const val PAGE_REACTION_MAX_MEDIA_BYTES = 1_000_000
     }
 }

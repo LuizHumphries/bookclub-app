@@ -56,7 +56,7 @@ internal fun OwnershipTransferCandidateRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
     ) {
-        BookclubAvatar(name, null, membership.user?.visibleImage, size = BookclubSpace.avatarDefault)
+        BookclubAvatar(name, membership.user?.id.orEmpty(), membership.user?.visibleAvatarPreset, size = BookclubSpace.avatarDefault)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Text(name, style = BookclubThemeValues.type.bodyLarge)
             Text(

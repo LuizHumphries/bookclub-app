@@ -178,14 +178,13 @@ fun SignedInApp(
                 state.product.clubs.issuedInvitations[it.clubId]
             }
             val blocksDismissal = when (sheet) {
-                ProductSheet.EditName -> state.product.account.isUpdatingProfile
+                ProductSheet.EditName,
+                ProductSheet.EditAvatar -> state.product.account.isUpdatingProfile
                 ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
                 ProductSheet.DeleteAccount -> state.product.account.isDeleting
                 is ProductSheet.Page,
-                is ProductSheet.NoteEditor,
                 is ProductSheet.DeleteReading,
-                is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty() ||
-                    (sheet is ProductSheet.NoteEditor && state.product.noteEditorDraftDirty)
+                is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
                 ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
                 is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
                 else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
@@ -195,8 +194,6 @@ fun SignedInApp(
                 sheet = sheet,
                 blocksDismissal = blocksDismissal,
                 issuedInviteId = issuedInvite?.invitation?.id,
-                showsDragHandle = !(sheet is ProductSheet.NoteEditor &&
-                    sheet.kind == com.bookclub.app.core.product.userbook.AnnotationKind.REVIEW),
                 onDismissRequest = {
                     if (!blocksDismissal) {
                         if (sheet == ProductSheet.EnterClub) {
@@ -209,11 +206,11 @@ fun SignedInApp(
             ) {
                 when (sheet) {
                     ProductSheet.EditName,
+                    ProductSheet.EditAvatar,
                     ProductSheet.ChangePassword,
                     ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
                     is ProductSheet.Page,
-                    is ProductSheet.NoteEditor,
-                    is ProductSheet.DeleteReading,
+                        is ProductSheet.DeleteReading,
                     is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
                     is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
                     else -> ClubSheet(sheet, state, copy, actions)

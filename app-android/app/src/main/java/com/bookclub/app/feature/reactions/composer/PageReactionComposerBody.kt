@@ -17,7 +17,6 @@ import com.bookclub.app.ui.theme.BookclubSpace
 internal fun ColumnScope.PageReactionComposerBody(
     scrollState: ScrollState,
     errorMessage: String?,
-    mediaError: String?,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -30,7 +29,6 @@ internal fun ColumnScope.PageReactionComposerBody(
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
     ) {
         errorMessage?.let { BookclubNotice(text = it, isError = true) }
-        mediaError?.let { BookclubNotice(text = it, isError = true) }
         content()
     }
 }

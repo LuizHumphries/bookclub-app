@@ -7,7 +7,7 @@ data class Club(
     val id: String,
     val name: String,
     val description: String? = null,
-    val image: String? = null,
+    val avatarPreset: String? = null,
     val state: String = "unknown",
     val allowsReadingImport: Boolean = true,
     val readingMode: String = "free_choice",
@@ -23,10 +23,7 @@ data class Club(
     val isOpen: Boolean get() = state == "open"
     val visibleName: String? get() = name.takeUnless { isRestricted }
     val visibleDescription: String? get() = description.takeUnless { isRestricted }
-    val visibleImage: String? get() = image.takeUnless { isRestricted }
+    val visibleAvatarPreset: String? get() = avatarPreset.takeUnless { isRestricted }
     val canManage: Boolean
         get() = viewerMembership?.state == "active" && viewerMembership.role in setOf("owner", "admin")
 }
-
-@Serializable
-data class ClubImageResponse(val image: String)

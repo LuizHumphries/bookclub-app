@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,14 +18,12 @@ import com.bookclub.app.core.product.userbook.*
 import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.theme.*
 
-/** Shared notes or reviews for the active tab: loading rows, error, empty state, first card and "view more". */
+/** Shared reviews: loading rows, error, empty state, first card and "view more". */
 @Composable
 internal fun ClubVaultEntryList(
     shared: List<SharedClubBookEntry>?,
     sharedError: String?,
-    vaultTab: String,
     local: LibraryEntry?,
-    hasOwnReview: Boolean,
     clubId: String,
     clubBookId: String,
     viewerMembershipId: String?,
@@ -35,7 +32,6 @@ internal fun ClubVaultEntryList(
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
-    onRequestEditor: (() -> Unit)?,
     onAllEntriesOpenChange: (Boolean) -> Unit,
 ) {
     when {
@@ -46,31 +42,14 @@ internal fun ClubVaultEntryList(
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                 sharedError?.let { BookclubNotice(it, true) }
                 val inTab = shared.orEmpty().filter { entry ->
-                    if (vaultTab == AnnotationKind.REVIEW) {
-                        entry.visibleAnnotations.any { it.isReview }
-                    } else {
-                        true
-                    }
+                    entry.visibleAnnotations.any { it.isReview }
                 }
                 if (inTab.isEmpty()) {
-                    val reviews = vaultTab == AnnotationKind.REVIEW
                     BookclubEmptyState(
-                        copy.text(if (reviews) "clubVaultReviewsEmptyTitle" else "clubVaultEmptyTitle", language),
-                        copy.text(if (reviews) "clubVaultReviewsEmptyBody" else "clubVaultEmptyBody", language),
-                        if (reviews) Icons.Outlined.StarOutline else Icons.Outlined.FormatQuote,
-                        accent = if (reviews) BookclubThemeValues.accents.lagoon else BookclubThemeValues.accents.amber,
-                        action = local?.let {
-                            copy.text(
-                                when {
-                                    !reviews -> "clubVaultAddNote"
-                                    hasOwnReview -> "bookEditReviewShort"
-                                    else -> "clubVaultAddReview"
-                                },
-                                language,
-                            )
-                        },
-                        onAction = onRequestEditor,
-                        actionVariant = BookclubButtonVariant.Ghost,
+                        copy.text("clubVaultReviewsEmptyTitle", language),
+                        copy.text("clubVaultReviewsEmptyBody", language),
+                        Icons.Outlined.StarOutline,
+                        accent = BookclubThemeValues.accents.lagoon,
                     )
                 } else {
                     inTab.take(1).forEach {
@@ -84,7 +63,6 @@ internal fun ClubVaultEntryList(
                             isViewer = it.membershipId == viewerMembershipId,
                             viewerRating = local?.userBook?.rating,
                             viewerTrackedPages = viewerTrackedPages,
-                            tab = vaultTab,
                         )
                     }
                     if (inTab.size > 1) {
@@ -107,7 +85,6 @@ internal fun ClubVaultEntryList(
                             viewerMembershipId = viewerMembershipId,
                             viewerRating = local?.userBook?.rating,
                             viewerTrackedPages = viewerTrackedPages,
-                            tab = vaultTab,
                             onDismiss = { onAllEntriesOpenChange(false) },
                         )
                     }

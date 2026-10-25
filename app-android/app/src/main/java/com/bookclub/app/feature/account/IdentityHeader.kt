@@ -29,7 +29,6 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun IdentityHeader(
     user: AuthUser,
-    localImagePath: String?,
     copy: ProductCopy,
     language: ProductLanguage,
 ) {
@@ -41,8 +40,9 @@ internal fun IdentityHeader(
         ) {
             BookclubAvatar(
                 name = user.displayName,
-                localPath = localImagePath,
-                remoteReference = user.image,
+                id = user.id.orEmpty(),
+                preset = user.avatarPreset,
+                size = BookclubSpace.avatarProfile,
             )
             IdentityDetails(user, copy, language)
         }
@@ -53,8 +53,9 @@ internal fun IdentityHeader(
     ) {
         BookclubAvatar(
             name = user.displayName,
-            localPath = localImagePath,
-            remoteReference = user.image,
+            id = user.id.orEmpty(),
+            preset = user.avatarPreset,
+            size = BookclubSpace.avatarProfile,
         )
         IdentityDetails(user, copy, language, Modifier.weight(1f))
     }

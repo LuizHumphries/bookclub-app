@@ -6,9 +6,9 @@ Verbatim split (verify_split: 0 removed, 0 added) of `ClubScreens`, `ClubVaultSc
 | --- | --- |
 | `feature/clubs` | `ClubPresentation.kt` (display/label helpers), `ClubCapabilities.kt` |
 | `feature/clubs/list` | `ClubsScreen`, `ClubsFloatingActions`, `ClubListRow`, `ClubsLoadingState` |
-| `feature/clubs/create` | `CreateClubScreen`, `ClubImagePicker`, `ClubPolicyPicker`, rule choice grid/choice/visibility, `EnterClubScreen`, `EnterClubContent` |
+| `feature/clubs/create` | `CreateClubScreen`, `ClubAvatarPicker`, `ClubPolicyPicker`, rule choice grid/choice/visibility, `EnterClubScreen`, `EnterClubContent` |
 | `feature/clubs/detail` | `ClubDetailScreen` (composition root), `ClubDetailSection`, `ClubDetailMissingState`, `ClubDetailStatusNotices`, `ClubDetailFloatingActions`, `ClubDetailBooksSection`, `ClubDetailSharedReadingSetup`, `ClubDetailSharedReadingDialogs`, `ClubDetailTopBar`, `ClubMembersScreen`, `ClubIdentity`, `ClubStats`, participation types, loading states |
-| `feature/clubs/vault` | `ClubVaultScreen` (state, effects, composition only) plus `ClubVaultBookUnavailable`, `ClubVaultManageMenu`, `ClubVaultBookHeader`, `ClubVaultLibraryRetry`, `ClubVaultProgressCard`, `ClubVaultReaderActions`, `ClubVaultPersonalRating`, `ClubVaultVerdictSection`, `ClubVaultNotesSection`, `ClubVaultSharedEntries`, `ClubVaultReactionsLink`, entries sheet, verdict, vault note and marks, loading states |
+| `feature/clubs/vault` | `ClubVaultScreen` (state, effects, composition only) plus `ClubVaultBookUnavailable`, `ClubVaultManageMenu`, `ClubVaultBookHeader`, `ClubVaultLibraryRetry`, `ClubVaultProgressCard`, `ClubVaultReaderActions`, `ClubVaultPersonalRating`, `ClubVaultVerdictSection`, `ClubVaultNotesSection`, `ClubVaultSharedEntries`, `ClubVaultReactionsLink`, entries sheet, verdict, vault review and marks, loading states |
 | `feature/clubs/books` | `ClubBooksSection`, `ClubBookDeckCard`, `ClubBookDeckArtwork`, `ClubBookRowCard` |
 | `feature/clubs/invitations` | `ClubInvitationsScreen`, `ClubInvitationRow`, invitation presentation |
 | `feature/clubs/ownership` | `OwnershipTransferScreen`, `OwnershipCandidateRow`, `OwnershipPolicyLine`, loading state |

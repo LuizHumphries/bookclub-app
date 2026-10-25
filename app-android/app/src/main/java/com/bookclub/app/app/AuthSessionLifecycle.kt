@@ -6,7 +6,6 @@ import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
 import com.bookclub.app.core.product.changelog.ChangelogPresentationState
-import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.feature.account.AuthMessages
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.update
@@ -21,7 +20,6 @@ internal class AuthSessionLifecycle(
     private val store: SessionStore,
     private val repository: AuthRepository,
     private val copy: ProductCopy,
-    private val profileImages: ProfileImageStore,
     private val mutationIntents: MutationIntentStore,
     private val pushTokenSynchronizer: PushInstallationSynchronizer?,
     private val authMessages: AuthMessages,
@@ -121,7 +119,6 @@ internal class AuthSessionLifecycle(
                     product = current.product.copy(
                         account = current.product.account.copy(
                             sessionIsMemoryOnly = repository.sessionIsMemoryOnly,
-                            localImagePath = profileImages.currentPath(),
                             engagementSettings = null,
                             isLoadingEngagementSettings = false,
                             isUpdatingEngagementSettings = false,
@@ -133,11 +130,7 @@ internal class AuthSessionLifecycle(
                         ),
                         library = current.product.library.copy(isInitialLoad = !productHasLoaded),
                         communityNotes = emptyMap(),
-                        clubs = current.product.clubs.copy(
-                            settingsDraft = null,
-                            settingsImageReferences = emptyMap(),
-                            imageErrors = emptyMap(),
-                        ),
+                        clubs = current.product.clubs.copy(settingsDraft = null),
                     ),
                 )
                 AuthResult.SignupAccepted -> signupAcceptedState(current)

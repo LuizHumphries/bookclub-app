@@ -54,17 +54,13 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun createOmitsSinglePageEndAndEncodesCaptionAndAudience(): Unit = runBlocking {
+    fun createOmitsSinglePageEndAndEncodesTextEmojiAndAudience(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(201).body(ownerReactionJson()).build())
 
         service.createOwner(
             userBookId = "book-1",
             bookPage = 4,
-            content = PageReactionContentInput.Image(
-                dataUrl = "data:image/png;base64,aGk=",
-                altText = "A blue mark",
-                caption = "A caption",
-            ),
+            content = PageReactionContentInput.Text("A caption"),
             visibility = PageReactionVisibility.AllClubs,
             clientMutationId = "mutation-1",
         )
@@ -77,47 +73,57 @@ class PageReactionServiceTest {
         assertFalse("bookPageEnd" in body)
         assertEquals("all_clubs", body["visibility"]?.toString()?.trim('"'))
         val content = body.getValue("content").jsonObject
-        assertEquals("image", content["kind"]?.toString()?.trim('"'))
-        assertEquals("data:image/png;base64,aGk=", content["dataUrl"]?.toString()?.trim('"'))
+        assertEquals("text", content["kind"]?.toString()?.trim('"'))
         assertEquals("A caption", content["text"]?.toString()?.trim('"'))
+        assertFalse("emoji" in content)
     }
 
     @Test
-    fun responseDecodesMediaProjectionAndRestrictionMetadata() {
+    fun textPlusEmojiOverTheCharacterLimitIsRejectedBeforeSending() {
+        assertThrows(PageReactionValidationException::class.java) {
+            runBlocking {
+                service.createOwner(
+                    userBookId = "book-1",
+                    bookPage = 4,
+                    content = PageReactionContentInput.Text("a".repeat(200), emoji = "\uD83D\uDE00"),
+                    visibility = PageReactionVisibility.Private,
+                    clientMutationId = "mutation-1",
+                )
+            }
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun responseDecodesTextWithEmojiAndRestrictionMetadata() {
         val response = Json.decodeFromString<APIUserBookPageReaction>(
             ownerReactionJson(
-                content = "{\"kind\":\"image\",\"mediaUrl\":\"v1/user-books/book-1/pages/4/reactions/reaction-1/media\",\"mimeType\":\"image/png\",\"byteSize\":2,\"altText\":\"Cover\",\"text\":\"Caption\"}",
+                content = "{\"kind\":\"text\",\"text\":\"Caption\",\"emoji\":\"\uD83D\uDD25\"}",
                 restricted = true,
             ),
         )
         assertTrue(response.contentRestricted)
         assertTrue(response.profileRestricted)
-        val content = response.content as PageReactionContent.Media
-        assertEquals(PageReactionContent.Media.Kind.Image, content.kind)
-        assertEquals("v1/user-books/book-1/pages/4/reactions/reaction-1/media", content.mediaUrl)
-        assertEquals("image/png", content.mimeType)
-        assertEquals("Caption", content.text)
+        val content = response.content as PageReactionContent.Text
+        assertEquals("Caption", content.value)
+        assertEquals("\uD83D\uDD25", content.emoji)
     }
 
     @Test
-    fun responseDecodesMediaProjectionFromOlderCompatibleShape() {
+    fun responseDecodesLoneEmojiContent() {
         val response = Json.decodeFromString<APIClubBookPageReaction>(
             """{
                 "reactionId":"reaction-1",
                 "author":{"membershipId":"membership-1","profile":null},
                 "bookPage":4,
-                "content":{"kind":"image","dataUrl":"legacy-media","altText":"Cover"},
+                "content":{"kind":"emoji","emoji":"\uD83D\uDC4F"},
                 "createdAt":"2026-09-01T00:00:00Z",
                 "updatedAt":"2026-09-01T00:00:00Z",
                 "visibility":"club"
             }""".trimIndent(),
         )
 
-        val content = response.content as PageReactionContent.Media
-        assertEquals("legacy-media", content.mediaUrl)
-        assertEquals("", content.mimeType)
-        assertEquals(0L, content.byteSize)
-        assertEquals("Cover", content.altText)
+        assertEquals(PageReactionContent.Emoji("\uD83D\uDC4F"), response.content)
         assertFalse(response.contentRestricted)
         assertFalse(response.profileRestricted)
     }
@@ -205,22 +211,6 @@ class PageReactionServiceTest {
         assertThrows(PageReactionValidationException::class.java) {
             runBlocking { service.listOwner("book-1", pageLimit = 2) }
         }
-    }
-
-    @Test
-    fun ordinarySingleCharacterCannotBeSubmittedAsEmoji(): Unit = runBlocking {
-        assertThrows(PageReactionValidationException::class.java) {
-            runBlocking {
-                service.createOwner(
-                    userBookId = "book-1",
-                    bookPage = 4,
-                    content = PageReactionContentInput.Emoji("1"),
-                    visibility = PageReactionVisibility.Private,
-                    clientMutationId = "mutation-emoji",
-                )
-            }
-        }
-        assertEquals(0, server.requestCount)
     }
 
     private fun ownerPageJson(page: Int, reactionIds: List<String>, hasNext: Boolean): String =

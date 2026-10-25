@@ -71,16 +71,14 @@ fun mergedReactionSectionsOnPage(
     sections: List<MergedReactionsSection>,
 ): List<MergedReactionsSection> = sections.filter { it.containsPage(page) }
 
-/** A semantic idempotency fingerprint; media bytes never enter the durable mutation journal. */
+/** A semantic idempotency fingerprint; content never needs more than its text and emoji. */
 internal fun PageReactionContentInput.semanticFingerprint(): String {
     // Length-prefix every field so user-provided separators cannot make two payloads share a
-    // mutation identity. Empty and omitted captions intentionally normalize to the same field.
+    // mutation identity. An omitted emoji normalizes to the empty field.
     fun field(value: String): String = "${value.length}:$value"
     val fields = when (this) {
-        is PageReactionContentInput.Text -> listOf("text", value)
+        is PageReactionContentInput.Text -> listOf("text", value, emoji.orEmpty())
         is PageReactionContentInput.Emoji -> listOf("emoji", value)
-        is PageReactionContentInput.Image -> listOf("image", dataUrl, altText, caption.orEmpty())
-        is PageReactionContentInput.Gif -> listOf("gif", dataUrl, altText, caption.orEmpty())
     }
     val canonical = fields.joinToString(separator = "", transform = ::field)
     return MessageDigest.getInstance("SHA-256")

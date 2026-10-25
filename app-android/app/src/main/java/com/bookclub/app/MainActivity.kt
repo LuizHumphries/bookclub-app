@@ -63,7 +63,6 @@ class MainActivity : ComponentActivity() {
                 copy = dependencies.copy,
                 preferences = dependencies.preferences,
                 appIconManager = dependencies.appIconManager,
-                profileImages = dependencies.profileImages,
                 mutationIntents = dependencies.mutationIntentStore,
                 pushTokenSynchronizer = dependencies.pushTokenSynchronizer,
                 ageSignalProvider = PlayAgeSignalsProvider(applicationContext),

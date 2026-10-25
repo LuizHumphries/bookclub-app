@@ -44,6 +44,7 @@ fun AccountSheet(
     ) {
         when (sheet) {
             ProductSheet.EditName -> EditNameSheet(account, copy, language, actions)
+            ProductSheet.EditAvatar -> AccountAvatarSheet(user, account, copy, language, actions)
             ProductSheet.ChangePassword -> ChangePasswordSheet(account, user.email.orEmpty(), copy, language, actions)
             ProductSheet.DeleteAccount -> DeleteAccountSheet(account, copy, language, actions)
             else -> Unit

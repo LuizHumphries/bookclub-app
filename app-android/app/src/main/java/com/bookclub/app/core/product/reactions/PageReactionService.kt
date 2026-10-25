@@ -1,6 +1,5 @@
 package com.bookclub.app.core.product.reactions
 
-import com.bookclub.app.core.network.ApiBinaryResponse
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiFailure
@@ -10,7 +9,6 @@ import com.bookclub.app.core.network.executeEmpty
 import com.bookclub.app.core.product.catalog.PagedResponse
 import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubBook
-import java.util.Base64
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -198,12 +196,6 @@ class PageReactionService(private val client: ApiClient) {
         )
     }
 
-    suspend fun getMedia(userBookId: String, bookPage: Int, reactionId: String): ApiBinaryResponse =
-        throw UnsupportedOperationException("PageReaction media was removed from the contract")
-
-    suspend fun getMedia(clubId: String, clubBookId: String, bookPage: Int, reactionId: String): ApiBinaryResponse =
-        throw UnsupportedOperationException("PageReaction media was removed from the contract")
-
     private suspend inline fun <reified T> allPages(
         operation: OperationId,
         pathParameters: Map<String, String>,
@@ -325,46 +317,21 @@ class PageReactionService(private val client: ApiClient) {
     private fun validateContent(content: PageReactionContentInput) {
         when (content) {
             is PageReactionContentInput.Text -> {
-                if (content.value.trim().isEmpty() || content.value.codePointCount(0, content.value.length) > 200) {
+                val emojiCount = content.emoji?.codePointCount(0, content.emoji.length) ?: 0
+                if (content.value.trim().isEmpty() ||
+                    content.value.codePointCount(0, content.value.length) + emojiCount > 200
+                ) {
                     throw PageReactionValidationException("text must contain 1-200 Unicode code points")
                 }
-            }
-            is PageReactionContentInput.Emoji -> {
-                val codePoint = content.value.codePointAtOrNull()
-                val isEmojiPresentation = codePoint?.let {
-                    android.icu.lang.UCharacter.hasBinaryProperty(
-                        it,
-                        android.icu.lang.UProperty.EMOJI_PRESENTATION,
-                    )
-                } == true
-                if (content.value.codePointCount(0, content.value.length) != 1 || !isEmojiPresentation) {
+                if (content.emoji != null && !isSingleEmoji(content.emoji)) {
                     throw PageReactionValidationException("emoji must be one emoji")
                 }
             }
-            is PageReactionContentInput.Image -> validateMedia("image", content.dataUrl, content.altText, content.caption)
-            is PageReactionContentInput.Gif -> validateMedia("gif", content.dataUrl, content.altText, content.caption)
-        }
-    }
-
-    private fun validateMedia(kind: String, dataUrl: String, altText: String, caption: String?) {
-        if (altText.trim().isEmpty() || altText.codePointCount(0, altText.length) > 300) {
-            throw PageReactionValidationException("altText must contain 1-300 Unicode code points")
-        }
-        if (caption != null && (caption.trim().isEmpty() || caption.codePointCount(0, caption.length) > 280)) {
-            throw PageReactionValidationException("caption must contain 1-280 Unicode code points")
-        }
-        val comma = dataUrl.indexOf(',')
-        val header = dataUrl.takeIf { it.startsWith("data:") }?.substring(5, comma.coerceAtLeast(5))
-            ?: throw PageReactionValidationException("media must be a base64 data URL")
-        if (!header.contains(";base64")) throw PageReactionValidationException("media must be base64")
-        val mime = header.substringBefore(';')
-        if (mime !in supportedMediaMimeTypes || (kind == "gif" && mime != "image/gif")) {
-            throw PageReactionValidationException("unsupported PageReaction media type")
-        }
-        val bytes = runCatching { Base64.getDecoder().decode(dataUrl.substring(comma + 1)) }.getOrNull()
-            ?: throw PageReactionValidationException("media base64 is invalid")
-        if (bytes.isEmpty() || bytes.size > MAX_MEDIA_BYTES) {
-            throw PageReactionValidationException("media must be at most 1 MB decoded")
+            is PageReactionContentInput.Emoji -> {
+                if (!isSingleEmoji(content.value)) {
+                    throw PageReactionValidationException("emoji must be one emoji")
+                }
+            }
         }
     }
 
@@ -372,9 +339,6 @@ class PageReactionService(private val client: ApiClient) {
         if (page <= 0) throw PageReactionValidationException("bookPage must be positive")
         return page
     }
-
-    private fun String.codePointAtOrNull(): Int? =
-        if (isEmpty()) null else codePointAt(0)
 
     private companion object {
         const val MAX_PAGES = 1_000

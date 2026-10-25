@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags:
   - regression
   - platform-ios
+  - platform-android
   - account.avatar-preset
 
 ---
@@ -50,7 +51,12 @@ tags:
     visible:
       id: avatar-preset.picker
     timeout: 10000
-- assertVisible: "Use initials|Usar iniciais"
+- scrollUntilVisible:
+    element: "Use initials|Usar iniciais"
+- scrollUntilVisible:
+    element:
+      id: avatar-preset.book-03
+    direction: UP
 - tapOn:
     id: avatar-preset.book-03
 - extendedWaitUntil:

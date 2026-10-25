@@ -20,7 +20,7 @@ import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.sharedreading.*
-import com.bookclub.app.ui.components.BookclubClubMark
+import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -33,7 +33,7 @@ internal fun ClubIdentityHeader(snapshot: ClubSnapshot, copy: ProductCopy, langu
     val memberCount = snapshot.memberships.count { it.state == "active" }
     val displayName = club.displayName(copy, language)
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        BookclubClubMark(displayName, club.visibleImage, size = BookclubSpace.clubMarkLarge)
+        BookclubAvatar(displayName, club.id, club.visibleAvatarPreset, BookclubSpace.clubMarkLarge)
         Text(displayName, style = BookclubThemeValues.type.headlineLarge)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Icon(

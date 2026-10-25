@@ -22,7 +22,7 @@ internal fun LazyListScope.reactionRowItems(
     activeClubBookId: String?,
     viewerMembershipId: String?,
     viewerName: String?,
-    viewerImage: String?,
+    viewerAvatarPreset: String?,
     onAudience: (ReactionProjection) -> Unit,
     onDelete: (ReactionProjection) -> Unit,
 ) {
@@ -61,7 +61,7 @@ internal fun LazyListScope.reactionRowItems(
             canMutateViewer = userBookId != null,
             viewerIdentityKnown = viewerMembershipId != null,
             viewerName = viewerName,
-            viewerImage = viewerImage,
+            viewerAvatarPreset = viewerAvatarPreset,
         )
     }
 }

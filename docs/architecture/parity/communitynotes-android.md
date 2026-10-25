@@ -6,7 +6,6 @@ Package `com.bookclub.app.feature.communitynotes`; one composable per file, the 
 | --- | --- |
 | `CommunityNotesSection` | `CommunityNotesSection.kt` |
 | `CommunityNotesInlineContent` | `CommunityNotesInlineContent.kt` |
-| `CommunityNotesKindPicker` (was `CommunityKindTabs`) | `CommunityNotesKindPicker.kt` |
 | `CommunityNotesSeeMoreButton` | `CommunityNotesSeeMoreButton.kt` |
 | `CommunityNotesAllSheet` | `CommunityNotesAllSheet.kt` |
 | `CommunityNotesPager` | `CommunityNotesPager.kt` |

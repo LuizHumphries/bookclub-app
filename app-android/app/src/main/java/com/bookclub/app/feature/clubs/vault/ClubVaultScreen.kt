@@ -58,50 +58,7 @@ fun ClubVaultScreen(
                 !it.book.externalId.isNullOrBlank() &&
                 it.book.externalId == book.book.externalId)
     }
-    var noteEditorRequested by remember(clubId, clubBookId, local?.id) { mutableStateOf(false) }
-    var vaultTab by remember(clubId, clubBookId) { mutableStateOf(AnnotationKind.NOTE) }
     var allEntriesOpen by remember(clubId, clubBookId) { mutableStateOf(false) }
-    var requestedKind by remember(clubId, clubBookId, local?.id) { mutableStateOf(AnnotationKind.NOTE) }
-    val audienceOptionsLoaded = local?.id?.let {
-        state.product.library.annotationAudienceOptions.containsKey(it)
-    } == true
-    val audienceOptionsLoading = local?.id?.let {
-        it in state.product.library.annotationAudienceLoadingIds
-    } == true
-    LaunchedEffect(
-        noteEditorRequested,
-        local?.id,
-        local?.userBook?.annotations,
-        audienceOptionsLoaded,
-        audienceOptionsLoading,
-        state.product.clubs.isLoadingList,
-        state.product.clubs.summaries.size,
-    ) {
-        val entry = local ?: return@LaunchedEffect
-        if (!noteEditorRequested || entry.userBook.annotations == null) return@LaunchedEffect
-        if (!audienceOptionsLoaded && !audienceOptionsLoading &&
-            !(state.product.clubs.isLoadingList && state.product.clubs.summaries.isEmpty())
-        ) {
-            actions.loadAnnotationAudienceOptions(entry.id, false)
-            return@LaunchedEffect
-        }
-        if (audienceOptionsLoaded && !audienceOptionsLoading) {
-            noteEditorRequested = false
-            val existingReview = entry.reviewAnnotation
-            actions.showSheet(
-                if (requestedKind == AnnotationKind.REVIEW && existingReview != null) {
-                    ProductSheet.NoteEditor(
-                        entry.id, clubId, clubBookId,
-                        kind = AnnotationKind.REVIEW,
-                        editingAnnotationId = existingReview.annotationId,
-                        initialText = existingReview.text.orEmpty(),
-                    )
-                } else {
-                    ProductSheet.NoteEditor(entry.id, clubId, clubBookId, kind = requestedKind)
-                },
-            )
-        }
-    }
     val viewerReading = if (book.state == "past_read") {
         null
     } else {
@@ -139,17 +96,6 @@ fun ClubVaultScreen(
     val viewerMembershipId = snapshot.club.viewerMembership?.id
     val viewerTrackedPages = viewerReading?.trackedPages
 
-    val requestNoteEditor: (() -> Unit)? = local?.let { entry ->
-        {
-            requestedKind = vaultTab
-            noteEditorRequested = true
-            if (entry.userBook.annotations == null) {
-                actions.loadUserBookAnnotations(entry.id, entry.notesLoadFailed)
-            } else {
-                actions.loadAnnotationAudienceOptions(entry.id, false)
-            }
-        }
-    }
     val sharedError = state.product.clubs.sharedErrors[key]
 
     BookclubPage(
@@ -228,9 +174,7 @@ fun ClubVaultScreen(
             ClubVaultNotesSection(
                 shared = shared,
                 sharedError = sharedError,
-                vaultTab = vaultTab,
                 local = local,
-                noteEditorRequested = noteEditorRequested,
                 allEntriesOpen = allEntriesOpen,
                 clubId = clubId,
                 clubBookId = clubBookId,
@@ -239,9 +183,6 @@ fun ClubVaultScreen(
                 copy = copy,
                 language = language,
                 actions = actions,
-                onTabChange = { vaultTab = it },
-                onRequestEditor = requestNoteEditor,
-                onNoteEditorRequestedChange = { noteEditorRequested = it },
                 onAllEntriesOpenChange = { allEntriesOpen = it },
             )
 

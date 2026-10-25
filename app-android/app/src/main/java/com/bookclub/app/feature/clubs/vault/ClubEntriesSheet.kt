@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.clubs.SharedClubBookEntry
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.*
@@ -31,7 +30,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.feature.clubs.vault.models.CLUB_ENTRIES_PAGE_SIZE
 
-/** Every member's entry for the selected tab, five per page; the club page itself shows one. */
+/** Every member's entry for the club, five per page; the club page itself shows one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ClubEntriesSheet(
@@ -44,7 +43,6 @@ internal fun ClubEntriesSheet(
     viewerMembershipId: String?,
     viewerRating: Double?,
     viewerTrackedPages: Int?,
-    tab: String,
     onDismiss: () -> Unit,
 ) {
     var page by remember { mutableStateOf(1) }
@@ -82,7 +80,7 @@ internal fun ClubEntriesSheet(
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
         ) {
             Text(
-                copy.text(if (tab == AnnotationKind.REVIEW) "bookTabReviews" else "bookTabNotes", language),
+                copy.text("bookTabReviews", language),
                 modifier = Modifier.semantics { heading() },
                 style = BookclubThemeValues.type.headlineSmall,
                 color = BookclubThemeValues.colors.onSurface,
@@ -98,7 +96,6 @@ internal fun ClubEntriesSheet(
                     isViewer = it.membershipId == viewerMembershipId,
                     viewerRating = viewerRating,
                     viewerTrackedPages = viewerTrackedPages,
-                    tab = tab,
                     onOpenReview = { id -> opened = it to id },
                 )
             }

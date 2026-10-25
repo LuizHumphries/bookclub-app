@@ -24,15 +24,12 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 /**
  * The inline part of the section: loading, not found, error with retry, empty, or the
- * first few notes (or the single review) with a "See more" row.
+ * first review with a "See more" row.
  */
 @Composable
 internal fun CommunityNotesInlineContent(
     bookId: String,
-    noteModel: CommunityNotesUiState,
-    reviewModel: CommunityNotesUiState,
-    tab: String,
-    onTabChange: (String) -> Unit,
+    model: CommunityNotesUiState,
     inlineCount: Int,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -42,7 +39,6 @@ internal fun CommunityNotesInlineContent(
     onOpenReview: (CommunityNote) -> Unit,
     onReport: (CommunityNote) -> Unit,
 ) {
-    val model = if (tab == AnnotationKind.REVIEW) reviewModel else noteModel
     when (model.phase) {
         CommunityNotesPhase.Idle, CommunityNotesPhase.Loading -> BookclubNotice(
             text = copy.text("communityNotesLoading", language),
@@ -63,7 +59,6 @@ internal fun CommunityNotesInlineContent(
             BookclubButton(
                 label = copy.text("communityNotesRetry", language),
                 onClick = {
-                    actions.loadCommunityNotes(bookId, AnnotationKind.NOTE)
                     actions.loadCommunityNotes(bookId, AnnotationKind.REVIEW)
                 },
                 modifier = Modifier.testTag("community-notes.retry"),
@@ -73,13 +68,9 @@ internal fun CommunityNotesInlineContent(
             )
         }
         CommunityNotesPhase.Loaded -> {
-            if (noteModel.notes.isEmpty() && reviewModel.notes.isEmpty()) {
+            if (model.notes.isEmpty()) {
                 EmptyText(copy, language)
             } else {
-                CommunityNotesKindPicker(tab, copy, language, onTabChange)
-                if (model.notes.isEmpty()) {
-                    EmptyText(copy, language)
-                }
                 model.notes.take(inlineCount).forEach { note ->
                     CommunityNoteRow(note, copy, language, onOpenReview = onOpenReview, onReport = onReport, allowsReport = allowsReport)
                 }

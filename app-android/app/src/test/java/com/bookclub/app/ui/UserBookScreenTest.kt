@@ -8,8 +8,6 @@ import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.core.product.userbook.UserBook
 import com.bookclub.app.core.product.userbook.UserBookAnnotation
 import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
-import com.bookclub.app.core.product.userbook.UserBookNotePrivacyMode
-import com.bookclub.app.feature.clubs.detail.models.defaultClubVaultNoteAudience
 import com.bookclub.app.feature.userbook.models.BookMenuAction
 import com.bookclub.app.feature.userbook.models.bookMenuActions
 import com.bookclub.app.feature.userbook.models.bookMenuShowsRemoveSeparator
@@ -87,42 +85,6 @@ class UserBookScreenTest {
 
         assertEquals(setOf("club-a", "club-b"), perClubSelection(perClub))
         assertTrue(perClubSelection(allClubs).isEmpty())
-    }
-
-    @Test
-    fun notePrivacyModeUsesSafeNewNoteAudienceUntilPerNoteSelection() {
-        assertEquals(
-            UserBookAnnotationAudience.AllClubs,
-            UserBookNotePrivacyMode.AllClubs.defaultNewNoteAudience(),
-        )
-        assertEquals(
-            UserBookAnnotationAudience.Private,
-            UserBookNotePrivacyMode.AllPrivate.defaultNewNoteAudience(),
-        )
-        assertEquals(
-            UserBookAnnotationAudience.Private,
-            UserBookNotePrivacyMode.PerClub.defaultNewNoteAudience(),
-        )
-    }
-
-    @Test
-    fun clubVaultNoteDefaultsToCurrentEligibleClubBookOnly() {
-        val options = listOf(
-            ClubBookAudienceOption("club-a", "Readers", "club-book-a", "catalog-1"),
-        )
-
-        assertEquals(
-            UserBookAnnotationAudience.selectedClubs(listOf("club-book-a")),
-            defaultClubVaultNoteAudience(options, "club-book-a"),
-        )
-        assertEquals(
-            UserBookAnnotationAudience.AllClubs,
-            defaultClubVaultNoteAudience(options, "club-book-closed"),
-        )
-        assertEquals(
-            UserBookAnnotationAudience.AllClubs,
-            defaultClubVaultNoteAudience(emptyList(), "club-book-a"),
-        )
     }
 
     private fun entryWith(vararg annotations: UserBookAnnotation) = LibraryEntry(

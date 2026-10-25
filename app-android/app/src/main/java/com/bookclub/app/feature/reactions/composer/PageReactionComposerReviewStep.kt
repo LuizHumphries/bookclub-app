@@ -8,7 +8,6 @@ import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.feature.reactions.models.PageReactionComposerAudience
 import com.bookclub.app.feature.reactions.models.PageReactionComposerStep
-import com.bookclub.app.feature.reactions.models.PickedPageReactionMedia
 import com.bookclub.app.feature.reactions.models.pageReactionAudienceSummary
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -19,7 +18,6 @@ internal fun PageReactionComposerReviewStep(
     audienceOptions: List<ClubBookAudienceOption>,
     parsedStart: Int?,
     content: PageReactionContentInput?,
-    media: PickedPageReactionMedia?,
     enabled: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -61,7 +59,6 @@ internal fun PageReactionComposerReviewStep(
         content?.let { draft ->
             PageReactionDraftSummary(
                 content = draft,
-                media = media,
                 copy = copy,
                 language = language,
             )

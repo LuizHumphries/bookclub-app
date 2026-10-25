@@ -11,7 +11,6 @@ import com.bookclub.app.core.security.AndroidKeystoreCredentialStore
 import com.bookclub.app.core.security.ResilientCredentialStore
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.AppIconManager
-import com.bookclub.app.core.settings.ProfileImageStore
 import okhttp3.OkHttpClient
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
@@ -23,7 +22,6 @@ data class BookclubDependencies(
     val pushTokenSynchronizer: PushInstallationSynchronizer,
     val preferences: AppPreferences,
     val appIconManager: AppIconManager,
-    val profileImages: ProfileImageStore,
     val mutationIntentStore: MutationIntentStore,
 )
 
@@ -52,7 +50,6 @@ class BookclubApplication : Application() {
             ),
             preferences = AppPreferences(this),
             appIconManager = AppIconManager(this),
-            profileImages = ProfileImageStore(this),
             mutationIntentStore = MutationIntentStore(credentialStore = credentials),
         )
     }

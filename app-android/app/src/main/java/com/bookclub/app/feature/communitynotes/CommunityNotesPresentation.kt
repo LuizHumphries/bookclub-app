@@ -5,8 +5,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 
-internal const val COMMUNITY_NOTES_PREVIEW = 3
-
 internal const val COMMUNITY_REVIEWS_PREVIEW = 1
 
 /** Fades the bottom edge of a cut-off preview out, hinting that more text follows. */

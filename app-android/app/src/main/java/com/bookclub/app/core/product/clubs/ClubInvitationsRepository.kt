@@ -18,7 +18,6 @@ import com.bookclub.app.core.product.userbook.*
 internal class ClubInvitationsRepository(
     private val client: ApiClient,
     private val paging: ProductPaging,
-    private val images: ClubImageHydrator,
 ) : ClubInvitationsApi {
     override suspend fun createInvitation(clubId: String, mutationId: String): IssuedClubInvitation =
         client.executeDecoded(
@@ -72,11 +71,9 @@ internal class ClubInvitationsRepository(
         jsonBody = mutationBody(mutationId),
     )
 
-    override suspend fun acceptInvitation(token: String, mutationId: String): Club = images.hydrateClubImage(
-        client.executeDecoded(
-            OperationId.ACCEPT_CLUB_INVITATION,
-            pathParameters = mapOf("token" to token),
-            jsonBody = mutationBody(mutationId),
-        )
+    override suspend fun acceptInvitation(token: String, mutationId: String): Club = client.executeDecoded(
+        OperationId.ACCEPT_CLUB_INVITATION,
+        pathParameters = mapOf("token" to token),
+        jsonBody = mutationBody(mutationId),
     )
 }

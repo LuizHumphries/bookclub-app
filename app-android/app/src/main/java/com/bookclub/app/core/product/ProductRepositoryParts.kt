@@ -9,7 +9,6 @@ import com.bookclub.app.core.product.catalog.CatalogApi
 import com.bookclub.app.core.product.catalog.CatalogRepository
 import com.bookclub.app.core.product.clubs.ClubBooksApi
 import com.bookclub.app.core.product.clubs.ClubBooksRepository
-import com.bookclub.app.core.product.clubs.ClubImageHydrator
 import com.bookclub.app.core.product.clubs.ClubInvitationsApi
 import com.bookclub.app.core.product.clubs.ClubInvitationsRepository
 import com.bookclub.app.core.product.clubs.ClubReadingsApi
@@ -32,7 +31,6 @@ import com.bookclub.app.core.product.userbook.UserBookRepository
 /** Composition root for the per-feature product repositories that [ProductRepository] delegates to. */
 internal class ProductRepositoryParts(client: ApiClient) {
     private val paging = ProductPaging(client)
-    private val images = ClubImageHydrator(client)
     val badges: BadgesApi = BadgesRepository(client)
     val accountExports: AccountExportApi = AccountExportRepository(client)
     val userBooks: UserBookApi = UserBookRepository(client, paging)
@@ -40,10 +38,10 @@ internal class ProductRepositoryParts(client: ApiClient) {
     val catalog: CatalogApi = CatalogRepository(client)
     val pageReactions: PageReactionsApi = PageReactionsRepository(client)
     val safety: SafetyApi = SafetyRepository(client)
-    val clubs: ClubsApi = ClubsRepository(client, images)
+    val clubs: ClubsApi = ClubsRepository(client)
     val clubBooks: ClubBooksApi = ClubBooksRepository(client, paging)
     val clubReadings: ClubReadingsApi = ClubReadingsRepository(client)
-    val clubSnapshots: ClubSnapshotApi = ClubSnapshotRepository(clubs, clubBooks, clubReadings, images)
+    val clubSnapshots: ClubSnapshotApi = ClubSnapshotRepository(clubs, clubBooks, clubReadings)
     val sharedReading: SharedReadingApi = SharedReadingRepository(client, paging)
-    val invitations: ClubInvitationsApi = ClubInvitationsRepository(client, paging, images)
+    val invitations: ClubInvitationsApi = ClubInvitationsRepository(client, paging)
 }

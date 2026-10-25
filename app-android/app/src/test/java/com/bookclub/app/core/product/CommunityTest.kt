@@ -11,7 +11,6 @@ import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.userbook.UserBookAnnotation
 import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
-import com.bookclub.app.core.product.userbook.UserBookNotePrivacyMode
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -151,9 +150,6 @@ class CommunityTest {
 
     @Test
     fun shareSwitchIsOfferedOnlyForSharableAudiences() {
-        assertTrue(UserBookNotePrivacyMode.AllClubs.offersCommunityShare)
-        assertFalse(UserBookNotePrivacyMode.PerClub.offersCommunityShare)
-        assertFalse(UserBookNotePrivacyMode.AllPrivate.offersCommunityShare)
         val club = UserBookAnnotation("a", "ub", visibility = "club", clubBookIds = listOf("cb"))
         val private = UserBookAnnotation("a", "ub", visibility = "private")
         assertTrue(club.canShareWithCommunity)

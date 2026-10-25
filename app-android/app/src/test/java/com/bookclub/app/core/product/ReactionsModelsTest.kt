@@ -23,6 +23,8 @@ import com.bookclub.app.core.product.userbook.UserBookAnnotation
 import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
 import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.userbook.AnnotationPatch
+import com.bookclub.app.core.product.reactions.pageReactionCharacterCount
+import com.bookclub.app.core.product.reactions.limitedPageReactionText
 import com.bookclub.app.core.product.reactions.PageReactionRow
 import com.bookclub.app.core.product.reactions.ReactionGroup
 import com.bookclub.app.core.product.reactions.ReactionKind
@@ -436,33 +438,28 @@ class ReactionsModelsTest {
     }
 
     @Test
-    fun mediaCaptionChangesSemanticFingerprintWithoutIncludingServerOnlyMetadata() {
-        val image = { caption: String? ->
-            PageReactionContentInput.Image(
-                dataUrl = "data:image/jpeg;base64,aGk=",
-                altText = "A page",
-                caption = caption,
-            )
-        }
+    fun emojiChangesSemanticFingerprintAndOmittedEmojiMatchesNone() {
+        val text = { emoji: String? -> PageReactionContentInput.Text("hi", emoji) }
 
-        assertTrue(image("One").semanticFingerprint() != image("Two").semanticFingerprint())
-        assertEquals(image(null).semanticFingerprint(), image("").semanticFingerprint())
+        assertTrue(text("\uD83D\uDD25").semanticFingerprint() != text("\uD83D\uDC4F").semanticFingerprint())
+        assertTrue(text("\uD83D\uDD25").semanticFingerprint() != text(null).semanticFingerprint())
+        assertEquals(text(null).semanticFingerprint(), text(null).semanticFingerprint())
     }
 
     @Test
-    fun mediaFingerprintSeparatesCaptionAndAltTextDelimiters() {
-        val first = PageReactionContentInput.Image(
-            dataUrl = "data:image/jpeg;base64,aGk=",
-            altText = "a|b",
-            caption = "c",
-        )
-        val second = PageReactionContentInput.Image(
-            dataUrl = "data:image/jpeg;base64,aGk=",
-            altText = "a",
-            caption = "b|c",
-        )
+    fun fingerprintSeparatesTextAndEmojiDelimiters() {
+        val first = PageReactionContentInput.Text("a|b", emoji = "c")
+        val second = PageReactionContentInput.Text("a", emoji = "b|c")
 
         assertTrue(first.semanticFingerprint() != second.semanticFingerprint())
+    }
+
+    @Test
+    fun characterLimitCountsCodePointsOfTextAndEmoji() {
+        val emoji = "\uD83D\uDE00"
+        assertEquals(3, pageReactionCharacterCount("ab", emoji))
+        assertEquals("a".repeat(199), limitedPageReactionText("a".repeat(250), emoji))
+        assertEquals("a".repeat(200), limitedPageReactionText("a".repeat(250), null))
     }
 
     private fun annotation(
@@ -492,7 +489,7 @@ class ReactionsModelsTest {
         audience = null,
         membershipId = null,
         authorName = null,
-        authorImage = null,
+        authorAvatarPreset = null,
         isViewer = true,
         profileRestricted = false,
         notesRestricted = false,
@@ -516,7 +513,7 @@ class ReactionsModelsTest {
         createdAt = createdAt,
         updatedAt = createdAt,
         authorName = null,
-        authorImage = null,
+        authorAvatarPreset = null,
         isViewer = true,
         profileRestricted = false,
         contentRestricted = false,

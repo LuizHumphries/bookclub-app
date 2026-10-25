@@ -65,7 +65,6 @@ internal class SessionMutationWriter(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors + (id to message),
-                        reviewConflictIds = library.reviewConflictIds - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     )
                 )
@@ -81,7 +80,6 @@ internal class SessionMutationWriter(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors - id,
-                        reviewConflictIds = library.reviewConflictIds - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     ),
                     toast = toast ?: current.product.toast,

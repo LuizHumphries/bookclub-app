@@ -16,22 +16,22 @@ class RestrictedProductModelsTest : ProductRepositoryTestBase() {
     @Test
     fun restrictionFlagsDefaultToUnrestrictedAndRestoreVisibleValues(): Unit = runBlocking {
         val user = Json.decodeFromString<ClubUser>(
-            """{"id":"member-1","name":"Reader","image":"image-ref"}"""
+            """{"id":"member-1","name":"Reader","avatarPreset":"book-01"}"""
         )
         val club = Json.decodeFromString<Club>(
-            """{"id":"club-1","name":"Readers","description":"Description","image":"image-ref"}"""
+            """{"id":"club-1","name":"Readers","description":"Description","avatarPreset":"book-01"}"""
         )
         val shared = Json.decodeFromString<SharedClubBookEntry>(
-            """{"membershipId":"membership-1","user":{"id":"member-1","name":"Reader","image":"image-ref"},"rating":4.5,"notes":["A note"],"trackedPages":120}"""
+            """{"membershipId":"membership-1","user":{"id":"member-1","name":"Reader","avatarPreset":"book-01"},"rating":4.5,"notes":["A note"],"trackedPages":120}"""
         )
 
         assertEquals(false, user.isRestricted)
         assertEquals("Reader", user.visibleName)
-        assertEquals("image-ref", user.visibleImage)
+        assertEquals("book-01", user.visibleAvatarPreset)
         assertEquals(false, club.isRestricted)
         assertEquals("Readers", club.visibleName)
         assertEquals("Description", club.visibleDescription)
-        assertEquals("image-ref", club.visibleImage)
+        assertEquals("book-01", club.visibleAvatarPreset)
         assertEquals(false, shared.notesRestricted)
         assertEquals(listOf("A note"), shared.visibleNotes)
     }
@@ -39,20 +39,20 @@ class RestrictedProductModelsTest : ProductRepositoryTestBase() {
     @Test
     fun restrictionsHideIdentityAndNotesButPreserveRatingAndPages(): Unit = runBlocking {
         val user = Json.decodeFromString<ClubUser>(
-            """{"id":"member-1","name":"Hidden","image":"stale-image","isRestricted":true}"""
+            """{"id":"member-1","name":"Hidden","avatarPreset":"book-02","isRestricted":true}"""
         )
         val club = Json.decodeFromString<Club>(
-            """{"id":"club-1","name":"Hidden club","description":"stale-description","image":"stale-image","isRestricted":true}"""
+            """{"id":"club-1","name":"Hidden club","description":"stale-description","avatarPreset":"book-02","isRestricted":true}"""
         )
         val shared = Json.decodeFromString<SharedClubBookEntry>(
-            """{"membershipId":"membership-1","user":{"id":"member-1","name":"Hidden","image":"stale-image","isRestricted":true},"rating":4.5,"notes":["private note"],"trackedPages":120,"notesRestricted":true}"""
+            """{"membershipId":"membership-1","user":{"id":"member-1","name":"Hidden","avatarPreset":"book-02","isRestricted":true},"rating":4.5,"notes":["private note"],"trackedPages":120,"notesRestricted":true}"""
         )
 
         assertEquals(null, user.visibleName)
-        assertEquals(null, user.visibleImage)
+        assertEquals(null, user.visibleAvatarPreset)
         assertEquals(null, club.visibleName)
         assertEquals(null, club.visibleDescription)
-        assertEquals(null, club.visibleImage)
+        assertEquals(null, club.visibleAvatarPreset)
         assertEquals(4.5, requireNotNull(shared.rating), 0.0)
         assertEquals(120, shared.trackedPages)
         assertEquals(emptyList<String>(), shared.visibleNotes)

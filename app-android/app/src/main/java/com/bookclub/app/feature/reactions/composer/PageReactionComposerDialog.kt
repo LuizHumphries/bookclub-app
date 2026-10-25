@@ -1,19 +1,14 @@
 package com.bookclub.app.feature.reactions.composer
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.selected
 import com.bookclub.app.core.copy.ProductCopy
@@ -23,12 +18,7 @@ import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.feature.reactions.models.PageReactionComposerAudience
 import com.bookclub.app.feature.reactions.models.PageReactionComposerSeed
 import com.bookclub.app.feature.reactions.models.PageReactionComposerStep
-import com.bookclub.app.feature.reactions.models.PageReactionMediaKind
-import com.bookclub.app.feature.reactions.models.PickedPageReactionMedia
-import com.bookclub.app.feature.reactions.models.beginPageReactionMediaImport
 import com.bookclub.app.feature.reactions.models.pageReactionDraftContent
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun PageReactionComposerDialog(
@@ -45,14 +35,10 @@ internal fun PageReactionComposerDialog(
     onDismiss: () -> Unit,
     onPublish: (Int, PageReactionContentInput, PageReactionVisibility, List<String>) -> Unit,
     seed: PageReactionComposerSeed = PageReactionComposerSeed(),
-    // Reaction media was removed from the contract (API 2.5A); 2.5C deletes the media code.
-    enableMediaPickers: Boolean = false,
 ) {
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val textFocusRequester = remember { FocusRequester() }
     val pageFocusRequester = remember { FocusRequester() }
-    val coroutineScope = rememberCoroutineScope()
     var step by remember(seed) { mutableStateOf(seed.step) }
     var audience by remember(seed) { mutableStateOf(seed.audience) }
     var selectedClubBookIDs by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -64,87 +50,15 @@ internal fun PageReactionComposerDialog(
         )
     }
     var text by remember(seed) { mutableStateOf(seed.text) }
-    var altText by remember(seed) { mutableStateOf(seed.altText) }
-    var media by remember(seed) {
-        mutableStateOf(
-            seed.mediaBytes?.let { bytes ->
-                PickedPageReactionMedia(
-                    kind = if (seed.mediaIsGif) PageReactionMediaKind.Gif else PageReactionMediaKind.Image,
-                    mimeType = seed.mediaMimeType,
-                    bytes = bytes,
-                    preview = null,
-                )
-            }
-        )
-    }
-    var mediaError by remember { mutableStateOf<String?>(null) }
-    var isImportingMedia by remember { mutableStateOf(false) }
-    var importGeneration by remember { mutableIntStateOf(0) }
-    var importJob by remember { mutableStateOf<Job?>(null) }
+    var emoji by remember(seed) { mutableStateOf(seed.emoji) }
+    var emojiPickerOpen by remember { mutableStateOf(false) }
     var didSubmit by remember { mutableStateOf(false) }
     var personalizedPickerOpen by remember { mutableStateOf(false) }
     var personalizedDraft by remember { mutableStateOf<Set<String>>(emptySet()) }
     val composerScrollState = rememberScrollState()
 
-    val imagePicker = if (enableMediaPickers) {
-        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            uri?.let { beginPageReactionMediaImport(
-                context = context,
-                uri = it,
-                requestedKind = PageReactionMediaKind.Image,
-                copy = copy,
-                language = language,
-                generation = importGeneration + 1,
-                currentGeneration = { importGeneration },
-                setGeneration = { importGeneration = it },
-                currentJob = { importJob },
-                setJob = { importJob = it },
-                scope = coroutineScope,
-                setMedia = { media = it },
-                setError = { mediaError = it },
-                setLoading = { isImportingMedia = it },
-                clearText = {},
-            ) }
-        }
-    } else {
-        null
-    }
-    val gifPicker = if (enableMediaPickers) {
-        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            uri?.let { beginPageReactionMediaImport(
-                context = context,
-                uri = it,
-                requestedKind = PageReactionMediaKind.Gif,
-                copy = copy,
-                language = language,
-                generation = importGeneration + 1,
-                currentGeneration = { importGeneration },
-                setGeneration = { importGeneration = it },
-                currentJob = { importJob },
-                setJob = { importJob = it },
-                scope = coroutineScope,
-                setMedia = { media = it },
-                setError = { mediaError = it },
-                setLoading = { isImportingMedia = it },
-                clearText = {},
-            ) }
-        }
-    } else {
-        null
-    }
-
-    fun invalidateMediaImport() {
-        importGeneration += 1
-        importJob?.cancel()
-        importJob = null
-        isImportingMedia = false
-        media = null
-        mediaError = null
-    }
-
     fun dismissComposer() {
         if (!isSaving) {
-            invalidateMediaImport()
             onDismiss()
         }
     }
@@ -158,8 +72,8 @@ internal fun PageReactionComposerDialog(
     val validSelectedClubBookIDs = selectedClubBookIDs.intersect(eligibleClubBookIDs)
     val audienceIsValid = audience != PageReactionComposerAudience.Personalized ||
         (audienceOptionsLoaded && !audienceOptionsLoading && audienceOptionsError == null && validSelectedClubBookIDs.isNotEmpty())
-    val content = pageReactionDraftContent(media, text, altText)
-    val contentValid = content != null && !isImportingMedia
+    val content = pageReactionDraftContent(text, emoji)
+    val contentValid = content != null
     val canContinue = when (step) {
         PageReactionComposerStep.Audience -> audienceIsValid
         PageReactionComposerStep.Pages -> pagesValid
@@ -210,7 +124,6 @@ internal fun PageReactionComposerDialog(
         PageReactionComposerBody(
             scrollState = composerScrollState,
             errorMessage = errorMessage,
-            mediaError = mediaError,
         ) {
             when (step) {
                 PageReactionComposerStep.Audience -> PageReactionComposerAudienceStep(
@@ -251,22 +164,14 @@ internal fun PageReactionComposerDialog(
                 )
                 PageReactionComposerStep.Compose -> PageReactionComposerComposeStep(
                     text = text,
-                    altText = altText,
-                    media = media,
-                    isImportingMedia = isImportingMedia,
+                    emoji = emoji,
+                    characterCount = pageReactionCharacterCount(text, emoji),
                     enabled = !isSaving,
                     textFocusRequester = textFocusRequester,
                     copy = copy,
                     language = language,
                     onTextChange = { text = it },
-                    onAltTextChange = { altText = it },
-                    showMediaPickers = enableMediaPickers,
-                    onPickImage = { imagePicker?.launch("image/*") },
-                    onPickGif = { gifPicker?.launch("image/gif") },
-                    onRemoveMedia = {
-                        invalidateMediaImport()
-                        altText = ""
-                    },
+                    onOpenEmoji = { emojiPickerOpen = true },
                 )
                 PageReactionComposerStep.Review -> PageReactionComposerReviewStep(
                     audience = audience,
@@ -274,7 +179,6 @@ internal fun PageReactionComposerDialog(
                     audienceOptions = audienceOptions,
                     parsedStart = parsedStart,
                     content = content,
-                    media = media,
                     enabled = !isSaving,
                     copy = copy,
                     language = language,
@@ -300,6 +204,24 @@ internal fun PageReactionComposerDialog(
                     step = PageReactionComposerStep.entries[step.ordinal + 1]
                 }
             },
+        )
+    }
+
+    if (emojiPickerOpen) {
+        PageReactionComposerEmojiPicker(
+            copy = copy,
+            language = language,
+            selected = emoji,
+            onSelect = { chosen ->
+                emoji = chosen
+                text = limitedPageReactionText(text, chosen)
+                emojiPickerOpen = false
+            },
+            onClear = {
+                emoji = null
+                emojiPickerOpen = false
+            },
+            onDismiss = { emojiPickerOpen = false },
         )
     }
 

@@ -132,7 +132,6 @@ data class AccountUiState(
     val deletePasswordVisible: Boolean = false,
     val isDeleting: Boolean = false,
     val deleteError: String? = null,
-    val localImagePath: String? = null,
     val sessionIsMemoryOnly: Boolean = false,
     val accountExportRequest: com.bookclub.app.core.product.accountexport.AccountExportRequest? = null,
     val isLoadingAccountExport: Boolean = false,
@@ -178,7 +177,6 @@ data class LibraryUiState(
     /** UserBook annotation detail requests that are still hydrating. */
     val notesLoadingIds: Set<String> = emptySet(),
     /** Books where creating a review hit REVIEW_ALREADY_EXISTS; the page offers to edit it. */
-    val reviewConflictIds: Set<String> = emptySet(),
 )
 
 /**
@@ -194,6 +192,8 @@ data class ClubSettingsDraft(
     val description: String,
     val nameWasEdited: Boolean,
     val descriptionWasEdited: Boolean,
+    val avatarPreset: String?,
+    val avatarPresetWasEdited: Boolean,
     val allowsReadingImport: Boolean,
     val readingMode: String,
     val sharedReadingDurationDays: Int,
@@ -276,7 +276,7 @@ data class ClubsUiState(
     val acceptedMutationRefreshClubIds: Set<String> = emptySet(),
     val createName: String = "",
     val createDescription: String = "",
-    val createImageReference: String? = null,
+    val createAvatarPreset: String? = null,
     val createAllowsReadingImport: Boolean = true,
     val createReadingMode: String = "shared_reading",
     val createSharedReadingDurationDays: Int = 30,
@@ -290,8 +290,6 @@ data class ClubsUiState(
     val bookPickerAddingId: String? = null,
     val bookPickerError: String? = null,
     val settingsDraft: ClubSettingsDraft? = null,
-    val settingsImageReferences: Map<String, String?> = emptyMap(),
-    val imageErrors: Map<String, String> = emptyMap(),
     val invitationToken: String = "",
     val invitationIsInbound: Boolean = false,
     val invitationIntentId: Long = 0L,
@@ -327,16 +325,8 @@ data class ClubsUiState(
 
 sealed interface ProductSheet {
     data class Page(val userBookId: String) : ProductSheet
-    data class NoteEditor(
-        val userBookId: String,
-        val clubId: String,
-        val clubBookId: String,
-        val kind: String = com.bookclub.app.core.product.userbook.AnnotationKind.NOTE,
-        /** Set when editing the viewer's existing review; null composes a new annotation. */
-        val editingAnnotationId: String? = null,
-        val initialText: String = "",
-    ) : ProductSheet
     data object EditName : ProductSheet
+    data object EditAvatar : ProductSheet
     data object ChangePassword : ProductSheet
     data object DeleteAccount : ProductSheet
     data object ClubLimit : ProductSheet
@@ -388,7 +378,6 @@ data class ProductUiState(
     val streak: StreakUiState = StreakUiState(),
     val sheet: ProductSheet? = null,
     val sheetBackStack: List<ProductSheet> = emptyList(),
-    val noteEditorDraftDirty: Boolean = false,
     val toast: String? = null,
     val finishCelebrationBookId: String? = null,
     val mutationReconciliation: MutationReconciliationState? = null,

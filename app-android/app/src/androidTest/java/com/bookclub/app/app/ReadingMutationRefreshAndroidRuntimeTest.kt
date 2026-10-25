@@ -1,7 +1,5 @@
 package com.bookclub.app.app
 
-import android.graphics.Bitmap
-import android.graphics.Color
 import android.view.KeyEvent
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
@@ -13,7 +11,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.bookclub.app.MainActivity
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.ui.theme.BookclubTheme
-import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -201,8 +198,6 @@ class ReadingMutationRefreshAndroidRuntimeTest {
             val actions = BookclubActions(
                 showSheet = viewModel::showSheet,
                 dismissSheet = viewModel::dismissSheet,
-                selectClubSettingsImage = viewModel::selectClubSettingsImage,
-                removeClubSettingsImage = viewModel::removeClubSettingsImage,
                 updateClubSettingsDraft = viewModel::updateClubSettingsDraft,
                 updateClubSettings = viewModel::updateClubSettings,
                 deleteClub = viewModel::deleteClub,
@@ -232,6 +227,8 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                     readingMode = "free_choice",
                     sharedReadingDurationDays = 31,
                     lateJoinPolicy = "wait_for_next",
+                    avatarPreset = "book-04",
+                    avatarPresetWasEdited = true,
                 )
                 runOnMain {
                     var draft = originalDraft.copy(name = editedDraft.name, nameWasEdited = true)
@@ -251,13 +248,13 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                     actions.updateClubSettingsDraft(draft)
                     draft = draft.copy(lateJoinPolicy = editedDraft.lateJoinPolicy)
                     actions.updateClubSettingsDraft(draft)
-                    actions.selectClubSettingsImage(CLUB_ID, clubImagePng())
+                    draft = draft.copy(avatarPreset = "book-04", avatarPresetWasEdited = true)
+                    actions.updateClubSettingsDraft(draft)
                 }
                 val edited = awaitState(viewModel, "edited Club settings and staged image") { state ->
-                    state.product.clubs.settingsDraft == editedDraft &&
-                        state.product.clubs.settingsImageReferences[CLUB_ID] != null
+                    state.product.clubs.settingsDraft == editedDraft
                 }
-                val stagedImage = requireNotNull(edited.product.clubs.settingsImageReferences[CLUB_ID])
+                val stagedDraft = requireNotNull(edited.product.clubs.settingsDraft)
 
                 runOnMain { actions.showSheet(ProductSheet.ClubRulesInfo) }
                 awaitState(viewModel, "Rules sheet over Club settings") { state ->
@@ -267,8 +264,7 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                 pressBackUntilSheet(viewModel, ProductSheet.ClubSettings(CLUB_ID))
                 val returnedFromRules = awaitState(viewModel, "Back to Club settings") { state ->
                     state.product.sheet == ProductSheet.ClubSettings(CLUB_ID) &&
-                        state.product.clubs.settingsDraft == editedDraft &&
-                        state.product.clubs.settingsImageReferences[CLUB_ID] == stagedImage
+                        state.product.clubs.settingsDraft == stagedDraft
                 }
                 assertEquals(editedDraft, returnedFromRules.product.clubs.settingsDraft)
                 assertEquals(0, fixture.requestCount("PATCH", clubPatchPath))
@@ -281,8 +277,7 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                 runOnMain { actions.dismissSheet() }
                 val returnedFromDeleteCancel = awaitState(viewModel, "delete cancel returns to settings") { state ->
                     state.product.sheet == ProductSheet.ClubSettings(CLUB_ID) &&
-                        state.product.clubs.settingsDraft == editedDraft &&
-                        state.product.clubs.settingsImageReferences[CLUB_ID] == stagedImage
+                        state.product.clubs.settingsDraft == stagedDraft
                 }
                 assertEquals(editedDraft, returnedFromDeleteCancel.product.clubs.settingsDraft)
                 assertEquals(0, fixture.requestCount("PATCH", clubPatchPath))
@@ -291,8 +286,7 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                 runOnMain { actions.dismissSheet() }
                 val canceled = awaitState(viewModel, "explicit settings Cancel retires its draft") { state ->
                     state.product.sheet == null &&
-                        state.product.clubs.settingsDraft == null &&
-                        !state.product.clubs.settingsImageReferences.containsKey(CLUB_ID)
+                        state.product.clubs.settingsDraft == null
                 }
                 assertTrue(canceled.product.clubs.snapshots.containsKey(CLUB_ID))
                 assertTrue(canceled.product.clubs.summaries.containsKey(CLUB_ID))
@@ -304,7 +298,6 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                         state.product.clubs.settingsDraft?.clubId == CLUB_ID
                 }
                 assertEquals(originalDraft, reopened.product.clubs.settingsDraft)
-                assertFalse(reopened.product.clubs.settingsImageReferences.containsKey(CLUB_ID))
                 assertEquals(0, fixture.requestCount("PATCH", clubPatchPath))
             } finally {
                 activityScenario.close()
@@ -368,17 +361,4 @@ class ReadingMutationRefreshAndroidRuntimeTest {
         val store: ViewModelStore,
         val viewModel: SessionViewModel,
     )
-
-    private fun clubImagePng(): ByteArray {
-        val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
-        return try {
-            bitmap.eraseColor(Color.CYAN)
-            ByteArrayOutputStream().use { output ->
-                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
-                output.toByteArray()
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
 }

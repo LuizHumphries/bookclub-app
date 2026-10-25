@@ -10,7 +10,6 @@ import com.bookclub.app.core.product.reactions.PageReactionRow
 import com.bookclub.app.core.product.reactions.PageReactionTarget
 import com.bookclub.app.core.product.reactions.ReactionsScope
 import com.bookclub.app.core.product.safety.SafetyReportTarget
-import com.bookclub.app.feature.reactions.models.pageReactionMediaSource
 
 /** PageReaction rows of one expanded section. */
 internal fun LazyListScope.pageReactionRowItems(
@@ -24,7 +23,7 @@ internal fun LazyListScope.pageReactionRowItems(
     activeClubBookId: String?,
     viewerMembershipId: String?,
     viewerName: String?,
-    viewerImage: String?,
+    viewerAvatarPreset: String?,
     onDelete: (PageReactionRow) -> Unit,
     onAudience: (PageReactionRow) -> Unit,
 ) {
@@ -36,11 +35,6 @@ internal fun LazyListScope.pageReactionRowItems(
             language = language,
             onDelete = { onDelete(row) },
             onAudience = { onAudience(row) },
-            mediaSource = pageReactionMediaSource(
-                row = row,
-                target = pageReactionTarget,
-                loadMedia = actions.loadPageReactionMedia,
-            ),
             onHide = if (scope == ReactionsScope.Club && row.isViewer && row.membershipId != null) {
                 {
                     actions.hidePageReactionFromClub(
@@ -78,7 +72,7 @@ internal fun LazyListScope.pageReactionRowItems(
                 (scope == ReactionsScope.Club && viewerMembershipId != null && row.isViewer && row.membershipId != null),
             viewerIdentityKnown = viewerMembershipId != null,
             viewerName = viewerName,
-            viewerImage = viewerImage,
+            viewerAvatarPreset = viewerAvatarPreset,
         )
     }
 }

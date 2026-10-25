@@ -6,5 +6,5 @@ import kotlinx.serialization.Serializable
 data class APIPageReactionProfile(
     val userId: String,
     val displayName: String,
-    val image: String? = null,
+    val avatarPreset: String? = null,
 )

@@ -33,14 +33,14 @@ internal class ClubLifecycleController(
         clubId: String,
         name: String?,
         description: String?,
-        image: String?,
+        avatarPreset: String?,
         allowsReadingImport: Boolean?,
         readingMode: String = "free_choice",
         sharedReadingDurationDays: Int = 30,
         lateJoinPolicy: String = "wait_for_next",
         includeName: Boolean = true,
         includeDescription: Boolean = true,
-        includeImage: Boolean = true,
+        includeAvatarPreset: Boolean = false,
     ) {
         if (includeName && name?.trim().isNullOrEmpty()) {
             projection.setClubFailure(null, "clubSettingsFailed")
@@ -50,9 +50,9 @@ internal class ClubLifecycleController(
         val intent = clubUpdateIntent(
             clubId,
             listOf(
-                name?.trim(), description?.trim(), image, allowsReadingImport,
+                name?.trim(), description?.trim(), avatarPreset, allowsReadingImport,
                 readingMode, sharedReadingDurationDays.toString(), lateJoinPolicy,
-                includeName.toString(), includeDescription.toString(), includeImage.toString(),
+                includeName.toString(), includeDescription.toString(), includeAvatarPreset.toString(),
             ).joinToString("\u0000"),
         )
         val mutationId = mutationIdOrNull(intent) ?: return
@@ -63,9 +63,9 @@ internal class ClubLifecycleController(
                     id = clubId,
                     name = name?.trim()?.takeIf { includeName },
                     description = description?.trim()?.ifBlank { null },
-                    image = image,
+                    avatarPreset = avatarPreset,
                     includeDescription = includeDescription,
-                    includeImage = includeImage,
+                    includeAvatarPreset = includeAvatarPreset,
                     allowsReadingImport = allowsReadingImport,
                     readingMode = readingMode,
                     sharedReadingDurationDays = sharedReadingDurationDays,
@@ -76,11 +76,7 @@ internal class ClubLifecycleController(
                 mutationIntents.complete(intent)
                 projection.installClubProjection(club)
                 projection.updateClubsState {
-                    it.copy(
-                        settingsDraft = null,
-                        settingsImageReferences = it.settingsImageReferences - clubId,
-                        imageErrors = it.imageErrors - clubId,
-                    )
+                    it.copy(settingsDraft = null)
                 }
                 projection.setClubMutation(active = false)
                 closeAllSheets()
