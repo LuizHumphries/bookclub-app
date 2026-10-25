@@ -41,3 +41,5 @@ The per-feature `parity` blocks stay authoritative for pairing. Remove the Note 
 Interim Android contract fixes shipped with 2.5B: the account profile no longer picks or uploads a photo (the contract accepts only `name` and `avatarPreset` on `PATCH /v1/auth/account`), and Remove photo sends `avatarPreset: null`. The club-image hydration tests were removed because `getClubImage` and `getUserImage` now always return 410; 2.5C deletes `ClubImageHydrator` and the remaining media code.
 
 Android club create and settings no longer show the photo picker, and the club repository never sends `image` on create or update (the contract accepts only `avatarPreset`); 2.5C adds the preset picker.
+
+The Android page-reaction composer hides the image and GIF pickers (`enableMediaPickers` defaults to false), so it can only submit text or emoji, matching the contract. 2.5C deletes the media code.
