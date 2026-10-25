@@ -52,7 +52,7 @@ struct ReadingGoalSummaryCard: View {
                     .bookclubText(.labelBold)
                     .foregroundStyle(BookclubColor.primary)
                     .accessibilityIdentifier("reading-goal.reached")
-                Text(copy.readingGoalReachedBody(books: target, year: snapshot.year))
+                Text(copy.readingGoalReachedBody(books: snapshot.finishedCount, year: snapshot.year))
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)

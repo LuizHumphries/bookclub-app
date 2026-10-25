@@ -49,6 +49,9 @@ struct PendingMutationIntentDescriptor: Equatable, Sendable {
         case "user-book-rating":
             guard parts.count == 3 else { return nil }
             return Self(operation: "user-book.rating", target: String(parts[1]), payload: String(parts[2]))
+        case "user-book-planned-year":
+            guard parts.count == 3 else { return nil }
+            return Self(operation: "user-book.planned-year", target: String(parts[1]), payload: String(parts[2]))
         case "user-book-notes":
             guard parts.count == 3 else { return nil }
             return Self.sensitive(operation: "user-book.notes", target: String(parts[1]), payload: String(parts[2]))
