@@ -12,7 +12,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import com.bookclub.app.core.product.library.matches
 
 /** A descriptor is the only input accepted by the protected journal. */
 enum class MutationFieldClassification { Safe, Sensitive }

@@ -19,11 +19,13 @@ internal fun LibraryList(
     entries: List<LibraryBook>,
     copy: ProductCopy,
     language: ProductLanguage,
+    currentYear: Int,
+    onSetPlannedYear: (String, Int?) -> Unit,
     onOpenBook: (String) -> Unit,
 ) {
     BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
         entries.forEachIndexed { index, entry ->
-            LibraryListRow(entry, copy, language) { onOpenBook(entry.id) }
+            LibraryListRow(entry, copy, language, currentYear, onSetPlannedYear) { onOpenBook(entry.id) }
             if (index != entries.lastIndex) {
                 Box(
                     Modifier.fillMaxWidth().height(BookclubSpace.dividerHeight)

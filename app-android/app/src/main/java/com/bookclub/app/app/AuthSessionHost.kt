@@ -13,6 +13,8 @@ internal interface AuthSessionHost {
 
     fun loadStreak(month: java.time.LocalDate? = null)
 
+    fun loadReadingGoal(force: Boolean = false)
+
     fun loadEngagementSettings(force: Boolean = false)
 
     fun loadAge()

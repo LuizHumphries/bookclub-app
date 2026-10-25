@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.stateDescription
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryQuery
+import com.bookclub.app.feature.library.models.LibraryPlannedYearFilter
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubRadius
@@ -49,6 +50,7 @@ internal enum class LibraryFilterMenuPage {
     Root,
     Genre,
     Date,
+    PlannedYear,
 }
 
 /**

@@ -62,11 +62,14 @@ internal class UserBookRepository(
         id: String,
         rating: Double?,
         includeRating: Boolean,
+        plannedYear: Int?,
+        includePlannedYear: Boolean,
         mutationId: String,
     ): APIUserBook {
         val request = buildJsonObject {
             put("clientMutationId", mutationId)
             if (includeRating) put("rating", rating?.let(::JsonPrimitive) ?: JsonNull)
+            if (includePlannedYear) put("plannedYear", plannedYear?.let(::JsonPrimitive) ?: JsonNull)
         }
         return client.executeDecoded(
             OperationId.UPDATE_USER_BOOK,

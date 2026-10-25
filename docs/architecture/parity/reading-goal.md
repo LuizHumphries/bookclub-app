@@ -1,66 +1,141 @@
-# Reading goal parity manifest (iOS)
+# Reading goal parity manifest (Phase 2.11)
 
-Phase 2.10. The free yearly reading goal ("Meta de leitura") and the planned year on
-Want-to-read books. iOS is the product authority; Android 2.11 ports it from this file.
-Transport: API 2.7 (`GET`/`PUT /v1/reading-goals/{year}`, `PATCH /v1/user-books/{id}` with
-`plannedYear`). Dates are calendar components: the goal year follows the account time zone
-(`StreakStore.today`), never a UTC instant.
+This is a free yearly reading goal (`Meta de leitura`) and an account-local planned year for
+Want-to-read books. iOS is the product authority. Android mirrors the same behavior, public
+component APIs, file stems, and folder slots. The transport contract is API 2.7: `GET`/`PUT
+/v1/reading-goals/{year}` and `PATCH /v1/user-books/{id}` with `plannedYear`. Goal years follow the
+account time zone and calendar date; they are never derived from UTC instants.
 
-## Models, service and store
+## Goal behavior
 
-| Type | File |
-| --- | --- |
-| `ReadingGoalSnapshot`, `ReadingGoalPace`, `ReadingGoalBookPage`, `ReadingGoalFinishedBook`, `ReadingGoalPlannedBook`, `PutReadingGoalRequest` | `Models/ReadingGoalSnapshot.swift` |
-| `ReadingGoalFetching`, `ReadingGoalService` | `Services/ReadingGoalService.swift` |
-| `ReadingGoalStore`, `ReadingGoalList` | `Store/ReadingGoalStore.swift` |
+The current year through current year +10 is editable. Earlier years are read-only; a save is
+refused locally and the API answers `409 READING_GOAL_YEAR_READ_ONLY`. Target 0 removes a goal. Until
+the reader explicitly chooses a year, the selection follows the account-local current year after
+foreground and time-zone refresh. A failed refresh keeps the last good snapshot. Only a first load shows failure (Home hides the card;
+the goal view offers Try again). Finished and planned lists page independently. Refresh occurs on
+foreground, time-zone change and badge-affecting mutations. Session loss clears the snapshot and
+invalidates in-flight completions. Reached goals use calm copy only: no confetti, badge, push, or
+loss language. The feature has no entitlement or feature flag.
 
-Store behaviour to match: current year to +10 is editable, earlier years are read-only (a save
-there is refused locally; the API answers `409 READING_GOAL_YEAR_READ_ONLY`). A target of 0
-removes the goal. A failed refresh keeps the last good view; only a first load shows failure
-(Home says nothing, the screen shows Try again). Each list pages on its own. The store refreshes on
-foreground, time-zone change and every badge-affecting mutation, and forgets everything on session
-loss.
+## Mirrored files
 
-## UI components
-
-| Component | testTag / identifier | Notes |
+| Responsibility | iOS | Android |
 | --- | --- | --- |
-| `ReadingGoalHomeCard` | `home.reading-goal.card` | Home, after the streak calendar. Ring + "N of M books" + pace, or the invitation to set a goal. Tapping opens the screen. A failed load renders nothing. |
-| `ReadingGoalView` | n/a | Pushed route `readingGoal`; back button, title, year switcher, summary, two lists. |
-| `ReadingGoalYearSwitcher` | `reading-goal.year`, `.year.previous`, `.year.next` | Arrows stop at the range ends; 44pt/48dp targets. |
-| `ReadingGoalSummaryCard` | `reading-goal.edit`, `reading-goal.reached`, `reading-goal.pace` | Edit is absent for past years. Reached shows "Goal reached" with the month; no confetti, badge or push. |
-| `ReadingGoalRing` | n/a | Primary-only ring (132 / 56 compact, stroke 12 / 6) from `readingGoalRing` in `design-tokens.json`. Reduce Motion: no sweep animation. |
-| `ReadingGoalEditorSheet` | `reading-goal.editor.field`, `.save`, `.remove` | 1...1000 field with stepper; Remove only when a goal exists (sends 0). |
-| `ReadingGoalBookSection` | `reading-goal.finished`, `reading-goal.planned` | Cover rows, "Show more" when another page exists. |
-| `PersonalBookPlannedYearSection` | `book.planned-year` | Book detail, Want-to-read only. Years current...+10 plus clear. |
-| `LibraryPlannedYearMenu` | n/a | Library context menu "Read in…", Want-to-read only. |
+| Snapshot, pace, list page and book models | `app-ios/Bookclub/Features/ReadingGoal/Models/ReadingGoalSnapshot.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/models/ReadingGoalSnapshot.kt` |
+| Service protocol and implementation | `app-ios/Bookclub/Features/ReadingGoal/Services/ReadingGoalService.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/services/ReadingGoalService.kt` |
+| Store and request/session lifecycle | `app-ios/Bookclub/Features/ReadingGoal/Store/ReadingGoalStore.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/store/ReadingGoalStore.kt` |
+| Screen | `app-ios/Bookclub/Features/ReadingGoal/Views/ReadingGoalView.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/views/ReadingGoalView.kt` |
+| Home card | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalHomeCard.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalHomeCard.kt` |
+| Book lists | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalBookSection.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalBookSection.kt` |
+| Editor | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalEditorSheet.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalEditorSheet.kt` |
+| Progress ring | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalRing.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalRing.kt` |
+| Summary | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalSummaryCard.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalSummaryCard.kt` |
+| Year switcher | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalYearSwitcher.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalYearSwitcher.kt` |
+| Goal and planned-year copy | `app-ios/Bookclub/Core/Copy/BookclubCopy+ReadingGoal.swift` | `app-android/app/src/main/java/com/bookclub/app/core/copy/BookclubCopy+ReadingGoal.kt` |
+| Copy tests | `app-ios/BookclubTests/ReadingGoalTests/ReadingGoalCopyTests.swift` | `app-android/app/src/test/java/com/bookclub/app/feature/readinggoal/ReadingGoalCopyTests.kt` |
+| Snapshot tests | `app-ios/BookclubTests/ReadingGoalTests/ReadingGoalSnapshotTests.swift` | `app-android/app/src/test/java/com/bookclub/app/feature/readinggoal/ReadingGoalSnapshotTests.kt` |
+| Service API contract tests | `app-ios/BookclubTests/ReadingGoalTests/ReadingGoalServiceTests.swift` | `app-android/app/src/test/java/com/bookclub/app/feature/readinggoal/ReadingGoalServiceTests.kt` |
+| Store lifecycle and pagination tests | `app-ios/BookclubTests/ReadingGoalTests/ReadingGoalStoreTests.swift` | `app-android/app/src/test/java/com/bookclub/app/feature/readinggoal/ReadingGoalStoreTests.kt` |
 
-Library filter: `LibraryPlannedYearFilter` (any, none, year) lives in `LibraryQuery`; the menu in
-`LibraryQueryControls` is hidden until at least one book has a planned year. Filtering is client-side
-on `userBook.plannedYear`.
+Android also exercises app-resume dependency between streak date and goal year in
+`app-android/app/src/androidTest/java/com/bookclub/app/app/StreakMonthPagingAndroidRuntimeTest.kt`:
+the test holds refreshed stats before confirming the goal request uses the returned year. This
+host lifecycle test lives alongside Android's instrumented streak refresh tests; the shared store
+lifecycle contract remains in the paired store test files above.
 
-## Copy keys (English / Portuguese, `BookclubCopy+ReadingGoal.swift`)
+## Component API parity
 
-`readingGoalTitle` Reading goal / Meta de leitura · `readingGoalReached` Goal reached / Meta alcançada ·
-`readingGoalSetAction` · `readingGoalEditAction` · `readingGoalSaveAction` · `readingGoalRemoveAction` ·
-`readingGoalPace(difference:expected:)` ("N ahead of pace", "On pace", "Pace so far: X books" — facts only,
-never "behind") · `readingGoalReadIn(year)` Read in / Lidos em · `readingGoalPlannedFor(year)` Planned for /
-Planejados para · `plannedYearAction` Read in… / Ler em… · `plannedYearClearAction` · `plannedYearFilter*` ·
-`apiErrorReadingGoalYearReadOnly` · `apiErrorPlannedYearOutOfRange` · `apiErrorUserBookNotWantToRead`.
-VoiceOver/TalkBack label for the card: count and pace in one sentence, e.g. "12 of 24 books, 3 ahead of pace".
+| Component | Shared public inputs |
+| --- | --- |
+| `ReadingGoalView` | `store`, `onOpenBook` |
+| `ReadingGoalHomeCard` | `store`, `copy`, `onOpen` |
+| `ReadingGoalYearSwitcher` | `year`, `isCurrent`, `canShowPrevious`, `canShowNext`, `copy`, `onPrevious`, `onNext` |
+| `ReadingGoalSummaryCard` | `snapshot`, `isEditable`, `copy`, `onEdit` |
+| `ReadingGoalRing` | `fraction`, `isCompact`, `center` |
+| `ReadingGoalEditorSheet` | `year`, `initialTarget`, `isSaving`, `saveFailed`, `copy`, `onSave`, `onRemove`, `onCancel` |
+| `ReadingGoalBookSection` | `title`, `emptyText`, `items`, `hasNextPage`, `isLoadingMore`, `copy`, `identifier`, `onOpen`, `onShowMore` |
+| `ReadingGoalBookSection.Item` | `id`, `bookID`, `title`, `coverURL` |
 
-## Component pairing (iOS <-> Android)
+Android supplies app-wide `copy`, `language`, and the editor dismiss action through Compose
+`CompositionLocal`s; SwiftUI reads the corresponding environment values. These are stack-native
+environment adapters. Android `coverURL` is `String?`; iOS uses `URL?`. The year stepper uses the
+existing platform hit-area tokens (iOS `BookclubSpace.tapTarget` at 44pt and Android
+`BookclubSpace.minimumTouchTarget` at 48dp); the ring geometry is identical. All other copy, tags,
+ordering, enabled states, and observable behavior match. The summary card uses the same button
+variant and size (`tonal`/`md` and `Tonal`/`Medium`), resolving to each platform's `labelBold`
+style at 14/20 and weight 700. Its card uses the shared level-1 shadow token (8% primary/cobalt;
+10pt vertical offset and 15pt radius on iOS, 10dp native elevation on Android). SwiftUI applies the
+colored shadow directly; Compose `Surface` renders native elevation, so shadow color and feather
+vary by renderer even though the source token values match.
 
-Android 2.11 replaces each `ios-only` line below with a pair as it ports the component.
+## Planned-year parity
+
+The book detail row appears only for Want-to-read books. It offers current year through +10 and a
+clear action, disables while the book is mutating, and uses `book.planned-year` for automation and
+accessibility. Library offers the same `Read in…` choices only for Want-to-read books. The planned
+year filter (Any, None, or a year) is hidden until a planned year exists and filters locally on
+`userBook.plannedYear`. Its year choices come only from Want-to-read books and appear in ascending
+order.
+
+| Responsibility | iOS | Android |
+| --- | --- | --- |
+| API user-book model with `plannedYear` | `Features/UserBook/Models/APIUserBook.swift` | `feature/userbook/models/APIUserBook.kt` |
+| Library projection model | `app-ios/Bookclub/Features/Library/Models/LibraryBook.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/library/models/LibraryBook.kt` |
+| Library query and planned-year filter | `app-ios/Bookclub/Features/Library/Models/LibraryQuery.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/library/models/LibraryQuery.kt` |
+| Book detail planned-year control | `app-ios/Bookclub/Features/UserBook/Components/PersonalBookPlannedYearSection.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/userbook/components/PersonalBookPlannedYearSection.kt` |
+| Library planned-year menu | `app-ios/Bookclub/Features/Library/Components/LibraryPlannedYearMenu.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/library/components/LibraryPlannedYearMenu.kt` |
+| Library planned-year view | `app-ios/Bookclub/Features/Library/LibraryView.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/library/LibraryView.kt` |
+| Library planned-year tests | `app-ios/BookclubTests/LibraryTests/LibraryPlannedYearTests.swift` | `app-android/app/src/test/java/com/bookclub/app/feature/library/LibraryPlannedYearTests.kt` |
+| Home goal host | `app-ios/Bookclub/Features/Home/HomeView.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/home/HomeView.kt` |
+| User-book planned-year view | `app-ios/Bookclub/Features/UserBook/UserBookView.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/userbook/UserBookView.kt` |
+| Transport and persistence owners | `app-ios/Bookclub/Features/UserBook/Services/UserBookService+Library.swift` | `app-android/app/src/main/java/com/bookclub/app/core/product/userbook/UserBookApi.kt`, `UserBookRepository.kt` |
+
+Android shell wiring is in `BookclubApplication.kt` (service construction), `SessionViewModel.kt`
+(store lifetime and lifecycle refresh), `feature/streak/StreakController.kt` (awaiting the account
+date refresh before recomputing a goal year), `ProductUiState.kt` (state projection), `BookclubApp.kt`
+(copy/language environment), `NavigationHost.kt` / `SignedInApp.kt` (route and host composition),
+and `SessionSignOutReset.kt` (session-loss clearing). These files connect the feature; the goal
+business rules remain in `ReadingGoalStore`.
+
+`LibraryPlannedYearMenu` takes `entry`, `copy`, `currentYear`, and `onSelect` on both platforms.
+Compose also takes `content`, `onOpenBook`, and `modifier`: Android's long-press `combinedClickable`
+wraps the library row to preserve its existing tap action, and the caller's grid `weight` must land
+on that outer wrapper; SwiftUI's inline `Menu` modifier attaches to the row itself. The menu choices
+and mutation semantics are the same. `PersonalBookPlannedYearSection`
+takes `title`, `plannedYear`, `copy`, `currentYear`, and nullable `onChange` on both platforms.
+Android obtains language from its copy environment, as iOS does from SwiftUI's environment.
+
+## Tags and accessibility
+
+- `home.reading-goal.card`: one accessible button with count and pace in one sentence.
+- `reading-goal.year`, `.year.previous`, `.year.next`: selected year and bounded navigation.
+- `reading-goal.edit`, `reading-goal.reached`, `reading-goal.pace`: edit appears only for editable
+  years; reached is a calm factual state.
+- `reading-goal.finished`, `reading-goal.planned`, and each `.more`: independent lists and paging.
+- `reading-goal.editor.field`, `.save`, `.remove`: 1–1000 input; remove only when a goal exists.
+- `book.planned-year`: localized section title and current planned year/action as value.
+
+## Copy keys
+
+English and Portuguese values live in `BookclubCopy+ReadingGoal.swift` / `.kt`:
+`readingGoalTitle`, `readingGoalReached`, `readingGoalSetAction`, `readingGoalEditAction`,
+`readingGoalSaveAction`, `readingGoalRemoveAction`, `readingGoalPace(difference:expected:)`,
+`readingGoalReadIn(year)`, `readingGoalPlannedFor(year)`, `plannedYearAction`,
+`plannedYearClearAction`, `plannedYearFilter*`, `apiErrorReadingGoalYearReadOnly`,
+`apiErrorPlannedYearOutOfRange`, and `apiErrorUserBookNotWantToRead`. Pace language states only
+facts: “N ahead of pace”, “On pace”, or “Pace so far: X books”; never “behind”.
 
 ```parity
 ios: Features/ReadingGoal
 android: feature/readinggoal
-ios-only: ReadingGoalView - Android port pending (2.11)
-ios-only: ReadingGoalHomeCard - Android port pending (2.11)
-ios-only: ReadingGoalYearSwitcher - Android port pending (2.11)
-ios-only: ReadingGoalSummaryCard - Android port pending (2.11)
-ios-only: ReadingGoalRing - Android port pending (2.11)
-ios-only: ReadingGoalEditorSheet - Android port pending (2.11)
-ios-only: ReadingGoalBookSection - Android port pending (2.11)
+ReadingGoalView <-> ReadingGoalView
+ReadingGoalHomeCard <-> ReadingGoalHomeCard
+ReadingGoalYearSwitcher <-> ReadingGoalYearSwitcher
+ReadingGoalSummaryCard <-> ReadingGoalSummaryCard
+ReadingGoalRing <-> ReadingGoalRing
+ReadingGoalEditorSheet <-> ReadingGoalEditorSheet
+ReadingGoalBookSection <-> ReadingGoalBookSection
+ReadingGoalSnapshot <-> ReadingGoalSnapshot
+ReadingGoalService <-> ReadingGoalService
+ReadingGoalStore <-> ReadingGoalStore
 ```

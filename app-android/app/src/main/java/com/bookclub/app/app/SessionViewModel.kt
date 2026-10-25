@@ -67,8 +67,11 @@ import com.bookclub.app.feature.search.SearchController
 import com.bookclub.app.feature.sharedreading.state.SharedReadingController
 import com.bookclub.app.feature.sharedreading.state.SharedReadingHost
 import com.bookclub.app.feature.streak.StreakController
+import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
+import com.bookclub.app.feature.readinggoal.services.ReadingGoalFetching
 import com.bookclub.app.feature.userbook.state.UserBookControllers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,6 +80,7 @@ import kotlinx.coroutines.flow.update
 class SessionViewModel(
     private val repository: AuthRepository,
     private val productRepository: ProductRepository,
+    private val readingGoalService: ReadingGoalFetching,
     private val copy: ProductCopy,
     private val preferences: AppPreferences,
     private val appIconManager: AppIconManager,
@@ -116,6 +120,8 @@ class SessionViewModel(
     }
     private val badges = BadgesController(store, productRepository, copy, mutationIntents)
     private val streak = StreakController(store, productRepository)
+    private val readingGoal = ReadingGoalStore(store, readingGoalService)
+    internal val readingGoalStore: ReadingGoalStore get() = readingGoal
     private val communityNotes = CommunityNotesController(store, productRepository)
     private val push = PushController(store, productRepository, copy, pushTokenSynchronizer)
     private val search = SearchController(
@@ -341,6 +347,9 @@ class SessionViewModel(
         override fun loadBadges(force: Boolean): Unit =
             this@SessionViewModel.loadBadges(force)
 
+        override fun loadReadingGoal(force: Boolean): Unit =
+            this@SessionViewModel.loadReadingGoal(force)
+
         override fun abandonBookPickerMutation() =
             this@SessionViewModel.abandonBookPickerMutation()
 
@@ -442,6 +451,8 @@ class SessionViewModel(
         override fun loadStreak(month: java.time.LocalDate?): Unit =
             this@SessionViewModel.loadStreak(month)
 
+        override fun refreshReadingGoal() = this@SessionViewModel.refreshReadingGoal()
+
         override fun markAbsentCorrectionDeletions(): Unit =
             this@SessionViewModel.markAbsentCorrectionDeletions()
 
@@ -458,6 +469,7 @@ class SessionViewModel(
         productSync,
         search,
         streak,
+        readingGoal,
         reactions,
         clubs,
         clubBooks,
@@ -474,6 +486,8 @@ class SessionViewModel(
         override fun loadBadges(force: Boolean) = this@SessionViewModel.loadBadges(force)
 
         override fun loadStreak(month: java.time.LocalDate?) = this@SessionViewModel.loadStreak(month)
+
+        override fun loadReadingGoal(force: Boolean) = this@SessionViewModel.loadReadingGoal(force)
 
         override fun loadEngagementSettings(force: Boolean) = this@SessionViewModel.loadEngagementSettings(force)
 
@@ -599,7 +613,10 @@ class SessionViewModel(
     fun selectTab(tab: AppTab) {
         discardSettingsReturn()
         mutableState.update { current -> current.selectingTab(tab) }
-        if (tab == AppTab.Home) refreshStreakIfIdle()
+        if (tab == AppTab.Home) {
+            refreshStreakIfIdle()
+            readingGoal.loadIfNeeded()
+        }
     }
 
     fun setLanguage(language: ProductLanguage) {
@@ -655,6 +672,12 @@ class SessionViewModel(
     fun onAuthenticatedMutationSucceeded(operation: OperationId): Unit = productSync.onAuthenticatedMutationSucceeded(operation)
 
     fun loadStreak(month: java.time.LocalDate? = null): Unit = streak.loadStreak(month)
+
+    fun loadReadingGoal(force: Boolean = false) {
+        if (force) readingGoal.refresh() else readingGoal.loadIfNeeded()
+    }
+
+    fun refreshReadingGoal(forceTimeZoneRefresh: Boolean = false) = readingGoal.refreshIfIdle(forceTimeZoneRefresh)
 
     fun retryStreak() = streak.retryStreak()
 
@@ -781,6 +804,8 @@ class SessionViewModel(
     fun correctCompletion(userBookId: String) = userBookControllers.reading.correctCompletion(userBookId)
 
     fun setBookRating(userBookId: String, rating: Double?) = userBookControllers.userBook.setBookRating(userBookId, rating)
+
+    fun setBookPlannedYear(userBookId: String, year: Int?) = userBookControllers.userBook.setBookPlannedYear(userBookId, year)
 
     fun updateBookNoteAudience(
         userBookId: String,
@@ -1065,13 +1090,19 @@ class SessionViewModel(
         }
         synchronizePush(notificationPermissionGranted)
         loadEngagementSettings(force = true)
-        refreshStreakIfIdle(forceTimeZoneRefresh = true)
+        viewModelScope.launch {
+            streak.refreshStreakIfIdleAndAwait(forceTimeZoneRefresh = true)
+            readingGoal.refreshIfIdle(forceTimeZoneRefresh = true)
+        }
     }
 
     /** Refreshes date-based reads immediately when Android reports a device-zone change. */
     fun onDeviceTimeZoneChanged() {
         loadEngagementSettings(force = true)
-        streak.refreshForTimeZoneChange()
+        viewModelScope.launch {
+            streak.refreshForTimeZoneChangeAndAwait()
+            readingGoal.refreshIfIdle(forceTimeZoneRefresh = true)
+        }
     }
 
     fun enableNotifications(notificationPermissionGranted: Boolean) = push.enableNotifications(notificationPermissionGranted)
@@ -1189,6 +1220,7 @@ class SessionViewModel(
     class Factory(
         private val repository: AuthRepository,
         private val productRepository: ProductRepository,
+        private val readingGoalService: ReadingGoalFetching,
         private val copy: ProductCopy,
         private val preferences: AppPreferences,
         private val appIconManager: AppIconManager,
@@ -1202,6 +1234,7 @@ class SessionViewModel(
             return SessionViewModel(
                 repository,
                 productRepository,
+                readingGoalService,
                 copy,
                 preferences,
                 appIconManager,

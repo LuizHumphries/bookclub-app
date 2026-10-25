@@ -14,10 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
+import com.bookclub.app.feature.library.components.LibraryPlannedYearMenu
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubProgressBar
@@ -35,30 +35,30 @@ internal fun LibraryListRow(
     entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
+    currentYear: Int,
+    onSetPlannedYear: (String, Int?) -> Unit,
     onOpenBook: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().bookclubPress(role = Role.Button, onClick = onOpenBook)
-            .padding(horizontal = BookclubSpace.cardPaddingLg, vertical = BookclubSpace.stackSm),
-        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-        verticalAlignment = Alignment.CenterVertically,
+    LibraryPlannedYearMenu(
+        entry = entry,
+        copy = copy,
+        currentYear = currentYear,
+        onSelect = { year -> onSetPlannedYear(entry.id, year) },
+        onOpenBook = onOpenBook,
     ) {
-        BookclubCover(
-            entry.book.title,
-            entry.book.normalizedCoverUrl,
-            width = BookclubCoverMetric.smallWidth,
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-            Text(entry.book.title, style = BookclubThemeValues.type.bodyMedium, maxLines = 2)
-            Text(
-                entry.book.authorLine,
-                style = BookclubThemeValues.type.labelSmall,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-                maxLines = 1,
-            )
-            LibraryListStatus(entry, copy, language)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = BookclubSpace.cardPaddingLg, vertical = BookclubSpace.stackSm),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BookclubCover(entry.book.title, entry.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                Text(entry.book.title, style = BookclubThemeValues.type.bodyMedium, maxLines = 2)
+                Text(entry.book.authorLine, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant, maxLines = 1)
+                LibraryListStatus(entry, copy, language)
+            }
+            BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.outline)
         }
-        BookclubChevron(size = BookclubIconSize.small, tint = BookclubThemeValues.colors.outline)
     }
 }
 

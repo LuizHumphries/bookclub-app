@@ -39,7 +39,12 @@ follow `docs/architecture/refactor-playbook.md` and must not change behavior, co
   report-only (it always exits 0).
 - Never add a catch-all `Utils`, `Helpers`, `Misc`, or `Common`.
 - When the same UI or logic appears a second time, promote it to a shared component or Core type.
-- Use the same type names and folder slots on both platforms (feature map in the architecture doc).
+- Keep iOS and Android slices in strict parity: corresponding files, components, types,
+  responsibilities, props and variants, folder slots, testTags, copy keys, observable behavior,
+  layout, order, and state must match. The current iOS implementation is authoritative; do not
+  weaken or simplify iOS to fit an Android port. Differences are allowed only when SwiftUI, Kotlin,
+  Compose, or the platform stack requires them, and every such difference must be recorded in the
+  feature parity manifest.
 - Tests mirror source: one test file per source file or feature slice.
 - Run `python3 scripts/architecture/check_component_parity.py` after touching a feature's components;
   keep the feature's ```parity``` block in `docs/architecture/parity/<feature>.md` in sync.

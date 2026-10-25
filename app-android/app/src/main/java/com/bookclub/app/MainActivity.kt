@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
             SessionViewModel.Factory(
                 repository = dependencies.authRepository,
                 productRepository = dependencies.productRepository,
+                readingGoalService = dependencies.readingGoalService,
                 copy = dependencies.copy,
                 preferences = dependencies.preferences,
                 appIconManager = dependencies.appIconManager,
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
                     copy = dependencies.copy,
                     legalAccess = LegalAccessConfiguration.fromBuildConfig,
                     actions = actions,
+                    readingGoalStore = sessionViewModel.readingGoalStore,
                 )
             }
         }

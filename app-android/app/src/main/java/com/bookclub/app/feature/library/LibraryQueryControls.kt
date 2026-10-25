@@ -21,11 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.plannedYearFilterAll
+import com.bookclub.app.core.copy.plannedYearFilterLabel
+import com.bookclub.app.core.copy.plannedYearFilterNone
+import com.bookclub.app.core.copy.plannedYearOption
 import com.bookclub.app.core.product.library.LibraryCategoryOption
 import com.bookclub.app.core.product.library.LibraryDateFilter
 import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryGenreFilter
 import com.bookclub.app.feature.library.models.LibraryQuery
+import com.bookclub.app.feature.library.models.LibraryPlannedYearFilter
 import com.bookclub.app.core.product.library.LibrarySortOption
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -36,6 +41,7 @@ internal fun LibraryQueryControls(
     onQueryChange: (LibraryQuery) -> Unit,
     categories: List<com.bookclub.app.core.product.library.LibraryCategoryOption>,
     years: List<Int>,
+    plannedYears: List<Int>,
     copy: ProductCopy,
     language: ProductLanguage,
     isDateRangePickerPresented: Boolean,
@@ -46,6 +52,7 @@ internal fun LibraryQueryControls(
     val filterCount = listOf(
         query.genre != com.bookclub.app.core.product.library.LibraryGenreFilter.All,
         query.date != com.bookclub.app.core.product.library.LibraryDateFilter.All,
+        query.plannedYear != LibraryPlannedYearFilter.Any,
     ).count { it }
     val stackControls = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
     val sortTitle = copy.text("librarySortLabel", language)
@@ -61,6 +68,12 @@ internal fun LibraryQueryControls(
     val sortValue = librarySortValue(query, copy, language)
     val genreValue = libraryGenreValue(query, categories, copy, language)
     val dateValue = libraryDateValue(query, copy, language)
+    val plannedYearValue = when (val selected = query.plannedYear) {
+        LibraryPlannedYearFilter.Any -> copy.plannedYearFilterAll(language)
+        LibraryPlannedYearFilter.None -> copy.plannedYearFilterNone(language)
+        is LibraryPlannedYearFilter.Year -> copy.plannedYearOption(selected.year)
+    }
+    val showsPlannedYearFilter = plannedYears.isNotEmpty() || query.plannedYear != LibraryPlannedYearFilter.Any
 
     fun dismissMenu() {
         openMenu = null
@@ -131,6 +144,12 @@ internal fun LibraryQueryControls(
                         value = dateValue,
                         icon = Icons.Outlined.CalendarMonth,
                         onClick = { filterMenuPage = LibraryFilterMenuPage.Date },
+                    )
+                    if (showsPlannedYearFilter) LibraryFilterGroupItem(
+                        title = copy.plannedYearFilterLabel(language),
+                        value = plannedYearValue,
+                        icon = Icons.Outlined.CalendarMonth,
+                        onClick = { filterMenuPage = LibraryFilterMenuPage.PlannedYear },
                     )
                     LibraryClearFiltersItem(query, onQueryChange, copy, language, ::dismissMenu)
                 }
@@ -210,6 +229,41 @@ internal fun LibraryQueryControls(
                         },
                     )
                 }
+
+                LibraryFilterMenuPage.PlannedYear -> {
+                    LibraryFilterMenuHeader(copy.plannedYearFilterLabel(language)) {
+                        filterMenuPage = LibraryFilterMenuPage.Root
+                    }
+                    LibraryQueryOptionItem(
+                        title = copy.plannedYearFilterAll(language),
+                        selected = query.plannedYear == LibraryPlannedYearFilter.Any,
+                        selectedLabel = copy.text("selectedOption", language),
+                        onClick = {
+                            onQueryChange(query.copy(plannedYear = LibraryPlannedYearFilter.Any))
+                            dismissMenu()
+                        },
+                    )
+                    LibraryQueryOptionItem(
+                        title = copy.plannedYearFilterNone(language),
+                        selected = query.plannedYear == LibraryPlannedYearFilter.None,
+                        selectedLabel = copy.text("selectedOption", language),
+                        onClick = {
+                            onQueryChange(query.copy(plannedYear = LibraryPlannedYearFilter.None))
+                            dismissMenu()
+                        },
+                    )
+                    plannedYears.forEach { year ->
+                        LibraryQueryOptionItem(
+                            title = copy.plannedYearOption(year),
+                            selected = query.plannedYear == LibraryPlannedYearFilter.Year(year),
+                            selectedLabel = copy.text("selectedOption", language),
+                            onClick = {
+                                onQueryChange(query.copy(plannedYear = LibraryPlannedYearFilter.Year(year)))
+                                dismissMenu()
+                            },
+                        )
+                    }
+                }
             }
         }
     }
@@ -239,7 +293,7 @@ internal fun LibraryQueryControls(
             Box(Modifier.fillMaxWidth().heightIn(min = BookclubSpace.minimumTouchTarget)) {
                 LibraryUtilityControl(
                     title = filterTitle,
-                    value = "$genreValue, $dateValue",
+                    value = if (showsPlannedYearFilter) "$genreValue, $dateValue, $plannedYearValue" else "$genreValue, $dateValue",
                     leadingIcon = Icons.Outlined.Tune,
                     isActive = filterCount > 0,
                     accessibilityTitle = copy.text("libraryQueryFilterLabel", language),

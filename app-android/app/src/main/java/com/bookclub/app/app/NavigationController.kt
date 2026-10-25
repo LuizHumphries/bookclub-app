@@ -127,6 +127,7 @@ internal class NavigationController(
                 loadInvitations(route.clubId)
             }
             is AppRoute.Badges -> loadBadges()
+            AppRoute.ReadingGoal -> loadReadingGoal(true)
             else -> Unit
         }
     }

@@ -40,8 +40,12 @@ scope is the two native applications:
 A future `app-web/` will live in the same repository when its implementation
 begins. The applications share product language, API contracts, acceptance
 criteria, and test fixtures. They do not share runtime UI or domain source code
-by default. Prefer the conventions of each platform over forced structural
-symmetry.
+by default. Their corresponding feature files, components, types, responsibilities,
+props and variants, folder slots, testTags, copy keys, observable behavior, layout,
+order, and state must match. The current iOS implementation is authoritative; do not
+weaken or simplify iOS to fit an Android port. Allow only differences required by
+SwiftUI, Kotlin, Compose, or the platform stack, and document each in the feature's
+parity manifest.
 
 The first release supports the implemented backend MVP: authentication,
 personal libraries, reading records and progress, private clubs, club books,

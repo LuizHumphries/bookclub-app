@@ -156,6 +156,11 @@ internal class StreakController(
         }
     }
 
+    internal suspend fun refreshStreakIfIdleAndAwait(forceTimeZoneRefresh: Boolean = false) {
+        refreshStreakIfIdle(forceTimeZoneRefresh)
+        awaitLatestStreakLoad()
+    }
+
     /** A device-zone broadcast invalidates any in-flight date read before loading the new day. */
     internal fun refreshForTimeZoneChange() {
         if (mutableState.value.session !is SessionState.Authenticated) return
@@ -165,5 +170,18 @@ internal class StreakController(
         streakLoadJob = null
         streakJobRefreshesStats = false
         loadStreak(forceTimeZoneRefresh = true)
+    }
+
+    internal suspend fun refreshForTimeZoneChangeAndAwait() {
+        refreshForTimeZoneChange()
+        awaitLatestStreakLoad()
+    }
+
+    private suspend fun awaitLatestStreakLoad() {
+        while (true) {
+            val load = streakLoadJob ?: return
+            load.join()
+            if (streakLoadJob === load) return
+        }
     }
 }

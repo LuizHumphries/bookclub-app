@@ -1212,3 +1212,10 @@ object BookclubShadows {
         BookclubClubReactionCardMetric.labelShadowBlur / 2f,
     )
 }
+/** `components.readingGoalRing` — Home and reading-goal progress ring geometry. */
+object BookclubReadingGoalRingMetric {
+    val diameter = 132.dp
+    val diameterCompact = 56.dp
+    val stroke = 12.dp
+    val strokeCompact = 6.dp
+}

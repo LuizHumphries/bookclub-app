@@ -19,6 +19,7 @@ internal interface ProductSyncHost {
     val clubRemovalGenerations: MutableMap<String, Long>
     fun hydrateUserBook(userBookId: String, allowWhenNotVisible: Boolean = false)
     fun loadStreak(month: java.time.LocalDate? = null)
+    fun refreshReadingGoal()
     fun markAbsentCorrectionDeletions()
     fun removeClubLocally(clubId: String)
     val streakMonthCache: StreakMonthCache

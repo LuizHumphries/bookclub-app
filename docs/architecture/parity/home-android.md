@@ -5,7 +5,7 @@ per file, named like the iOS file. Pairing is in the `parity` block of `home.md`
 
 | Composable | File | Props |
 | --- | --- | --- |
-| `HomeScreen` | `HomeScreen.kt` | `state`, `user`, `copy`, `actions`, `greetingHour` |
+| `HomeView` | `HomeView.kt` | `state`, `user`, `copy`, `actions`, `greetingHour`, `readingGoalStore` |
 | `homeGreetingText` | `HomeGreeting.kt` | `copy`, `language`, `readings`, `hour` |
 | `HomeCarouselHeader` | `HomeCarouselHeader.kt` | `title`, `count`, `pageIndex`, `pageCount`, `pageAccessibility` |
 | `HomeCarouselPager` | `HomeCarouselPager.kt` | `items`, `pagerState`, `key`, `content` (slot) |

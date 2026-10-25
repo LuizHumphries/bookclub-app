@@ -12,6 +12,7 @@ import com.bookclub.app.core.product.library.*
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.userbook.*
+import com.bookclub.app.core.copy.plannedYearFailed
 import com.bookclub.app.feature.library.LibraryHost
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -220,6 +221,34 @@ internal class UserBookController(
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)
                 setLibraryError(userBookId, error, "bookUpdateFailed")
+            }
+        }
+    }
+
+    fun setBookPlannedYear(userBookId: String, plannedYear: Int?) {
+        if (userBookId in mutableState.value.product.library.mutatingIds) return
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        val currentYear = mutableState.value.product.streak.today.year
+        if (!entry.isWantToRead || plannedYear != null && plannedYear !in currentYear..(currentYear + 10)) return
+        if (entry.userBook.plannedYear == plannedYear) return
+        val intent = userBookPlannedYearIntent(userBookId, plannedYear)
+        val mutationId = mutationIdOrNull(intent) ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.updateUserBook(
+                    id = userBookId,
+                    plannedYear = plannedYear,
+                    includePlannedYear = true,
+                    mutationId = mutationId,
+                )
+            }.onSuccess {
+                mutationIntents.complete(intent)
+                applyUserBook(it)
+                finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, copy.plannedYearFailed(mutableState.value.language))
             }
         }
     }

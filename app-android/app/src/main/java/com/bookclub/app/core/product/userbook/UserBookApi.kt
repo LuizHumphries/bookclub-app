@@ -29,6 +29,8 @@ interface UserBookApi {
         id: String,
         rating: Double? = null,
         includeRating: Boolean = false,
+        plannedYear: Int? = null,
+        includePlannedYear: Boolean = false,
         mutationId: String = mutationId(),
     ): APIUserBook
 

@@ -17,7 +17,6 @@ import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import kotlinx.coroutines.CancellationException
-import com.bookclub.app.core.product.library.matches
 
 enum class AccountField {
     Name,

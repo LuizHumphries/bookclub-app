@@ -100,6 +100,8 @@ internal fun userBookAnnotationDeleteIntent(userBookId: String, annotationId: St
     MutationIntent.safe("user-book.annotation.delete", "$userBookId/$annotationId")
 internal fun userBookRatingIntent(userBookId: String, rating: Double?) =
     MutationIntent.safe("user-book.rating", userBookId, rating?.toString() ?: "nil")
+internal fun userBookPlannedYearIntent(userBookId: String, plannedYear: Int?) =
+    MutationIntent.safe("user-book.planned-year", userBookId, plannedYear?.toString() ?: "clear")
 internal fun userBookDeleteIntent(userBookId: String) = MutationIntent.safe("user-book.delete", userBookId)
 internal fun readingCreateIntent(userBookId: String) = MutationIntent.safe("reading.create", userBookId)
 internal fun readingProgressIntent(recordId: String, page: Int, readAt: PartialDate? = null) =

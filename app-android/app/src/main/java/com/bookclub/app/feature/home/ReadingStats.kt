@@ -8,7 +8,6 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
-import com.bookclub.app.core.product.library.matches
 import com.bookclub.app.ui.RecompositionProbe
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubStatStrip

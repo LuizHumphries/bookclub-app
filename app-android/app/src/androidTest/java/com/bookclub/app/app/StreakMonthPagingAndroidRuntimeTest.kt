@@ -12,6 +12,7 @@ import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
+import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
 import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.TimeoutCancellationException
@@ -46,6 +47,8 @@ class StreakMonthPagingAndroidRuntimeTest {
     @Volatile private var failCalendar = false
 
     @Volatile private var calendarGate: java.util.concurrent.CountDownLatch? = null
+    @Volatile private var statsGate: java.util.concurrent.CountDownLatch? = null
+    @Volatile private var statsAsOfDate = "2026-10-08"
 
     private val interceptor = Interceptor { chain ->
         val request = chain.request()
@@ -54,8 +57,16 @@ class StreakMonthPagingAndroidRuntimeTest {
         val body = when {
             request.method == "GET" && path == "/v1/auth/me" ->
                 """{"user":{"id":"reader-1","name":"Test Reader","email":"reader@example.test","emailVerified":true}}"""
-            path == "/v1/reading-stats" ->
-                """{"timeZone":"UTC","asOfDate":"2026-10-08","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}"""
+            path == "/v1/engagement-settings" ->
+                """{"timeZone":"UTC","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":0}"""
+            path == "/v1/reading-stats" -> {
+                statsGate?.await(15, java.util.concurrent.TimeUnit.SECONDS)
+                """{"timeZone":"UTC","asOfDate":"$statsAsOfDate","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}"""
+            }
+            path.startsWith("/v1/reading-goals/") -> {
+                val year = path.substringAfterLast('/').toInt()
+                """{"year":$year,"targetBooks":null,"finishedCount":0,"pace":null,"reachedAt":null,"plannedAndFinished":0,"finishedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}"""
+            }
             path == "/v1/reading-calendar" -> {
                 calendarGate?.await(15, java.util.concurrent.TimeUnit.SECONDS)
                 """{"days":[{"date":"${request.url.queryParameter("from")}","books":[],"moreCount":0,"pagesAdvanced":5}]}"""
@@ -87,6 +98,7 @@ class StreakMonthPagingAndroidRuntimeTest {
             vm = SessionViewModel(
                 repository = AuthRepository(api, credentials),
                 productRepository = ProductRepository(api),
+                readingGoalService = ReadingGoalService(api),
                 copy = ProductCopy.load(context),
                 preferences = AppPreferences(context),
                 appIconManager = AppIconManager(context),
@@ -176,6 +188,36 @@ class StreakMonthPagingAndroidRuntimeTest {
         main { vm.showStreakMonth(+1) }
         await(vm, "october refetched") { count("/v1/reading-calendar") == 4 && it.product.streak.visibleMonth == october && !it.product.streak.isLoadingCalendar }
         assertEquals(2, count("/v1/reading-stats"))
+    }
+
+    @Test
+    fun appResumeRefreshesGoalAfterTheAccountYearRefresh() = fixture { vm ->
+        val initialStatsRequests = count("/v1/reading-stats")
+        val initialNextYearGoals = count("/v1/reading-goals/2027")
+        val gate = java.util.concurrent.CountDownLatch(1)
+        statsAsOfDate = "2027-01-02"
+        statsGate = gate
+        try {
+            main { vm.onAppResume(false) }
+            await(vm, "resume stats request started") {
+                count("/v1/reading-stats") == initialStatsRequests + 1
+            }
+
+            gate.countDown()
+            await(vm, "goal for the refreshed account year loaded") {
+                it.product.streak.today.year == 2027 &&
+                    2027 in it.product.readingGoal.viewsByYear &&
+                    2027 !in it.product.readingGoal.loadingYears
+            }
+
+            assertEquals(2027, vm.state.value.product.readingGoal.selectedYear)
+            assertFalse(vm.state.value.product.readingGoal.hasChosenYear)
+            assertEquals(initialNextYearGoals + 1, count("/v1/reading-goals/2027"))
+        } finally {
+            gate.countDown()
+            statsGate = null
+            statsAsOfDate = "2026-10-08"
+        }
     }
 
     @Test

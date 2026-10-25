@@ -26,7 +26,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
-import com.bookclub.app.core.product.library.LibraryQuery
+import com.bookclub.app.feature.library.models.LibraryQuery
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubEmptyStateTone
@@ -42,7 +42,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 @Composable
-fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
+fun LibraryView(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
     val library = state.product.library
     val language = state.language
     var query by remember { mutableStateOf(LibraryQuery()) }
@@ -54,6 +54,12 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
         (library.entries.mapNotNull { it.selectedLibraryDate?.atZone(ZoneId.systemDefault())?.year } + LocalDate.now().year)
             .distinct()
             .sortedDescending()
+    }
+    val plannedYears = remember(library.entries) {
+        library.entries.filter { it.isWantToRead }
+            .mapNotNull { it.userBook.plannedYear }
+            .distinct()
+            .sorted()
     }
     val entries = libraryEntries(library.entries, library.filter, query)
 
@@ -112,6 +118,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                         onQueryChange = { query = it },
                         categories = categoryOptions,
                         years = years,
+                        plannedYears = plannedYears,
                         copy = copy,
                         language = language,
                         isDateRangePickerPresented = isDateRangePickerPresented,
@@ -136,7 +143,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     rowEntries.forEach { entry ->
-                                        LibraryTile(entry, copy, language, Modifier.weight(1f)) {
+                                        LibraryTile(entry, copy, language, Modifier.weight(1f), state.product.streak.today.year, actions.setBookPlannedYear) {
                                             actions.openDetail(AppRoute.PersonalBook(entry.id))
                                         }
                                     }
@@ -147,7 +154,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                             }
                         }
                     } else {
-                        LibraryList(entries, copy, language) { id ->
+                        LibraryList(entries, copy, language, state.product.streak.today.year, actions.setBookPlannedYear) { id ->
                             actions.openDetail(AppRoute.PersonalBook(id))
                         }
                     }
@@ -158,10 +165,10 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
 }
 
 private fun libraryEntries(
-    entries: List<LibraryEntry>,
+    entries: List<LibraryBook>,
     filter: LibraryFilter,
     query: LibraryQuery = LibraryQuery(),
-): List<LibraryEntry> = query.applyTo(entries, filter)
+): List<LibraryBook> = query.applyTo(entries, filter)
 
 private fun libraryFilterLabel(copy: ProductCopy, language: ProductLanguage, filter: LibraryFilter): String = copy.text(
     when (filter) {

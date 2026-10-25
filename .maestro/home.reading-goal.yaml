@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags:
   - regression
   - platform-ios
+  - platform-android
   - home.reading-goal
 
 ---
@@ -38,6 +39,10 @@ tags:
 - tapOn:
     id: tab.home
 # No goal yet: the card invites the reader to set one.
+- extendedWaitUntil:
+    visible:
+      id: home.streak.calendar
+    timeout: 15000
 - scrollUntilVisible:
     element:
       id: home.reading-goal.card
@@ -53,6 +58,14 @@ tags:
     visible:
       id: reading-goal.editor.field
     timeout: 5000
+- tapOn:
+    id: reading-goal.editor.field
+- eraseText: 5
+- inputText: "10000"
+- tapOn:
+    id: reading-goal.editor.save
+- assertVisible:
+    id: reading-goal.editor.field
 - tapOn:
     id: reading-goal.editor.field
 - eraseText: 5
@@ -77,5 +90,8 @@ tags:
 # Back on Home the card now carries the goal.
 - tapOn:
     text: "(Back|Voltar)"
+- scrollUntilVisible:
+    element:
+      id: home.reading-goal.card
 - assertVisible:
     id: home.reading-goal.card

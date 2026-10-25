@@ -11,6 +11,8 @@ import com.bookclub.app.core.security.AndroidKeystoreCredentialStore
 import com.bookclub.app.core.security.ResilientCredentialStore
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.AppIconManager
+import com.bookclub.app.feature.readinggoal.services.ReadingGoalFetching
+import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
 import okhttp3.OkHttpClient
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
@@ -18,6 +20,7 @@ data class BookclubDependencies(
     val apiClient: ApiClient,
     val authRepository: AuthRepository,
     val productRepository: ProductRepository,
+    val readingGoalService: ReadingGoalFetching,
     val copy: ProductCopy,
     val pushTokenSynchronizer: PushInstallationSynchronizer,
     val preferences: AppPreferences,
@@ -42,6 +45,7 @@ class BookclubApplication : Application() {
             apiClient = apiClient,
             authRepository = AuthRepository(apiClient, credentials),
             productRepository = ProductRepository(apiClient),
+            readingGoalService = ReadingGoalService(apiClient),
             copy = ProductCopy.load(this),
             pushTokenSynchronizer = PushInstallationSynchronizer(
                 credentials = credentials,

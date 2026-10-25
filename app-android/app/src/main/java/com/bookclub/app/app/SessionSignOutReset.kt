@@ -11,6 +11,7 @@ import com.bookclub.app.feature.reactions.state.ReactionsController
 import com.bookclub.app.feature.search.SearchController
 import com.bookclub.app.feature.sharedreading.state.SharedReadingController
 import com.bookclub.app.feature.streak.StreakController
+import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
 import com.bookclub.app.feature.userbook.state.UserBookControllers
 import kotlinx.coroutines.Job
 
@@ -25,6 +26,7 @@ internal class SessionSignOutReset(
     private val productSync: ProductSyncController,
     private val search: SearchController,
     private val streak: StreakController,
+    private val readingGoal: ReadingGoalStore,
     private val reactions: ReactionsController,
     private val clubs: ClubsControllers,
     private val clubBooks: ClubBooksControllers,
@@ -76,6 +78,7 @@ internal class SessionSignOutReset(
         pendingCompletionCorrections.clear()
         productLoadJob?.cancel()
         streakLoadJob?.cancel()
+        readingGoal.clearForSessionLoss()
         searchJob?.cancel()
         authorSearchJob?.cancel()
         clubBookSearchJob?.cancel()
