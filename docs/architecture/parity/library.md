@@ -64,8 +64,14 @@ android-only: LibraryHost - narrow interface the controller calls back into; the
 android-only: LibraryFilterMenuItems - Compose dropdown menu rows; iOS builds native Menu content inline
 android-only: PastDatePickerDialog - Material single-day picker (also used by BookclubPartialDatePicker); iOS uses the native DatePicker
 android-only: LibraryBookDetailScreen - Android hosts "View more details" as a route screen; iOS pushes BookSearchDetailView from UserBook
+pending: LibraryStatsAction <-> LibraryStatsAction - Phase 2.13 Android port pending; same folder slot and public inputs required
 ```
 
 `LibraryBook` and `LibraryQuery` now pair from `Features/Library/Models/` to
 `feature/library/models/`. The data-only model is consumed by Core's library service/filter code;
 that dependency follows the iOS source slot and does not extend to feature UI or state.
+
+Phase 2.12 authoritative `Components/LibraryStatsAction.swift` inputs: `copy: BookclubCopy`,
+`onOpen: () -> Void`. A medium tonal chart-bar button tagged `library.stats.open`, after title
+controls and before shelf content, visible for a known true API flag even on an empty library.
+Copy: `advancedStatsTitle`. Android same file/slot/inputs/tag/variant is pending Phase 2.13.

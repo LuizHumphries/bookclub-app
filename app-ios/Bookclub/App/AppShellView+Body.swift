@@ -43,7 +43,12 @@ extension AppShellView {
             searchModel.clearPendingMutationJournal()
             badges.clearForSessionLoss()
             readingGoal.clearForSessionLoss()
+            entitlements.clearForSessionLoss()
+            readingInsights.clearForSessionLoss()
+            libraryImport.clearForSessionLoss()
         }
+        .modifier(AppShellPerksLifecycle(authService: authService, entitlements: entitlements,
+            readingInsights: readingInsights, libraryImport: libraryImport, navigation: $navigation))
         .onChange(of: authService.currentUser?.id) { _, accountID in
             changelogStep = 0
             badges.bindPendingMutationAccount(accountID)
@@ -128,6 +133,7 @@ extension AppShellView {
             }
         }
         .environment(toasts)
+        .environment(\.accountCapacityLimits, entitlements.snapshot?.account.limits)
         .environment(\.bookCommunityServices, BookCommunityServices(notes: bookSearchService, safety: clubService.contractService))
         .bookclubToast(toasts, bottomInset: tabBarHeight)
         .overlay {
@@ -212,6 +218,7 @@ extension AppShellView {
                 // sheet. The identity forces the prefilled field to follow that
                 // replacement instead of retaining the old State initializer value.
                 .id(intentID)
+                .environment(\.accountCapacityLimits, entitlements.snapshot?.account.limits)
                 .onAppear {
                     // Keep the first intent for the lifetime of this sheet. If a second
                     // link replaces its content, the old sheet's dismissal remains
@@ -225,9 +232,12 @@ extension AppShellView {
     }
 
     private func refreshReadingTimeZoneAndStreak() async {
+        async let capabilities: Void = entitlements.refresh(force: true)
+        async let unlockedYears: Void = readingInsights.refreshUnlockedYears()
         await pushSettingsModel.load(language: settings.language)
         await streak.refresh()
         await readingGoal.refresh()
+        _ = await (capabilities, unlockedYears)
     }
 }
 

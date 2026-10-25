@@ -101,6 +101,7 @@ android-only: AccountVerificationController - Android email verification control
 android-only: AuthController - Android sign-in and sign-up controller; iOS counterpart is AccountViewModel (Features/Auth/State)
 android-only: AuthFormWriter - Android auth form state writer; iOS AccountViewModel mutates its own fields
 android-only: AuthMessages - Android auth error copy mapping; iOS maps messages inside AccountViewModel+SignIn
+pending: AccountPerksGroup <-> AccountPerksGroup - Phase 2.13 Android port pending; same folder slot and public inputs required
 ```
 
 The data-export group follows Legal and precedes the final Account/danger group on
@@ -119,3 +120,11 @@ terminal statuses can admit another mutation. After `delivery_unknown`, it follo
 the server cooldown and can create a new mutation only after that cooldown expires.
 Both groups schedule one cancellable refresh at `nextAllowedAt`, so a screen left
 open enables the action at the deadline without polling.
+
+Phase 2.12 authoritative `Components/AccountPerksGroup.swift` inputs, in order:
+`canOpenRetrospectiva: Bool`, `canImportLibrary: Bool`, `copy: BookclubCopy`,
+`onOpenRetrospectiva: () -> Void`, `onOpenLibraryImport: () -> Void`. The group appears after
+Profile/before Security, with Retrospectiva then Goodreads import rows and one divider only
+when both are visible. Empty group/header omitted. Exact tags: `account.retrospectiva.open`,
+`account.import-goodreads.open`; copy: `accountPerksSectionTitle`, `retrospectivaTitle`,
+`libraryImportTitle`. Standard BookclubSettingsGroup/Row components; Android port pending 2.13.

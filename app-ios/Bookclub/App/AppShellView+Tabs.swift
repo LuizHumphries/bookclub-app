@@ -41,7 +41,9 @@ extension AppShellView {
                 isFilterRequested: navigation.isLibraryFilterRequested,
                 onNavigate: navigate,
                 onOpenBook: open,
-                plannedYearBase: streak.today.year
+                plannedYearBase: streak.today.year,
+                canOpenStats: entitlements.snapshot?.perks.advancedStats == true,
+                onOpenStats: { navigation.path.append(.advancedStats) }
             )
         case .clubs:
             ClubsView(
@@ -66,9 +68,11 @@ extension AppShellView {
                 model: accountModel,
                 pushSettingsModel: pushSettingsModel,
                 badges: badges,
-                onOpenBadges: {
-                    navigation.path = [.badges]
-                }
+                onOpenBadges: { navigation.path = [.badges] },
+                canOpenRetrospectiva: readingInsights.canOpenRetrospectiva,
+                canImportLibrary: entitlements.snapshot?.perks.libraryImport == true,
+                onOpenRetrospectiva: { navigation.path.append(.retrospectiva) },
+                onOpenLibraryImport: { navigation.path.append(.libraryImport) }
             )
         }
     }

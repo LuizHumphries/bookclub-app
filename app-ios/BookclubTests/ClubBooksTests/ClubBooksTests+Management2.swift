@@ -175,25 +175,6 @@ extension ClubBooksTests {
         XCTAssertEqual(clubCreateErrorMessage(for: otherFailure, copy: english), english.apiErrorInternal)
     }
 
-    func testClubsTabCreateAndEnterActionsUseFreeLimitAtTwoMemberships() {
-        func club(_ id: String, owner: Bool, state: ClubState = .open) -> ClubSummary {
-            ClubSummary(id: id, name: id, memberCount: 1, isOwner: owner, reading: nil, state: state)
-        }
-        XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubs: []))
-        XCTAssertFalse(isClubEntryBlockedByFreeLimit(clubs: []))
-        XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubs: [club("a", owner: true)]))
-        XCTAssertFalse(isClubEntryBlockedByFreeLimit(clubs: [club("a", owner: false)]))
-        // Two total Memberships block both actions, owned or joined.
-        let joinedTwo = [club("a", owner: false), club("b", owner: false)]
-        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubs: joinedTwo))
-        XCTAssertTrue(isClubEntryBlockedByFreeLimit(clubs: joinedTwo))
-        // A Closed owned Club frees an open-owned place but still holds a Membership.
-        let ownedClosedPlusJoined = [club("a", owner: true, state: .closed), club("b", owner: false)]
-        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubs: ownedClosedPlusJoined))
-        XCTAssertTrue(isClubEntryBlockedByFreeLimit(clubs: ownedClosedPlusJoined))
-        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubs: joinedTwo + [club("c", owner: false)]))
-    }
-
     func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
         let service = ClubService(client: try makeAuthService().apiClient)
         let owner = makeTestMembership(role: "owner")

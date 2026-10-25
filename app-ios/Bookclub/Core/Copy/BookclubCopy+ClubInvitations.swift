@@ -174,7 +174,7 @@ extension BookclubCopy {
         case "INVITATION_NOT_FOUND", "INVALID_TOKEN":
             return localized("This invite link is invalid. Ask for a new one.", "Este link de convite é inválido. Peça um novo.")
         case "CLUB_CAPACITY_REACHED":
-            return localized("This club has no open seat right now.", "Este clube não tem vaga agora.")
+            return localized("This invitation has reached a club or account capacity limit.", "Este convite atingiu um limite de capacidade do clube ou da conta.")
         case "CLUB_CLOSED":
             return localized("This club is closed. Ask an owner to reopen it.", "Este clube está fechado. Peça ao proprietário para reabri-lo.")
         case "USER_CLUB_LIMIT_REACHED":

@@ -17,5 +17,8 @@ enum AppRoute: Hashable {
     case sharedReading(String)
     case badges
     case readingGoal
+    case advancedStats
+    case retrospectiva
+    case libraryImport
     case clubMembers(String)
 }

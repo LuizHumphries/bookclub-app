@@ -34,3 +34,9 @@ Members of split types that were `private`/`private(set)` became internal so sib
 ## iOS and Android differences
 
 None introduced; parity script paths now point at the moved files.
+
+Phase 2.12 adds the three session-owned perk stores and routes to the iOS shell. Android wiring
+is pending Phase 2.13. `AppShellView+Perks.swift` isolates lifecycle modifiers solely because the
+combined SwiftUI body exceeded compiler type-check limits; it adds no separate state owner.
+Account deletion has the narrow `AuthService.onAccountDeleted(String)` callback bound at shell
+construction to remove only that account's last import ID after authoritative204.

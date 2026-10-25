@@ -1,0 +1,71 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - account.import-goodreads
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript: ../scripts/maestro/fixture-enable-perks.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: helpers/sign-in-form.yaml
+    env:
+      AUTH_EMAIL: "qa.reader@example.test"
+      AUTH_PASSWORD: "fixture-password-123"
+      AUTH_EXPECTED_ID: shell
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.import-goodreads.open
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: account.import-goodreads.open
+- tapOn:
+    id: library-import.choose-file
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Browse|Explorar"
+      - tapOn: "On My iPhone|No Meu iPhone"
+      # Files exposes the label separately; select the actual document thumbnail.
+      - tapOn:
+          point: 18%, 28%
+- extendedWaitUntil:
+    visible: "Review unmatched books|Revise os livros não encontrados"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: library-import.row.00000000-0000-4000-8000-0000000000a1.resolve
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: library-import.row.00000000-0000-4000-8000-0000000000a1.resolve
+- extendedWaitUntil:
+    visible:
+      id: library-import.resolver.result.field-guide-to-wonder
+    timeout: 10000
+- tapOn:
+    id: library-import.resolver.result.field-guide-to-wonder
+- scrollUntilVisible:
+    element:
+      id: library-import.row.00000000-0000-4000-8000-0000000000a2.skip
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: library-import.row.00000000-0000-4000-8000-0000000000a2.skip
+- scrollUntilVisible:
+    element:
+      id: library-import.status
+    direction: UP
+    centerElement: true
+- extendedWaitUntil:
+    visible: "Import complete|Importação concluída"
+    timeout: 10000
+- assertVisible: "2 imported · 1 skipped · 0 to review|2 importados · 1 ignorados · 0 para revisar"

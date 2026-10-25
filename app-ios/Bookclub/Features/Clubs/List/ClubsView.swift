@@ -16,7 +16,6 @@ struct ClubsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingEnterClub = false
-    @State private var isShowingClubLimit = false
 
     init(
         store: LibraryStore,
@@ -125,17 +124,11 @@ struct ClubsView: View {
                 invitationCoordinator.endManualPresentation()
             }
         }
-        .sheet(isPresented: $isShowingClubLimit) {
-            ClubCreationLimitSheet(copy: copy)
-        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ClubsFloatingActions(
                 copy: copy,
                 dynamicTypeSize: dynamicTypeSize,
-                isEnterBlocked: isClubEntryBlockedByFreeLimit(clubs: store.clubs),
-                isCreateBlocked: isClubCreationBlockedByFreeLimit(clubs: store.clubs),
-                onEnterClub: { isShowingEnterClub = true },
-                onClubLimit: { isShowingClubLimit = true }
+                onEnterClub: { isShowingEnterClub = true }
             )
                 .padding(.trailing, BookclubSpace.containerMargin)
                 .padding(.top, BookclubSpace.gutter)

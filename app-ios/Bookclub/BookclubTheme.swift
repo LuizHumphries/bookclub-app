@@ -4383,3 +4383,11 @@ extension View {
         )
     }
 }
+
+// Reading insights story viewport and identical local export/preview canvas.
+enum BookclubPerksMetric {
+    static let storyHeight: CGFloat = 440
+    static let shareWidth: CGFloat = 320
+    static let shareHeight: CGFloat = 400
+    static let shareScale: CGFloat = 3
+}

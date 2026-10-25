@@ -1219,3 +1219,11 @@ object BookclubReadingGoalRingMetric {
     val stroke = 12.dp
     val strokeCompact = 6.dp
 }
+
+// Canonical iOS ReadingInsights viewport/export metrics (port pending Phase 2.13).
+object BookclubPerksMetric {
+    val storyHeight = 440.dp
+    val shareWidth = 320.dp
+    val shareHeight = 400.dp
+    const val shareScale = 3
+}

@@ -34,6 +34,8 @@ The same names are used on both platforms so a slice can be compared file agains
 | Account | `Features/Account` | `feature.account` | profile, name/photo, settings, language, appearance, app icon, delete account |
 | Home | `Features/Home` | `feature.home` | home tab, cards, greeting |
 | ReadingGoal | `Features/ReadingGoal` | `feature.readinggoal` | yearly goal, progress and pace, finished and planned book lists |
+| ReadingInsights | `Features/ReadingInsights` | `feature.readinginsights` (pending 2.13) | advanced aggregates, unlocked annual stories and local share |
+| LibraryImport | `Features/LibraryImport` | `feature.libraryimport` (pending 2.13) | Goodreads picker, progress, unmatched resolution |
 | Streak | `Features/Streak` | `feature.streak` | streak, calendar, day log |
 | Library | `Features/Library` | `feature.library` | library tab, filters, grid/list, add book |
 | UserBook | `Features/UserBook` | `feature.userbook` | personal book screen, reading progress, ratings, notes, reviews |
@@ -146,3 +148,7 @@ ruby scripts/architecture/sync_xcodeproj.rb              # sync Bookclub.xcodepr
 
 Agents and skills: `.claude/agents/feature-splitter.md` does a split, `.claude/agents/parity-reviewer.md`
 reviews one, and `.claude/skills/feature-structure/SKILL.md` is the short rule card.
+
+Core Entitlements owns effective capability flags and API limit snapshots; it is session scoped.
+The Phase 2.12 iOS-first components are recorded with explicit pending Android pairs in their
+manifests; pending is never an assertion of parity or a native-only exception.

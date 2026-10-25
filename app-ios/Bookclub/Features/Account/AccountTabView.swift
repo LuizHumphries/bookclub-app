@@ -16,6 +16,10 @@ struct AccountTabView: View {
     let badges: BadgesStore?
     let onOpenBadges: () -> Void
     var legalAccess = LegalAccessConfiguration()
+    let canOpenRetrospectiva: Bool
+    let canImportLibrary: Bool
+    let onOpenRetrospectiva: () -> Void
+    let onOpenLibraryImport: () -> Void
 
     init(
         user: AuthUser?,
@@ -25,7 +29,9 @@ struct AccountTabView: View {
         pushSettingsModel: PushSettingsModel? = nil,
         badges: BadgesStore? = nil,
         onOpenBadges: @escaping () -> Void = {},
-        legalAccess: LegalAccessConfiguration = LegalAccessConfiguration()
+        legalAccess: LegalAccessConfiguration = LegalAccessConfiguration(),
+        canOpenRetrospectiva: Bool = false, canImportLibrary: Bool = false,
+        onOpenRetrospectiva: @escaping () -> Void = {}, onOpenLibraryImport: @escaping () -> Void = {}
     ) {
         self.user = user
         self.sessionIsMemoryOnly = sessionIsMemoryOnly
@@ -35,6 +41,8 @@ struct AccountTabView: View {
         self.badges = badges
         self.onOpenBadges = onOpenBadges
         self.legalAccess = legalAccess
+        self.canOpenRetrospectiva = canOpenRetrospectiva; self.canImportLibrary = canImportLibrary
+        self.onOpenRetrospectiva = onOpenRetrospectiva; self.onOpenLibraryImport = onOpenLibraryImport
     }
 
     @Environment(AppSettings.self) private var settings
@@ -60,6 +68,9 @@ struct AccountTabView: View {
             }
 
             ProfileGroup(user: user, copy: copy, model: model, badges: badges, onOpenBadges: onOpenBadges)
+
+            AccountPerksGroup(canOpenRetrospectiva: canOpenRetrospectiva, canImportLibrary: canImportLibrary,
+                copy: copy, onOpenRetrospectiva: onOpenRetrospectiva, onOpenLibraryImport: onOpenLibraryImport)
 
             SecurityGroup(
                 copy: copy,

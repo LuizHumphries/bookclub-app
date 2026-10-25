@@ -157,9 +157,13 @@
       "s6": 48
     },
     "ratio": {
-      "bookCoverHeightToWidth": 1.5
+      "bookCoverHeightToWidth": 1.5,
+      "retrospectivaExportScale": 3
     },
     "size": {
+      "readingInsightsStoryHeight": 440,
+      "retrospectivaShareWidth": 320,
+      "retrospectivaShareHeight": 400,
       "buttonLarge": 56,
       "buttonMedium": 48,
       "buttonSmall": 40,
@@ -823,6 +827,7 @@
       "rule": "One tile for every stat strip: a number over its label, centred. A tile with a destination is one button whose accessible name is the label and the value together, with a hint naming the destination; a tile without one is plain text and carries no button trait. At accessibility Dynamic Type sizes the strip reflows to two columns. Only counts that map to a real list are tappable; Pages and Days are not."
     },
     "progressBar": { "trackHeight": { "ref": "primitives.size.progressBarHeight" }, "track": { "ref": "semantic.color.surfaceContainerHigh" }, "fill": { "ref": "semantic.color.tertiary" }, "value": "Always show numeric/state text in addition to color." },
+    "readingInsights": { "storyHeight": { "ref": "primitives.size.readingInsightsStoryHeight" }, "shareWidth": { "ref": "primitives.size.retrospectivaShareWidth" }, "shareHeight": { "ref": "primitives.size.retrospectivaShareHeight" }, "shareScale": { "ref": "primitives.ratio.retrospectivaExportScale" }, "rule": "Preview and local export render the same card. Identity is omitted unless explicitly enabled; exported pixels are 960 by 1200." },
     "readingGoalRing": { "diameter": { "ref": "primitives.size.goalRingDiameter" }, "diameterCompact": { "ref": "primitives.size.goalRingDiameterCompact" }, "stroke": { "ref": "primitives.size.goalRingStroke" }, "strokeCompact": { "ref": "primitives.size.goalRingStrokeCompact" }, "track": { "ref": "semantic.color.surfaceContainerHigh" }, "fill": { "ref": "semantic.color.primary" }, "value": "The ring is decoration over the numeric sentence, which always says the count. The fill is always primary: an accent never signals pace, and there is no behind state." },
     "bookCover": { "shape": { "ref": "semantic.shape.cover" }, "heightToWidthRatio": { "ref": "primitives.ratio.bookCoverHeightToWidth" }, "sizes": { "large": { "ref": "primitives.size.coverLarge" }, "hero": { "ref": "primitives.size.coverHero" }, "medium": { "ref": "primitives.size.coverMedium" }, "small": { "ref": "primitives.size.coverSmall" } }, "placeholder": "stable title-derived accent fill/ink; never a gradient", "edge": "0.5px on-surface tint only to preserve pale artwork", "imageFit": "aspect-fill and crop inside the cover slot; source-image dimensions never participate in layout", "rule": "One large/hero cover at most per screen." },
     "libraryBookCard": {

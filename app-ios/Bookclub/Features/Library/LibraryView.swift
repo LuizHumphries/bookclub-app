@@ -15,6 +15,8 @@ struct LibraryView: View {
     let onOpenBook: (String) -> Void
     /// The account-local year, which bounds the planned years the server accepts.
     var plannedYearBase = Calendar.current.component(.year, from: .now)
+    var canOpenStats = false
+    var onOpenStats: () -> Void = {}
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -83,6 +85,8 @@ struct LibraryView: View {
                     listLabel: copy.libraryListView
                 )
             }
+
+            if canOpenStats { LibraryStatsAction(copy: copy, onOpen: onOpenStats) }
 
             Group {
                 if store.loadFailed && store.books.isEmpty && !store.isInitialLoad {
