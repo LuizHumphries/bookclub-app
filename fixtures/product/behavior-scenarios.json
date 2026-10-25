@@ -1125,7 +1125,9 @@
         "fetch unlocked years without perk",
         "retain lapsed unlocked years",
         "only GET intentionally selected year",
-        "share locally with identity off by default"
+        "share locally with identity off by default",
+        "use compact share-card spacing with an included nonempty name so both name and brand remain visible",
+        "bound optional genre/name summaries to one/two lines with native tail ellipsis and actual full source text"
       ],
       "iosEvidence": [
         "RetrospectivaView",

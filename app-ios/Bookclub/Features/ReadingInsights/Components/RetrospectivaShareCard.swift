@@ -5,16 +5,17 @@ struct RetrospectivaShareCard: View {
     let identity: String?
     let copy: BookclubCopy
     var body: some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+        let includedIdentity = identity.flatMap { $0.isEmpty ? nil : $0 }
+        VStack(alignment: .leading, spacing: includedIdentity == nil ? BookclubSpace.stackLg : BookclubSpace.stackSm) {
             Text(String(snapshot.year)).bookclubText(.headlineLg).foregroundStyle(BookclubColor.primary)
             Text(copy.retrospectivaTotals).bookclubText(.headlineMd)
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 LabeledContent(copy.advancedStatsBooks, value: String(snapshot.totals.booksFinished))
                 LabeledContent(copy.advancedStatsPages, value: String(snapshot.totals.pagesFinished))
             }.bookclubText(.headlineSm)
-            if let genre = snapshot.topGenres.first { Text(genre.name).bookclubText(.bodyMd) }
+            if let genre = snapshot.topGenres.first { Text(genre.name).bookclubText(.bodyMd).lineLimit(1) }
             Spacer(minLength: 0)
-            if let identity, !identity.isEmpty { Text(identity).bookclubText(.labelBold) }
+            if let includedIdentity { Text(includedIdentity).bookclubText(.labelBold).lineLimit(2) }
             Text(copy.retrospectivaShareBrand).bookclubText(.headlineSm).foregroundStyle(BookclubColor.primary)
         }
         .padding(BookclubSpace.s3)

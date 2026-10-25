@@ -115,6 +115,12 @@ Share section follows the story. One 320×400 logical canvas is used for preview
 (960×1200 PNG). Identity omitted by default; optional actual nonempty AuthUser.name only.
 No email/handle fallback. UIKit sheet is the only share adapter difference. Temp export removed
 on dismissal/session exit. Android must match this exported identity-off card exactly.
+The identity-off variant retains `stackLg` (40) outer spacing. An included nonempty name uses
+`stackSm` (12) outer spacing so the actual name and final brand fit in the same fixed canvas;
+the same nonempty-name predicate chooses the spacing and renders the name. Android mirrors
+this variant after the iOS-first fix; public inputs, text roles, order and canvas stay unchanged.
+The optional genre summary is one line and included name summary is at most two lines, with
+native tail ellipsis. Both receive the actual full source text; no alternate identity is invented.
 
 Validated identity-off reference: `_phase2-evidence/ios-perks/retrospectiva-identity-off-ios.png`
 (outside Git worktree), 960×1200 pixels, en-US/dark, year2025, totals13/4200, Fiction. SHA-256:
