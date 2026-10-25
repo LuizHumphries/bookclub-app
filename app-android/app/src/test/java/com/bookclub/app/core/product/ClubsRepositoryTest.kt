@@ -76,7 +76,7 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
 
         val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
         assertEquals("Books", body["description"]?.toString()?.trim('"'))
-        assertEquals("image-ref", body["image"]?.toString()?.trim('"'))
+        assertFalse(body.containsKey("image"))
         assertFalse(body.containsKey("sharedReadingDurationDays"))
         assertFalse(body.containsKey("lateJoinPolicy"))
         assertEquals("true", body["allowsReadingImport"]?.toString())
