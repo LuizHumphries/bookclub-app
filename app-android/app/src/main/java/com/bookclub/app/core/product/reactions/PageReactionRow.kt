@@ -47,7 +47,7 @@ fun APIClubBookPageReaction.toPageReactionRow(viewerMembershipId: String?): Page
     createdAt = createdAt,
     updatedAt = updatedAt,
     authorName = author?.profile?.displayName,
-    authorAvatarPreset = author?.profile?.avatarPreset,
+    authorAvatarPreset = author?.profile?.avatarPreset.takeUnless { profileRestricted },
     membershipId = author?.membershipId,
     isViewer = viewerMembershipId != null && author.membershipId == viewerMembershipId,
     profileRestricted = profileRestricted || author.profile == null,

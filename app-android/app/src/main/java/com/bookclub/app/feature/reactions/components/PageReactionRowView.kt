@@ -132,7 +132,7 @@ internal fun PageReactionRowView(
                     BookclubAvatar(
                         name = memberIdentityName,
                         id = row.membershipId.orEmpty(),
-                        preset = row.authorAvatarPreset,
+                        preset = if (row.profileRestricted) null else row.authorAvatarPreset,
                         size = BookclubSpace.avatarDefault,
                     )
                     Text(
