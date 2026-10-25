@@ -1,5 +1,6 @@
 package com.bookclub.app.core.product.userbook
 
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeDecoded
@@ -30,10 +31,10 @@ internal class UserBookRepository(
     private val client: ApiClient,
     private val paging: ProductPaging,
 ) : UserBookApi {
-    override suspend fun listUserBooks(pageLimit: Int): List<UserBook> = paging.allPages(
+    override suspend fun listUserBooks(pageLimit: Int): List<APIUserBook> = paging.allPages(
         operation = OperationId.LIST_USER_BOOKS,
         pageLimit = pageLimit,
-        itemIdentity = UserBook::id,
+        itemIdentity = APIUserBook::id,
     )
 
     override suspend fun listReadingRecords(pageLimit: Int): List<ReadingRecord> = paging.allPages(
@@ -42,12 +43,12 @@ internal class UserBookRepository(
         itemIdentity = ReadingRecord::id,
     )
 
-    override suspend fun getUserBook(id: String): UserBook = client.executeDecoded(
+    override suspend fun getUserBook(id: String): APIUserBook = client.executeDecoded(
         OperationId.GET_USER_BOOK,
         pathParameters = mapOf("userBookId" to id),
     )
 
-    override suspend fun addUserBook(source: String, externalId: String, mutationId: String): UserBook =
+    override suspend fun addUserBook(source: String, externalId: String, mutationId: String): APIUserBook =
         client.executeDecoded(
             OperationId.CREATE_USER_BOOK,
             jsonBody = body(
@@ -62,7 +63,7 @@ internal class UserBookRepository(
         rating: Double?,
         includeRating: Boolean,
         mutationId: String,
-    ): UserBook {
+    ): APIUserBook {
         val request = buildJsonObject {
             put("clientMutationId", mutationId)
             if (includeRating) put("rating", rating?.let(::JsonPrimitive) ?: JsonNull)

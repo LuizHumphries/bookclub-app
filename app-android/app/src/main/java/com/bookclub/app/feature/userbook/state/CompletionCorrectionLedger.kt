@@ -103,7 +103,7 @@ internal class CompletionCorrectionLedger(
                 val oldRecordId = replacement.payload ?: return@forEach
                 val book = mutableState.value.product.library.entries
                     .firstOrNull { it.id == replacement.target } ?: return@forEach
-                if (book.history.any { it.id == oldRecordId } || book.currentRecord?.id == oldRecordId) {
+                if (book.history.any { it.id == oldRecordId } || book.record?.id == oldRecordId) {
                     return@forEach
                 }
                 val deletion = entries.asReversed()
@@ -120,10 +120,10 @@ internal class CompletionCorrectionLedger(
                 deletion?.let {
                     mutationIntents.mark(it, MutationPhase.Completed)
                 }
-                val currentRecord = book.currentRecord
-                if (currentRecord != null &&
-                    currentRecord.id != oldRecordId &&
-                    currentRecord.readingStatus in setOf(
+                val record = book.record
+                if (record != null &&
+                    record.id != oldRecordId &&
+                    record.readingStatus in setOf(
                         ReadingStatus.Reading,
                         ReadingStatus.Paused,
                         ReadingStatus.Unknown,

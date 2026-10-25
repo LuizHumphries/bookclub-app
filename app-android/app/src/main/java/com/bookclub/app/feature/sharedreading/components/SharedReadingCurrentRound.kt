@@ -5,7 +5,7 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.feature.sharedreading.models.formatSharedDate
 import com.bookclub.app.feature.sharedreading.models.parseInstant
@@ -16,7 +16,7 @@ import java.time.Instant
 internal fun SharedReadingCurrentRound(
     round: SharedReadingRound,
     books: List<ClubBook>,
-    library: List<LibraryEntry>,
+    library: List<LibraryBook>,
     viewerMembershipId: String?,
     allowsReadingImport: Boolean,
     allowParticipantSelection: Boolean,

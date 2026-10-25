@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -17,7 +17,7 @@ internal fun SharedReadingParticipantSelectionSheet(
     round: SharedReadingRound,
     readingId: String,
     books: List<ClubBook>,
-    library: List<LibraryEntry>,
+    library: List<LibraryBook>,
     allowsReadingImport: Boolean,
     deadlinePassed: Boolean,
     isMutating: Boolean,

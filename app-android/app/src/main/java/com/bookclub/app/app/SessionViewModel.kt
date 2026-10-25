@@ -1,5 +1,6 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.feature.userbook.models.ReviewSaveResult
 import android.content.Intent
 import androidx.compose.runtime.getValue
@@ -56,6 +57,7 @@ import com.bookclub.app.feature.clubs.state.InvitationsHost
 import com.bookclub.app.feature.communitynotes.CommunityNotesController
 import com.bookclub.app.feature.library.LibraryController
 import com.bookclub.app.feature.library.LibraryHost
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.push.models.PushDestination
 import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
 import com.bookclub.app.feature.push.state.PushController
@@ -269,7 +271,7 @@ class SessionViewModel(
         override fun refreshClubProjectionsAfterLibraryMutation(userBookId: String): Unit =
             this@SessionViewModel.refreshClubProjectionsAfterLibraryMutation(userBookId)
 
-        override fun insertUserBook(userBook: UserBook): Unit =
+        override fun insertUserBook(userBook: APIUserBook): Unit =
             this@SessionViewModel.insertUserBook(userBook)
 
         override var productHasLoaded: Boolean
@@ -423,13 +425,13 @@ class SessionViewModel(
         override fun loadPastReadReviews(clubId: String, force: Boolean): Unit =
             this@SessionViewModel.loadPastReadReviews(clubId, force)
 
-        override fun joinLibrary(userBooks: List<UserBook>, records: List<ReadingRecord>): List<LibraryEntry> =
+        override fun joinLibrary(userBooks: List<APIUserBook>, records: List<ReadingRecord>): List<LibraryBook> =
             this@SessionViewModel.joinLibrary(userBooks, records)
 
         override fun pendingCompletionCorrectionBookIds(): Set<String> =
             this@SessionViewModel.pendingCompletionCorrectionBookIds()
 
-        override fun preserveHydratedNotes(fresh: List<LibraryEntry>, previous: List<LibraryEntry>): List<LibraryEntry> =
+        override fun preserveHydratedNotes(fresh: List<LibraryBook>, previous: List<LibraryBook>): List<LibraryBook> =
             this@SessionViewModel.preserveHydratedNotes(fresh, previous)
 
         override val clubRemovalGenerations: MutableMap<String, Long> get() = this@SessionViewModel.clubRemovalGenerations
@@ -1125,9 +1127,9 @@ class SessionViewModel(
     private fun updateAccountState(transform: (AccountUiState) -> AccountUiState) = store.updateAccountState(transform)
 
     private fun joinLibrary(
-        userBooks: List<UserBook>,
+        userBooks: List<APIUserBook>,
         records: List<ReadingRecord>,
-    ): List<LibraryEntry> = library.joinLibrary(userBooks, records)
+    ): List<LibraryBook> = library.joinLibrary(userBooks, records)
 
     private fun refreshClubProjectionsAfterLibraryMutation(
         userBookId: String,
@@ -1136,11 +1138,11 @@ class SessionViewModel(
     private fun pendingCompletionCorrectionBookIds(): Set<String> = userBookControllers.corrections.pendingCompletionCorrectionBookIds()
 
     private fun preserveHydratedNotes(
-        fresh: List<LibraryEntry>,
-        previous: List<LibraryEntry>,
-    ): List<LibraryEntry> = library.preserveHydratedNotes(fresh, previous)
+        fresh: List<LibraryBook>,
+        previous: List<LibraryBook>,
+    ): List<LibraryBook> = library.preserveHydratedNotes(fresh, previous)
 
-    private fun insertUserBook(userBook: UserBook): Unit = library.insertUserBook(userBook)
+    private fun insertUserBook(userBook: APIUserBook): Unit = library.insertUserBook(userBook)
 
     private fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState): Unit = clubs.projection.updateClubsState(transform)
 

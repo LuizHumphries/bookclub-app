@@ -38,7 +38,7 @@ internal class ReadingController(
         val capturedSessionGeneration = store.sessionGeneration
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val bounded = page.coerceIn(0, entry.pageCount.coerceAtLeast(0))
-        val reusableRecord = entry.currentRecord?.takeIf {
+        val reusableRecord = entry.record?.takeIf {
             it.readingStatus in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
         }
         val pageAdvancesActivity = bounded > (reusableRecord?.currentPage ?: 0)
@@ -164,7 +164,7 @@ internal class ReadingController(
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
         val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
         val capturedSessionGeneration = store.sessionGeneration
-        val record = entry?.currentRecord?.takeIf { it.readingStatus == ReadingStatus.Reading }
+        val record = entry?.record?.takeIf { it.readingStatus == ReadingStatus.Reading }
         if (record == null || accountID == null || userBookId in mutableState.value.product.library.mutatingIds) {
             onResult(Result.failure(IllegalStateException("The book cannot take progress right now")))
             return
@@ -206,7 +206,7 @@ internal class ReadingController(
             return
         }
         val createIntent = readingCreateIntent(userBookId)
-        val transitionIntent = entry.currentRecord?.let { record ->
+        val transitionIntent = entry.record?.let { record ->
             if (entry.status == ReadingStatus.Paused) {
                 readingTransitionIntent(record.id, ReadingTransition.Resume.name)
             } else null
@@ -220,9 +220,9 @@ internal class ReadingController(
         viewModelScope.launch {
             sessionRunCatching {
                 when (entry.status) {
-                    ReadingStatus.Reading -> entry.currentRecord
+                    ReadingStatus.Reading -> entry.record
                     ReadingStatus.Paused -> productRepository.transitionReading(
-                        entry.currentRecord!!.id,
+                        entry.record!!.id,
                         ReadingTransition.Resume,
                         requireNotNull(mutationId),
                     )
@@ -250,7 +250,7 @@ internal class ReadingController(
     fun transitionReading(userBookId: String, transition: ReadingTransition) {
         val record = mutableState.value.product.library.entries
             .firstOrNull { it.id == userBookId }
-            ?.currentRecord ?: return
+            ?.record ?: return
         val accountID = if (transition == ReadingTransition.Complete) {
             (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
         } else null
@@ -303,7 +303,7 @@ internal class ReadingController(
             return
         }
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
-        val record = entry.currentRecord?.takeIf { it.readingStatus == ReadingStatus.Completed } ?: return
+        val record = entry.record?.takeIf { it.readingStatus == ReadingStatus.Completed } ?: return
         ledger.beginCompletionCorrection(userBookId, record.id)?.let(::runCompletionCorrection)
     }
 
@@ -403,7 +403,7 @@ internal class ReadingController(
                 val history = (entry.history.filterNot {
                     it.id == record.id || it.id == removeRecordId
                 } + record).sortedByDescending(ReadingRecord::updatedAt)
-                entry.copy(currentRecord = record, history = history)
+                entry.copy(record = record, history = history)
             }
             val promoted = updated.firstOrNull { it.id == record.userBookId }
             val ordered = if (promoted == null) updated else listOf(promoted) + updated.filterNot { it.id == promoted.id }
@@ -438,10 +438,10 @@ internal class ReadingController(
                 if (entry.id != userBookId) return@map entry
                 val history = entry.history.filterNot { it.id == recordId }
                 entry.copy(
-                    currentRecord = if (entry.currentRecord?.id == recordId) {
+                    record = if (entry.record?.id == recordId) {
                         history.maxByOrNull(ReadingRecord::updatedAt)
                     } else {
-                        entry.currentRecord
+                        entry.record
                     },
                     history = history,
                 )

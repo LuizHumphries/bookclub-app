@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubProgressBar
 import com.bookclub.app.ui.components.bookclubPress
@@ -35,7 +35,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun LibraryTile(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
     modifier: Modifier,
@@ -94,7 +94,7 @@ internal fun LibraryTile(
 
 @Composable
 private fun LibraryTileFooter(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
 ) {
@@ -118,7 +118,7 @@ private fun LibraryTileFooter(
                     maxLines = 1,
                 )
             }
-            entry.currentRecord != null -> BookclubProgressBar(entry.fraction, Modifier.fillMaxWidth())
+            entry.record != null -> BookclubProgressBar(entry.fraction, Modifier.fillMaxWidth())
             else -> Text(
                 copy.text("bookStatusWantToRead", language),
                 style = BookclubThemeValues.type.labelSmall,

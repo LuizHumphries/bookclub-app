@@ -11,7 +11,7 @@ import androidx.compose.runtime.remember
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.library.LibraryDateFilter
-import com.bookclub.app.core.product.library.LibraryQuery
+import com.bookclub.app.feature.library.models.LibraryQuery
 import com.bookclub.app.core.product.locale
 import java.util.Locale
 

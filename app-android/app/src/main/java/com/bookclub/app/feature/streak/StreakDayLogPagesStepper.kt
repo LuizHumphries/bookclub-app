@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.userbook.models.bookPageJumpOffsets
 import com.bookclub.app.feature.userbook.models.pageAfterJump
 import com.bookclub.app.ui.components.BookclubButton
@@ -31,7 +31,7 @@ import kotlin.math.roundToInt
 /** Pages-read value, slider, jump buttons and validation error for the selected book. */
 @Composable
 internal fun StreakDayLogPagesStepper(
-    selected: LibraryEntry,
+    selected: LibraryBook,
     input: String,
     validation: StreakDayLogValidation,
     enabled: Boolean,

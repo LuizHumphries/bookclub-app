@@ -15,7 +15,7 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.userbook.models.BookMenuAction
 import com.bookclub.app.feature.userbook.models.bookMenuIcon
 import com.bookclub.app.feature.userbook.models.bookMenuLabel
@@ -28,7 +28,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 /** The overflow action trailing the back header; swaps to a spinner while a mutation runs. */
 @Composable
 internal fun PersonalBookMenu(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     menuActions: List<BookMenuAction>,
     isWorking: Boolean,
     expanded: Boolean,

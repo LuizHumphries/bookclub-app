@@ -3,9 +3,9 @@ package com.bookclub.app.ui
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.catalog.CatalogBook
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.ReadingRecord
-import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.feature.home.homeGreetingText
 import com.bookclub.app.feature.home.homeGreetingVariant
 import org.junit.Assert.assertEquals
@@ -53,7 +53,7 @@ class HomeGreetingTest {
         )
     }
 
-    private fun entry(title: String, status: String?): LibraryEntry {
+    private fun entry(title: String, status: String?): LibraryBook {
         val book = CatalogBook(id = title, title = title, pageCount = 100)
         val record = status?.let {
             ReadingRecord(
@@ -64,9 +64,9 @@ class HomeGreetingTest {
                 book = book,
             )
         }
-        return LibraryEntry(
-            userBook = UserBook(id = title, book = book),
-            currentRecord = record,
+        return LibraryBook(
+            userBook = APIUserBook(id = title, book = book),
+            record = record,
             history = emptyList(),
         )
     }

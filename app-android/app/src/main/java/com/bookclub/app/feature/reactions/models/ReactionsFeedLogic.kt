@@ -5,7 +5,7 @@ import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.clubs.SharedClubBookAnnotation
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.reactions.ReactionProjection
 import com.bookclub.app.core.product.reactions.ReactionsPrivacyFilter
 import com.bookclub.app.core.product.userbook.UserBookAnnotation
@@ -17,7 +17,7 @@ internal fun matchingEdition(first: CatalogBook, second: CatalogBook): Boolean =
             (!first.externalId.isNullOrBlank() && first.externalId == second.externalId))
 
 internal fun personalReactionRows(
-    entry: LibraryEntry?,
+    entry: LibraryBook?,
     privacyFilter: ReactionsPrivacyFilter,
 ): List<ReactionProjection> = entry?.let { row ->
     com.bookclub.app.core.product.reactions.reactionProjections(row.noteAnnotations)
@@ -34,7 +34,7 @@ internal fun personalReactionRows(
 
 internal fun clubReactionRows(
     userBookId: String?,
-    entry: LibraryEntry?,
+    entry: LibraryBook?,
     activeClubId: String?,
     activeClubBookId: String?,
     clubSnapshot: ClubSnapshot?,
@@ -69,7 +69,7 @@ internal fun clubReactionRows(
 }
 
 internal fun reactionsTotalPages(
-    entry: LibraryEntry?,
+    entry: LibraryBook?,
     sharedAnnotations: List<SharedClubBookAnnotation>,
     clubSnapshot: ClubSnapshot?,
     activeClubBookId: String?,
@@ -87,7 +87,7 @@ internal fun validSelectedClubContext(
     selectedClub: ClubBookAudienceOption?,
     audienceOptions: List<ClubBookAudienceOption>,
     snapshots: Map<String, ClubSnapshot>,
-    entry: LibraryEntry?,
+    entry: LibraryBook?,
 ): Boolean = selectedClub?.let { choice ->
     val remainsEligible = audienceOptions.any { option ->
         option.clubId == choice.clubId && option.clubBookId == choice.clubBookId
@@ -110,7 +110,7 @@ internal fun validExplicitClubContext(
     hasClubScope: Boolean,
     clubSnapshot: ClubSnapshot?,
     explicitClubBook: ClubBook?,
-    entry: LibraryEntry?,
+    entry: LibraryBook?,
 ): Boolean = hasClubScope &&
     // Keep an explicit ClubBook route stable while its snapshot is loading. Once the
     // authoritative books arrive, a missing/mismatched edition invalidates the Club tab.

@@ -5,12 +5,12 @@ import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubMembership
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.clubs.ClubSummary
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
-import com.bookclub.app.core.product.library.LibraryQuery
+import com.bookclub.app.feature.library.models.LibraryQuery
 import com.bookclub.app.core.product.library.matches
 import com.bookclub.app.core.product.userbook.ReadingRecord
-import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -125,11 +125,11 @@ class StatCardNavigationTest {
 
     private fun member(id: String, state: String) = ClubMembership(id = id, state = state)
 
-    private fun entry(id: String, wireStatus: String?): LibraryEntry {
+    private fun entry(id: String, wireStatus: String?): LibraryBook {
         val book = CatalogBook(id = "catalog-$id", title = id, pageCount = 100)
-        return LibraryEntry(
-            userBook = UserBook(id = id, book = book),
-            currentRecord = wireStatus?.let {
+        return LibraryBook(
+            userBook = APIUserBook(id = id, book = book),
+            record = wireStatus?.let {
                 ReadingRecord(id = "record-$id", userBookId = id, status = it, totalPagesSnapshot = 100, book = book)
             },
             history = emptyList(),

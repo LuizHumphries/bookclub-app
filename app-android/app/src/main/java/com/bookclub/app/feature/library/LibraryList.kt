@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -16,7 +16,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 /** The list mode of the shelf: one card of divided rows. */
 @Composable
 internal fun LibraryList(
-    entries: List<LibraryEntry>,
+    entries: List<LibraryBook>,
     copy: ProductCopy,
     language: ProductLanguage,
     onOpenBook: (String) -> Unit,

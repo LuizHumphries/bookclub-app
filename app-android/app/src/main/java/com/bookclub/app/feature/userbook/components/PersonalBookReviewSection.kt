@@ -9,7 +9,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.UserBookAnnotation
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -20,7 +20,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 /** "Review": heading plus the reader's one Review, or the invitation to write it. */
 @Composable
 internal fun PersonalBookReviewSection(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     isWorking: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,

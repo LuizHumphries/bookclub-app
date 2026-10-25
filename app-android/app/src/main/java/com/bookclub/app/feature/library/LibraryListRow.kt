@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubProgressBar
@@ -32,7 +32,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun LibraryListRow(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
     onOpenBook: () -> Unit,
@@ -64,7 +64,7 @@ internal fun LibraryListRow(
 
 @Composable
 private fun LibraryListStatus(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
 ) {
@@ -78,7 +78,7 @@ private fun LibraryListStatus(
                 tone = BookclubStatusBadgeTone.Progress,
                 leadingIcon = Icons.Outlined.CheckCircle,
             )
-            entry.currentRecord != null -> BookclubProgressBar(
+            entry.record != null -> BookclubProgressBar(
                 entry.fraction,
                 Modifier.widthIn(max = BookclubLibraryCardMetric.compactStatusMaxWidth).fillMaxWidth(),
             )

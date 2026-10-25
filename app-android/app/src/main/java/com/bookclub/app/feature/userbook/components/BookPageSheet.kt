@@ -24,7 +24,7 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.PartialDate
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.userbook.models.bookPageJumpOffsets
 import com.bookclub.app.feature.userbook.models.pageAfterJump
 import com.bookclub.app.feature.userbook.sheets.SheetColumn
@@ -37,7 +37,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 import kotlin.math.roundToInt
 @Composable
 internal fun BookPageSheet(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     state: BookclubUiState,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -51,7 +51,7 @@ internal fun BookPageSheet(
     SheetColumn {
         Column {
             Text(
-                copy.text(if (entry.currentRecord == null) "bookStartPrompt" else "bookUpdatePrompt", language),
+                copy.text(if (entry.record == null) "bookStartPrompt" else "bookUpdatePrompt", language),
                 style = BookclubThemeValues.type.headlineSmall,
             )
             Text(

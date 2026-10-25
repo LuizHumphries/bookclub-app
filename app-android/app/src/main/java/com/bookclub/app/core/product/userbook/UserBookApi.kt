@@ -1,5 +1,6 @@
 package com.bookclub.app.core.product.userbook
 
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.ProductRepository.Companion.MAX_PAGES
 import com.bookclub.app.core.product.ProductRepository.Companion.ProgressHistoryPageSize
@@ -16,20 +17,20 @@ import com.bookclub.app.core.product.streak.*
 import com.bookclub.app.core.settings.ProgressHistorySort
 
 interface UserBookApi {
-    suspend fun listUserBooks(pageLimit: Int = MAX_PAGES): List<UserBook>
+    suspend fun listUserBooks(pageLimit: Int = MAX_PAGES): List<APIUserBook>
 
     suspend fun listReadingRecords(pageLimit: Int = MAX_PAGES): List<ReadingRecord>
 
-    suspend fun getUserBook(id: String): UserBook
+    suspend fun getUserBook(id: String): APIUserBook
 
-    suspend fun addUserBook(source: String, externalId: String, mutationId: String = mutationId()): UserBook
+    suspend fun addUserBook(source: String, externalId: String, mutationId: String = mutationId()): APIUserBook
 
     suspend fun updateUserBook(
         id: String,
         rating: Double? = null,
         includeRating: Boolean = false,
         mutationId: String = mutationId(),
-    ): UserBook
+    ): APIUserBook
 
     suspend fun deleteUserBook(id: String, mutationId: String = mutationId()): Unit
 

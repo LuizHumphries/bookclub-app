@@ -23,9 +23,9 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.library.LibraryCategoryOption
 import com.bookclub.app.core.product.library.LibraryDateFilter
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryGenreFilter
-import com.bookclub.app.core.product.library.LibraryQuery
+import com.bookclub.app.feature.library.models.LibraryQuery
 import com.bookclub.app.core.product.library.LibrarySortOption
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -305,7 +305,7 @@ internal fun LibraryQueryControls(
 
 /** Genres sort in the reader's language, since that is the order the list is read in. */
 internal fun libraryCategoryOptions(
-    entries: List<com.bookclub.app.core.product.library.LibraryEntry>,
+    entries: List<com.bookclub.app.feature.library.models.LibraryBook>,
     copy: ProductCopy,
     language: ProductLanguage,
 ): List<com.bookclub.app.core.product.library.LibraryCategoryOption> {

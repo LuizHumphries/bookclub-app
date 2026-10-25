@@ -3,7 +3,6 @@ package com.bookclub.app.feature.push.models
 import android.content.Intent
 import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.core.product.userbook.UserBook
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.util.UUID

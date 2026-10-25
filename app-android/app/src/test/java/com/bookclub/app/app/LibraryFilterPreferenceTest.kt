@@ -1,10 +1,10 @@
 package com.bookclub.app.app
 
 import com.bookclub.app.core.product.catalog.CatalogBook
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.core.product.userbook.ReadingRecord
-import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -38,7 +38,7 @@ class LibraryFilterPreferenceTest {
         )
     }
 
-    private fun entry(status: String): LibraryEntry {
+    private fun entry(status: String): LibraryBook {
         val book = CatalogBook(id = "catalog-$status", title = status, pageCount = 100)
         val wireStatus = when (status) {
             "want" -> null
@@ -56,9 +56,9 @@ class LibraryFilterPreferenceTest {
                 book = book,
             )
         }
-        return LibraryEntry(
-            userBook = UserBook(id = status, book = book),
-            currentRecord = record,
+        return LibraryBook(
+            userBook = APIUserBook(id = status, book = book),
+            record = record,
             history = emptyList(),
         )
     }

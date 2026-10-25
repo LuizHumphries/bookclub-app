@@ -25,7 +25,7 @@ import com.bookclub.app.core.product.reactions.PageReactionHideRequest
 import com.bookclub.app.core.product.reactions.PageReactionTarget
 import com.bookclub.app.core.product.reactions.PageReactionVisibility
 import com.bookclub.app.core.product.reactions.pageReactionAudienceAfterHidingFromClub
-import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 

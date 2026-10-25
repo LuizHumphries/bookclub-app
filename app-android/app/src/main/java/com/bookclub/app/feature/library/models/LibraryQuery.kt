@@ -1,5 +1,10 @@
-package com.bookclub.app.core.product.library
+package com.bookclub.app.feature.library.models
 
+import com.bookclub.app.core.product.library.LibraryCategoryOption
+import com.bookclub.app.core.product.library.LibraryDateFilter
+import com.bookclub.app.core.product.library.LibraryFilter
+import com.bookclub.app.core.product.library.LibraryGenreFilter
+import com.bookclub.app.core.product.library.LibrarySortOption
 import android.icu.lang.UCharacter
 import java.text.Normalizer
 import java.time.Instant
@@ -10,19 +15,20 @@ data class LibraryQuery(
     val sort: LibrarySortOption = LibrarySortOption.LatestActivity,
     val genre: LibraryGenreFilter = LibraryGenreFilter.All,
     val date: LibraryDateFilter = LibraryDateFilter.All,
+    val plannedYear: LibraryPlannedYearFilter = LibraryPlannedYearFilter.Any,
 ) {
     /** Sorting changes order only; genre and date determine whether results exist. */
     val hasContentFilters: Boolean
-        get() = genre != LibraryGenreFilter.All || date != LibraryDateFilter.All
+        get() = genre != LibraryGenreFilter.All || date != LibraryDateFilter.All || plannedYear != LibraryPlannedYearFilter.Any
 
     val withoutContentFilters: LibraryQuery
-        get() = copy(genre = LibraryGenreFilter.All, date = LibraryDateFilter.All)
+        get() = copy(genre = LibraryGenreFilter.All, date = LibraryDateFilter.All, plannedYear = LibraryPlannedYearFilter.Any)
 
     fun applyTo(
-        entries: List<LibraryEntry>,
+        entries: List<LibraryBook>,
         filter: LibraryFilter,
         zoneId: ZoneId = ZoneId.systemDefault(),
-    ): List<LibraryEntry> = entries
+    ): List<LibraryBook> = entries
         .asSequence()
         .filter(filter::matches)
         .filter { entry ->
@@ -33,10 +39,11 @@ data class LibraryQuery(
             }
         }
         .filter { date.matches(it.selectedLibraryDate, zoneId) }
+        .filter { plannedYear.matches(it.userBook.plannedYear) }
         .sortedWith(Comparator { left, right -> compareEntries(left, right) })
         .toList()
 
-    private fun compareEntries(left: LibraryEntry, right: LibraryEntry): Int {
+    private fun compareEntries(left: LibraryBook, right: LibraryBook): Int {
         val result = when (sort) {
             LibrarySortOption.LatestActivity -> compareInstants(left.lastActivity, right.lastActivity, descending = true)
             LibrarySortOption.DateAdded -> compareInstants(
@@ -55,6 +62,19 @@ data class LibraryQuery(
         if (left == null) return 1
         if (right == null) return -1
         return if (descending) right.compareTo(left) else left.compareTo(right)
+    }
+}
+
+/** Filters the shelf by the year a Want-to-read book is planned for. */
+sealed interface LibraryPlannedYearFilter {
+    data object Any : LibraryPlannedYearFilter
+    data object None : LibraryPlannedYearFilter
+    data class Year(val year: Int) : LibraryPlannedYearFilter
+
+    fun matches(plannedYear: Int?): Boolean = when (this) {
+        Any -> true
+        None -> plannedYear == null
+        is Year -> plannedYear == year
     }
 }
 

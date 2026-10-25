@@ -15,7 +15,7 @@ import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.product.catalog.SearchBook
-import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -27,7 +27,7 @@ internal class SearchController(
     private val copy: ProductCopy,
     private val mutationIntents: MutationIntentStore,
     private val mutationIdOrNull: (MutationIntent) -> String?,
-    private val insertUserBook: (UserBook) -> Unit,
+    private val insertUserBook: (APIUserBook) -> Unit,
     private val refreshClubProjectionsAfterLibraryMutation: (String) -> Unit,
     private val openDetail: (AppRoute) -> Unit,
     private val showSheet: (ProductSheet) -> Unit,

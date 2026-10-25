@@ -24,7 +24,7 @@ import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.core.product.library.LibraryQuery
 import com.bookclub.app.app.BookclubActions

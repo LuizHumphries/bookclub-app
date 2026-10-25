@@ -7,7 +7,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.sharedreading.components.SharedReadingParticipantSelectionSheet
 import com.bookclub.app.feature.sharedreading.components.SharedReadingPollSetupSheet
 import com.bookclub.app.feature.sharedreading.components.SharedReadingSetupSheet
@@ -20,7 +20,7 @@ internal fun ClubSharedReadingSheets(
     clubId: String,
     snapshot: ClubSnapshot,
     clubsState: ClubsUiState,
-    library: List<LibraryEntry>,
+    library: List<LibraryBook>,
     setup: ClubDetailSharedReadingSetup,
     eligibleSharedBooks: List<ClubBook>,
     copy: ProductCopy,

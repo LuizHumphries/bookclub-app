@@ -1,5 +1,6 @@
 package com.bookclub.app.feature.userbook.state
 
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.bookclub.app.app.*
@@ -223,7 +224,7 @@ internal class UserBookController(
         }
     }
 
-    private fun applyUserBook(userBook: UserBook) {
+    private fun applyUserBook(userBook: APIUserBook) {
         mutableState.update { current ->
             val entries = current.product.library.entries.map { entry ->
                 if (entry.id == userBook.id) {
