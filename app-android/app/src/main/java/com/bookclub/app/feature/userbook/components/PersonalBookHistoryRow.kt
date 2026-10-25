@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.feature.userbook.models.historyDetail
 import com.bookclub.app.feature.userbook.models.readingPeriod
@@ -28,7 +28,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun PersonalBookHistoryRow(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     record: ReadingRecord,
     index: Int,
     copy: ProductCopy,

@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 
 internal interface NavigationHost : SafetyReportHost {
     fun loadBadges(force: Boolean = false): Unit
+    fun loadReadingGoal(force: Boolean = false): Unit
     fun abandonBookPickerMutation()
     fun loadClub(clubId: String, force: Boolean = false): Unit
     fun loadSharedReadingRounds(clubId: String, force: Boolean = false): Unit

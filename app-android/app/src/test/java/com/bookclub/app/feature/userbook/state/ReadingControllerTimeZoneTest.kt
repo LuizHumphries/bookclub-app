@@ -17,11 +17,11 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.product.ProductRepositoryTestBase
 import com.bookclub.app.core.product.catalog.CatalogBook
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.streak.ActivityDayReason
 import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.core.product.userbook.ReadingStatus
-import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.ReadingTimeZoneSynchronizer
@@ -128,7 +128,7 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
                 fixture.state.first { USER_BOOK_ID in it.product.library.operationErrors }
             }
             assertFalse(USER_BOOK_ID in blocked.product.library.mutatingIds)
-            assertEquals(25, blocked.product.library.entries.single().currentRecord?.currentPage)
+            assertEquals(25, blocked.product.library.entries.single().record?.currentPage)
             assertEquals(
                 listOf(
                     "GET" to "/v1/engagement-settings",
@@ -142,10 +142,10 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
             val saved = withTimeout(5_000) {
                 fixture.state.first {
                     USER_BOOK_ID !in it.product.library.mutatingIds &&
-                        it.product.library.entries.single().currentRecord?.currentPage == 30
+                        it.product.library.entries.single().record?.currentPage == 30
                 }
             }
-            assertEquals(30, saved.product.library.entries.single().currentRecord?.currentPage)
+            assertEquals(30, saved.product.library.entries.single().record?.currentPage)
             assertEquals(
                 listOf(
                     "GET" to "/v1/engagement-settings",
@@ -191,7 +191,7 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
             }
         }
         val fixture = controllerFixture()
-        val abandonedRecord = fixture.state.value.product.library.entries.single().currentRecord!!.copy(
+        val abandonedRecord = fixture.state.value.product.library.entries.single().record!!.copy(
             status = ReadingStatus.Abandoned.wireValue,
             currentPage = 25,
         )
@@ -200,7 +200,7 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
                 library = fixture.state.value.product.library.copy(
                     entries = listOf(
                         fixture.state.value.product.library.entries.single().copy(
-                            currentRecord = abandonedRecord,
+                            record = abandonedRecord,
                             history = listOf(abandonedRecord),
                         ),
                     ),
@@ -213,15 +213,15 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
                 fixture.state.first { USER_BOOK_ID in it.product.library.operationErrors }
             }
             assertFalse(USER_BOOK_ID in failed.product.library.mutatingIds)
-            assertEquals(ReadingStatus.Abandoned, failed.product.library.entries.single().currentRecord?.readingStatus)
-            assertEquals(25, failed.product.library.entries.single().currentRecord?.currentPage)
+            assertEquals(ReadingStatus.Abandoned, failed.product.library.entries.single().record?.readingStatus)
+            assertEquals(25, failed.product.library.entries.single().record?.currentPage)
             assertEquals(listOf("GET" to "/v1/engagement-settings"), requests.toList())
 
             fixture.controller.updateBookPage(USER_BOOK_ID, page = 12, finish = false)
             val saved = withTimeoutOrNull(5_000) {
                 fixture.state.first {
                     USER_BOOK_ID !in it.product.library.mutatingIds &&
-                        it.product.library.entries.single().currentRecord?.currentPage == 12
+                        it.product.library.entries.single().record?.currentPage == 12
                 }
             }
             assertTrue(
@@ -229,7 +229,7 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
                 saved != null,
             )
             requireNotNull(saved)
-            assertEquals(ReadingStatus.Reading, saved.product.library.entries.single().currentRecord?.readingStatus)
+            assertEquals(ReadingStatus.Reading, saved.product.library.entries.single().record?.readingStatus)
             assertEquals(
                 listOf(
                     "GET" to "/v1/engagement-settings",
@@ -342,11 +342,11 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
                 val saved = withTimeout(5_000) {
                     fixture.state.first {
                         USER_BOOK_ID !in it.product.library.mutatingIds &&
-                            it.product.library.entries.single().currentRecord?.currentPage == targetPage
+                            it.product.library.entries.single().record?.currentPage == targetPage
                     }
                 }
                 assertTrue(saved.product.library.operationErrors.isEmpty())
-                assertEquals(targetPage, saved.product.library.entries.single().currentRecord?.currentPage)
+                assertEquals(targetPage, saved.product.library.entries.single().record?.currentPage)
             }
             assertEquals(2, progressRequests.get())
             assertEquals(
@@ -378,11 +378,11 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
         }
         val fixture = controllerFixture()
         val originalEntry = fixture.state.value.product.library.entries.single()
-        val lastPageRecord = originalEntry.currentRecord!!.copy(currentPage = 100)
+        val lastPageRecord = originalEntry.record!!.copy(currentPage = 100)
         fixture.state.value = fixture.state.value.copy(
             product = fixture.state.value.product.copy(
                 library = fixture.state.value.product.library.copy(
-                    entries = listOf(originalEntry.copy(currentRecord = lastPageRecord, history = listOf(lastPageRecord))),
+                    entries = listOf(originalEntry.copy(record = lastPageRecord, history = listOf(lastPageRecord))),
                 ),
             ),
         )
@@ -397,7 +397,7 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
                 listOf("GET" to "/v1/engagement-settings"),
                 requests.toList(),
             )
-            assertEquals(ReadingStatus.Reading, failed.product.library.entries.single().currentRecord?.readingStatus)
+            assertEquals(ReadingStatus.Reading, failed.product.library.entries.single().record?.readingStatus)
         } finally {
             fixture.scope.cancel()
         }
@@ -498,8 +498,8 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
             }
 
             assertTrue(completedState.product.library.operationErrors.isEmpty())
-            assertEquals(ReadingStatus.Completed, completedState.product.library.entries.single().currentRecord?.readingStatus)
-            assertEquals(100, completedState.product.library.entries.single().currentRecord?.currentPage)
+            assertEquals(ReadingStatus.Completed, completedState.product.library.entries.single().record?.readingStatus)
+            assertEquals(100, completedState.product.library.entries.single().record?.currentPage)
             assertEquals(
                 listOf(
                     "GET" to "/v1/engagement-settings",
@@ -672,9 +672,9 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
         }
     }
 
-    private fun readingEntry(): LibraryEntry {
+    private fun readingEntry(): LibraryBook {
         val book = CatalogBook(id = BOOK_ID, source = "google_books", title = "A book", pageCount = 100)
-        val userBook = UserBook(id = USER_BOOK_ID, book = book)
+        val userBook = APIUserBook(id = USER_BOOK_ID, book = book)
         val record = ReadingRecord(
             id = RECORD_ID,
             userBookId = USER_BOOK_ID,
@@ -683,7 +683,7 @@ class ReadingControllerTimeZoneTest : ProductRepositoryTestBase() {
             totalPagesSnapshot = 100,
             book = book,
         )
-        return LibraryEntry(userBook, record, listOf(record))
+        return LibraryBook(userBook, record, listOf(record))
     }
 
     private fun settings(timeZone: String) =

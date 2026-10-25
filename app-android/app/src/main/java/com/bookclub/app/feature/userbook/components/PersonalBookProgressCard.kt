@@ -17,7 +17,7 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.userbook.models.pageLineForBook
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubProgressDial
@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun PersonalBookProgressCard(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     isWorking: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -44,17 +44,17 @@ internal fun PersonalBookProgressCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
             BookclubProgressDial(
                 fraction = entry.fraction,
-                text = entry.currentRecord?.let { "${(entry.fraction * 100).roundToInt()}%" },
+                text = entry.record?.let { "${(entry.fraction * 100).roundToInt()}%" },
             )
             Column(
                 Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap),
             ) {
                 Text(
-                    copy.text(if (entry.currentRecord == null) "bookStartPrompt" else "bookUpdatePrompt", language),
+                    copy.text(if (entry.record == null) "bookStartPrompt" else "bookUpdatePrompt", language),
                     style = BookclubThemeValues.type.headlineSmall,
                 )
-                if (entry.currentRecord != null) {
+                if (entry.record != null) {
                     Text(
                         pageLineForBook(copy, language, entry.currentPage, entry.pageCount),
                         style = BookclubThemeValues.type.bodyMedium,

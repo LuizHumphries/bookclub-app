@@ -1,5 +1,6 @@
 package com.bookclub.app.feature.library
 
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.app.*
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiCallException
@@ -12,6 +13,7 @@ import com.bookclub.app.core.product.library.*
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.userbook.*
+import com.bookclub.app.feature.library.models.LibraryBook
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -145,20 +147,20 @@ internal class LibraryController(
     }
 
     internal fun joinLibrary(
-        userBooks: List<UserBook>,
+        userBooks: List<APIUserBook>,
         records: List<ReadingRecord>,
-    ): List<LibraryEntry> {
+    ): List<LibraryBook> {
         val grouped = records.groupBy(ReadingRecord::userBookId)
         return userBooks.map { userBook ->
             val history = grouped[userBook.id].orEmpty().sortedByDescending(ReadingRecord::updatedAt)
-            LibraryEntry(userBook, history.firstOrNull(), history)
-        }.sortedWith(compareByDescending<LibraryEntry> { it.lastActivity })
+            LibraryBook(userBook, history.firstOrNull(), history)
+        }.sortedWith(compareByDescending<LibraryBook> { it.lastActivity })
     }
 
     internal fun preserveHydratedNotes(
-        fresh: List<LibraryEntry>,
-        previous: List<LibraryEntry>,
-    ): List<LibraryEntry> = fresh.map { entry ->
+        fresh: List<LibraryBook>,
+        previous: List<LibraryBook>,
+    ): List<LibraryBook> = fresh.map { entry ->
         val old = previous.firstOrNull { it.id == entry.id }
         if (entry.userBook.annotations == null && old?.notesLoaded == true
         ) {
@@ -171,11 +173,11 @@ internal class LibraryController(
         }
     }
 
-    internal fun insertUserBook(userBook: UserBook) {
+    internal fun insertUserBook(userBook: APIUserBook) {
         mutableState.update { current ->
             val existing = current.product.library.entries.firstOrNull { it.id == userBook.id }
             val entry = existing?.copy(userBook = userBook)
-                ?: LibraryEntry(userBook, currentRecord = null, history = emptyList())
+                ?: LibraryBook(userBook, record = null, history = emptyList())
             current.copy(
                 product = current.product.copy(
                     library = current.product.library.copy(

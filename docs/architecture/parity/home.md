@@ -39,7 +39,7 @@ file stems.
 ```parity
 ios: Features/Home
 android: feature/home
-HomeView <-> HomeScreen
+HomeView <-> HomeView
 HomeGreeting <-> HomeGreeting
 HomeCarouselHeader <-> HomeCarouselHeader
 HomeCarouselPager <-> HomeCarouselPager
@@ -58,3 +58,8 @@ android-only: HomeBadgeFeatureCard - Android keeps the badge feature row (coin, 
 android-only: HomeClubProjection - Android projects Club summaries and snapshots for the cards; iOS derives them in the Clubs store
 android-only: HomeFormatting - Android page and Club summary copy helpers; iOS formats through BookclubCopy
 ```
+
+Phase 2.11 adds the `ReadingGoalHomeCard` from `feature/readinggoal` and injects its store into
+Android `HomeView`. The Android host has legacy shell-oriented props (`state`, `user`, `actions`)
+where iOS receives its store and route closures; this existing host wiring is not a Compose
+requirement. New goal components and their props are paired in `reading-goal.md`.

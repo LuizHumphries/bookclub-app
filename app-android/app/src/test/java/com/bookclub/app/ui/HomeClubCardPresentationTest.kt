@@ -3,10 +3,10 @@ package com.bookclub.app.ui
 import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubMembership
 import com.bookclub.app.core.product.catalog.CatalogBook
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.core.product.userbook.ReadingStatus
-import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.feature.home.HomeClubCardContent
 import com.bookclub.app.feature.home.homeClubCardPresentation
 import com.bookclub.app.feature.home.homeReadingEntries
@@ -30,15 +30,15 @@ class HomeClubCardPresentationTest {
 
         assertEquals(
             listOf("reading-1", "reading-2"),
-            homeReadingEntries(entries).map(LibraryEntry::id),
+            homeReadingEntries(entries).map(LibraryBook::id),
         )
         assertEquals(
             listOf("paused-1"),
-            homeReadingEntries(entries.filter { it.status != ReadingStatus.Reading }).map(LibraryEntry::id),
+            homeReadingEntries(entries.filter { it.status != ReadingStatus.Reading }).map(LibraryBook::id),
         )
         assertEquals(
             listOf("want-1"),
-            homeReadingEntries(entries.filter { it.status == null }).map(LibraryEntry::id),
+            homeReadingEntries(entries.filter { it.status == null }).map(LibraryBook::id),
         )
     }
 
@@ -100,7 +100,7 @@ class HomeClubCardPresentationTest {
         availableActions = actions,
     )
 
-    private fun entry(id: String, status: String?): LibraryEntry {
+    private fun entry(id: String, status: String?): LibraryBook {
         val book = CatalogBook(id = "catalog-$id", title = id, pageCount = 100)
         val record = status?.let {
             ReadingRecord(
@@ -111,9 +111,9 @@ class HomeClubCardPresentationTest {
                 book = book,
             )
         }
-        return LibraryEntry(
-            userBook = UserBook(id = id, book = book),
-            currentRecord = record,
+        return LibraryBook(
+            userBook = APIUserBook(id = id, book = book),
+            record = record,
             history = emptyList(),
         )
     }

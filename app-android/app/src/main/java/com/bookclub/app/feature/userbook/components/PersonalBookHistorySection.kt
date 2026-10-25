@@ -10,7 +10,7 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -18,7 +18,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun PersonalBookHistorySection(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,

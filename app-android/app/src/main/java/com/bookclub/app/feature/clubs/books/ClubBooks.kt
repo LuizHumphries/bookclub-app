@@ -13,7 +13,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubReading
 import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.clubs.detail.models.latestOpenReadings
 import com.bookclub.app.feature.clubs.models.ClubCapabilities
 import com.bookclub.app.feature.sharedreading.models.ClubBookCollectionPresentation
@@ -26,7 +26,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun ClubBooks(
     snapshot: ClubSnapshot,
-    library: List<LibraryEntry>,
+    library: List<LibraryBook>,
     capabilities: ClubCapabilities,
     isMutating: Boolean,
     copy: ProductCopy,

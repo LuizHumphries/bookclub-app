@@ -270,6 +270,7 @@ internal class ProductSyncController(
     fun onAuthenticatedMutationSucceeded(operation: OperationId) {
         if (mutableState.value.session !is SessionState.Authenticated) return
         if (operation.affectsBadges) loadBadges(force = true)
+        if (operation.affectsBadges) refreshReadingGoal()
         if (operation.affectsStreak) {
             streakMonthCache.invalidate()
             loadStreak()

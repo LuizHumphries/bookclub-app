@@ -1,6 +1,8 @@
 package com.bookclub.app.app
 
 import android.view.KeyEvent
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -208,15 +210,22 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                     activity.setContent {
                         val state by viewModel.state.collectAsState()
                         BookclubTheme {
-                            BookclubApp(state = state, copy = copy, actions = actions)
+                            BookclubApp(
+                                state = state,
+                                copy = copy,
+                                actions = actions,
+                                readingGoalStore = viewModel.readingGoalStore,
+                            )
                         }
                     }
                 }
                 runOnMain { actions.showSheet(ProductSheet.ClubSettings(CLUB_ID)) }
                 val opened = awaitState(viewModel, "Club settings sheet and draft") { state ->
                     state.product.sheet == ProductSheet.ClubSettings(CLUB_ID) &&
-                        state.product.clubs.settingsDraft?.clubId == CLUB_ID
+                        state.product.clubs.settingsDraft?.clubId == CLUB_ID &&
+                        state.age.age != null
                 }
+                awaitResourceId("club.settings.name")
                 val originalDraft = requireNotNull(opened.product.clubs.settingsDraft)
                 val editedDraft = originalDraft.copy(
                     name = "Edited Reading Room",
@@ -355,6 +364,33 @@ class ReadingMutationRefreshAndroidRuntimeTest {
             }
         }
         throw AssertionError("Back did not return to $target; state=${viewModel.state.value}")
+    }
+
+    private fun awaitResourceId(resourceId: String) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.waitForIdleSync()
+            val root = instrumentation.uiAutomation.rootInActiveWindow
+            val visible = root?.let { hasResourceId(it, resourceId) } == true
+            root?.recycle()
+            if (visible) return
+            SystemClock.sleep(100)
+        }
+        throw AssertionError("Timed out waiting for visible native UI resource id $resourceId")
+    }
+
+    private fun hasResourceId(node: AccessibilityNodeInfo, resourceId: String): Boolean {
+        if (node.viewIdResourceName == resourceId) return true
+        repeat(node.childCount) { index ->
+            val child = node.getChild(index) ?: return@repeat
+            val found = try {
+                hasResourceId(child, resourceId)
+            } finally {
+                child.recycle()
+            }
+            if (found) return true
+        }
+        return false
     }
 
     private data class ViewModelHandle(

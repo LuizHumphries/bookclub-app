@@ -23,7 +23,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.core.product.clubs.ClubReading
 import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationAction
 import com.bookclub.app.feature.clubs.detail.models.ClubBookParticipationStatus
 import com.bookclub.app.feature.clubs.models.ClubCapabilities
@@ -46,7 +46,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 internal fun ClubBookRow(
     snapshot: ClubSnapshot,
     book: ClubBook,
-    library: List<LibraryEntry>,
+    library: List<LibraryBook>,
     capabilities: ClubCapabilities,
     isMutating: Boolean,
     counts: Map<String, Int>,

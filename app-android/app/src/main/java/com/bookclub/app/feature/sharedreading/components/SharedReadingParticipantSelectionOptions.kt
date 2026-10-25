@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.feature.sharedreading.models.eligibleImportRecords
 import com.bookclub.app.feature.sharedreading.models.formatSharedDate
@@ -31,7 +31,7 @@ internal fun SharedReadingParticipantSelectionOptions(
     round: SharedReadingRound,
     readingId: String,
     books: List<ClubBook>,
-    library: List<LibraryEntry>,
+    library: List<LibraryBook>,
     allowsReadingImport: Boolean,
     deadlinePassed: Boolean,
     isMutating: Boolean,
@@ -48,7 +48,7 @@ internal fun SharedReadingParticipantSelectionOptions(
             it.book.source == target.book.source &&
                 (it.book.id == target.book.id ||
                     (!target.book.externalId.isNullOrBlank() && it.book.externalId == target.book.externalId))
-        }?.currentRecord?.id
+        }?.record?.id
     }
     val primaryRecord = records.firstOrNull { it.id == preferredRecordId } ?: records.firstOrNull()
     val otherRecords = records.filter { it.id != primaryRecord?.id }

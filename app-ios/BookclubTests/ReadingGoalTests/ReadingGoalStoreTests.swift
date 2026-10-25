@@ -107,6 +107,79 @@ final class ReadingGoalStoreTests: XCTestCase {
         XCTAssertNil(store.currentView)
         XCTAssertTrue(store.viewsByYear.isEmpty)
     }
+
+    func testSaveCompletingAfterSessionLossCannotRepublishOrClearNewSaveState() async {
+        let service = SuspendedGoalService()
+        let store = ReadingGoalStore(service: service, today: { self.today })
+
+        let oldSave = Task { await store.save(targetBooks: 17) }
+        while service.pendingPutCount < 1 { await Task.yield() }
+
+        store.clearForSessionLoss()
+        let newSave = Task { await store.save(targetBooks: 22) }
+        while service.pendingPutCount < 2 { await Task.yield() }
+
+        service.resumePut(at: 0, targetBooks: 17, year: 2026)
+        let oldSaveResult = await oldSave.value
+        XCTAssertFalse(oldSaveResult)
+        XCTAssertNil(store.currentView)
+        XCTAssertTrue(store.isSaving, "An old session must not clear the new session's saving state")
+        XCTAssertFalse(store.saveFailed)
+
+        service.resumePut(at: 1, targetBooks: 22, year: 2026)
+        let newSaveResult = await newSave.value
+        XCTAssertTrue(newSaveResult)
+        XCTAssertEqual(store.currentView?.targetBooks, 22)
+        XCTAssertFalse(store.isSaving)
+    }
+
+    func testLoadInvalidatedBySaveStillClearsItsLoadingMarker() async {
+        let service = SuspendedGoalService()
+        let store = ReadingGoalStore(service: service, today: { self.today })
+
+        let load = Task { await store.load(year: 2026) }
+        while service.pendingGetCount < 1 { await Task.yield() }
+
+        let save = Task { await store.save(targetBooks: 33) }
+        while service.pendingPutCount < 1 { await Task.yield() }
+        service.resumePut(at: 0, targetBooks: 33, year: 2026)
+        let saveResult = await save.value
+        XCTAssertTrue(saveResult)
+        XCTAssertTrue(store.loadingYears.contains(2026), "The original load is still in flight")
+
+        service.resumeGet(at: 0, year: 2026)
+        await load.value
+
+        XCTAssertFalse(store.loadingYears.contains(2026))
+        XCTAssertEqual(store.currentView?.targetBooks, 33, "The stale load cannot replace the saved view")
+    }
+
+    func testLoadMoreInvalidatedBySaveStillClearsItsLoadingMarker() async {
+        let service = SuspendedGoalService()
+        let store = ReadingGoalStore(service: service, today: { self.today })
+
+        let initialLoad = Task { await store.load(year: 2026) }
+        while service.pendingGetCount < 1 { await Task.yield() }
+        service.resumeGet(at: 0, year: 2026, hasNextPage: true)
+        await initialLoad.value
+
+        let pageLoad = Task { await store.loadMore(year: 2026, list: .finished) }
+        while service.pendingGetCount < 2 { await Task.yield() }
+        XCTAssertTrue(store.loadingMoreYears.contains(2026))
+
+        let save = Task { await store.save(targetBooks: 33, year: 2026) }
+        while service.pendingPutCount < 1 { await Task.yield() }
+        service.resumePut(at: 0, targetBooks: 33, year: 2026)
+        let saveResult = await save.value
+        XCTAssertTrue(saveResult)
+        XCTAssertTrue(store.loadingMoreYears.contains(2026), "The page request is still in flight")
+
+        service.resumeGet(at: 1, year: 2026)
+        await pageLoad.value
+
+        XCTAssertFalse(store.loadingMoreYears.contains(2026))
+        XCTAssertEqual(store.currentView?.targetBooks, 33, "The superseded page cannot replace the saved view")
+    }
 }
 
 @MainActor
@@ -136,5 +209,47 @@ private final class StubGoalService: ReadingGoalFetching {
          "plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}
         """
         return try! JSONDecoder().decode(ReadingGoalSnapshot.self, from: Data(json.utf8))
+    }
+}
+
+@MainActor
+private final class SuspendedGoalService: ReadingGoalFetching {
+    private var putContinuations: [CheckedContinuation<ReadingGoalSnapshot, Error>] = []
+    private var getContinuations: [CheckedContinuation<ReadingGoalSnapshot, Error>] = []
+
+    var pendingPutCount: Int { putContinuations.count }
+    var pendingGetCount: Int { getContinuations.count }
+
+    func getGoal(year: Int, page: Int) async throws -> ReadingGoalSnapshot {
+        try await withCheckedThrowingContinuation { continuation in
+            getContinuations.append(continuation)
+        }
+    }
+
+    func putGoal(year: Int, targetBooks: Int) async throws -> ReadingGoalSnapshot {
+        try await withCheckedThrowingContinuation { continuation in
+            putContinuations.append(continuation)
+        }
+    }
+
+    func resumePut(at index: Int, targetBooks: Int, year: Int) {
+        putContinuations[index].resume(returning: snapshot(year: year, targetBooks: targetBooks))
+    }
+
+    func resumeGet(at index: Int, year: Int, hasNextPage: Bool = false) {
+        getContinuations[index].resume(returning: snapshot(year: year, targetBooks: nil, hasNextPage: hasNextPage))
+    }
+
+    private func snapshot(year: Int, targetBooks: Int?, hasNextPage: Bool = false) -> ReadingGoalSnapshot {
+        ReadingGoalSnapshot(
+            year: year,
+            targetBooks: targetBooks,
+            finishedCount: 0,
+            pace: nil,
+            reachedAt: nil,
+            plannedAndFinished: 0,
+            finishedBooks: ReadingGoalBookPage(items: [], page: 1, limit: 20, hasNextPage: hasNextPage),
+            plannedBooks: ReadingGoalBookPage(items: [], page: 1, limit: 20, hasNextPage: false)
+        )
     }
 }

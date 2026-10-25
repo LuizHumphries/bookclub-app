@@ -12,10 +12,13 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.streak.StreakCalendarSection
+import com.bookclub.app.feature.readinggoal.components.ReadingGoalHomeCard
+import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
+import com.bookclub.app.app.AppRoute
 import com.bookclub.app.ui.RecompositionProbe
 import com.bookclub.app.ui.components.BookclubIdentityName
 import com.bookclub.app.ui.components.BookclubPage
@@ -27,14 +30,15 @@ import com.bookclub.app.ui.theme.PageBackdrop
 import java.time.LocalTime
 
 @Composable
-fun HomeScreen(
+internal fun HomeView(
     state: BookclubUiState,
     user: AuthUser,
     copy: ProductCopy,
     actions: BookclubActions,
     greetingHour: Int = LocalTime.now().hour,
+    readingGoalStore: ReadingGoalStore? = null,
 ) {
-    RecompositionProbe("HomeScreen")
+    RecompositionProbe("HomeView")
     val language = state.language
     val library = state.product.library
     // Derived once per input change: a new list instance per recomposition would defeat the
@@ -73,6 +77,10 @@ fun HomeScreen(
 
             StreakCalendarSection(state.product.streak, copy, language, actions, library.entries)
 
+            readingGoalStore?.let { store ->
+                ReadingGoalHomeCard(store, copy) { actions.openDetail(AppRoute.ReadingGoal) }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 HomeReadingCarousel(
                     entries = homeReadings,
@@ -98,12 +106,12 @@ fun HomeScreen(
 }
 
 /** Home keeps one live status group together, then falls back to one next book. */
-internal fun homeReadingEntries(entries: List<LibraryEntry>): List<LibraryEntry> {
+internal fun homeReadingEntries(entries: List<LibraryBook>): List<LibraryBook> {
     val reading = entries.filter { it.status == ReadingStatus.Reading }
     if (reading.isNotEmpty()) return reading
 
     val paused = entries.filter { it.status == ReadingStatus.Paused }
     if (paused.isNotEmpty()) return paused
 
-    return entries.firstOrNull(LibraryEntry::isWantToRead)?.let(::listOf).orEmpty()
+    return entries.firstOrNull(LibraryBook::isWantToRead)?.let(::listOf).orEmpty()
 }

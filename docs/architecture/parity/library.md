@@ -2,8 +2,10 @@
 
 iOS Library screen lives in `app-ios/Bookclub/Features/Library/` next to its `Models/` (the book,
 filter, query, summary and note-deletion types, previously loose in the folder root) and `Store/`.
-Android lives in `feature/library/` with the same file-per-component names. Type names are unchanged from the pre-split `LibraryView.swift`. Types that were `private`
-there are now internal because they live in their own files. Closure props end in `()`.
+Android lives in `feature/library/` with matching names for files directly changed in Phase 2.11.
+The Android library book and query models now live in `feature/library/models/` like their iOS
+counterparts. Types that were `private` there are now internal because they live in their own
+files. Closure props end in `()`.
 
 ## UI components
 
@@ -22,24 +24,28 @@ there are now internal because they live in their own files. Closure props end i
 | `LibraryMetadataSlot`, `LibraryStatusSlot` | `Components/` | `@ViewBuilder` slots |
 | `libraryGridColumns` | `Components/LibraryGridColumns.swift` | shared grid definition |
 
-## iOS and Android differences noticed (not fixed)
+## Existing host and component differences
 
 - Android keeps `LibraryFilterMenuItems` (Compose dropdown items) where iOS uses native `Menu`/`Picker`
   content built inside `LibraryQueryControls`.
 - iOS keeps `viewMode`, `query` and the custom date range as local `@State` of `LibraryView`, so
-  they reset when the tab is recreated.
+  they reset when the tab is recreated. Android has its existing app-state/action host contract;
+  this naming and prop difference is historical, not a Compose requirement.
 
 ## Component pairing (iOS <-> Android)
 
 Machine-readable pairing checked by `scripts/architecture/check_component_parity.py`. Names are
-file stems. Android `LibraryTile`, `LibraryListRow` and `LibraryList` take an explicit `language`
-next to `copy`, and `LibraryList` / `LibraryFilterChips` take the same value props as iOS.
+file stems. The Phase 2.11 planned-year menu takes `entry`, `copy`, `currentYear`, and `onSelect`
+on both platforms; Compose also takes `content` and `onOpenBook` to attach its long-press gesture
+around the row.
 
 ```parity
 ios: Features/Library
 android: feature/library
-LibraryView <-> LibraryScreen
+LibraryView <-> LibraryView
 LibraryStore <-> LibraryController
+LibraryBook <-> LibraryBook
+LibraryQuery <-> LibraryQuery
 LibraryFilterChips <-> LibraryFilterChips
 LibraryQueryControls <-> LibraryQueryControls
 LibraryDateRangeSheet <-> LibraryDateRangeSheet
@@ -52,10 +58,14 @@ LibraryListRow <-> LibraryListRow
 LibraryTile <-> LibraryTile
 LibraryMetadataSlot <-> LibraryMetadataSlot
 LibraryStatusSlot <-> LibraryStatusSlot
-ios-only: LibraryPlannedYearMenu - "Read in…" context-menu submenu for Want-to-read books; Android port pending (2.11)
+LibraryPlannedYearMenu <-> LibraryPlannedYearMenu
 ios-only: LibraryGridColumns - Android lays the grid out with chunked Rows from BookclubLibraryCardMetric
 android-only: LibraryHost - narrow interface the controller calls back into; the iOS store reaches the same effects through injected closures
 android-only: LibraryFilterMenuItems - Compose dropdown menu rows; iOS builds native Menu content inline
 android-only: PastDatePickerDialog - Material single-day picker (also used by BookclubPartialDatePicker); iOS uses the native DatePicker
 android-only: LibraryBookDetailScreen - Android hosts "View more details" as a route screen; iOS pushes BookSearchDetailView from UserBook
 ```
+
+`LibraryBook` and `LibraryQuery` now pair from `Features/Library/Models/` to
+`feature/library/models/`. The data-only model is consumed by Core's library service/filter code;
+that dependency follows the iOS source slot and does not extend to feature UI or state.

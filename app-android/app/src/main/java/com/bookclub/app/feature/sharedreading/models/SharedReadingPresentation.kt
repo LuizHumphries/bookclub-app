@@ -6,7 +6,7 @@ import android.content.Context
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.core.product.userbook.ReadingStatus
@@ -35,7 +35,7 @@ internal fun sharedReadingDidFinalize(previousState: String?, currentState: Stri
 internal fun eligibleImportRecords(
     round: SharedReadingRound,
     books: List<ClubBook>,
-    library: List<LibraryEntry>,
+    library: List<LibraryBook>,
     deadlinePassed: Boolean,
     allowsReadingImport: Boolean,
 ): List<ReadingRecord> {
@@ -43,7 +43,7 @@ internal fun eligibleImportRecords(
     val targetBookId = books.firstOrNull { it.id == round.clubBookId }?.book?.id ?: return emptyList()
     return library
         .filter { it.book.id == targetBookId }
-        .flatMap { entry -> listOfNotNull(entry.currentRecord) + entry.history }
+        .flatMap { entry -> listOfNotNull(entry.record) + entry.history }
         .distinctBy(ReadingRecord::id)
         .filter {
             it.readingStatus in setOf(

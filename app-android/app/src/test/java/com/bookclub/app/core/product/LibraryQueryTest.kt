@@ -1,5 +1,8 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.feature.userbook.models.APIUserBook
+import com.bookclub.app.feature.library.models.LibraryBook
+import com.bookclub.app.feature.library.models.LibraryQuery
 import com.bookclub.app.core.product.catalog.CatalogBook
 import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.library.*
@@ -23,16 +26,16 @@ class LibraryQueryTest {
             updatedAt: String,
             record: ReadingRecord?,
             history: List<ReadingRecord> = emptyList(),
-        ): LibraryEntry {
+        ): LibraryBook {
             val book = record?.book ?: CatalogBook(
                 id = id,
                 title = title,
                 pageCount = 336,
                 categories = categories,
             )
-            return LibraryEntry(
-                userBook = UserBook(id = id, createdAt = createdAt, updatedAt = updatedAt, book = book),
-                currentRecord = record,
+            return LibraryBook(
+                userBook = APIUserBook(id = id, createdAt = createdAt, updatedAt = updatedAt, book = book),
+                record = record,
                 history = history,
             )
         }
@@ -57,21 +60,21 @@ class LibraryQueryTest {
         )
         val zone = ZoneId.of("America/Sao_Paulo")
 
-        assertEquals(listOf("b2", "b3", "b1"), LibraryQuery().applyTo(entries, LibraryFilter.All, zone).map(LibraryEntry::id))
-        assertEquals(listOf("b3", "b1", "b2"), LibraryQuery(sort = LibrarySortOption.DateAdded).applyTo(entries, LibraryFilter.All, zone).map(LibraryEntry::id))
-        assertEquals(listOf("b2", "b1", "b3"), LibraryQuery(sort = LibrarySortOption.TitleAz).applyTo(entries, LibraryFilter.All, zone).map(LibraryEntry::id))
-        assertEquals(listOf("b3", "b1", "b2"), LibraryQuery(sort = LibrarySortOption.TitleZa).applyTo(entries, LibraryFilter.All, zone).map(LibraryEntry::id))
-        assertEquals(listOf("b2", "b1"), LibraryQuery(date = LibraryDateFilter.Year(2024)).applyTo(entries, LibraryFilter.All, zone).map(LibraryEntry::id))
+        assertEquals(listOf("b2", "b3", "b1"), LibraryQuery().applyTo(entries, LibraryFilter.All, zone).map(LibraryBook::id))
+        assertEquals(listOf("b3", "b1", "b2"), LibraryQuery(sort = LibrarySortOption.DateAdded).applyTo(entries, LibraryFilter.All, zone).map(LibraryBook::id))
+        assertEquals(listOf("b2", "b1", "b3"), LibraryQuery(sort = LibrarySortOption.TitleAz).applyTo(entries, LibraryFilter.All, zone).map(LibraryBook::id))
+        assertEquals(listOf("b3", "b1", "b2"), LibraryQuery(sort = LibrarySortOption.TitleZa).applyTo(entries, LibraryFilter.All, zone).map(LibraryBook::id))
+        assertEquals(listOf("b2", "b1"), LibraryQuery(date = LibraryDateFilter.Year(2024)).applyTo(entries, LibraryFilter.All, zone).map(LibraryBook::id))
         assertEquals(
             listOf("b2", "b1"),
             LibraryQuery(date = LibraryDateFilter.Custom(LocalDate.of(2024, 2, 29), LocalDate.of(2024, 2, 29)))
-                .applyTo(entries, LibraryFilter.All, zone).map(LibraryEntry::id),
+                .applyTo(entries, LibraryFilter.All, zone).map(LibraryBook::id),
         )
-        assertEquals(listOf("b3"), LibraryQuery(genre = LibraryGenreFilter.Unknown).applyTo(entries, LibraryFilter.All, zone).map(LibraryEntry::id))
+        assertEquals(listOf("b3"), LibraryQuery(genre = LibraryGenreFilter.Unknown).applyTo(entries, LibraryFilter.All, zone).map(LibraryBook::id))
         assertEquals(
             listOf("b1"),
             LibraryQuery(genre = LibraryGenreFilter.Category("fantasy"), date = LibraryDateFilter.Year(2024))
-                .applyTo(entries, LibraryFilter.Finished, zone).map(LibraryEntry::id),
+                .applyTo(entries, LibraryFilter.Finished, zone).map(LibraryBook::id),
         )
         val specialCaseEntry = entry(
             id = "b4",
@@ -84,7 +87,7 @@ class LibraryQueryTest {
         assertEquals(
             listOf("b4"),
             LibraryQuery(genre = LibraryGenreFilter.Category("fantasy"))
-                .applyTo(listOf(specialCaseEntry), LibraryFilter.All, zone).map(LibraryEntry::id),
+                .applyTo(listOf(specialCaseEntry), LibraryFilter.All, zone).map(LibraryBook::id),
         )
         assertEquals("2024-03-01T01:00:00Z", entries[1].selectedLibraryDate?.toString())
         assertEquals(null, entries[2].selectedLibraryDate)

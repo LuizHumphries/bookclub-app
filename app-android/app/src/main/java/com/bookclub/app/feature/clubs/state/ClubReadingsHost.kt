@@ -1,5 +1,6 @@
 package com.bookclub.app.feature.clubs.state
 
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.app.*
 import com.bookclub.app.core.product.changelog.*
 import com.bookclub.app.core.product.clubs.*
@@ -17,6 +18,6 @@ internal interface ClubReadingsHost {
     fun setClubFailure(error: Throwable?, fallbackKey: String): Unit
     fun loadSharedReadingRounds(clubId: String, force: Boolean = false)
     fun refreshClubProjectionsAfterLibraryMutation(userBookId: String)
-    fun insertUserBook(userBook: UserBook)
+    fun insertUserBook(userBook: APIUserBook)
     var productHasLoaded: Boolean
 }

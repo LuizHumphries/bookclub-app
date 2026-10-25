@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.streak.ActivityDayReason
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubNotice
@@ -43,7 +43,7 @@ import java.time.ZoneId
 internal fun StreakDayLogSheet(
     day: LocalDate,
     today: LocalDate,
-    entries: List<LibraryEntry>,
+    entries: List<LibraryBook>,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,

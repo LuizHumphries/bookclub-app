@@ -10,14 +10,13 @@ import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.product.clubs.ClubMembership
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.core.product.reactions.ReactionsUiState
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import kotlinx.coroutines.CancellationException
-import com.bookclub.app.core.product.library.matches
 
 enum class AccountField {
     Name,
@@ -286,7 +285,7 @@ internal fun resendVerificationState(
  * Resolves the first useful status filter for the initial Library projection. Keep this pure so
  * both the load path and unit tests exercise the same exact priority, including an empty shelf.
  */
-internal fun preferredLibraryFilter(entries: List<LibraryEntry>): LibraryFilter {
+internal fun preferredLibraryFilter(entries: List<LibraryBook>): LibraryFilter {
     val hasEntries: (LibraryFilter) -> Boolean = { filter -> entries.any(filter::matches) }
     return listOf(
         LibraryFilter.Reading,
@@ -300,7 +299,7 @@ internal fun preferredLibraryFilter(entries: List<LibraryEntry>): LibraryFilter 
 /** Keeps a useful filter selected by the reader and replaces only an empty initial choice. */
 internal fun resolveInitialLibraryFilter(
     current: LibraryFilter,
-    entries: List<LibraryEntry>,
+    entries: List<LibraryBook>,
 ): LibraryFilter {
     val currentHasEntries = entries.any(current::matches)
     return if (currentHasEntries) current else preferredLibraryFilter(entries)

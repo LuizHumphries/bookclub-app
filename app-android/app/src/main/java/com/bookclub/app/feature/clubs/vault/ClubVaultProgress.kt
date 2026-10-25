@@ -17,7 +17,7 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.*
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.userbook.*
 import com.bookclub.app.ui.components.*
@@ -27,12 +27,12 @@ import kotlin.math.roundToInt
 /** Tappable personal-progress card: opens the page sheet, or the personal book once finished or abandoned. */
 @Composable
 internal fun ClubVaultProgress(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
-    val isTerminal = entry.currentRecord?.readingStatus in setOf(
+    val isTerminal = entry.record?.readingStatus in setOf(
         ReadingStatus.Completed,
         ReadingStatus.Abandoned,
     )
@@ -50,14 +50,14 @@ internal fun ClubVaultProgress(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
             BookclubProgressDial(
                 entry.fraction,
-                entry.currentRecord?.let { "${(entry.fraction * 100).roundToInt()}%" },
+                entry.record?.let { "${(entry.fraction * 100).roundToInt()}%" },
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap)) {
                 Text(
-                    copy.text(if (entry.currentRecord == null) "bookStartPrompt" else "bookUpdatePrompt", language),
+                    copy.text(if (entry.record == null) "bookStartPrompt" else "bookUpdatePrompt", language),
                     style = BookclubThemeValues.type.headlineSmall,
                 )
-                if (entry.currentRecord != null) {
+                if (entry.record != null) {
                     Text(
                         copy.text(
                             "homePageOf",

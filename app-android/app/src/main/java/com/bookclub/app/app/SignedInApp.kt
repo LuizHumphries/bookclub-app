@@ -21,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +47,9 @@ import com.bookclub.app.feature.account.AccountScreen
 import com.bookclub.app.feature.account.AccountSheet
 import com.bookclub.app.feature.badges.BadgeAwardDialog
 import com.bookclub.app.feature.badges.BadgesScreen
+import com.bookclub.app.feature.readinggoal.views.ReadingGoalView
+import com.bookclub.app.feature.readinggoal.views.LocalReadingGoalDismiss
+import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
 import com.bookclub.app.feature.clubs.create.CreateClubScreen
 import com.bookclub.app.feature.clubs.create.EnterClubScreen
 import com.bookclub.app.feature.clubs.detail.ClubDetailScreen
@@ -56,15 +60,15 @@ import com.bookclub.app.feature.clubs.ownership.OwnershipTransferScreen
 import com.bookclub.app.feature.clubs.sheets.ClubConfirmationDialog
 import com.bookclub.app.feature.clubs.sheets.ClubSheet
 import com.bookclub.app.feature.clubs.vault.ClubVaultScreen
-import com.bookclub.app.feature.home.HomeScreen
+import com.bookclub.app.feature.home.HomeView
 import com.bookclub.app.feature.library.LibraryBookDetailScreen
-import com.bookclub.app.feature.library.LibraryScreen
+import com.bookclub.app.feature.library.LibraryView
 import com.bookclub.app.feature.reactions.ReactionsScreen
 import com.bookclub.app.feature.search.AuthorBooksSheet
 import com.bookclub.app.feature.search.BookSearchDetailRouteScreen
 import com.bookclub.app.feature.search.SearchScreen
 import com.bookclub.app.feature.sharedreading.SharedReadingScreen
-import com.bookclub.app.feature.userbook.UserBookScreen
+import com.bookclub.app.feature.userbook.UserBookView
 import com.bookclub.app.feature.userbook.models.finishStatsFor
 import com.bookclub.app.feature.userbook.sheets.BookSheet
 import com.bookclub.app.feature.whatsnew.WhatIsNewModalScreen
@@ -75,11 +79,12 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SignedInApp(
+internal fun SignedInApp(
     state: BookclubUiState,
     user: AuthUser,
     copy: ProductCopy,
     actions: BookclubActions,
+    readingGoalStore: ReadingGoalStore,
     legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val language = state.language
@@ -128,13 +133,13 @@ fun SignedInApp(
         Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
             when (val route = state.detailRoute) {
                 null -> when (state.selectedTab) {
-                    AppTab.Home -> HomeScreen(state, user, copy, actions)
-                    AppTab.Library -> LibraryScreen(state, copy, actions)
+                    AppTab.Home -> HomeView(state, user, copy, actions, readingGoalStore = readingGoalStore)
+                    AppTab.Library -> LibraryView(state, copy, actions)
                     AppTab.Clubs -> ClubsScreen(state, copy, actions)
                     AppTab.Search -> SearchScreen(state, copy, actions)
                     AppTab.Account -> AccountScreen(state, user, copy, actions, legalAccess)
                 }
-                is AppRoute.PersonalBook -> UserBookScreen(route.userBookId, state, copy, actions)
+                is AppRoute.PersonalBook -> UserBookView(route.userBookId, state, copy, actions)
                 is AppRoute.Reactions -> ReactionsScreen(route.route, state, copy, actions)
                 is AppRoute.SearchBookDetail -> BookSearchDetailRouteScreen(route.searchBookId, state, copy, actions)
                 is AppRoute.BookDetails -> LibraryBookDetailScreen(route.userBookId, state, copy, actions)
@@ -147,7 +152,13 @@ fun SignedInApp(
                 is AppRoute.ClubOwnershipTransfer -> OwnershipTransferScreen(route.clubId, state, copy, actions)
                 is AppRoute.EnterClub -> EnterClubScreen(route.invitationToken, state, copy, actions)
                 is AppRoute.Badges -> BadgesScreen(state, copy, actions)
-                else -> HomeScreen(state, user, copy, actions)
+                AppRoute.ReadingGoal -> CompositionLocalProvider(LocalReadingGoalDismiss provides actions.closeDetail) {
+                    ReadingGoalView(
+                        store = readingGoalStore,
+                        onOpenBook = { bookId -> actions.openDetail(AppRoute.PersonalBook(bookId)) },
+                    )
+                }
+                else -> HomeView(state, user, copy, actions, readingGoalStore = readingGoalStore)
             }
             if (state.product.finishCelebrationBookId != null) {
                 BookclubFinishCelebration(

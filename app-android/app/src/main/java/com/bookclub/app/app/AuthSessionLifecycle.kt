@@ -164,6 +164,7 @@ internal class AuthSessionLifecycle(
             loadProduct()
             loadBadges()
             loadStreak()
+            loadReadingGoal()
             loadEngagementSettings()
             synchronizePush(mutableState.value.product.account.notificationsPermissionGranted)
             pendingInvitationToken?.let(::openInvitation)

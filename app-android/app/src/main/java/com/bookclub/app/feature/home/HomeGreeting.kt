@@ -2,7 +2,7 @@ package com.bookclub.app.feature.home
 
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.ReadingStatus
 
 internal fun homeGreetingVariant(hour: Int): Int = when (hour) {
@@ -14,7 +14,7 @@ internal fun homeGreetingVariant(hour: Int): Int = when (hour) {
 internal fun homeGreetingText(
     copy: ProductCopy,
     language: ProductLanguage,
-    readings: List<LibraryEntry>,
+    readings: List<LibraryBook>,
     hour: Int,
 ): String {
     val activeReading = readings.firstOrNull {

@@ -20,7 +20,7 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubNotice
@@ -34,7 +34,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun ReadingCard(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
     errorMessage: String?,
@@ -97,12 +97,12 @@ internal fun ReadingCard(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                 Text(
-                    copy.text(if (entry.currentRecord != null) "bookUpdatePrompt" else "bookStartPrompt", language),
+                    copy.text(if (entry.record != null) "bookUpdatePrompt" else "bookStartPrompt", language),
                     style = BookclubThemeValues.type.headlineSmall,
                     color = accent.ink,
                 )
                 Text(
-                    if (entry.currentRecord == null) {
+                    if (entry.record == null) {
                         copy.text(
                             "searchPageCount",
                             language,
@@ -117,7 +117,7 @@ internal fun ReadingCard(
             }
             BookclubProgressDial(
                 fraction = entry.fraction,
-                text = entry.currentRecord?.let { "${(entry.fraction * 100).toInt()}%" },
+                text = entry.record?.let { "${(entry.fraction * 100).toInt()}%" },
                 diameter = BookclubSpace.readingDial,
             )
         }

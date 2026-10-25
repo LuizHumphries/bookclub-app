@@ -8,6 +8,7 @@ import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
+import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import java.util.concurrent.atomic.AtomicInteger
@@ -45,11 +46,14 @@ internal class ReadingFixture(
     private val existingRecord: Boolean,
     private val failCompletion: Boolean,
     private val failClubRefreshAfterMutation: Boolean = false,
+    initialReadingGoalTarget: Int? = null,
+    private val includeReadingGoalResponses: Boolean = false,
 ) : Interceptor {
     private val lock = Any()
     private val calls = mutableListOf<RecordedCall>()
     private val currentPage = AtomicInteger(if (existingRecord) 11 else 0)
     private var recordCreated = existingRecord
+    @Volatile private var readingGoalTarget: Int? = initialReadingGoalTarget
 
     val completeAttempts: Int
         get() = synchronized(lock) { calls.count { it.method == "POST" && it.path.endsWith("/complete") } }
@@ -70,6 +74,7 @@ internal class ReadingFixture(
     fun newViewModel(): SessionViewModel = SessionViewModel(
         repository = authRepository,
         productRepository = productRepository,
+        readingGoalService = ReadingGoalService(apiClient),
         copy = ProductCopy.load(context),
         preferences = AppPreferences(context),
         appIconManager = AppIconManager(context),
@@ -100,6 +105,10 @@ internal class ReadingFixture(
             ?.let(::absolutePage)
     }
 
+    fun setReadingGoalTarget(target: Int?) {
+        readingGoalTarget = target
+    }
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val body = requestBody(request)
@@ -124,9 +133,21 @@ internal class ReadingFixture(
 
     private fun plan(method: String, path: String, body: String): PlannedResponse = when {
         method == "GET" && path == "/v1/auth/me" -> json(
-            """{"user":{"id":"reader-1","name":"Test Reader","email":"reader@example.test","emailVerified":true}}""",
+            """{"user":{"id":"reader-1","name":"Test Reader","email":"reader@example.test","emailVerified":true},"age":{"ageStatus":"complete","ageBand":"18_plus","ageAssurance":"self_declared","canPurchase":false,"purchaseBlockReason":"AGE_ASSURANCE_INSUFFICIENT"}}""",
         )
         method == "GET" && path == "/v1/badges" -> json("""{"items":[],"families":[]}""")
+        method == "GET" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
+        method == "PATCH" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
+        method == "GET" && includeReadingGoalResponses && path == "/v1/reading-stats" -> json(
+            """{"timeZone":"UTC","asOfDate":"2026-10-08","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}""",
+        )
+        method == "GET" && includeReadingGoalResponses && path.startsWith("/v1/reading-goals/") -> {
+            val year = path.substringAfterLast('/').toInt()
+            val target = readingGoalTarget?.toString() ?: "null"
+            json(
+                """{"year":$year,"targetBooks":$target,"finishedCount":0,"pace":null,"reachedAt":null,"plannedAndFinished":0,"finishedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}""",
+            )
+        }
         method == "GET" && path == "/v1/user-books" -> json(
             """{"items":[${userBookJson()}],"page":1,"limit":100,"hasNextPage":false}""",
         )
@@ -179,6 +200,9 @@ internal class ReadingFixture(
 
     private fun clubsSummaryJson(): String =
         """[${clubIdentityJson(includeSummary = true)}]"""
+
+    private fun engagementSettingsJson(): String =
+        """{"timeZone":"UTC","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":3}"""
 
     private fun clubIdentityJson(includeSummary: Boolean): String = buildString {
         append(

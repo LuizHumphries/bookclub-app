@@ -15,7 +15,7 @@ import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.streak.ReadingStats
-import com.bookclub.app.feature.home.HomeScreen
+import com.bookclub.app.feature.home.HomeView
 import com.bookclub.app.feature.streak.StreakCalendarCard
 import com.bookclub.app.ui.theme.BookclubTheme
 import java.time.LocalDate
@@ -58,7 +58,7 @@ class HomeStreakPagingRecompositionTest {
             CompositionLocalProvider(LocalRecompositionProbe provides { name -> counts.merge(name, 1, Int::plus) }) {
                 BookclubTheme(darkTheme = false) {
                     counts.merge("testHost", 1, Int::plus)
-                    HomeScreen(state, user, copy, if (freshActionsPerState) BookclubActions() else stableActions)
+                    HomeView(state, user, copy, if (freshActionsPerState) BookclubActions() else stableActions)
                 }
             }
         }

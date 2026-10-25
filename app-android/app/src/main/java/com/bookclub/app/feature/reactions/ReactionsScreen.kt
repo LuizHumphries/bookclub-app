@@ -180,7 +180,7 @@ fun ReactionsScreen(
     val loading = if (scope == ReactionsScope.Yours) isLoadingPersonal else isLoadingClub
     val isSavingReaction = route.userBookId?.let { it in state.product.library.mutatingIds } == true
     val composerError = route.userBookId?.let { state.product.library.operationErrors[it] }
-    val composerRecords = listOfNotNull(entry?.currentRecord) + entry?.previousReadings.orEmpty()
+    val composerRecords = listOfNotNull(entry?.record) + entry?.previousReadings.orEmpty()
     // Keep the target projection aligned with the visible scope. A Reactions route can carry
     // both the personal book and the selected ClubBook; sending both IDs would make the typed
     // target prefer the owner endpoint even while the Club tab is visible.

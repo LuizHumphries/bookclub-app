@@ -83,7 +83,7 @@ fun ClubVaultScreen(
     // An accepted ClubReading is already linked to a server-side personal record.
     // Until that record is present in the local projection, page editing could
     // create a second unlinked reading from this vault.
-    val needsLibraryHydration = viewerReading != null && local?.currentRecord == null
+    val needsLibraryHydration = viewerReading != null && local?.record == null
     val libraryProjectionUnavailable = local == null && (
         state.product.library.isInitialLoad ||
             state.product.library.isLoading ||

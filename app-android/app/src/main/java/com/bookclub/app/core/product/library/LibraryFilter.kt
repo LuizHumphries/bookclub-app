@@ -1,6 +1,7 @@
 package com.bookclub.app.core.product.library
 
 import com.bookclub.app.core.product.userbook.ReadingStatus
+import com.bookclub.app.feature.library.models.LibraryBook
 import java.time.LocalDate
 
 /** Declaration order is the chip order. [matches] is the one status predicate: the Library list,
@@ -14,7 +15,7 @@ enum class LibraryFilter {
     Finished,
     All;
 
-    fun matches(entry: LibraryEntry): Boolean = when (this) {
+    fun matches(entry: LibraryBook): Boolean = when (this) {
         All -> true
         Reading -> entry.status == ReadingStatus.Reading || entry.status == ReadingStatus.Unknown
         Paused -> entry.status == ReadingStatus.Paused

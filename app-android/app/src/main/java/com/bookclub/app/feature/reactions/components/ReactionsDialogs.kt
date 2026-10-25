@@ -6,7 +6,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
 import com.bookclub.app.core.product.clubs.ClubSummary
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.feature.reactions.ReactionsScreen
 import com.bookclub.app.feature.reactions.composer.PageReactionComposerDialog
@@ -16,7 +16,7 @@ import com.bookclub.app.feature.reactions.state.ReactionsSubmissionState
 @Composable
 internal fun ReactionsDialogs(
     userBookId: String?,
-    entry: LibraryEntry?,
+    entry: LibraryBook?,
     pageComposer: ReactionsSubmissionState,
     pageReactionTarget: PageReactionTarget,
     reactionBookPageCount: Int,

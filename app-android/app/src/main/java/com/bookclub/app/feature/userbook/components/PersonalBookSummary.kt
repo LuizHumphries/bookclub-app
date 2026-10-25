@@ -19,7 +19,7 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.bookclubPress
@@ -32,7 +32,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 /** Cover plus title, author, publisher, status badges and the details link. */
 @Composable
 internal fun PersonalBookSummary(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,

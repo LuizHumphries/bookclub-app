@@ -7,7 +7,7 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.*
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.userbook.*
 import com.bookclub.app.ui.components.*
@@ -15,7 +15,7 @@ import com.bookclub.app.ui.theme.*
 
 @Composable
 internal fun ClubVaultPersonalRating(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     isMutating: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,

@@ -51,7 +51,7 @@ internal fun ClubReadingSetupSheet(
     } }
     val importRecords = if (snapshot?.club?.allowsReadingImport == true) {
         local?.let { entry ->
-            (listOfNotNull(entry.currentRecord) + entry.history)
+            (listOfNotNull(entry.record) + entry.history)
                 .distinctBy(ReadingRecord::id)
                 .filter {
                     it.readingStatus in setOf(

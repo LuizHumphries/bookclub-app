@@ -17,11 +17,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
+import com.bookclub.app.feature.library.components.LibraryPlannedYearMenu
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubProgressBar
 import com.bookclub.app.ui.components.bookclubPress
@@ -35,66 +35,58 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun LibraryTile(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
     modifier: Modifier,
+    currentYear: Int,
+    onSetPlannedYear: (String, Int?) -> Unit,
     onOpen: () -> Unit,
 ) {
     val shape = RoundedCornerShape(BookclubRadius.card)
     val restingShadow = BookclubShadows.level1()
-    Surface(
-        modifier = modifier.bookclubPress(
-            role = Role.Button,
-            shape = shape,
-            restingShadow = restingShadow,
-            onClick = onOpen,
-        ),
-        shape = shape,
-        color = BookclubThemeValues.colors.surfaceContainerLowest,
-        shadowElevation = BookclubSpace.zero,
+    LibraryPlannedYearMenu(
+        entry = entry,
+        copy = copy,
+        currentYear = currentYear,
+        onSelect = { year -> onSetPlannedYear(entry.id, year) },
+        onOpenBook = onOpen,
+        modifier = modifier,
     ) {
-        Column(
-            Modifier.padding(BookclubLibraryCardMetric.cardInset),
-            verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.contentGap),
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = BookclubThemeValues.colors.surfaceContainerLowest,
+            shadowElevation = restingShadow.elevation,
         ) {
-            BookclubCover(
-                entry.book.title,
-                entry.book.normalizedCoverUrl,
-                modifier = Modifier.padding(horizontal = BookclubLibraryCardMetric.coverInlineInset),
-                // iOS lets the grid column stretch the .md cover while keeping the
-                // .md fallback type role. `fillsWidth` owns the slot explicitly;
-                // intrinsic bitmap dimensions never participate in measurement.
-                width = BookclubCoverMetric.mediumWidth,
-                fillsWidth = true,
-            )
-            LibraryMetadataSlot(
-                title = {
-                    Text(
-                        entry.book.title,
-                        style = BookclubThemeValues.type.labelBold,
-                        maxLines = BookclubLibraryCardMetric.titleLineCount,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                author = {
-                    Text(
-                        entry.book.authorLine,
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                        maxLines = BookclubLibraryCardMetric.authorLineCount,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
-            LibraryTileFooter(entry, copy, language)
+            Column(
+                Modifier.padding(BookclubLibraryCardMetric.cardInset),
+                verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.contentGap),
+            ) {
+                BookclubCover(
+                    entry.book.title,
+                    entry.book.normalizedCoverUrl,
+                    modifier = Modifier.padding(horizontal = BookclubLibraryCardMetric.coverInlineInset),
+                    width = BookclubCoverMetric.mediumWidth,
+                    fillsWidth = true,
+                )
+                LibraryMetadataSlot(
+                    title = {
+                        Text(entry.book.title, style = BookclubThemeValues.type.labelBold, maxLines = BookclubLibraryCardMetric.titleLineCount, overflow = TextOverflow.Ellipsis)
+                    },
+                    author = {
+                        Text(entry.book.authorLine, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant, maxLines = BookclubLibraryCardMetric.authorLineCount, overflow = TextOverflow.Ellipsis)
+                    },
+                )
+                LibraryTileFooter(entry, copy, language)
+            }
         }
     }
 }
 
 @Composable
 private fun LibraryTileFooter(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
 ) {
@@ -118,7 +110,7 @@ private fun LibraryTileFooter(
                     maxLines = 1,
                 )
             }
-            entry.currentRecord != null -> BookclubProgressBar(entry.fraction, Modifier.fillMaxWidth())
+            entry.record != null -> BookclubProgressBar(entry.fraction, Modifier.fillMaxWidth())
             else -> Text(
                 copy.text("bookStatusWantToRead", language),
                 style = BookclubThemeValues.type.labelSmall,

@@ -6,9 +6,8 @@ import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
-import com.bookclub.app.core.product.library.matches
 import com.bookclub.app.ui.RecompositionProbe
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubStatStrip
@@ -17,7 +16,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun ReadingStats(
-    entries: List<LibraryEntry>,
+    entries: List<LibraryBook>,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,

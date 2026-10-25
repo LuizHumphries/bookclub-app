@@ -8,7 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.ReadingStatus
 import com.bookclub.app.feature.userbook.models.bookCategory
 import com.bookclub.app.feature.userbook.models.statusLabel
@@ -18,7 +18,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 
 /** Reading-status badge plus the optional category badge. */
 @Composable
-internal fun PersonalBookBadges(entry: LibraryEntry, copy: ProductCopy, language: ProductLanguage) {
+internal fun PersonalBookBadges(entry: LibraryBook, copy: ProductCopy, language: ProductLanguage) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),

@@ -18,9 +18,11 @@ platforms side by side instead of diffing 7,000-line files. Parity is judged per
 | Core | `Core/<Area>/` | `core/<area>/` | networking, auth, persistence, push, settings, copy |
 | Design system | `Core/Theme/`, `Core/Components/` | `ui/theme/`, `ui/components/` | tokens and shared, feature-agnostic components |
 
-Dependency direction: `App → Features → Core`. Features never import another feature's internals;
-they talk through a model type that lives in Core or through a closure/interface passed in by the
-shell. Core never imports a feature.
+Dependency direction: `App → Features → Core` for screens, state holders and services. Features
+never import another feature's internals. A Core transport or persistence service may import a
+public, data-only model from the feature that owns its iOS counterpart when that source slot is part
+of the parity contract; Core must not import feature views, components or state holders. The shell
+composes features and injects their service interfaces.
 
 ## Feature map (the shared vocabulary)
 
@@ -31,6 +33,7 @@ The same names are used on both platforms so a slice can be compared file agains
 | Auth | `Features/Auth` | `feature.auth` | landing, sign in/up, verification, password reset, auth links |
 | Account | `Features/Account` | `feature.account` | profile, name/photo, settings, language, appearance, app icon, delete account |
 | Home | `Features/Home` | `feature.home` | home tab, cards, greeting |
+| ReadingGoal | `Features/ReadingGoal` | `feature.readinggoal` | yearly goal, progress and pace, finished and planned book lists |
 | Streak | `Features/Streak` | `feature.streak` | streak, calendar, day log |
 | Library | `Features/Library` | `feature.library` | library tab, filters, grid/list, add book |
 | UserBook | `Features/UserBook` | `feature.userbook` | personal book screen, reading progress, ratings, notes, reviews |
@@ -57,13 +60,19 @@ catch-all (`Utils`, `Helpers`, `Misc`, `Common`, `Shared`).
 ## Anatomy of a feature
 
 ```
-Features/Library/                       feature/library/
-  LibraryView.swift          screen       LibraryScreen.kt
-  LibraryModel.swift         state holder LibraryController.kt
+Features/ReadingGoal/                    feature/readinggoal/
+  Models/ReadingGoalSnapshot.swift        models/ReadingGoalSnapshot.kt
+  Services/ReadingGoalService.swift       services/ReadingGoalService.kt
+  Store/ReadingGoalStore.swift            store/ReadingGoalStore.kt
+  Views/ReadingGoalView.swift             views/ReadingGoalView.kt
   Components/                             components/
-    LibraryGridItem.swift                   LibraryGridItem.kt
-  LibraryModels.swift        feature types
+    ReadingGoalHomeCard.swift               ReadingGoalHomeCard.kt
+    ReadingGoalEditorSheet.swift            ReadingGoalEditorSheet.kt
 ```
+
+Older screens may still use a `Screen` suffix on Android; that is historical naming, not a
+framework requirement. New work and directly changed host files use the same type and file stem on
+both platforms.
 
 - **Screen**: composes components, reads state, forwards events. No business rules.
 - **Component**: one visual unit. Takes values and closures, owns no network or session state, and
@@ -79,6 +88,9 @@ Features/Library/                       feature/library/
   effects go through the shell (a callback or an event), not by reaching into another holder.
 - `SessionViewModel` (Android) is a thin session facade: auth lifecycle, the combined
   `BookclubUiState` flow, routing, and delegation. New feature logic is never added to it.
+- `ReadingGoalStore` owns goal requests and state on both platforms. Android projects its state slice
+  through `BookclubUiState` for the existing Compose session flow; iOS publishes it through
+  `@Observable`. This is state transport, not a different feature owner.
 - Network and persistence live in repositories/services in Core, not in views or composables.
 
 ## Composition rules (React-style screens)

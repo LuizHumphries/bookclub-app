@@ -21,14 +21,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 /** One selectable book of the day-log sheet; stateless, selection is reported through [onSelect]. */
 @Composable
 internal fun StreakDayLogBookRow(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     isSelected: Boolean,
     enabled: Boolean,
     onSelect: () -> Unit,

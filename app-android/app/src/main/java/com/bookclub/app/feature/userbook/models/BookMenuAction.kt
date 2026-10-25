@@ -10,7 +10,7 @@ import androidx.compose.material.icons.outlined.StopCircle
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.ReadingTransition
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.ReadingStatus
 
 internal sealed interface BookMenuAction {
@@ -26,7 +26,7 @@ internal fun pageAfterJump(page: Int, jump: Int, maximum: Int): Int =
     (page + jump).coerceIn(0, maximum.coerceAtLeast(0))
 
 internal fun bookMenuActions(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     hasPendingCompletionCorrection: Boolean = false,
 ): List<BookMenuAction> = when (entry.status) {
     ReadingStatus.Reading -> listOf(

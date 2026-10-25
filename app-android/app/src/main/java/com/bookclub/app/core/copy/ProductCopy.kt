@@ -209,12 +209,17 @@ class ProductCopy private constructor(
 
     private fun replaceParameters(template: String, parameters: Map<String, String>): String {
         if (parameters.isEmpty()) return template
-        return parameters.entries.fold(template) { value, (name, replacement) ->
+        val conditional = ConditionalCopyPattern.replace(template) { match ->
+            val value = parameters[match.groupValues[1]]?.toIntOrNull()
+            if (value == 1) match.groupValues[2] else match.groupValues[3]
+        }
+        return parameters.entries.fold(conditional) { value, (name, replacement) ->
             value.replace("{$name}", replacement)
         }
     }
 
     companion object {
+        private val ConditionalCopyPattern = Regex("\\{([A-Za-z][A-Za-z0-9]*) == 1 \\? \"([^\"]*)\" : \"([^\"]*)\"\\}")
         private val json = Json {
             ignoreUnknownKeys = false
             explicitNulls = false

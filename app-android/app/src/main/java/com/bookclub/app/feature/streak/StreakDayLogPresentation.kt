@@ -3,7 +3,7 @@ package com.bookclub.app.feature.streak
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.streak.ActivityDayReason
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.PartialDate
 import java.time.LocalDate
 import com.bookclub.app.core.product.userbook.ReadingStatus
@@ -13,7 +13,7 @@ internal fun streakDayReadAt(day: LocalDate, today: LocalDate): PartialDate? =
     if (day == today) null else PartialDate.of(day.year, day.monthValue, day.dayOfMonth)
 
 /** Only records the reader is actively reading can take a page (iOS parity). */
-internal fun streakDayLogBooks(entries: List<LibraryEntry>): List<LibraryEntry> =
+internal fun streakDayLogBooks(entries: List<LibraryBook>): List<LibraryBook> =
     entries.filter { it.status == com.bookclub.app.core.product.userbook.ReadingStatus.Reading }
 
 internal fun streakDayResultText(reason: ActivityDayReason?, copy: ProductCopy, language: ProductLanguage): String {

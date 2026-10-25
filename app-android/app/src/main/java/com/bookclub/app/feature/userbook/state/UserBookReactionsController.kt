@@ -56,7 +56,7 @@ internal class UserBookReactionsController(
             if (page < 0 || readingRecordId.isNullOrBlank()) {
                 null
             } else {
-                (listOfNotNull(entry.currentRecord) + entry.previousReadings)
+                (listOfNotNull(entry.record) + entry.previousReadings)
                     .firstOrNull { it.id == readingRecordId }
             }
         } else {

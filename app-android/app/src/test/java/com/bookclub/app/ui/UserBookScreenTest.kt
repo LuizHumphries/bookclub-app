@@ -2,10 +2,10 @@ package com.bookclub.app.ui
 
 import com.bookclub.app.core.product.catalog.CatalogBook
 import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.userbook.ReadingRecord
-import com.bookclub.app.core.product.userbook.UserBook
+import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.core.product.userbook.UserBookAnnotation
 import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
 import com.bookclub.app.feature.userbook.models.BookMenuAction
@@ -22,12 +22,12 @@ import org.junit.Test
 class UserBookScreenTest {
     @Test
     fun pendingCorrectionKeepsUndoReachableWhenCurrentRecordIsMissing() {
-        val entry = LibraryEntry(
-            userBook = UserBook(
+        val entry = LibraryBook(
+            userBook = APIUserBook(
                 id = "book-1",
                 book = CatalogBook(id = "catalog-1", title = "The Book"),
             ),
-            currentRecord = null,
+            record = null,
             history = emptyList(),
         )
 
@@ -38,12 +38,12 @@ class UserBookScreenTest {
 
     @Test
     fun wantToReadBookWithoutCorrectionDoesNotExposeUndo() {
-        val entry = LibraryEntry(
-            userBook = UserBook(
+        val entry = LibraryBook(
+            userBook = APIUserBook(
                 id = "book-1",
                 book = CatalogBook(id = "catalog-1", title = "The Book"),
             ),
-            currentRecord = null,
+            record = null,
             history = emptyList(),
         )
 
@@ -53,12 +53,12 @@ class UserBookScreenTest {
 
     @Test
     fun lifecycleActionsKeepTheSeparatorBeforeRemove() {
-        val entry = LibraryEntry(
-            userBook = UserBook(
+        val entry = LibraryBook(
+            userBook = APIUserBook(
                 id = "book-1",
                 book = CatalogBook(id = "catalog-1", title = "The Book"),
             ),
-            currentRecord = com.bookclub.app.core.product.userbook.ReadingRecord(
+            record = com.bookclub.app.core.product.userbook.ReadingRecord(
                 id = "record-1",
                 userBookId = "book-1",
                 status = "reading",
@@ -87,13 +87,13 @@ class UserBookScreenTest {
         assertTrue(perClubSelection(allClubs).isEmpty())
     }
 
-    private fun entryWith(vararg annotations: UserBookAnnotation) = LibraryEntry(
-        userBook = UserBook(
+    private fun entryWith(vararg annotations: UserBookAnnotation) = LibraryBook(
+        userBook = APIUserBook(
             id = "book-1",
             book = CatalogBook(id = "catalog-1", title = "The Book"),
             annotations = annotations.toList(),
         ),
-        currentRecord = null,
+        record = null,
         history = emptyList(),
     )
 

@@ -10,12 +10,14 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.plannedYearPickerTitle
 import com.bookclub.app.feature.userbook.components.PersonalBookCorrectCompletionDialog
 import com.bookclub.app.feature.userbook.components.PersonalBookFinishedCard
 import com.bookclub.app.feature.userbook.components.PersonalBookHeader
 import com.bookclub.app.feature.userbook.components.PersonalBookHistorySection
 import com.bookclub.app.feature.userbook.components.PersonalBookMissing
 import com.bookclub.app.feature.userbook.components.PersonalBookProgressCard
+import com.bookclub.app.feature.userbook.components.PersonalBookPlannedYearSection
 import com.bookclub.app.feature.userbook.components.PersonalBookRatingSection
 import com.bookclub.app.feature.userbook.components.PersonalBookDeleteReviewDialog
 import com.bookclub.app.feature.userbook.components.PersonalBookReactionsLink
@@ -34,7 +36,7 @@ import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.PageBackdrop
 
 @Composable
-fun UserBookScreen(
+fun UserBookView(
     userBookId: String,
     state: BookclubUiState,
     copy: ProductCopy,
@@ -79,7 +81,7 @@ fun UserBookScreen(
                 actions = actions,
                 onCorrect = { correctConfirmation = true },
                 onDeletePending = {
-                    entry.currentRecord?.let { record ->
+                    entry.record?.let { record ->
                         actions.showSheet(ProductSheet.DeleteReading(entry.id, record.id))
                     }
                 },
@@ -91,6 +93,14 @@ fun UserBookScreen(
         if (entry.previousReadings.isNotEmpty()) {
             PersonalBookHistorySection(entry, copy, language, actions)
         }
+
+        if (entry.isWantToRead) PersonalBookPlannedYearSection(
+            title = copy.plannedYearPickerTitle(language),
+            plannedYear = entry.userBook.plannedYear,
+            copy = copy,
+            currentYear = state.product.streak.today.year,
+            onChange = if (isWorking) null else { year -> actions.setBookPlannedYear(entry.id, year) },
+        )
 
         PersonalBookRatingSection(entry, isWorking, copy, language, actions)
 
@@ -110,7 +120,7 @@ fun UserBookScreen(
 
         PersonalBookReactionsLink(entry.id, copy, language, actions)
 
-        entry.currentRecord?.let { record ->
+        entry.record?.let { record ->
             ProgressHistorySection(
                 recordId = record.id,
                 refreshToken = record.updatedAt,

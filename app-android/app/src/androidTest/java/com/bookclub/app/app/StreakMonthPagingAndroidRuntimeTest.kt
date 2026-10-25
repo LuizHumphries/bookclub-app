@@ -12,8 +12,11 @@ import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
+import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -28,6 +31,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -46,6 +50,12 @@ class StreakMonthPagingAndroidRuntimeTest {
     @Volatile private var failCalendar = false
 
     @Volatile private var calendarGate: java.util.concurrent.CountDownLatch? = null
+    @Volatile private var statsGate: java.util.concurrent.CountDownLatch? = null
+    @Volatile private var statsAsOfDate = "2026-10-08"
+    @Volatile private var nextGoalReadGate: GoalReadGate? = null
+    @Volatile private var includePlannedBook = false
+    @Volatile private var plannedYearOnServer: Int? = null
+    @Volatile private var goalTargetOnServer: Int? = null
 
     private val interceptor = Interceptor { chain ->
         val request = chain.request()
@@ -54,16 +64,47 @@ class StreakMonthPagingAndroidRuntimeTest {
         val body = when {
             request.method == "GET" && path == "/v1/auth/me" ->
                 """{"user":{"id":"reader-1","name":"Test Reader","email":"reader@example.test","emailVerified":true}}"""
-            path == "/v1/reading-stats" ->
-                """{"timeZone":"UTC","asOfDate":"2026-10-08","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}"""
+            path == "/v1/engagement-settings" ->
+                """{"timeZone":"UTC","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":0}"""
+            path == "/v1/reading-stats" -> {
+                statsGate?.await(15, java.util.concurrent.TimeUnit.SECONDS)
+                """{"timeZone":"UTC","asOfDate":"$statsAsOfDate","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}"""
+            }
+            path.startsWith("/v1/reading-goals/") -> {
+                val plannedYearAtRequest = plannedYearOnServer
+                val targetAtRequest = goalTargetOnServer
+                val gate = synchronized(this@StreakMonthPagingAndroidRuntimeTest) {
+                    nextGoalReadGate.also { nextGoalReadGate = null }
+                }
+                if (gate != null) {
+                    gate.started.countDown()
+                    gate.release.await(30, TimeUnit.SECONDS)
+                }
+                val year = path.substringAfterLast('/').toInt()
+                val plannedItems = if (plannedYearAtRequest == year) {
+                    """[{"userBookId":"user-book-1","bookId":"book-1","title":"The Planned Book"}]"""
+                } else "[]"
+                val plannedCount = if (plannedYearAtRequest == year) 1 else 0
+                """{"year":$year,"targetBooks":${targetAtRequest ?: "null"},"finishedCount":0,"pace":null,"reachedAt":null,"plannedAndFinished":$plannedCount,"finishedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":$plannedItems,"page":1,"limit":20,"hasNextPage":false}}"""
+            }
             path == "/v1/reading-calendar" -> {
                 calendarGate?.await(15, java.util.concurrent.TimeUnit.SECONDS)
                 """{"days":[{"date":"${request.url.queryParameter("from")}","books":[],"moreCount":0,"pagesAdvanced":5}]}"""
             }
-            path == "/v1/user-books" || path == "/v1/reading-records" ->
+            request.method == "GET" && path == "/v1/user-books" ->
+                if (includePlannedBook) {
+                    """{"items":[${userBookJson(plannedYear = plannedYearOnServer)}],"page":1,"limit":100,"hasNextPage":false}"""
+                } else {
+                    """{"items":[],"page":1,"limit":100,"hasNextPage":false}"""
+                }
+            request.method == "GET" && path == "/v1/reading-records" ->
                 """{"items":[],"page":1,"limit":100,"hasNextPage":false}"""
             path == "/v1/clubs" -> "[]"
             path == "/v1/badges" -> """{"items":[],"families":[]}"""
+            request.method == "PATCH" && path == "/v1/user-books/user-book-1" -> {
+                plannedYearOnServer = 2026
+                userBookJson(plannedYear = 2026)
+            }
             else -> null
         }
         val failed = failCalendar && path == "/v1/reading-calendar"
@@ -77,7 +118,16 @@ class StreakMonthPagingAndroidRuntimeTest {
     private fun count(path: String) = calls.count { it.startsWith("GET $path") }
     private fun calendarFroms() = calls.filter { it.startsWith("GET /v1/reading-calendar") }
 
-    private fun fixture(block: suspend (SessionViewModel) -> Unit) = runBlocking {
+    private fun userBookJson(plannedYear: Int? = null) =
+        """{"id":"user-book-1","origin":"personal","rating":null,"plannedYear":${plannedYear ?: "null"},"notes":[],"createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","book":{"id":"book-1","source":"google_books","externalId":"google-book-1","title":"The Planned Book","authors":["Test Author"],"pageCount":120}}"""
+
+    private fun fixture(
+        includePlannedBook: Boolean = false,
+        block: suspend (SessionViewModel) -> Unit,
+    ) = runBlocking {
+        this@StreakMonthPagingAndroidRuntimeTest.includePlannedBook = includePlannedBook
+        plannedYearOnServer = null
+        goalTargetOnServer = null
         val credentials = InMemoryCredentialStore().also { it.write(CredentialKey.SessionToken, "instrumented-test-session") }
         val httpClient = OkHttpClient.Builder().addInterceptor(interceptor).build()
         val api = ApiClient("http://bookclub.instrumented/".toHttpUrl(), httpClient, credentials)
@@ -87,12 +137,14 @@ class StreakMonthPagingAndroidRuntimeTest {
             vm = SessionViewModel(
                 repository = AuthRepository(api, credentials),
                 productRepository = ProductRepository(api),
+                readingGoalService = ReadingGoalService(api),
                 copy = ProductCopy.load(context),
                 preferences = AppPreferences(context),
                 appIconManager = AppIconManager(context),
             )
             store.put("streak-paging-test", vm)
         }
+        api.onMutationSucceeded = vm::onAuthenticatedMutationSucceeded
         try {
             await(vm, "initial streak loaded") { s ->
                 s.session is SessionState.Authenticated && s.product.streak.stats != null &&
@@ -100,6 +152,11 @@ class StreakMonthPagingAndroidRuntimeTest {
             }
             block(vm)
         } finally {
+            nextGoalReadGate?.release?.countDown()
+            nextGoalReadGate = null
+            this@StreakMonthPagingAndroidRuntimeTest.includePlannedBook = false
+            plannedYearOnServer = null
+            goalTargetOnServer = null
             instrumentation.runOnMainSync { store.clear() }
             httpClient.dispatcher.cancelAll()
             httpClient.dispatcher.executorService.shutdown()
@@ -179,6 +236,118 @@ class StreakMonthPagingAndroidRuntimeTest {
     }
 
     @Test
+    fun appResumeRefreshesGoalAfterTheAccountYearRefresh() = fixture { vm ->
+        val initialStatsRequests = count("/v1/reading-stats")
+        val initialNextYearGoals = count("/v1/reading-goals/2027")
+        val gate = java.util.concurrent.CountDownLatch(1)
+        statsAsOfDate = "2027-01-02"
+        statsGate = gate
+        try {
+            main { vm.onAppResume(false) }
+            await(vm, "resume stats request started") {
+                count("/v1/reading-stats") == initialStatsRequests + 1
+            }
+
+            gate.countDown()
+            await(vm, "goal for the refreshed account year loaded") {
+                it.product.streak.today.year == 2027 &&
+                    2027 in it.product.readingGoal.viewsByYear &&
+                    2027 !in it.product.readingGoal.loadingYears
+            }
+
+            assertEquals(2027, vm.state.value.product.readingGoal.selectedYear)
+            assertFalse(vm.state.value.product.readingGoal.hasChosenYear)
+            assertEquals(initialNextYearGoals + 1, count("/v1/reading-goals/2027"))
+        } finally {
+            gate.countDown()
+            statsGate = null
+            statsAsOfDate = "2026-10-08"
+        }
+    }
+
+    @Test
+    fun acceptedPlannedYearMutationSupersedesAnInFlightGoalRead() = fixture(includePlannedBook = true) { vm ->
+        await(vm, "initial goal loaded") {
+            2026 in it.product.readingGoal.viewsByYear && 2026 !in it.product.readingGoal.loadingYears
+        }
+        await(vm, "planned book loaded") {
+            it.product.library.entries.any { entry -> entry.id == "user-book-1" && entry.userBook.plannedYear == null }
+        }
+        assertTrue(vm.state.value.product.readingGoal.viewsByYear.getValue(2026).plannedBooks.items.isEmpty())
+
+        val initialGoalReads = count("/v1/reading-goals/2026")
+        val gate = GoalReadGate(CountDownLatch(1), CountDownLatch(1))
+        nextGoalReadGate = gate
+        try {
+            main { vm.refreshReadingGoal() }
+            assertTrue("goal GET did not reach the controlled delay", gate.started.await(5, TimeUnit.SECONDS))
+
+            main { vm.setBookPlannedYear("user-book-1", 2026) }
+            await(vm, "planned-year PATCH accepted") {
+                it.product.library.mutatingIds.isEmpty() &&
+                    it.product.library.entries.any { entry -> entry.id == "user-book-1" && entry.userBook.plannedYear == 2026 }
+            }
+
+            gate.release.countDown()
+            await(vm, "goal request settled") {
+                2026 in it.product.readingGoal.viewsByYear && 2026 !in it.product.readingGoal.loadingYears
+            }
+            assertEquals(
+                "accepted planned-year mutation must trigger a new reading-goal GET",
+                initialGoalReads + 2,
+                count("/v1/reading-goals/2026"),
+            )
+            assertEquals(
+                listOf("user-book-1"),
+                vm.state.value.product.readingGoal.viewsByYear.getValue(2026).plannedBooks.items.map { it.userBookId },
+            )
+        } finally {
+            gate.release.countDown()
+            nextGoalReadGate = null
+        }
+    }
+
+    @Test
+    fun foregroundRefreshSupersedesAnInFlightSameYearGoalRead() = fixture { vm ->
+        await(vm, "initial goal loaded") {
+            2026 in it.product.readingGoal.viewsByYear && 2026 !in it.product.readingGoal.loadingYears
+        }
+        val initialGoalReads = count("/v1/reading-goals/2026")
+        val initialStatsReads = count("/v1/reading-stats")
+        val gate = GoalReadGate(CountDownLatch(1), CountDownLatch(1))
+        nextGoalReadGate = gate
+        val statsRefreshGate = CountDownLatch(1)
+        statsAsOfDate = "2026-10-09"
+        statsGate = statsRefreshGate
+        try {
+            main { vm.refreshReadingGoal() }
+            assertTrue("goal GET did not reach the controlled delay", gate.started.await(5, TimeUnit.SECONDS))
+            goalTargetOnServer = 24
+
+            main { vm.onAppResume(false) }
+            await(vm, "foreground stats refresh started") {
+                count("/v1/reading-stats") == initialStatsReads + 1
+            }
+            statsRefreshGate.countDown()
+
+            await(vm, "foreground refresh superseded the old goal read") {
+                count("/v1/reading-goals/2026") == initialGoalReads + 2
+            }
+            await(vm, "fresh same-year goal snapshot loaded") {
+                it.product.readingGoal.viewsByYear[2026]?.targetBooks == 24 &&
+                    2026 !in it.product.readingGoal.loadingYears
+            }
+            assertEquals(24, vm.state.value.product.readingGoal.viewsByYear.getValue(2026).targetBooks)
+        } finally {
+            statsRefreshGate.countDown()
+            gate.release.countDown()
+            nextGoalReadGate = null
+            statsGate = null
+            statsAsOfDate = "2026-10-08"
+        }
+    }
+
+    @Test
     fun failedForegroundRevalidationLeavesNoStaleCachedMonth() = fixture { vm ->
         main { vm.showStreakMonth(-1) }
         await(vm, "september loaded") { it.product.streak.visibleMonth == october.minusMonths(1) && !it.product.streak.isLoadingCalendar }
@@ -232,6 +401,9 @@ class StreakMonthPagingAndroidRuntimeTest {
             vm.state.value
         }
     } catch (e: TimeoutCancellationException) {
-        throw AssertionError("$what timed out; calls=$calls state=${vm.state.value.product.streak}", e)
+        val product = vm.state.value.product
+        throw AssertionError("$what timed out; calls=$calls goal=${product.readingGoal} library=${product.library}", e)
     }
+
+    private data class GoalReadGate(val started: CountDownLatch, val release: CountDownLatch)
 }

@@ -4,7 +4,7 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.Club
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.locale
 import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.core.product.userbook.ReadingStatus
@@ -15,7 +15,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
-internal fun statusLabel(entry: LibraryEntry, copy: ProductCopy, language: ProductLanguage): String = copy.text(
+internal fun statusLabel(entry: LibraryBook, copy: ProductCopy, language: ProductLanguage): String = copy.text(
     when (entry.status) {
         ReadingStatus.Reading -> "bookStatusReading"
         ReadingStatus.Paused -> "bookStatusPaused"
@@ -26,13 +26,13 @@ internal fun statusLabel(entry: LibraryEntry, copy: ProductCopy, language: Produ
     language,
 )
 
-internal fun bookCategory(entry: LibraryEntry, copy: ProductCopy, language: ProductLanguage): String? {
+internal fun bookCategory(entry: LibraryBook, copy: ProductCopy, language: ProductLanguage): String? {
     val category = entry.book.mainCategory ?: entry.book.categories.firstOrNull() ?: return null
     val subject = category.substringAfterLast('/').trim().ifBlank { null } ?: return null
     return copy.libraryCategoryLabel(subject, language)
 }
 
-internal fun connectedClub(entry: LibraryEntry, state: BookclubUiState): Club? {
+internal fun connectedClub(entry: LibraryBook, state: BookclubUiState): Club? {
     for (club in state.product.library.clubs) {
         val snapshot = state.product.clubs.snapshots[club.id] ?: continue
         val clubBook = snapshot.books.firstOrNull {
@@ -126,10 +126,10 @@ internal fun readingDurationText(
     }
 }
 
-internal fun finishStatsFor(entry: LibraryEntry): BookclubCompletionStats =
+internal fun finishStatsFor(entry: LibraryBook): BookclubCompletionStats =
     BookclubCompletionStats(
         pagesRead = entry.currentPage.coerceAtLeast(0),
-        durationDays = entry.currentRecord?.let { record ->
+        durationDays = entry.record?.let { record ->
             val start = record.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
             val end = record.completedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
             if (start == null || end == null) {

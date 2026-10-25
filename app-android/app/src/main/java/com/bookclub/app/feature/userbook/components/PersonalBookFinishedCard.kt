@@ -18,7 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.userbook.models.readingDurationText
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -29,7 +29,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun PersonalBookFinishedCard(
-    entry: LibraryEntry,
+    entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
     isWorking: Boolean,
@@ -50,7 +50,7 @@ internal fun PersonalBookFinishedCard(
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                 Text(copy.text("bookFinishedTitle", language), style = BookclubThemeValues.type.headlineSmall)
-                entry.currentRecord?.let { readingDurationText(it, copy, language) }?.let { duration ->
+                entry.record?.let { readingDurationText(it, copy, language) }?.let { duration ->
                     Text(
                         copy.text("bookFinishedIn", language, parameters = mapOf("duration" to duration)),
                         style = BookclubThemeValues.type.bodyMedium,
@@ -65,11 +65,11 @@ internal fun PersonalBookFinishedCard(
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            if (entry.currentRecord?.confirmationPending == true) {
+            if (entry.record?.confirmationPending == true) {
                 BookclubButton(
                     copy.text("bookConfirmImportedReading", language),
                     onClick = {
-                        entry.currentRecord.let { actions.confirmImportedReadingRecord(it.id) }
+                        entry.record.let { actions.confirmImportedReadingRecord(it.id) }
                     },
                     variant = BookclubButtonVariant.Tonal,
                     size = BookclubButtonSize.Medium,

@@ -8,7 +8,7 @@ import com.bookclub.app.core.product.clubs.ClubSummary
 import com.bookclub.app.core.product.badges.BadgeDefinition
 import com.bookclub.app.core.settings.EngagementSettings
 import com.bookclub.app.core.product.clubs.IssuedClubInvitation
-import com.bookclub.app.core.product.library.LibraryEntry
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.core.product.clubs.OwnershipTransferPreview
 import com.bookclub.app.core.product.clubs.PastReadReview
@@ -24,6 +24,8 @@ import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.badges.BadgeFamilyProgress
 import com.bookclub.app.core.product.streak.ReadingCalendarDay
 import com.bookclub.app.core.product.streak.ReadingStats
+import com.bookclub.app.feature.readinggoal.models.ReadingGoalSnapshot
+import com.bookclub.app.feature.readinggoal.store.ReadingGoalUiState
 
 enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
 
@@ -156,7 +158,7 @@ enum class AccountExportError {
 }
 
 data class LibraryUiState(
-    val entries: List<LibraryEntry> = emptyList(),
+    val entries: List<LibraryBook> = emptyList(),
     val clubs: List<Club> = emptyList(),
     val isInitialLoad: Boolean = true,
     val isLoading: Boolean = false,
@@ -376,6 +378,7 @@ data class ProductUiState(
     val clubs: ClubsUiState = ClubsUiState(),
     val badges: BadgesUiState = BadgesUiState(),
     val streak: StreakUiState = StreakUiState(),
+    val readingGoal: ReadingGoalUiState = ReadingGoalUiState(),
     val sheet: ProductSheet? = null,
     val sheetBackStack: List<ProductSheet> = emptyList(),
     val toast: String? = null,
