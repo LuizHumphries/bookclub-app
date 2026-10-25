@@ -47,3 +47,5 @@ The Android page-reaction composer hides the image and GIF pickers (`enableMedia
 - Android interim (until 2.5C): the page reaction text limit is 200 code points (text plus emoji), matching the 2.5A contract; the text reaction projection keeps `emoji` and renders it after the text; Notes writing is hidden (the contract removed notes, 410 `NOTES_REMOVED`), so only Reviews can be written from the personal book screen.
 
 - Android decodes `migratedTextLength` on annotations and uses `max(2000, migratedTextLength)` as the review editor limit, so editing a migrated review longer than 2,000 code points does not truncate it (iOS `characterLimit`).
+
+What 2.5C still has to port: the preset avatar picker for account and clubs, Review-only copy and layout (remove the Note UI and the retired copy keys in `BookclubCopy+RetiredPendingAndroid.swift`), the iOS reaction composer layout, deleting `ClubImageHydrator` and the remaining media code, and the matching Maestro flows.
