@@ -81,7 +81,7 @@ class ReadingGoalStoreTests : ProductRepositoryTestBase() {
                 ),
             )
 
-            fixture.readingGoal.refreshIfIdle()
+            fixture.readingGoal.refresh()
             withTimeout(5_000) {
                 fixture.state.first {
                     2027 in it.product.readingGoal.viewsByYear &&
@@ -101,7 +101,7 @@ class ReadingGoalStoreTests : ProductRepositoryTestBase() {
                     ),
                 ),
             )
-            fixture.readingGoal.refreshIfIdle()
+            fixture.readingGoal.refresh()
             withTimeout(5_000) {
                 fixture.state.first {
                     2026 in it.product.readingGoal.viewsByYear &&

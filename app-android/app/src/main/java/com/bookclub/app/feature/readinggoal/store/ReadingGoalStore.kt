@@ -69,20 +69,12 @@ internal class ReadingGoalStore(
     }
 
     /** Reloads the account year and the currently selected year, preserving a chosen year. */
-    fun refresh() {
+    fun refresh(forceTimeZoneRefresh: Boolean = false) {
         val goal = mutableState.value.product.readingGoal
         if (!goal.hasChosenYear) setSelectedYear(currentYear, chosen = false)
-        load(currentYear)
+        load(currentYear, forceTimeZoneRefresh)
         val selected = mutableState.value.product.readingGoal.selectedYear
-        if (selected != currentYear) load(selected)
-    }
-
-    fun refreshIfIdle(forceTimeZoneRefresh: Boolean = false) {
-        if (!mutableState.value.product.readingGoal.hasChosenYear) setSelectedYear(currentYear, chosen = false)
-        val goal = mutableState.value.product.readingGoal
-        if (currentYear !in goal.loadingYears) load(currentYear, forceTimeZoneRefresh)
-        val selected = mutableState.value.product.readingGoal.selectedYear
-        if (selected != currentYear && selected !in goal.loadingYears) load(selected, forceTimeZoneRefresh)
+        if (selected != currentYear) load(selected, forceTimeZoneRefresh)
     }
 
     fun select(year: Int) {

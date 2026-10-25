@@ -677,7 +677,7 @@ class SessionViewModel(
         if (force) readingGoal.refresh() else readingGoal.loadIfNeeded()
     }
 
-    fun refreshReadingGoal(forceTimeZoneRefresh: Boolean = false) = readingGoal.refreshIfIdle(forceTimeZoneRefresh)
+    fun refreshReadingGoal(forceTimeZoneRefresh: Boolean = false) = readingGoal.refresh(forceTimeZoneRefresh)
 
     fun retryStreak() = streak.retryStreak()
 
@@ -1092,7 +1092,7 @@ class SessionViewModel(
         loadEngagementSettings(force = true)
         viewModelScope.launch {
             streak.refreshStreakIfIdleAndAwait(forceTimeZoneRefresh = true)
-            readingGoal.refreshIfIdle(forceTimeZoneRefresh = true)
+            readingGoal.refresh(forceTimeZoneRefresh = true)
         }
     }
 
@@ -1101,7 +1101,7 @@ class SessionViewModel(
         loadEngagementSettings(force = true)
         viewModelScope.launch {
             streak.refreshForTimeZoneChangeAndAwait()
-            readingGoal.refreshIfIdle(forceTimeZoneRefresh = true)
+            readingGoal.refresh(forceTimeZoneRefresh = true)
         }
     }
 
