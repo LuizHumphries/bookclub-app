@@ -8,6 +8,8 @@ struct LibraryTile: View {
     let copy: BookclubCopy
     var namespace: Namespace.ID?
     let onOpen: () -> Void
+    var plannedYearBase = Calendar.current.component(.year, from: .now)
+    var onSetPlannedYear: ((Int?) -> Void)?
 
     var body: some View {
         Button(action: onOpen) {
@@ -36,6 +38,11 @@ struct LibraryTile: View {
             .bookclubShadow(.level1)
         }
         .buttonStyle(BookclubPressStyle())
+        .contextMenu {
+            if let onSetPlannedYear {
+                LibraryPlannedYearMenu(entry: entry, copy: copy, currentYear: plannedYearBase, onSelect: onSetPlannedYear)
+            }
+        }
     }
 
     @ViewBuilder
@@ -73,7 +80,7 @@ struct LibraryTile: View {
             } else if entry.hasStarted {
                 BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
             } else {
-                Text(copy.bookStatusWantToRead)
+                Text(entry.userBook.plannedYear.map { copy.plannedYearBadge($0) } ?? copy.bookStatusWantToRead)
                     .bookclubText(.labelSm)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .lineLimit(1)

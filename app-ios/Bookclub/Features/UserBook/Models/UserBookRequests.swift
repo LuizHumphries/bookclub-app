@@ -14,24 +14,26 @@ struct ProgressRequest: Encodable {
     }
 }
 
-/// Both fields are optional on the wire, and omitting one leaves it alone. Sending
-/// `rating: nil` explicitly is how a reader takes a rating back off, so the encoder has
-/// to tell "absent" and "null" apart — which `encodeIfPresent` cannot.
+/// `rating` and `plannedYear` are optional on the wire, and omitting one leaves it alone.
+/// Sending either as an explicit `null` clears it, so the encoder has to tell "absent"
+/// and "null" apart — which `encodeIfPresent` cannot.
 struct UpdateUserBookRequest: Encodable {
-    let rating: Double??
-    let notes: [String]?
+    var rating: Double?? = nil
+    var plannedYear: Int?? = nil
     let clientMutationId: String
 
     private enum CodingKeys: String, CodingKey {
-        case rating, notes, clientMutationId
+        case rating, plannedYear, clientMutationId
     }
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(clientMutationId, forKey: .clientMutationId)
-        try container.encodeIfPresent(notes, forKey: .notes)
         if let rating {
             try container.encode(rating, forKey: .rating)
+        }
+        if let plannedYear {
+            try container.encode(plannedYear, forKey: .plannedYear)
         }
     }
 }

@@ -528,6 +528,14 @@ enum BookclubProgressBarMetric {
     static let minimumVisibleFillWidth = trackHeight
 }
 
+/// `components.readingGoalRing` — the goal's progress ring on Home and on its screen.
+enum BookclubReadingGoalRingMetric {
+    static let diameter: CGFloat = 132
+    static let diameterCompact: CGFloat = 56
+    static let stroke: CGFloat = 12
+    static let strokeCompact: CGFloat = 6
+}
+
 /// `components.libraryBookCard` — one anatomy for loaded, fallback, and loading cards.
 enum BookclubLibraryCardMetric {
     static let gridColumnCount = 2

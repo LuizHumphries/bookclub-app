@@ -27,7 +27,11 @@ extension AppShellView {
                 onOpenBadges: {
                     navigation.path = [.badges]
                 },
-                streak: streak
+                streak: streak,
+                readingGoal: readingGoal,
+                onOpenReadingGoal: {
+                    navigation.path = [.readingGoal]
+                }
             )
         case .library:
             LibraryView(
@@ -36,7 +40,8 @@ extension AppShellView {
                 filter: $navigation.libraryFilter,
                 isFilterRequested: navigation.isLibraryFilterRequested,
                 onNavigate: navigate,
-                onOpenBook: open
+                onOpenBook: open,
+                plannedYearBase: streak.today.year
             )
         case .clubs:
             ClubsView(

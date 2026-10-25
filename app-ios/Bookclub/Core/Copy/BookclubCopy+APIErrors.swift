@@ -89,6 +89,9 @@ extension BookclubCopy {
         case "UNAUTHORIZED": return apiErrorUnauthorized
         case "UNSUPPORTED_MEDIA_TYPE": return apiErrorUnsupportedMedia
         case "USER_BOOK_CONNECTED": return apiErrorUserBookConnected
+        case "READING_GOAL_YEAR_READ_ONLY": return apiErrorReadingGoalYearReadOnly
+        case "PLANNED_YEAR_OUT_OF_RANGE": return apiErrorPlannedYearOutOfRange
+        case "USER_BOOK_NOT_WANT_TO_READ": return apiErrorUserBookNotWantToRead
         case "USER_BOOK_LIMIT_REACHED": return apiErrorUserBookLimit
         case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "EMAIL_ALREADY_EXISTS", "EMAIL_TAKEN", "USER_ALREADY_EXISTS":
             return emailAlreadyRegistered

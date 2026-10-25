@@ -20,6 +20,27 @@ extension LibraryStore {
         return applied
     }
 
+    /// Sets or clears the year a Want-to-read book is planned for.
+    @discardableResult
+    func setPlannedYear(_ year: Int?, for id: String) async throws -> LibraryBook? {
+        guard let service else { return nil }
+        let key = "user-book-planned-year:\(id):\(year.map { String($0) } ?? "nil")"
+        let updated: APIUserBook
+        do {
+            updated = try await service.updatePlannedYear(
+                userBookId: id,
+                year: year,
+                mutationID: try mutationID(for: key)
+            )
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+        completeMutation(key)
+        acceptPersonalMutationBoundary()
+        return apply(userBook: updated)
+    }
+
     /// Creates the reader's one Review of a book. It starts visible to all the reader's clubs;
     /// `sharedWithCommunity` only decides whether the same text also shows anonymously.
     @discardableResult

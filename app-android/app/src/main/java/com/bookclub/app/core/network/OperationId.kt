@@ -68,6 +68,8 @@ enum class OperationId(
     GET_USER_IMAGE("getUserImage", HttpMethod.GET, "/v1/users/{userId}/image", setOf(), true),
     GET_READING_STATS("getReadingStats", HttpMethod.GET, "/v1/reading-stats", setOf(200)),
     GET_READING_CALENDAR("getReadingCalendar", HttpMethod.GET, "/v1/reading-calendar", setOf(200)),
+    GET_READING_GOAL("getReadingGoal", HttpMethod.GET, "/v1/reading-goals/{year}", setOf(200)),
+    PUT_READING_GOAL("putReadingGoal", HttpMethod.PUT, "/v1/reading-goals/{year}", setOf(200)),
     GET_SAFETY_REPORT("getSafetyReport", HttpMethod.GET, "/v1/safety/reports/{reportId}", setOf(200)),
     GET_ENGAGEMENT_SETTINGS("getEngagementSettings", HttpMethod.GET, "/v1/engagement-settings", setOf(200)),
     GET_CURRENT_TERMS_POLICY("getCurrentTermsPolicy", HttpMethod.GET, "/v1/auth/terms", setOf(200)),

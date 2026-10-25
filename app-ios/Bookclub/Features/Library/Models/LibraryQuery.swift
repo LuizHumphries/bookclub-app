@@ -4,17 +4,19 @@ struct LibraryQuery: Hashable, Sendable {
     var sort: LibrarySortOption = .latestActivity
     var genre: LibraryGenreFilter = .all
     var date: LibraryDateFilter = .all
+    var plannedYear: LibraryPlannedYearFilter = .any
 
-    /// Sorting changes order only. Genre and date are the filters that can make
+    /// Sorting changes order only. Genre, date and planned year are the filters that can make
     /// an otherwise populated status view have no results.
     var hasContentFilters: Bool {
-        genre != .all || date != .all
+        genre != .all || date != .all || plannedYear != .any
     }
 
     var withoutContentFilters: LibraryQuery {
         var query = self
         query.genre = .all
         query.date = .all
+        query.plannedYear = .any
         return query
     }
 
@@ -42,6 +44,7 @@ struct LibraryQuery: Hashable, Sendable {
             case let .category(key):
                 guard entry.categoryKeys.contains(key) else { return false }
             }
+            guard plannedYear.matches(entry.userBook.plannedYear) else { return false }
             return date.matches(entry.selectedLibraryDate, calendar: calendar)
         }
 
@@ -90,4 +93,19 @@ func libraryNormalizedKey(_ value: String) -> String {
         .folding(options: [.caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
         .split(whereSeparator: { $0.isWhitespace })
         .joined(separator: " ")
+}
+
+/// Filters the shelf by the year a Want-to-read book is planned for.
+enum LibraryPlannedYearFilter: Hashable, Sendable {
+    case any
+    case none
+    case year(Int)
+
+    func matches(_ plannedYear: Int?) -> Bool {
+        switch self {
+        case .any: return true
+        case .none: return plannedYear == nil
+        case let .year(year): return plannedYear == year
+        }
+    }
 }

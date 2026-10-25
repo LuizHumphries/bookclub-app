@@ -29,6 +29,7 @@ updates; only future activity-day bucketing uses the new account zone.
 ios: Features/UserBook
 android: feature/userbook
 UserBookView <-> UserBookScreen
+ios-only: PersonalBookPlannedYearSection - planned-year menu on a Want-to-read book (testTag book.planned-year); Android port pending (2.11)
 ios-only: ReviewEditorSheet - Review editor with 2,000-character counter and anonymous switch; Android port pending (2.5C)
 ios-only: PersonalBookReviewSection - single Review section replacing Notes; Android port pending (2.5C)
 ios-only: PersonalBookDeleteReviewDialog - destructive Review delete confirmation; Android port pending (2.5C)
