@@ -159,6 +159,9 @@ class ProductCopy private constructor(
             "UNAUTHORIZED" -> "apiErrorUnauthorized"
             "UNSUPPORTED_MEDIA_TYPE" -> "apiErrorUnsupportedMedia"
             "USER_BOOK_CONNECTED" -> "apiErrorUserBookConnected"
+            "READING_GOAL_YEAR_READ_ONLY" -> "apiErrorReadingGoalYearReadOnly"
+            "PLANNED_YEAR_OUT_OF_RANGE" -> "apiErrorPlannedYearOutOfRange"
+            "USER_BOOK_NOT_WANT_TO_READ" -> "apiErrorUserBookNotWantToRead"
             "USER_BOOK_LIMIT_REACHED" -> "apiErrorUserBookLimit"
             "USER_CLUB_LIMIT_REACHED" -> "clubLimitReachedNotice"
             "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "EMAIL_ALREADY_EXISTS", "EMAIL_TAKEN", "USER_ALREADY_EXISTS" ->
