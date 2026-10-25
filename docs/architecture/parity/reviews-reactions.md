@@ -45,3 +45,5 @@ Android club create and settings no longer show the photo picker, and the club r
 The Android page-reaction composer hides the image and GIF pickers (`enableMediaPickers` defaults to false), so it can only submit text or emoji, matching the contract. 2.5C deletes the media code.
 
 - Android interim (until 2.5C): the page reaction text limit is 200 code points (text plus emoji), matching the 2.5A contract; the text reaction projection keeps `emoji` and renders it after the text; Notes writing is hidden (the contract removed notes, 410 `NOTES_REMOVED`), so only Reviews can be written from the personal book screen.
+
+- Android decodes `migratedTextLength` on annotations and uses `max(2000, migratedTextLength)` as the review editor limit, so editing a migrated review longer than 2,000 code points does not truncate it (iOS `characterLimit`).
