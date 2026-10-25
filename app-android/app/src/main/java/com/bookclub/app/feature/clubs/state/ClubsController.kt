@@ -62,6 +62,8 @@ internal class ClubsController(
                                 description = "",
                                 nameWasEdited = false,
                                 descriptionWasEdited = false,
+                                avatarPreset = null,
+                                avatarPresetWasEdited = false,
                             )
                         } else {
                             settingsDraft

@@ -47,7 +47,7 @@ internal fun ClubSettingsSheet(
     val readingMode = draft.readingMode
     val durationDays = draft.sharedReadingDurationDays
     val lateJoinPolicy = draft.lateJoinPolicy
-    val avatarPreset = draft.avatarPreset
+    val avatarPreset = draft.avatarPreset.takeUnless { club.isRestricted }
     val avatarPresetWasEdited = draft.avatarPresetWasEdited
     ClubSheetColumn {
         Text(copy.text("clubSettingsTitle", language), style = BookclubThemeValues.type.headlineMedium)
