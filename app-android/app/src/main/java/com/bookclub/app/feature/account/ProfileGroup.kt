@@ -1,16 +1,11 @@
 package com.bookclub.app.feature.account
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.bookclub.app.app.AccountUiState
 import com.bookclub.app.app.AppRoute
@@ -25,9 +20,6 @@ import com.bookclub.app.ui.components.BookclubSettingsRow
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 internal fun ProfileGroup(
@@ -37,18 +29,6 @@ internal fun ProfileGroup(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                }
-                bytes?.let(actions.selectProfileImage)
-            }
-        }
-    }
     BookclubSettingsGroup(copy.text("accountSectionProfile", language)) {
         BookclubSettingsRow(
             title = copy.text("photoLabel", language),
@@ -66,21 +46,6 @@ internal fun ProfileGroup(
                             color = BookclubThemeValues.colors.onSurfaceVariant,
                         )
                     }
-                    BookclubTextButton(
-                        label = copy.text(
-                            if (!user.image.isNullOrBlank() || account.localImagePath != null) {
-                                "photoChange"
-                            } else {
-                                "photoAdd"
-                            },
-                            language,
-                        ),
-                        onClick = {
-                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
-                        enabled = !account.isUpdatingProfile,
-                        isLoading = account.isUpdatingProfile,
-                    )
                 }
             },
         )

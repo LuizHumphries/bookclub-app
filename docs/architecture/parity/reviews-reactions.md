@@ -37,3 +37,5 @@ Avatar: `avatarLabel`, `clubAvatarLabel`, `avatarSheetTitle`, `avatarUseInitials
 
 The per-feature `parity` blocks stay authoritative for pairing. Remove the Note components listed as `android-only` (pending 2.5C) in `userbook.md`, `clubs.md`, `community-notes.md` and `reactions.md`, then pair the iOS-only entries marked "Android port pending (2.5C)". Copy parity is enforced by `fixtures/product/copy-catalog.json`; behavior by the `reading.review-editor`, `reading.page-reaction-composer` and `account.avatar-preset` scenarios.
 
+
+Interim Android contract fixes shipped with 2.5B: the account profile no longer picks or uploads a photo (the contract accepts only `name` and `avatarPreset` on `PATCH /v1/auth/account`), and Remove photo sends `avatarPreset: null`. The club-image hydration tests were removed because `getClubImage` and `getUserImage` now always return 410; 2.5C deletes `ClubImageHydrator` and the remaining media code.

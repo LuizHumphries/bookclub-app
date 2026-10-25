@@ -98,62 +98,10 @@ internal class AccountController(
         }
     }
 
-    fun selectProfileImage(data: ByteArray) {
-        updateAccountState { it.copy(isUpdatingProfile = true, profileError = null) }
-        viewModelScope.launch {
-            val normalized = sessionRunCatching {
-                withContext(Dispatchers.Default) { profileImages.portableReference(data) }
-            }
-            if (normalized.isFailure) {
-                val key = if ((normalized.exceptionOrNull() as? ProfileImageException)?.message == "tooLarge") {
-                    "photoTooLarge"
-                } else {
-                    "photoFailed"
-                }
-                updateAccountState {
-                    it.copy(
-                        isUpdatingProfile = false,
-                        profileError = copy.text(key, mutableState.value.language),
-                    )
-                }
-                return@launch
-            }
-
-            when (val result = repository.updateImage(normalized.getOrThrow())) {
-                is AuthResult.Authenticated -> {
-                    val path = sessionRunCatching {
-                        withContext(Dispatchers.IO) { profileImages.storeThumbnail(data) }
-                    }.getOrNull()
-                    installAuthenticatedUser(result.user)
-                    mutableState.update { current ->
-                        current.copy(
-                            product = current.product.copy(
-                                account = current.product.account.copy(
-                                    isUpdatingProfile = false,
-                                    profileError = if (path == null) copy.text("photoFailed", current.language) else null,
-                                    localImagePath = path ?: current.product.account.localImagePath,
-                                ),
-                                toast = if (path != null) copy.text("savedToast", current.language) else current.product.toast,
-                            )
-                        )
-                    }
-                }
-                is AuthResult.Failure -> updateAccountState {
-                    it.copy(
-                        isUpdatingProfile = false,
-                        profileError = authMessages.authMessage(result.reason, mutableState.value.language),
-                    )
-                }
-                AuthResult.SignedOut -> Unit
-                AuthResult.SignupAccepted -> Unit
-            }
-        }
-    }
-
     fun removeProfileImage() {
         updateAccountState { it.copy(isUpdatingProfile = true, profileError = null) }
         viewModelScope.launch {
-            when (val result = repository.updateImage(null)) {
+            when (val result = repository.clearAvatar()) {
                 is AuthResult.Authenticated -> {
                     withContext(Dispatchers.IO) { profileImages.clear() }
                     installAuthenticatedUser(result.user)

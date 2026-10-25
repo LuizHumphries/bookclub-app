@@ -114,7 +114,6 @@ data class BookclubActions(
     val startNameEdit: () -> Unit = {},
     val updateDraftName: (String) -> Unit = {},
     val saveName: () -> Unit = {},
-    val selectProfileImage: (ByteArray) -> Unit = {},
     val removeProfileImage: () -> Unit = {},
     val sendVerificationEmail: () -> Unit = {},
     val resendEmailVerification: () -> Unit = {},

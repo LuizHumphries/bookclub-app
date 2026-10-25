@@ -732,7 +732,6 @@ class SessionViewModel(
 
     fun saveName() = account.profile.saveName()
 
-    fun selectProfileImage(data: ByteArray) = account.profile.selectProfileImage(data)
 
     fun removeProfileImage() = account.profile.removeProfileImage()
 

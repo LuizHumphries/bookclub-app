@@ -288,9 +288,9 @@ class AuthRepository(
         buildJsonObject { put("name", name) }.toString()
     )
 
-    suspend fun updateImage(image: String?): AuthResult = updateAccount(
-        buildJsonObject { put("image", image?.let(::JsonPrimitive) ?: JsonNull) }
-            .toString()
+    /** Photo uploads are gone: clearing the avatar sends a null preset, which shows initials. */
+    suspend fun clearAvatar(): AuthResult = updateAccount(
+        buildJsonObject { put("avatarPreset", JsonNull) }.toString()
     )
 
     private suspend fun updateAccount(body: String): AuthResult = when (
