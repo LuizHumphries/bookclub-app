@@ -24,6 +24,8 @@ final class ReadingGoalStore {
     @ObservationIgnored private let todayProvider: () -> CalendarDay
     @ObservationIgnored private let prepareReadingTimeZone: @MainActor () async throws -> Void
     @ObservationIgnored private var generations: [Int: Int] = [:]
+    @ObservationIgnored private var loadGenerations: [Int: Int] = [:]
+    @ObservationIgnored private var sessionGeneration = 0
     /// Until the reader picks a year, the screen follows the account-local current year as it becomes known.
     @ObservationIgnored private var hasChosenYear = false
 
@@ -76,20 +78,27 @@ final class ReadingGoalStore {
     func retry() async { await load(year: selectedYear) }
 
     func load(year: Int) async {
+        let sessionToken = sessionGeneration
+        loadGenerations[year, default: 0] += 1
+        let loadToken = loadGenerations[year] ?? 0
         generations[year, default: 0] += 1
         let token = generations[year] ?? 0
         loadingYears.insert(year)
-        defer { if generations[year] == token { loadingYears.remove(year) } }
+        defer {
+            if sessionGeneration == sessionToken, loadGenerations[year] == loadToken {
+                loadingYears.remove(year)
+            }
+        }
         do {
             try await prepareReadingTimeZone()
             let view = try await service.getGoal(year: year, page: 1)
-            guard generations[year] == token else { return }
+            guard sessionGeneration == sessionToken, generations[year] == token else { return }
             viewsByYear[year] = view
             failedYears.remove(year)
         } catch is CancellationError {
             return
         } catch {
-            guard generations[year] == token else { return }
+            guard sessionGeneration == sessionToken, generations[year] == token else { return }
             // A failed refresh keeps the last good view; only a first load shows failure.
             if viewsByYear[year] == nil { failedYears.insert(year) }
         }
@@ -100,16 +109,19 @@ final class ReadingGoalStore {
     func save(targetBooks: Int, year: Int? = nil) async -> Bool {
         let year = year ?? selectedYear
         guard isEditable(year), !isSaving else { return false }
+        let sessionToken = sessionGeneration
         isSaving = true
         saveFailed = false
-        defer { isSaving = false }
+        defer { if sessionGeneration == sessionToken { isSaving = false } }
         do {
             let view = try await service.putGoal(year: year, targetBooks: targetBooks)
+            guard sessionGeneration == sessionToken else { return false }
             generations[year, default: 0] += 1
             viewsByYear[year] = view
             failedYears.remove(year)
             return true
         } catch {
+            guard sessionGeneration == sessionToken else { return false }
             saveFailed = true
             return false
         }
@@ -122,14 +134,17 @@ final class ReadingGoalStore {
     func loadMore(year: Int, list: ReadingGoalList) async {
         guard let view = viewsByYear[year], !loadingMoreYears.contains(year) else { return }
         loadingMoreYears.insert(year)
+        let sessionToken = sessionGeneration
         let token = generations[year] ?? 0
-        defer { loadingMoreYears.remove(year) }
+        defer {
+            if sessionGeneration == sessionToken { loadingMoreYears.remove(year) }
+        }
         do {
             switch list {
             case .finished:
                 guard view.finishedBooks.hasNextPage else { return }
                 let next = try await service.getGoal(year: year, page: view.finishedBooks.page + 1)
-                guard generations[year] == token, var latest = viewsByYear[year] else { return }
+                guard sessionGeneration == sessionToken, generations[year] == token, var latest = viewsByYear[year] else { return }
                 let known = Set(latest.finishedBooks.items.map(\.id))
                 latest.finishedBooks = ReadingGoalBookPage(
                     items: latest.finishedBooks.items + next.finishedBooks.items.filter { !known.contains($0.id) },
@@ -141,7 +156,7 @@ final class ReadingGoalStore {
             case .planned:
                 guard view.plannedBooks.hasNextPage else { return }
                 let next = try await service.getGoal(year: year, page: view.plannedBooks.page + 1)
-                guard generations[year] == token, var latest = viewsByYear[year] else { return }
+                guard sessionGeneration == sessionToken, generations[year] == token, var latest = viewsByYear[year] else { return }
                 let known = Set(latest.plannedBooks.items.map(\.id))
                 latest.plannedBooks = ReadingGoalBookPage(
                     items: latest.plannedBooks.items + next.plannedBooks.items.filter { !known.contains($0.id) },
@@ -157,7 +172,9 @@ final class ReadingGoalStore {
     }
 
     func clearForSessionLoss() {
+        sessionGeneration += 1
         for year in generations.keys { generations[year, default: 0] += 1 }
+        loadGenerations.removeAll()
         viewsByYear = [:]
         failedYears = []
         loadingYears = []
