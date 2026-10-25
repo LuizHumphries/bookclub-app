@@ -9,7 +9,7 @@ import com.bookclub.app.R
  * so the final art can be swapped without code changes. Mirrors iOS `AvatarPreset`.
  */
 object AvatarPreset {
-    val keys: List<String> = (1..24).map { "book-%02d".format(it) }
+    val keys: List<String> = (1..24).map { "book-${it.toString().padStart(2, '0')}" }
 
     private val drawables: Map<String, Int> = mapOf(
         "book-01" to R.drawable.avatar_book_01, "book-02" to R.drawable.avatar_book_02,
