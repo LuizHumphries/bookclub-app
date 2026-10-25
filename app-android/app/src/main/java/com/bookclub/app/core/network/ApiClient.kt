@@ -70,6 +70,7 @@ data class ApiErrorCode(
             "PURCHASE_NOT_ADULT",
             "PURCHASE_STORE_SIGNAL_MINOR",
             "FORBIDDEN",
+            "GONE",
             "IDEMPOTENCY_KEY_REUSED",
             "INTERNAL_SERVER_ERROR",
             "INVALID_BODY",
@@ -89,11 +90,12 @@ data class ApiErrorCode(
             "MEMBERSHIP_NOT_FOUND",
             "MEMBERSHIP_ROLE_CONFLICT",
             "NOT_FOUND",
+            "NOTES_REMOVED",
             "OWNERSHIP_TRANSFER_REQUIRED",
             "PAGE_COUNT_EXCEEDED",
             "PAGE_REACTION_ALREADY_EXISTS",
             "PAGE_REACTION_LIMIT_REACHED",
-            "PAGE_REACTION_MEDIA_QUOTA_EXCEEDED",
+            "PAGE_REACTION_TOO_LONG",
             "PASSWORD_TOO_LONG",
             "PASSWORD_TOO_SHORT",
             "READING_RECORD_CONNECTED",
@@ -226,10 +228,8 @@ class ApiClient(
         authenticated: Boolean = true,
     ): ApiBinaryResponse {
         require(authenticated) { "protected binary responses require authentication" }
-        require(
-            operation == OperationId.GET_USER_BOOK_PAGE_REACTION_MEDIA ||
-                operation == OperationId.GET_CLUB_BOOK_PAGE_REACTION_MEDIA
-        ) { "executeBytes is restricted to protected PageReaction media operations" }
+        // Reaction media was removed from the contract (API 2.5A); no binary operation remains.
+        require(false) { "executeBytes has no contract-bound binary operation" }
         val builtRequest = try {
             buildRequest(operation, pathParameters, queryParameters, null, authenticated)
         } catch (error: IllegalArgumentException) {

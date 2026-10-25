@@ -20,6 +20,9 @@ struct APIUserBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
     /// a note becomes private. Older payloads omit it, which reads as not shared.
     let sharedWithCommunity: Bool
     let kind: UserBookAnnotationKind
+    /// Length of the text a note carried when the server migrated it into a Review. A
+    /// migrated Review keeps its text even when that text is longer than a new Review may be.
+    let migratedTextLength: Int?
 
     var id: String { annotationId }
 
@@ -36,7 +39,8 @@ struct APIUserBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
         createdAt: String,
         updatedAt: String,
         sharedWithCommunity: Bool = false,
-        kind: UserBookAnnotationKind = .note
+        kind: UserBookAnnotationKind = .review,
+        migratedTextLength: Int? = nil
     ) {
         self.annotationId = annotationId
         self.ownerUserBookId = ownerUserBookId
@@ -51,11 +55,13 @@ struct APIUserBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
         self.updatedAt = updatedAt
         self.sharedWithCommunity = sharedWithCommunity
         self.kind = kind
+        self.migratedTextLength = migratedTextLength
     }
 
     private enum CodingKeys: String, CodingKey {
         case annotationId, ownerUserBookId, readingRecordId, text, reaction, visibility
         case clubBookIds, page, totalPagesSnapshot, createdAt, updatedAt, sharedWithCommunity, kind
+        case migratedTextLength
     }
 
     init(from decoder: any Decoder) throws {
@@ -72,13 +78,13 @@ struct APIUserBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
         createdAt = try c.decode(String.self, forKey: .createdAt)
         updatedAt = try c.decode(String.self, forKey: .updatedAt)
         sharedWithCommunity = try c.decodeIfPresent(Bool.self, forKey: .sharedWithCommunity) ?? false
-        kind = try c.decodeIfPresent(UserBookAnnotationKind.self, forKey: .kind) ?? .note
+        kind = try c.decodeIfPresent(UserBookAnnotationKind.self, forKey: .kind) ?? .review
+        migratedTextLength = try c.decodeIfPresent(Int.self, forKey: .migratedTextLength)
     }
 
-    /// The switch is only offered where the server accepts it: a note an audience of
-    /// clubs can already see. A private note can never be shared with the community.
-    var canShareWithCommunity: Bool {
-        UserBookAnnotationVisibility.isSharable(UserBookAnnotationVisibility(rawValue: visibility))
+    /// A Review holds 2,000 characters; a migrated one keeps the length it arrived with.
+    var characterLimit: Int {
+        max(kind.characterLimit, migratedTextLength ?? 0)
     }
 
     var audience: UserBookAnnotationAudience {

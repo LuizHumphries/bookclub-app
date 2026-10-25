@@ -39,15 +39,9 @@ struct ClubVaultView: View {
     @State var isShowingSafetyReport = false
     @State var safetyReportAnnotation: APIClubBookAnnotation?
     @State var isEditingPage = false
-    @State var noteComposerContext: ClubVaultNoteContext?
-    @State var vaultTab: UserBookAnnotationKind = .note
     @State var isShowingAllEntries = false
     @State var openedReview: OpenedClubReview?
     @State var allEntriesPage = 1
-    @State var isPreparingNote = false
-    /// Which of the two add buttons was tapped, so only that one shows the spinner.
-    @State var preparingFromEmptyState = false
-    @State var notePreparationError: String?
     @State var isPersonalMutationInFlight = false
     @State var personalMutationError: String?
     @State var withdrawalCoordinator: ClubReadingWithdrawalCoordinator?
@@ -176,26 +170,10 @@ struct ClubVaultView: View {
         clubSnapshot?.club.viewerMembership?.id
     }
 
-    /// One review per member: once the reader has one, the review tab edits it.
-    private var viewerHasReview: Bool { localBook?.reviewAnnotation != nil }
-
-    var addActionLabel: String {
-        switch vaultTab {
-        case .note: copy.clubVaultAddNote
-        case .review: viewerHasReview ? copy.bookEditReviewShort : copy.clubVaultAddReview
-        }
-    }
-
-    /// Members who have something to show on the selected tab. Rating-only members stay
-    /// on Notes (as "still reading" / stars) so the roster does not vanish; the Reviews
-    /// tab lists only those who wrote one.
-    var tabEntries: [APIClubBookShared] {
+    /// Members who wrote a review; rating-only members are not listed.
+    var reviewEntries: [APIClubBookShared] {
         entries.filter { entry in
-            let hasReview = entry.annotations.contains { $0.isReview && !$0.notesRestricted && $0.text != nil }
-            switch vaultTab {
-            case .review: return hasReview
-            case .note: return !hasReview || entry.annotations.contains { !$0.isReview } || entry.annotations.isEmpty
-            }
+            entry.annotations.contains { $0.isReview && !$0.notesRestricted && $0.text != nil }
         }
     }
 
@@ -254,19 +232,10 @@ struct ClubVaultView: View {
         }
         .modifier(ClubVaultPersonalSheets(
             localBook: localBook,
-            store: store,
             copy: copy,
             isEditingPage: $isEditingPage,
-            noteComposerContext: $noteComposerContext,
             onSavePage: { entry, page, finish, readAt in
                 await savePage(page, readAt: readAt, finishing: finish, for: entry.id)
-            },
-            onNoteSaved: { context, audience in
-                if let audience {
-                    toasts.show(copy.bookNoteSaved(for: noteAudienceSummary(audience, options: context.audienceOptions)))
-                } else {
-                    toasts.show(copy.clubVaultReviewUpdated)
-                }
             }
         ))
         .modifier(ClubVaultEntrySheets(
@@ -274,8 +243,7 @@ struct ClubVaultView: View {
             clubBookID: clubBookID,
             service: service,
             copy: copy,
-            entries: tabEntries,
-            kind: vaultTab,
+            entries: reviewEntries,
             viewerMembershipID: viewerMembershipID,
             viewerRating: localBook?.rating,
             viewerTrackedPages: viewerActiveReading?.trackedPages,
@@ -363,21 +331,13 @@ struct ClubVaultView: View {
 
             ClubVaultNotesSection(
                 copy: copy,
-                tab: $vaultTab,
-                canAdd: localBook != nil,
-                addLabel: addActionLabel,
-                isPreparingFromHeader: isPreparingNote && !preparingFromEmptyState,
-                preparationError: notePreparationError,
                 isInitialLoad: isInitialLoad,
                 errorMessage: vaultError,
                 hasEntries: !entries.isEmpty,
-                tabEntries: tabEntries,
-                isPreparingFromEmptyState: isPreparingNote && preparingFromEmptyState,
+                reviewEntries: reviewEntries,
                 viewerMembershipID: viewerMembershipID,
                 viewerRating: localBook?.rating,
                 viewerTrackedPages: viewerActiveReading?.trackedPages,
-                onAddFromHeader: { openComposer(fromEmptyState: false) },
-                onAddFromEmptyState: { openComposer(fromEmptyState: true) },
                 onViewMore: {
                     allEntriesPage = 1
                     isShowingAllEntries = true
@@ -392,12 +352,6 @@ struct ClubVaultView: View {
                 copy: copy
             )
         }
-    }
-
-    private func openComposer(fromEmptyState: Bool) {
-        guard let localBook else { return }
-        preparingFromEmptyState = fromEmptyState
-        prepareNoteComposer(for: localBook, kind: vaultTab)
     }
 
     private func reportAnnotation(_ annotation: APIClubBookAnnotation) {

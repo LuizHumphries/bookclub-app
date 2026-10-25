@@ -19,7 +19,13 @@ data class UserBookAnnotation(
     val updatedAt: String = "",
     /** Older payloads omit it, which reads as not shared. Only meaningful for non-private notes. */
     val sharedWithCommunity: Boolean = false,
+    /** Length of the text a note carried when the server migrated it into a Review; that text is kept even when longer than a new Review may be. */
+    val migratedTextLength: Int? = null,
 ) {
+    /** A Review holds 2,000 characters; a migrated one keeps the length it arrived with. */
+    val editorMaxCodePoints: Int
+        get() = if (isReview) maxOf(AnnotationKind.REVIEW_MAX_CODE_POINTS, migratedTextLength ?: 0) else AnnotationKind.NOTE_MAX_CODE_POINTS
+
     val isReview: Boolean get() = kind == AnnotationKind.REVIEW
 
     /** The switch is offered where the server accepts it: never for a private note. */

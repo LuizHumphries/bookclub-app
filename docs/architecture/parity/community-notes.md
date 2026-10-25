@@ -63,7 +63,7 @@ android: feature/communitynotes
 CommunityNotesSection <-> CommunityNotesSection
 CommunityNotesInlineContent <-> CommunityNotesInlineContent
 CommunityNoteRow <-> CommunityNoteRow
-CommunityNotesKindPicker <-> CommunityNotesKindPicker
+android-only: CommunityNotesKindPicker - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 CommunityNotesSeeMoreButton <-> CommunityNotesSeeMoreButton
 CommunityNotesAllSheet <-> CommunityNotesAllSheet
 CommunityNotesPager <-> CommunityNotesPager

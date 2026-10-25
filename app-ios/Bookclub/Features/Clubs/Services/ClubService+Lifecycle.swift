@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -10,22 +9,18 @@ extension ClubService {
     /// close cannot suppress a later, explicit reopen intent.
     func closeClub(id: String, mutationID: String) async throws -> APIClub {
         try await command("closeClub:\(id)") {
-            try await self.hydrateClubImage(
-                self.contractService.closeClub(
-                    clubID: id,
-                    clientMutationId: mutationID
-                )
+            try await self.contractService.closeClub(
+                clubID: id,
+                clientMutationId: mutationID
             )
         }
     }
 
     func reopenClub(id: String, mutationID: String) async throws -> APIClub {
         try await command("reopenClub:\(id)") {
-            try await self.hydrateClubImage(
-                self.contractService.reopenClub(
-                    clubID: id,
-                    clientMutationId: mutationID
-                )
+            try await self.contractService.reopenClub(
+                clubID: id,
+                clientMutationId: mutationID
             )
         }
     }
@@ -113,14 +108,14 @@ extension ClubService {
         )
     }
 
-    func createClub(name: String, description: String?, image: String? = nil, readingMode: ClubReadingMode = .freeChoice, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: ClubLateJoinPolicy? = nil, allowsReadingImport: Bool? = nil) async throws -> APIClub {
+    func createClub(name: String, description: String?, avatarPreset: String? = nil, readingMode: ClubReadingMode = .freeChoice, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: ClubLateJoinPolicy? = nil, allowsReadingImport: Bool? = nil) async throws -> APIClub {
         try await command("createClub:\(name)") {
             let response = try await client.post(
                 path: "v1/clubs",
                 body: ClubMutationRequest(
                     name: name,
                     description: description,
-                    image: image,
+                    avatarPreset: avatarPreset,
                     clientMutationId: UUID().uuidString,
                     readingMode: readingMode.rawValue,
                     sharedReadingDurationDays: sharedReadingDurationDays,
@@ -130,7 +125,7 @@ extension ClubService {
                 response: APICreateClubResponse.self,
                 authenticated: true
             )
-            return try await self.hydrateClubImage(response.value.asAPIClub())
+            return response.value.asAPIClub()
         }
     }
 
@@ -138,7 +133,7 @@ extension ClubService {
         id: String,
         name: String? = nil,
         description: String?? = nil,
-        image: String?? = nil,
+        avatarPreset: String?? = nil,
         allowsReadingImport: Bool? = nil,
         readingMode: ClubReadingMode? = nil,
         sharedReadingDurationDays: Int? = nil,
@@ -150,7 +145,7 @@ extension ClubService {
                 body: ClubUpdateRequest(
                     name: name,
                     description: description,
-                    image: image,
+                    avatarPreset: avatarPreset,
                     allowsReadingImport: allowsReadingImport,
                     clientMutationId: UUID().uuidString,
                     readingMode: readingMode,
@@ -160,7 +155,7 @@ extension ClubService {
                 response: APIClubSuccessResponse.self,
                 authenticated: true
             ).value.asAPIClub()
-            return try await self.hydrateClubImage(updated)
+            return updated
         }
     }
 

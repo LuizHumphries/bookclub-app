@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -9,10 +8,9 @@ import UIKit
 /// close to the avatar, then recedes behind it as an atmospheric mark.
 struct ClubAvatarSlot: View {
     let rank: Int?
-    let image: UIImage?
-    let remoteImage: UIImage?
-    let remoteURL: URL?
     let name: String
+    let id: String
+    let preset: String?
     let rankLabel: String?
     let highlightsLeader: Bool
 
@@ -37,10 +35,9 @@ struct ClubAvatarSlot: View {
             }
 
             BookclubAvatar(
-                image: image,
-                remoteImage: remoteImage,
-                remoteURL: remoteURL,
                 name: name,
+                id: id,
+                preset: preset,
                 size: BookclubSpace.tapTarget
             )
         }

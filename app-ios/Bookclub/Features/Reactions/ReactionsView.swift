@@ -13,7 +13,7 @@ struct ReactionsView: View {
         store: LibraryStore,
         service: ClubService,
         viewerName: String? = nil,
-        viewerImage: String? = nil,
+        viewerPreset: String? = nil,
         initialClubSnapshot: ClubSnapshot? = nil,
         initialClubAnnotations: [APIClubBookAnnotation] = [],
         initialClubPageReactions: [APIPageReaction] = [],
@@ -25,7 +25,7 @@ struct ReactionsView: View {
             store: store,
             service: service,
             viewerName: viewerName,
-            viewerImage: viewerImage,
+            viewerPreset: viewerPreset,
             initialClubSnapshot: initialClubSnapshot,
             initialClubAnnotations: initialClubAnnotations,
             initialClubPageReactions: initialClubPageReactions,
@@ -55,16 +55,6 @@ struct ReactionsView: View {
         }
         .modifier(ReactionsSheets(model: model, copy: copy))
         .modifier(ReactionsReportSheets(model: model))
-        .modifier(ReactionsDeleteDialog(
-            isPresented: $model.isConfirmingDelete,
-            copy: copy,
-            onConfirm: {
-                guard let pending = model.pendingDelete else { return }
-                model.pendingDelete = nil
-                Task { await model.delete(pending) }
-            },
-            onCancel: { model.pendingDelete = nil }
-        ))
         .modifier(PageReactionDeleteDialog(
             isPresented: $model.isConfirmingPageReactionDelete,
             copy: copy,

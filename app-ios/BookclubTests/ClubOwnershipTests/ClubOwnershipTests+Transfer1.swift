@@ -12,7 +12,7 @@ extension ClubOwnershipTests {
             blockedAt: nil,
             createdAt: "2026-08-24T00:00:00Z",
             updatedAt: "2026-08-24T00:00:00Z",
-            user: APIClubUser(id: "viewer", name: "Owner", image: nil),
+            user: APIClubUser(id: "viewer", name: "Owner", avatarPreset: nil),
             availableActions: [.transferOwnership]
         )
         let target = APIClubMembership(
@@ -23,7 +23,7 @@ extension ClubOwnershipTests {
             blockedAt: nil,
             createdAt: "2026-08-24T00:00:00Z",
             updatedAt: "2026-08-24T00:00:00Z",
-            user: APIClubUser(id: "target-user", name: "Target Reader", image: "target.png"),
+            user: APIClubUser(id: "target-user", name: "Target Reader", avatarPreset: "book-03"),
             availableActions: [.transferOwnership, .leaveClub]
         )
         let sameOwner = APIClubMembership(
@@ -45,7 +45,7 @@ extension ClubOwnershipTests {
             blockedAt: nil,
             createdAt: viewer.createdAt,
             updatedAt: viewer.updatedAt,
-            user: APIClubUser(id: "another-owner-user", name: "Another Owner", image: nil),
+            user: APIClubUser(id: "another-owner-user", name: "Another Owner", avatarPreset: nil),
             availableActions: [.transferOwnership]
         )
         let unknownAction = APIClubMembership(
@@ -56,7 +56,7 @@ extension ClubOwnershipTests {
             blockedAt: nil,
             createdAt: viewer.createdAt,
             updatedAt: viewer.updatedAt,
-            user: APIClubUser(id: "unknown-user", name: "Unknown", image: nil),
+            user: APIClubUser(id: "unknown-user", name: "Unknown", avatarPreset: nil),
             availableActions: [.unknown("transfer_ownership")]
         )
 

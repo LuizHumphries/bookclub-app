@@ -65,7 +65,7 @@ extension AppShellView {
                 store: store,
                 service: clubService,
                 viewerName: authService.currentUser?.displayName,
-                viewerImage: authService.currentUser?.image
+                viewerPreset: authService.currentUser?.avatarPreset
             )
                 .bookclubTabBarInset(tabBarHeight)
         case let .clubInvitations(id):

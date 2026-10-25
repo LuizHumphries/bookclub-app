@@ -29,6 +29,7 @@ RECORD_ID = "00000000-0000-4000-8000-000000000006"
 CREATED_CLUB_ID = "00000000-0000-4000-8000-000000000007"
 INVITATION_ID = "00000000-0000-4000-8000-000000000008"
 REACTION_ID = "00000000-0000-4000-8000-000000000009"
+REVIEW_ID = "00000000-0000-4000-8000-000000000019"
 # Books that carry community data. COMMUNITY_BOOK_ID has a rating (1 voter) and notes;
 # CROWD_BOOK_ID has a rating (12 voters) and no notes. "field-guide-to-wonder" has neither.
 COMMUNITY_BOOK_ID = "00000000-0000-4000-8000-00000000000a"
@@ -201,6 +202,7 @@ def club(club_id: str = CLUB_ID, name: str = "Thursday readers") -> dict:
         "name": name,
         "description": "A deterministic club used by the native smoke suite.",
         "image": None,
+        "avatarPreset": None,
         "state": "open",
         "allowsReadingImport": True,
         "closedAt": None,
@@ -266,6 +268,8 @@ class FixtureState:
             self.progress_entries: list[dict] = []
             self.clubs = [club()]
             self.reactions: list[dict] = []
+            self.reviews: list[dict] = []
+            self.avatar_preset: str | None = None
             self.account_export_request: dict | None = None
             self.account_export_attempts: list[dict] = []
             self.fail_next_path: str | None = None
@@ -384,6 +388,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 "email": "qa.reader@example.test",
                 "emailVerified": verified,
                 "image": None,
+                "avatarPreset": STATE.avatar_preset,
             },
             "age": self._age(),
         }
@@ -498,7 +503,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 STATE.reading_time_zone_events.append({"event": "settings.get"})
                 self._write(200, engagement_settings(STATE.reading_time_zone))
             elif path.startswith("/v1/user-books/") and path.endswith("/annotations"):
-                self._write(200, {"items": [], "page": 1, "limit": 100, "hasNextPage": False})
+                self._write(200, {"items": STATE.reviews, "page": 1, "limit": 100, "hasNextPage": False})
             elif path.startswith("/v1/user-books/") and path.endswith("/reactions"):
                 self._write(200, {"items": STATE.reactions, "page": 1, "limit": 100, "hasNextPage": False})
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
@@ -807,6 +812,13 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 })
                 STATE.reading_time_zone_events.append({"event": "reading.progress"})
                 self._write(200, record(STATE.reading_page))
+            elif path.startswith("/v1/user-books/") and path.endswith("/annotations"):
+                if STATE.reviews:
+                    self._write(409, {"code": "REVIEW_ALREADY_EXISTS", "message": "A review already exists for this book."})
+                else:
+                    review = {"annotationId": REVIEW_ID, "ownerUserBookId": USER_BOOK_ID, "readingRecordId": None, "kind": "review", "text": body.get("text", ""), "reaction": None, "visibility": "all_clubs", "clubBookIds": [], "page": None, "totalPagesSnapshot": None, "sharedWithCommunity": bool(body.get("sharedWithCommunity", False)), "migratedTextLength": None, "createdAt": "2026-09-22T00:00:00Z", "updatedAt": "2026-09-22T00:00:00Z"}
+                    STATE.reviews.append(review)
+                    self._write(201, review)
             elif path.startswith("/v1/user-books/") and "/pages/" in path and path.endswith("/reactions"):
                 reaction = {"reactionId": REACTION_ID, "bookPage": 1, "bookPageEnd": None, "visibility": body.get("visibility", "private"), "content": body.get("content", {"kind": "text", "text": "Fixture reaction"}), "clubBookIds": [], "createdAt": "2026-09-22T00:00:00Z", "updatedAt": "2026-09-22T00:00:00Z"}
                 STATE.reactions.append(reaction)
@@ -858,7 +870,15 @@ class FixtureHandler(BaseHTTPRequestHandler):
         body = self._json_body()
         with STATE.lock:
             if path == "/v1/auth/account":
-                self._write(200, {"user": {"id": USER_ID, "name": body.get("name", "QA Reader"), "email": "qa.reader@example.test", "emailVerified": True, "image": None}})
+                if "avatarPreset" in body:
+                    STATE.avatar_preset = body.get("avatarPreset")
+                self._write(200, {"user": {"id": USER_ID, "name": body.get("name", "QA Reader"), "email": "qa.reader@example.test", "emailVerified": True, "image": None, "avatarPreset": STATE.avatar_preset}})
+            elif path.startswith("/v1/user-books/") and "/annotations/" in path and STATE.reviews:
+                review = STATE.reviews[0]
+                for key in ("text", "sharedWithCommunity"):
+                    if key in body:
+                        review[key] = body[key]
+                self._write(200, review)
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
                 self._write(200, STATE.user_books[0] if STATE.user_books else user_book())
             elif path == "/v1/engagement-settings":
@@ -891,7 +911,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return
         body = self._json_body()
         with STATE.lock:
-            if path.startswith("/v1/user-books/") and "/reactions/" in path:
+            if path.startswith("/v1/user-books/") and "/annotations/" in path:
+                STATE.reviews.clear()
+            elif path.startswith("/v1/user-books/") and "/reactions/" in path:
                 STATE.reactions.clear()
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
                 STATE.user_books.clear()

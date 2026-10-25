@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -11,7 +10,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
     let id: String
     let name: String
     let description: String?
-    let image: String?
+    let avatarPreset: String?
     let state: ClubState
     let allowsReadingImport: Bool
     let readingMode: String?
@@ -25,7 +24,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
     let isRestricted: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, description, image, state
+        case id, name, description, avatarPreset, state
         case allowsReadingImport
         case readingMode, sharedReadingDurationDays, lateJoinPolicy
         case closedAt, createdAt, updatedAt, viewerMembership, availableActions, isRestricted
@@ -37,7 +36,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
         name = try container.decode(String.self, forKey: .name)
         // Required-nullable fields reject omission but accept an explicit null.
         let decodedDescription = try container.decode(String?.self, forKey: .description)
-        let decodedImage = try container.decode(String?.self, forKey: .image)
+        let decodedPreset = try container.decodeIfPresent(String.self, forKey: .avatarPreset)
         state = try container.decode(ClubState.self, forKey: .state)
         allowsReadingImport = try container.decode(Bool.self, forKey: .allowsReadingImport)
         readingMode = try container.decodeIfPresent(String.self, forKey: .readingMode)
@@ -50,7 +49,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
         availableActions = try container.decode([ClubAction].self, forKey: .availableActions)
         let restricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
         description = restricted ? nil : decodedDescription
-        image = restricted ? nil : decodedImage
+        avatarPreset = restricted ? nil : decodedPreset
         isRestricted = restricted
     }
 
@@ -59,7 +58,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
             id: id,
             name: name,
             description: description,
-            image: image,
+            avatarPreset: avatarPreset,
             state: state,
             allowsReadingImport: allowsReadingImport,
             readingMode: readingMode,

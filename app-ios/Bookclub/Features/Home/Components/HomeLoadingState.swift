@@ -56,7 +56,7 @@ struct HomeLoadingState: View {
                 BookclubCard(padding: BookclubSpace.cardPaddingLg) {
                     HStack(alignment: .top, spacing: BookclubSpace.gutter) {
                         Circle().fill(BookclubColor.surfaceContainerHigh)
-                            .frame(width: ClubMark.Size.md.side, height: ClubMark.Size.md.side)
+                            .frame(width: BookclubSpace.s6, height: BookclubSpace.s6)
                         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                             BookclubSkeletonLine(.headlineSm)
                             BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)

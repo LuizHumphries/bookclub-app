@@ -61,6 +61,7 @@ SearchDetailLine <-> SearchDetailLine
 SearchDetailAddButton <-> SearchDetailAddButton
 AuthorBooksSheet <-> AuthorBooksSheet
 SearchViewModel <-> SearchController
+BookSourceAttribution <-> BookSourceAttribution
 ios-only: SearchAuthorSelection - Identifiable wrapper SwiftUI needs for sheet(item:); Compose keys the sheet on ProductSheet.AuthorBooks
 ios-only: formattedRating - Android BookclubRatingBadge formats the rating itself
 android-only: SearchOwnership - iOS reads SearchViewModel.isAdded; Android derives it from library entries and addedIds

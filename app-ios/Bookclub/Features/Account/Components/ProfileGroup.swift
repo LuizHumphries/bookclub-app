@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 
 struct ProfileGroup: View {
@@ -10,47 +9,22 @@ struct ProfileGroup: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
-    @State private var pickedPhoto: PhotosPickerItem?
-    @State private var photoErrorMessage: String?
-    @State private var isRemovingPhoto = false
+    @State private var isChoosingAvatar = false
 
     var body: some View {
-        // Resolved out here on purpose: the picker's label closure is Sendable, so it
-        // cannot read `settings` itself.
-        let hasPhoto = settings.profileImage != nil || !(user?.image ?? "").isEmpty
-        let pickerTitle = hasPhoto ? copy.photoChange : copy.photoAdd
-        let isUpdatingProfile = model.isUpdatingProfile
-
-        return BookclubSettingsGroup(title: copy.accountSectionProfile) {
-            BookclubSettingsRow(title: copy.photoLabel, note: photoErrorMessage) {
-                HStack(spacing: BookclubSpace.stackSm) {
-                    // Removing is the quieter of the two: cobalt is spent on the
-                    // action people actually came for.
-                    if hasPhoto {
-                        Button {
-                            Task { await removePhoto() }
-                        } label: {
-                            Text(isRemovingPhoto ? copy.photoRemoving : copy.photoRemove)
-                                .bookclubText(.labelBold)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .frame(minHeight: BookclubSpace.tapTarget)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(model.isUpdatingProfile)
-                    }
-
-                    PhotosPicker(selection: $pickedPhoto, matching: .images, photoLibrary: .shared()) {
-                        if isUpdatingProfile {
-                            ProgressView().tint(BookclubColor.primary)
-                                .frame(minHeight: BookclubSpace.tapTarget)
-                        } else {
-                            PhotoPickerLabel(title: pickerTitle)
-                        }
-                    }
-                    .disabled(model.isUpdatingProfile)
-                }
+        BookclubSettingsGroup(title: copy.accountSectionProfile) {
+            BookclubSettingsRow(
+                title: copy.avatarLabel,
+                action: { isChoosingAvatar = true }
+            ) {
+                BookclubAvatar(
+                    name: user?.displayName ?? "",
+                    id: user?.id ?? "",
+                    preset: user?.avatarPreset,
+                    size: BookclubSpace.s6
+                )
             }
+            .accessibilityIdentifier("account.avatar.change")
 
             BookclubRowDivider()
 
@@ -104,52 +78,11 @@ struct ProfileGroup: View {
                 }
             }
         }
-        .onChange(of: pickedPhoto) { _, item in
-            guard let item else { return }
-            Task { await store(item) }
+        .sheet(isPresented: $isChoosingAvatar) {
+            AccountAvatarSheet(user: user, model: model)
         }
         .sheet(isPresented: $model.isEditingName, onDismiss: { model.cancelNameEdit() }) {
             EditNameSheet(model: model)
         }
-    }
-
-    private func store(_ item: PhotosPickerItem) async {
-        defer { pickedPhoto = nil }
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
-                photoErrorMessage = copy.photoFailed
-                return
-            }
-            let reference = try settings.profileImageReference(data)
-            guard await model.saveImage(reference: reference, language: settings.language) else {
-                photoErrorMessage = model.profileErrorMessage ?? copy.profileUpdateFailed
-                return
-            }
-            try settings.setProfileImage(data)
-            photoErrorMessage = nil
-            toasts.show(copy.savedToast)
-        } catch let error as ProfileImageError {
-            switch error {
-            case .tooLarge:
-                photoErrorMessage = copy.photoTooLarge
-            case .unreadable:
-                photoErrorMessage = copy.photoFailed
-            }
-        } catch {
-            photoErrorMessage = copy.photoFailed
-        }
-    }
-
-    private func removePhoto() async {
-        isRemovingPhoto = true
-        photoErrorMessage = nil
-        defer { isRemovingPhoto = false }
-
-        guard await model.saveImage(reference: nil, language: settings.language) else {
-            photoErrorMessage = model.profileErrorMessage ?? copy.profileUpdateFailed
-            return
-        }
-        settings.clearProfileImage()
-        toasts.show(copy.savedToast)
     }
 }

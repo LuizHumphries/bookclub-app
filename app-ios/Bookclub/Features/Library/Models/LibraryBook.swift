@@ -18,15 +18,9 @@ struct LibraryBook: Identifiable, Hashable, Sendable {
     var coverURL: URL? { book.coverURL }
     var rating: Double? { userBook.rating }
     var noteAnnotations: [APIUserBookAnnotation] { userBook.annotations ?? [] }
-    /// A reader may have at most one review per book; it is listed apart from the notes.
+    /// A reader has at most one Review per book.
     var reviewAnnotation: APIUserBookAnnotation? { noteAnnotations.first { $0.kind == .review } }
-    var notes: [String] {
-        if let annotations = userBook.annotations {
-            return annotations.filter { $0.kind == .note }.compactMap(\.text)
-        }
-        return userBook.notes ?? []
-    }
-    var notesLoaded: Bool { userBook.annotations != nil || userBook.notes != nil }
+    var notesLoaded: Bool { userBook.annotations != nil }
 
     /// The record's snapshot wins: a catalogue correction must not move the finish line
     /// out from under a reader who has been counting towards it.

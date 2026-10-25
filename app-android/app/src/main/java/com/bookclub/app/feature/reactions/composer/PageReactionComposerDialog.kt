@@ -45,7 +45,8 @@ internal fun PageReactionComposerDialog(
     onDismiss: () -> Unit,
     onPublish: (Int, PageReactionContentInput, PageReactionVisibility, List<String>) -> Unit,
     seed: PageReactionComposerSeed = PageReactionComposerSeed(),
-    enableMediaPickers: Boolean = true,
+    // Reaction media was removed from the contract (API 2.5A); 2.5C deletes the media code.
+    enableMediaPickers: Boolean = false,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -259,6 +260,7 @@ internal fun PageReactionComposerDialog(
                     language = language,
                     onTextChange = { text = it },
                     onAltTextChange = { altText = it },
+                    showMediaPickers = enableMediaPickers,
                     onPickImage = { imagePicker?.launch("image/*") },
                     onPickGif = { gifPicker?.launch("image/gif") },
                     onRemoveMedia = {

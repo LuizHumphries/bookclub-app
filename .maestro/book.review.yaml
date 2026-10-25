@@ -1,0 +1,91 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - book.review
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- tapOn:
+    id: tab.library
+- extendedWaitUntil:
+    visible:
+      text: "A Field Guide to Wonder"
+    timeout: 10000
+- tapOn:
+    text: "A Field Guide to Wonder"
+- scrollUntilVisible:
+    element:
+      id: review.create
+    centerElement: true
+- tapOn:
+    id: review.create
+- extendedWaitUntil:
+    visible:
+      id: review.composer.counter
+    timeout: 10000
+- assertVisible:
+    id: review.composer.share-anonymously
+- tapOn: "(Write your review|Escreva sua resenha).*"
+- inputText: "Maestro review"
+- tapOn:
+    id: review.composer.share-anonymously
+- tapOn:
+    id: review.composer.save
+- assertVisible:
+    text: "Maestro review"
+- tapOn:
+    id: review.edit
+- extendedWaitUntil:
+    visible:
+      id: review.composer.counter
+    timeout: 10000
+- inputText: " edited"
+- tapOn:
+    id: review.composer.save
+- assertVisible:
+    text: "Maestro review edited"

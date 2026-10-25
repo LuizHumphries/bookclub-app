@@ -7,7 +7,6 @@ struct ClubEntriesSheet: View {
     static let pageSize = 5
 
     let entries: [APIClubBookShared]
-    let kind: UserBookAnnotationKind
     let copy: BookclubCopy
     let viewerMembershipID: String?
     let viewerRating: Double?
@@ -33,7 +32,6 @@ struct ClubEntriesSheet: View {
                         ForEach(pageEntries) { entry in
                             ClubVaultEntry(
                                 entry: entry,
-                                kind: kind,
                                 copy: copy,
                                 isViewer: entry.membershipId == viewerMembershipID,
                                 viewerRating: viewerRating,
@@ -59,11 +57,11 @@ struct ClubEntriesSheet: View {
                     proxy.scrollTo("club.entries.sheet.top", anchor: .top)
                 }
             }
-            .navigationTitle(kind == .review ? copy.bookTabReviews : copy.bookTabNotes)
+            .navigationTitle(copy.bookTabReviews)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.bookNoteAudienceDone) { onDone() }
+                    Button(copy.bookReviewDone) { onDone() }
                 }
             }
         }

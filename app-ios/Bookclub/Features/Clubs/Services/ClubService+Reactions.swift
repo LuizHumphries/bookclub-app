@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -180,18 +179,5 @@ extension ClubService {
             authenticated: true
         )
         guard response.statusCode == 204 else { throw APIClientError.invalidResponse }
-    }
-
-    func getClubBookPageReactionMedia(
-        clubID: String,
-        clubBookID: String,
-        page: Int,
-        reactionID: String
-    ) async throws -> APIResponse<Data> {
-        guard page > 0 else { throw UserBookAnnotationServiceError.invalidContent }
-        return try await client.getData(
-            path: "v1/clubs/\(clubID)/club-books/\(clubBookID)/pages/\(page)/reactions/\(reactionID)/media",
-            authenticated: true
-        )
     }
 }

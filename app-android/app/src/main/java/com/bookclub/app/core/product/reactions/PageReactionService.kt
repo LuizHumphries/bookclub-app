@@ -199,36 +199,10 @@ class PageReactionService(private val client: ApiClient) {
     }
 
     suspend fun getMedia(userBookId: String, bookPage: Int, reactionId: String): ApiBinaryResponse =
-        getMedia(
-            operation = OperationId.GET_USER_BOOK_PAGE_REACTION_MEDIA,
-            pathParameters = mapOf(
-                "userBookId" to userBookId,
-                "bookPage" to requirePage(bookPage).toString(),
-                "reactionId" to reactionId,
-            ),
-        )
+        throw UnsupportedOperationException("PageReaction media was removed from the contract")
 
     suspend fun getMedia(clubId: String, clubBookId: String, bookPage: Int, reactionId: String): ApiBinaryResponse =
-        getMedia(
-            operation = OperationId.GET_CLUB_BOOK_PAGE_REACTION_MEDIA,
-            pathParameters = mapOf(
-                "clubId" to clubId,
-                "clubBookId" to clubBookId,
-                "bookPage" to requirePage(bookPage).toString(),
-                "reactionId" to reactionId,
-            ),
-        )
-
-    private suspend fun getMedia(
-        operation: OperationId,
-        pathParameters: Map<String, String>,
-    ): ApiBinaryResponse {
-        val response = client.executeBytes(operation, pathParameters = pathParameters)
-        if (response.mimeType !in supportedMediaMimeTypes) {
-            throw ApiCallException(ApiFailure.UnexpectedBody(operation.wireName, 200))
-        }
-        return response
-    }
+        throw UnsupportedOperationException("PageReaction media was removed from the contract")
 
     private suspend inline fun <reified T> allPages(
         operation: OperationId,
@@ -351,8 +325,8 @@ class PageReactionService(private val client: ApiClient) {
     private fun validateContent(content: PageReactionContentInput) {
         when (content) {
             is PageReactionContentInput.Text -> {
-                if (content.value.trim().isEmpty() || content.value.codePointCount(0, content.value.length) > 280) {
-                    throw PageReactionValidationException("text must contain 1-280 Unicode code points")
+                if (content.value.trim().isEmpty() || content.value.codePointCount(0, content.value.length) > 200) {
+                    throw PageReactionValidationException("text must contain 1-200 Unicode code points")
                 }
             }
             is PageReactionContentInput.Emoji -> {

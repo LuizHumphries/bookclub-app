@@ -35,7 +35,7 @@ struct ClubPaceCard: View {
     private var header: some View {
         Button(action: onOpen) {
             HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                ClubMark(name: displayName, size: .md)
+                BookclubAvatar(name: displayName, id: club.id, preset: club.avatarPreset, size: BookclubSpace.s6)
 
                 VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                     Text(displayName)

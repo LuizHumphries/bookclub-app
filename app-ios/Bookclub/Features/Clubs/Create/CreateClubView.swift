@@ -1,11 +1,10 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
 /// Form for creating a club: artwork, name, description and rules.
-/// State and the save/image actions live here.
+/// State and the save action live here.
 /// Android counterpart: `CreateClubScreen`.
 struct CreateClubView: View {
     let store: LibraryStore
@@ -16,10 +15,7 @@ struct CreateClubView: View {
     @FocusState var focusedField: ClubCreateField?
     @State var name = ""
     @State var description = ""
-    @State var pickedPhoto: PhotosPickerItem?
-    @State var clubImage: UIImage?
-    @State var clubImageReference: String?
-    @State var clubImageErrorMessage: String?
+    @State var avatarPreset: String?
     @State var isShowingRulesInfo = false
     @State var allowsReadingImport = true
     @State var readingMode = ClubReadingMode.sharedReading
@@ -52,7 +48,7 @@ struct CreateClubView: View {
             let summary = try await store.createClub(
                 name: trimmedName,
                 description: description.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
-                image: clubImageReference,
+                avatarPreset: avatarPreset,
                 readingMode: readingMode,
                 sharedReadingDurationDays: readingMode == .sharedReading ? sharedReadingDurationDays : nil,
                 lateJoinPolicy: readingMode == .sharedReading ? lateJoinPolicy : nil,
@@ -74,49 +70,15 @@ struct CreateClubView: View {
         }
     }
 
-    func loadClubImage(_ item: PhotosPickerItem?) async {
-        defer { pickedPhoto = nil }
-        guard let item else { return }
-
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
-                clubImageErrorMessage = copy.clubImageFailed
-                return
-            }
-            guard let image = UIImage(data: data) else {
-                clubImageErrorMessage = copy.clubImageFailed
-                return
-            }
-            clubImageReference = try settings.imageReference(data)
-            clubImage = image
-            clubImageErrorMessage = nil
-        } catch let error as ProfileImageError {
-            switch error {
-            case .tooLarge:
-                clubImageErrorMessage = copy.clubImageTooLarge
-            case .unreadable:
-                clubImageErrorMessage = copy.clubImageFailed
-            }
-        } catch {
-            clubImageErrorMessage = copy.clubImageFailed
-        }
-    }
-
     var body: some View {
         BookclubPage(flow: .form, backdrop: .none) {
             ClubCreateHeader(copy: copy)
 
-            ClubImagePicker(
+            ClubAvatarPicker(
                 copy: copy,
-                selectedItem: $pickedPhoto,
-                localImage: clubImage,
-                remoteImage: nil,
-                errorMessage: clubImageErrorMessage,
-                onRemove: {
-                    clubImage = nil
-                    clubImageReference = nil
-                    clubImageErrorMessage = nil
-                }
+                clubName: name,
+                clubID: "",
+                preset: $avatarPreset
             )
 
             ClubCreateFields(
@@ -153,10 +115,6 @@ struct CreateClubView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isShowingRulesInfo) {
             ClubRulesInfoSheet(copy: copy)
-        }
-        .onChange(of: pickedPhoto) { _, item in
-            guard item != nil else { return }
-            Task { await loadClubImage(item) }
         }
     }
 }

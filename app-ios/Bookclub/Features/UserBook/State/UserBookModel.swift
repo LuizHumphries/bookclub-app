@@ -5,14 +5,12 @@ import SwiftUI
 /// State and actions of the book screen. The view owns it as `@State` and hands it to the
 /// components that need to read or flip a piece of it; the components stay stateless.
 ///
-/// Everything writable here is writable at the API: `rating` and `notes` are a PATCH on
+/// Everything writable here is writable at the API: `rating` is a PATCH on
 /// the user-book, the page and the status are POSTs on the reading record. The screen
 /// offers only the moves the current status allows, because the server rejects the rest.
 @MainActor
 @Observable
 final class UserBookModel {
-    static let noteCap = 3
-
     let bookID: String
     @ObservationIgnored let store: LibraryStore
 
@@ -20,18 +18,10 @@ final class UserBookModel {
     var isConfirmingRemove = false
     var isConfirmingReadingDelete = false
     var isConfirmingDidNotFinish = false
-    var isConfirmingNoteDelete = false
-    var noteToDelete: BookNoteDeletion?
+    var isConfirmingReviewDelete = false
+    var reviewToDelete: APIUserBookAnnotation?
     var readingRecordToDelete: APIReadingRecord?
-    var composerTarget: NoteComposerTarget?
-    var annotationTab = UserBookAnnotationKind.note
-    var audienceOptions: [ClubBookAudienceOption] = []
-    var isShowingAudiencePicker = false
-    var isLoadingAudienceOptions = false
-    var audiencePickerInitialSelection = UserBookAnnotationAudience.allClubs
-    var audiencePickerAnnotationID: String?
-    var audiencePickerInitialShared = false
-    var isShowingAllNotes = false
+    var composerTarget: ReviewEditorTarget?
     var isShowingReview = false
     var reviewFullHeight: CGFloat = 0
     var errorMessage: String?
@@ -57,11 +47,6 @@ final class UserBookModel {
     }
 
     var entry: LibraryBook? { store.book(id: bookID) }
-
-    var isDeletingReview: Bool {
-        guard let id = noteToDelete?.annotationID else { return false }
-        return entry?.reviewAnnotation?.annotationId == id
-    }
 
     var pendingReadingPeriod: String {
         guard let record = readingRecordToDelete else {
@@ -109,37 +94,34 @@ final class UserBookModel {
         }
     }
 
-    /// New notes and reviews start visible to all the reader's clubs, as before; the composer's
-    /// switch only decides whether the same text is also shown, anonymously, on the book page.
-    /// Editing changes the text only: kind and audience are untouched.
-    func saveNote(
+    /// A new Review starts visible to all the reader's clubs; the editor's switch only decides
+    /// whether the same text is also shown, anonymously, on the book page.
+    func saveReview(
         _ text: String,
-        kind: UserBookAnnotationKind,
-        sharesWithCommunity: Bool,
+        sharesAnonymously: Bool,
         editing annotation: APIUserBookAnnotation?
-    ) async -> NoteSaveResult {
+    ) async -> ReviewSaveResult {
         guard !isWorking else { return .failed }
         errorMessage = nil
         isWorking = true
         defer { isWorking = false }
         do {
             if let annotation {
-                try await store.updateAnnotationText(text, annotationID: annotation.annotationId, for: bookID)
-            } else {
-                try await store.addNote(
+                try await store.updateReview(
                     text,
-                    kind: kind,
-                    for: bookID,
-                    audience: .allClubs,
-                    sharedWithCommunity: sharesWithCommunity
+                    sharedWithCommunity: sharesAnonymously,
+                    annotationID: annotation.annotationId,
+                    for: bookID
                 )
+            } else {
+                try await store.addReview(text, for: bookID, sharedWithCommunity: sharesAnonymously)
             }
             toasts?.show(copy.savedToast)
             return .saved
         } catch {
-            if kind == .review, isReviewAlreadyExists(error) {
+            if isReviewAlreadyExists(error) {
                 // The server (or a stale local list) says a review exists: pick it up so the
-                // composer can offer to edit it instead of surfacing a raw error.
+                // editor can offer to edit it instead of surfacing a raw error.
                 await loadNotes()
                 return .reviewExists
             }
@@ -149,7 +131,7 @@ final class UserBookModel {
     }
 
     private func isReviewAlreadyExists(_ error: Error) -> Bool {
-        if case BookNoteDeletionError.reviewAlreadyExists = error { return true }
+        if case BookReviewError.reviewAlreadyExists = error { return true }
         return (error as? APIClientError)?.errorCode?.rawValue == "REVIEW_ALREADY_EXISTS"
     }
 
@@ -262,86 +244,33 @@ final class UserBookModel {
         }
     }
 
-    func askToDelete(noteAt index: Int, notes: [String], annotationID: String?) {
-        noteToDelete = BookNoteDeletion(index: index, notes: notes, annotationID: annotationID)
-        isConfirmingNoteDelete = true
+    func askToDelete(review: APIUserBookAnnotation) {
+        reviewToDelete = review
+        isConfirmingReviewDelete = true
     }
 
-    func confirmNoteDelete() {
-        guard let deletion = noteToDelete else { return }
-        let wasReview = isDeletingReview
-        noteToDelete = nil
+    func confirmReviewDelete() {
+        guard let review = reviewToDelete else { return }
+        reviewToDelete = nil
         run(
             confirming: true,
-            successMessage: wasReview ? copy.bookReviewDeleted : copy.bookNoteDeleted,
-            failureMessage: wasReview ? copy.bookReviewDeleteFailed : copy.bookNoteDeleteFailed,
+            successMessage: copy.bookReviewDeleted,
+            failureMessage: copy.bookReviewDeleteFailed,
             showsFailureToast: true
         ) { [self] in
-            try await store.deleteNote(deletion, for: bookID)
+            try await store.deleteReview(annotationID: review.annotationId, for: bookID)
         }
     }
 
-    // MARK: Audience
+    // MARK: Editor
 
-    func openAudiencePicker(
-        selection: UserBookAnnotationAudience,
-        shared: Bool,
-        annotationID: String?,
-        for entry: LibraryBook
-    ) {
-        audiencePickerInitialSelection = selection
-        audiencePickerInitialShared = shared
-        audiencePickerAnnotationID = annotationID
-        isShowingAudiencePicker = true
-        isLoadingAudienceOptions = true
-        audienceOptions = []
-        Task { @MainActor in
-            let options = await store.annotationAudienceOptions(for: entry.book)
-            guard isShowingAudiencePicker else { return }
-            audienceOptions = options
-            isLoadingAudienceOptions = false
-        }
-    }
-
-    func applyAudience(selection: UserBookAnnotationAudience, shared: Bool) {
-        guard let annotationID = audiencePickerAnnotationID else { return }
-        let audienceChanged = selection != audiencePickerInitialSelection
-        let sharedChanged = shared != audiencePickerInitialShared
-        run(
-            confirming: true,
-            successMessage: copy.bookNotePrivacySaved,
-            failureMessage: copy.bookNotePrivacySaveFailed,
-            showsFailureToast: true,
-            onSuccess: { [self] in
-                audiencePickerAnnotationID = nil
-                isShowingAudiencePicker = false
-            }
-        ) { [self] in
-            // One PATCH carries both fields; a private note can never be shared, so the
-            // flag is omitted there (the server clears it).
-            let isPrivate = selection.visibility == .private
-            let sharedToSend: Bool? = isPrivate ? nil : (sharedChanged || audienceChanged && shared ? shared : nil)
-            if audienceChanged || sharedToSend != nil {
-                try await store.updateNoteAudience(
-                    selection,
-                    sharedWithCommunity: sharedToSend,
-                    annotationID: annotationID,
-                    for: bookID
-                )
-            }
-        }
-    }
-
-    // MARK: Composer
-
-    /// Composer from inside a "view more" sheet: dismiss it first, since one presenter cannot
+    /// Editor from inside the full-review sheet: dismiss it first, since one presenter cannot
     /// stack a second sheet over a sibling.
-    func presentComposer(_ target: NoteComposerTarget) {
-        guard isShowingAllNotes || isShowingReview else {
+    func presentComposer(_ target: ReviewEditorTarget) {
+        guard isShowingReview else {
             composerTarget = target
             return
         }
-        isShowingAllNotes = false
         isShowingReview = false
         Task {
             try? await Task.sleep(for: .milliseconds(400))

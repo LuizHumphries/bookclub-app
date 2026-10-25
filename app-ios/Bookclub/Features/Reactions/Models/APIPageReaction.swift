@@ -47,5 +47,6 @@ struct APIPageReactionAuthor: Decodable, Hashable, Sendable {
 struct APIPageReactionProfile: Decodable, Hashable, Sendable {
     let userId: String
     let displayName: String
-    let image: String?
+    /// Preset avatar key; `nil` falls back to initials. The wire `image` is always null and ignored.
+    let avatarPreset: String?
 }

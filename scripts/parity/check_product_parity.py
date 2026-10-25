@@ -1080,9 +1080,7 @@ def check_reactions() -> None:
         "var step: PageReactionComposerStep = .audience",
         "var audience: PageReactionComposerAudience = .onlyYou",
         "var text = \"\"",
-        "var mediaData: Data?",
-        "var mediaKind: PageReactionComposerMediaKind?",
-        "var altText = \"\"",
+        "var emoji: String?",
     ):
         if marker not in ios_seed:
             fail(f"iOS Reactions composer seed must remain empty and audience-first ({marker})")
@@ -1093,22 +1091,20 @@ def check_reactions() -> None:
         "case .review:",
         "var pageIsValid",
         "onPublish?(page, content, selectedVisibility, selectedClubIDs)",
-        "PhotosPicker(selection: $photoItem, matching: .images)",
-        ".fileImporter(isPresented: $model.isImportingGIF",
-        "base64EncodedString()",
+        "PageReactionComposerEmojiPicker",
         "PageReactionPersonalizedClubPicker",
         "showsTopScrim: false",
         "reactionsPagePlaceholder",
     ):
         if marker not in ios_composer:
             fail(f"iOS Reactions composer is missing ordered single-page/media support ({marker})")
+    if any(m in ios_composer for m in ("PhotosPicker", "fileImporter", "base64EncodedString")):
+        fail("iOS PageReaction composer must not offer media or GIF pickers")
     if "readingRecord" in ios_composer or "ReactionKind" in ios_composer:
         fail("iOS PageReaction composer must not depend on reading records or emotion presets")
     for marker in (
         "let sourceBook = entry?.book ?? book",
         "if let pageCount = model.book?.pageCount",
-        "store.updateNoteAudience",
-        "store.deleteReaction",
     ):
         if marker not in ios_reactions:
             fail(f"iOS Reactions must keep current-book and legacy annotation seams ({marker})")
@@ -1185,7 +1181,7 @@ def check_reactions() -> None:
         or path.name.startswith(("APIPageReaction", "APIUserBookPageReaction", "APIClubBookPageReaction"))
         or path.name.startswith(("PageReactionContent", "PageReactionVisibility"))
     )
-    for marker in ("OperationId.CREATE_USER_BOOK_PAGE_REACTION", "executeDecoded", "executeBytes", "PageReactionContentInput"):
+    for marker in ("OperationId.CREATE_USER_BOOK_PAGE_REACTION", "executeDecoded", "PageReactionContentInput"):
         if marker not in android_transport:
             fail(f"Android PageReaction transport is missing {marker}")
     if "ReadingRecord" in android_transport or "readingRecord" in android_transport:

@@ -1,18 +1,14 @@
 import SwiftUI
 
 /// The inline part of the section: loading, not found, error with retry, empty, or the
-/// first few notes (or the single review) with a "See more" row.
+/// first review with a "See more" row.
 struct CommunityNotesInlineContent: View {
-    let noteModel: CommunityNotesModel
-    let reviewModel: CommunityNotesModel
-    @Binding var tab: UserBookAnnotationKind
+    let model: CommunityNotesModel
     let inlineCount: Int
     let copy: BookclubCopy
     let onSeeMore: () -> Void
     let onOpenReview: (CommunityNote) -> Void
     let onReport: (CommunityNote) -> Void
-
-    private var model: CommunityNotesModel { tab == .review ? reviewModel : noteModel }
 
     var body: some View {
         switch model.phase {
@@ -31,13 +27,9 @@ struct CommunityNotesInlineContent: View {
             }
             .accessibilityIdentifier("community-notes.error")
         case .loaded:
-            if noteModel.notes.isEmpty && reviewModel.notes.isEmpty {
+            if model.notes.isEmpty {
                 emptyText
             } else {
-                CommunityNotesKindPicker(tab: $tab, copy: copy)
-                if model.notes.isEmpty {
-                    emptyText
-                }
                 ForEach(model.notes.prefix(inlineCount)) { note in
                     CommunityNoteRow(note: note, copy: copy, onOpenReview: onOpenReview, onReport: onReport)
                 }

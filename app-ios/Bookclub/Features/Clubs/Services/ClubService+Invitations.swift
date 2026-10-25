@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -66,7 +65,7 @@ extension ClubService {
                 guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
                     throw APIClientError.invalidResponse
                 }
-                return try await self.hydrateClubImage(response.value.asAPIClub())
+                return response.value.asAPIClub()
             }
         }
     }

@@ -67,7 +67,7 @@ internal fun BookNoteComposerSheet(
         val note = draftNote.trim()
         val isReviewDraft = draftKind == AnnotationKind.REVIEW
         val maxCodePoints = if (isReviewDraft) {
-            AnnotationKind.REVIEW_MAX_CODE_POINTS
+            maxOf(AnnotationKind.REVIEW_MAX_CODE_POINTS, entry.reviewAnnotation?.migratedTextLength ?: 0)
         } else {
             AnnotationKind.NOTE_MAX_CODE_POINTS
         }

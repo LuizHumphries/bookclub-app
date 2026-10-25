@@ -1,23 +1,22 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
 struct ClubMutationRequest: Encodable {
     let name: String
     let description: String?
-    let image: String?
+    let avatarPreset: String?
     let clientMutationId: String
     let allowsReadingImport: Bool?
     let readingMode: String?
     let sharedReadingDurationDays: Int?
     let lateJoinPolicy: String?
 
-    init(name: String, description: String?, image: String?, clientMutationId: String, readingMode: String? = nil, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: String? = nil, allowsReadingImport: Bool? = nil) {
+    init(name: String, description: String?, avatarPreset: String?, clientMutationId: String, readingMode: String? = nil, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: String? = nil, allowsReadingImport: Bool? = nil) {
         self.name = name
         self.description = description
-        self.image = image
+        self.avatarPreset = avatarPreset
         self.clientMutationId = clientMutationId
         self.allowsReadingImport = allowsReadingImport
         self.readingMode = readingMode
@@ -43,15 +42,15 @@ struct ClubCommandRequest: Encodable {
 struct ClubUpdateRequest: Encodable {
     let name: String?
     let description: String??
-    let image: String??
+    let avatarPreset: String??
     let allowsReadingImport: Bool?
     let readingMode: ClubReadingMode?
     let sharedReadingDurationDays: Int?
     let lateJoinPolicy: ClubLateJoinPolicy?
     let clientMutationId: String
 
-    init(name: String?, description: String??, image: String??, allowsReadingImport: Bool?, clientMutationId: String, readingMode: ClubReadingMode? = nil, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: ClubLateJoinPolicy? = nil) {
-        self.name = name; self.description = description; self.image = image
+    init(name: String?, description: String??, avatarPreset: String??, allowsReadingImport: Bool?, clientMutationId: String, readingMode: ClubReadingMode? = nil, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: ClubLateJoinPolicy? = nil) {
+        self.name = name; self.description = description; self.avatarPreset = avatarPreset
         self.allowsReadingImport = allowsReadingImport
         self.clientMutationId = clientMutationId; self.readingMode = readingMode
         self.sharedReadingDurationDays = sharedReadingDurationDays; self.lateJoinPolicy = lateJoinPolicy
@@ -60,7 +59,7 @@ struct ClubUpdateRequest: Encodable {
     private enum CodingKeys: String, CodingKey {
         case name
         case description
-        case image
+        case avatarPreset
         case allowsReadingImport
         case readingMode, sharedReadingDurationDays, lateJoinPolicy
         case clientMutationId
@@ -72,8 +71,8 @@ struct ClubUpdateRequest: Encodable {
         if let description {
             try container.encode(description, forKey: .description)
         }
-        if let image {
-            try container.encode(image, forKey: .image)
+        if let avatarPreset {
+            try container.encode(avatarPreset, forKey: .avatarPreset)
         }
         try container.encodeIfPresent(allowsReadingImport, forKey: .allowsReadingImport)
         try container.encodeIfPresent(readingMode, forKey: .readingMode)

@@ -56,7 +56,6 @@ private fun BookclubActions.withShellActions(vm: SessionViewModel): BookclubActi
         startNameEdit = vm::startNameEdit,
         updateDraftName = vm::updateDraftName,
         saveName = vm::saveName,
-        selectProfileImage = vm::selectProfileImage,
         removeProfileImage = vm::removeProfileImage,
         sendVerificationEmail = vm::sendVerificationEmail,
         resendEmailVerification = vm::resendEmailVerification,

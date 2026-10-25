@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 
 /// Draft state and actions of the PageReaction composer. The sheet owns it as `@State`, refreshes
@@ -13,15 +12,8 @@ final class PageReactionComposerModel {
     var selectedClubBookIDs: Set<String>
     var startPage: String
     var text: String
-    var mediaData: Data?
-    var mediaKind: PageReactionComposerMediaKind?
-    var mediaMIME: String
-    var altText: String
-    var photoItem: PhotosPickerItem?
-    var isImportingGIF = false
-    var isLoadingMedia = false
-    var mediaLoadGeneration = 0
-    var mediaError: String?
+    var emoji: String?
+    var isShowingEmojiPicker = false
     var didSubmit = false
     var isShowingPersonalizedClubPicker = false
     var personalizedClubPickerDetent: PresentationDetent = .large
@@ -44,10 +36,7 @@ final class PageReactionComposerModel {
         selectedClubBookIDs = seed.selectedClubBookIDs
         startPage = seed.startPage
         text = seed.text
-        mediaData = seed.mediaData
-        mediaKind = seed.mediaKind
-        mediaMIME = seed.mediaMIME
-        altText = seed.altText
+        emoji = seed.emoji
     }
 
     func bind(
@@ -110,31 +99,30 @@ final class PageReactionComposerModel {
         return true
     }
     var content: PageReactionContent? {
-        if let mediaData, let mediaKind {
-            let trimmedAlt = altText.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmedAlt.isEmpty, mediaData.count <= 1_000_000 else { return nil }
-            let dataURL = "data:\(mediaMIME.isEmpty ? (mediaKind == .gif ? "image/gif" : "image/jpeg") : mediaMIME);base64,\(mediaData.base64EncodedString())"
-            let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            let sharedCaption: String? = trimmedText.isEmpty ? nil : trimmedText
-            switch mediaKind {
-            case .image: return .image(dataURL: dataURL, altText: trimmedAlt, caption: sharedCaption)
-            case .gif: return .gif(dataURL: dataURL, altText: trimmedAlt, caption: sharedCaption)
-            }
-        }
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedText.isEmpty else { return nil }
-        return PageReactionComposerMedia.isSingleRGIEmoji(trimmedText) ? .emoji(trimmedText) : .text(trimmedText)
+        let chosenEmoji = emoji
+        let content: PageReactionContent
+        if !trimmedText.isEmpty {
+            content = .text(trimmedText, emoji: chosenEmoji)
+        } else if let chosenEmoji {
+            content = .emoji(chosenEmoji)
+        } else {
+            return nil
+        }
+        return characterCount <= PageReactionLimit.characters ? content : nil
     }
+    /// Characters the draft occupies, text plus the chosen emoji.
+    var characterCount: Int { PageReactionLimit.count(text: text, emoji: emoji) }
+    var remainingCharacters: Int { PageReactionLimit.characters - characterCount }
     var canContinue: Bool {
         switch step {
         case .audience:
             audienceIsValid
         case .pages: pageIsValid
-        case .compose: content != nil && !isLoadingMedia
-        case .review: audienceIsValid && content != nil && pageIsValid && !isSaving && !didSubmit && !isLoadingMedia
+        case .compose: content != nil
+        case .review: audienceIsValid && content != nil && pageIsValid && !isSaving && !didSubmit
         }
     }
-    var isAnimatedMedia: Bool { mediaKind == .gif && !reduceMotion }
     var progressLabel: String { "\(step.rawValue + 1) / \(PageReactionComposerStep.allCases.count)" }
 
     var audienceSummary: String {
@@ -194,78 +182,14 @@ final class PageReactionComposerModel {
         personalizedClubDraft = validSelectedClubBookIDs
     }
 
-    func importGIF(_ result: Result<[URL], Error>) {
-        guard case let .success(urls) = result, let url = urls.first else {
-            // Cancelling the picker leaves the current draft and media intact.
-            return
-        }
-        let accessed = url.startAccessingSecurityScopedResource()
-        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else {
-            mediaError = copy.reactionsMediaLoadFailed
-            return
-        }
-        guard data.count <= 1_000_000 else {
-            mediaError = copy.reactionsMediaTooLarge
-            return
-        }
-        guard PageReactionComposerMedia.detectedImageMIME(data) == "image/gif" else {
-            mediaError = copy.reactionsMediaLoadFailed
-            return
-        }
-        mediaLoadGeneration += 1
-        isLoadingMedia = false
-        mediaData = nil
-        mediaKind = nil
-        mediaMIME = ""
-        mediaData = data
-        mediaKind = .gif
-        mediaMIME = "image/gif"
-        mediaError = nil
+    func selectEmoji(_ value: String) {
+        emoji = value
+        text = PageReactionLimit.limitedText(text, emoji: value)
+        isShowingEmojiPicker = false
     }
 
-    func loadPhoto(_ item: PhotosPickerItem?) {
-        mediaLoadGeneration += 1
-        let generation = mediaLoadGeneration
-        mediaData = nil
-        mediaKind = nil
-        mediaMIME = ""
-        mediaError = nil
-        guard let item else {
-            isLoadingMedia = false
-            return
-        }
-        isLoadingMedia = true
-        Task { @MainActor in
-            defer {
-                if generation == mediaLoadGeneration { isLoadingMedia = false }
-            }
-            guard let data = try? await item.loadTransferable(type: Data.self) else {
-                guard generation == mediaLoadGeneration else { return }
-                mediaError = copy.reactionsMediaLoadFailed
-                return
-            }
-            guard let normalized = PageReactionComposerMedia.normalizedPhoto(data),
-                  normalized.data.count <= 1_000_000 else {
-                guard generation == mediaLoadGeneration else { return }
-                mediaError = data.count > 1_000_000 ? copy.reactionsMediaTooLarge : copy.reactionsMediaLoadFailed
-                return
-            }
-            guard generation == mediaLoadGeneration else { return }
-            mediaData = normalized.data
-            mediaKind = normalized.kind
-            mediaMIME = normalized.mime
-            mediaError = nil
-        }
-    }
-
-    func removeMedia() {
-        mediaLoadGeneration += 1
-        isLoadingMedia = false
-        mediaData = nil
-        mediaKind = nil
-        mediaMIME = ""
-        photoItem = nil
-        mediaError = nil
+    func clearEmoji() {
+        emoji = nil
+        isShowingEmojiPicker = false
     }
 }

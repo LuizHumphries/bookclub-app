@@ -410,22 +410,11 @@ extension BookclubCopy {
     var appIconCozy: String { localized("Cozy", "Aconchego") }
     var appIconNight: String { localized("Night", "Noite") }
 
-    var photoLabel: String { localized("Photo", "Foto") }
-    var photoAdd: String { localized("Choose photo", "Escolher foto") }
-    var photoChange: String { localized("Change photo", "Trocar foto") }
-    var photoRemove: String { localized("Remove photo", "Remover foto") }
-    var photoRemoving: String { localized("Removing photo", "Removendo foto") }
-    var photoFailed: String {
-        localized(
-            "We couldn't save that photo. Pick another one.",
-            "Não foi possível salvar essa foto. Escolha outra."
-        )
-    }
-    var photoTooLarge: String {
-        localized(
-            "That photo is too large. Choose a simpler image.",
-            "Essa foto é grande demais. Escolha uma imagem mais simples."
-        )
+    var avatarLabel: String { localized("Avatar", "Avatar") }
+    var avatarSheetTitle: String { localized("Choose your avatar", "Escolha seu avatar") }
+    var avatarUseInitials: String { localized("Use initials", "Usar iniciais") }
+    func avatarPresetName(_ number: Int) -> String {
+        localized("Book \(number)", "Livro \(number)")
     }
     var editName: String { localized("Edit name", "Editar nome") }
     var saveChanges: String { localized("Save changes", "Salvar alterações") }

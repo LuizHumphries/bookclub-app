@@ -80,48 +80,48 @@ extension ClubSafetyTests {
     func testRestrictedClubProjectionsRetireIdentityAndSharedNotes() throws {
         let unrestrictedUser = try JSONDecoder().decode(
             APIClubUser.self,
-            from: Data(#"{"id":"member-0","name":"Visible name","image":"https://example.com/member-visible.png"}"#.utf8)
+            from: Data(#"{"id":"member-0","name":"Visible name","avatarPreset":"book-05"}"#.utf8)
         )
         XCTAssertFalse(unrestrictedUser.isRestricted)
         XCTAssertEqual(unrestrictedUser.name, "Visible name")
-        XCTAssertEqual(unrestrictedUser.image, "https://example.com/member-visible.png")
+        XCTAssertEqual(unrestrictedUser.avatarPreset, "book-05")
 
         let unrestrictedShared = try JSONDecoder().decode(
             APIClubBookShared.self,
-            from: Data(#"{"membershipId":"membership-0","user":{"id":"member-0","name":"Visible name","image":null},"rating":3.5,"notes":["visible note"],"trackedPages":90}"#.utf8)
+            from: Data(#"{"membershipId":"membership-0","user":{"id":"member-0","name":"Visible name","avatarPreset":null},"rating":3.5,"notes":["visible note"],"trackedPages":90}"#.utf8)
         )
         XCTAssertFalse(unrestrictedShared.notesRestricted)
         XCTAssertEqual(unrestrictedShared.notes, ["visible note"])
 
         let metadataOnlyShared = try JSONDecoder().decode(
             APIClubBookShared.self,
-            from: Data(#"{"membershipId":"membership-metadata","user":{"id":"member-metadata","name":"Metadata only","image":null},"rating":null,"trackedPages":0}"#.utf8)
+            from: Data(#"{"membershipId":"membership-metadata","user":{"id":"member-metadata","name":"Metadata only","avatarPreset":null},"rating":null,"trackedPages":0}"#.utf8)
         )
         XCTAssertEqual(metadataOnlyShared.notes, [])
         XCTAssertFalse(metadataOnlyShared.notesRestricted)
 
         let user = try JSONDecoder().decode(
             APIClubUser.self,
-            from: Data(#"{"id":"member-1","name":"Hidden name","image":"https://example.com/member.png","isRestricted":true}"#.utf8)
+            from: Data(#"{"id":"member-1","name":"Hidden name","avatarPreset":"book-05","isRestricted":true}"#.utf8)
         )
         XCTAssertNil(user.name)
-        XCTAssertNil(user.image)
+        XCTAssertNil(user.avatarPreset)
         XCTAssertTrue(user.isRestricted)
 
         let shared = try JSONDecoder().decode(
             APIClubBookShared.self,
-            from: Data(#"{"membershipId":"membership-1","user":{"id":"member-1","name":"Hidden name","image":"https://example.com/member.png","isRestricted":true},"rating":4.0,"notes":["private note"],"trackedPages":120,"notesRestricted":true}"#.utf8)
+            from: Data(#"{"membershipId":"membership-1","user":{"id":"member-1","name":"Hidden name","avatarPreset":"book-05","isRestricted":true},"rating":4.0,"notes":["private note"],"trackedPages":120,"notesRestricted":true}"#.utf8)
         )
         XCTAssertEqual(shared.notes, [])
         XCTAssertNil(shared.user.name)
-        XCTAssertNil(shared.user.image)
+        XCTAssertNil(shared.user.avatarPreset)
         XCTAssertTrue(shared.notesRestricted)
         XCTAssertEqual(try XCTUnwrap(shared.rating), 4.0)
         XCTAssertEqual(shared.trackedPages, 120)
 
         let annotation = try JSONDecoder().decode(
             APIClubBookAnnotation.self,
-            from: Data(#"{"annotationId":"annotation-1","author":{"membershipId":"membership-1","profile":{"userId":"member-1","displayName":"Hidden name","image":"https://example.com/member.png"}},"text":null,"reaction":null,"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":true,"profileRestricted":true}"#.utf8)
+            from: Data(#"{"annotationId":"annotation-1","author":{"membershipId":"membership-1","profile":{"userId":"member-1","displayName":"Hidden name","avatarPreset":"book-05"}},"text":null,"reaction":null,"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":true,"profileRestricted":true}"#.utf8)
         )
         XCTAssertEqual(annotation.membershipId, "membership-1")
         XCTAssertTrue(annotation.user.isRestricted)
@@ -129,10 +129,10 @@ extension ClubSafetyTests {
 
         let unrestrictedClub = try JSONDecoder().decode(
             APIClubSuccessResponse.self,
-            from: Data(#"{"id":"club-1","name":"Readers","description":"Description","image":"image-ref","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","viewerMembership":{"id":"membership-1","role":"member","state":"active","joinedAt":"2026-01-01T00:00:00Z","blockedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"},"availableActions":[]}"#.utf8)
+            from: Data(#"{"id":"club-1","name":"Readers","description":"Description","avatarPreset":"book-07","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","viewerMembership":{"id":"membership-1","role":"member","state":"active","joinedAt":"2026-01-01T00:00:00Z","blockedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"},"availableActions":[]}"#.utf8)
         )
         XCTAssertFalse(unrestrictedClub.isRestricted)
         XCTAssertEqual(unrestrictedClub.description, "Description")
-        XCTAssertEqual(unrestrictedClub.image, "image-ref")
+        XCTAssertEqual(unrestrictedClub.avatarPreset, "book-07")
     }
 }

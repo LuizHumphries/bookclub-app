@@ -8,10 +8,7 @@ struct PageReactionComposerSeed: Sendable {
     var selectedClubBookIDs: Set<String> = []
     var startPage = ""
     var text = ""
-    var mediaData: Data?
-    var mediaKind: PageReactionComposerMediaKind?
-    var mediaMIME = ""
-    var altText = ""
+    var emoji: String?
 
     init(
         step: PageReactionComposerStep = .audience,
@@ -19,19 +16,13 @@ struct PageReactionComposerSeed: Sendable {
         selectedClubBookIDs: Set<String> = [],
         startPage: String = "",
         text: String = "",
-        mediaData: Data? = nil,
-        mediaKind: PageReactionComposerMediaKind? = nil,
-        mediaMIME: String = "",
-        altText: String = ""
+        emoji: String? = nil
     ) {
         self.step = step
         self.audience = audience
         self.selectedClubBookIDs = selectedClubBookIDs
         self.startPage = startPage
         self.text = text
-        self.mediaData = mediaData
-        self.mediaKind = mediaKind
-        self.mediaMIME = mediaMIME
-        self.altText = altText
+        self.emoji = emoji
     }
 }

@@ -16,17 +16,18 @@ struct OwnershipTransferCandidateRow: View {
         return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
     }
 
-    private var image: String? {
+    private var preset: String? {
         guard let user = candidate.user, !user.isRestricted else { return nil }
-        return user.image
+        return user.avatarPreset
     }
 
     var body: some View {
         Button(action: select) {
             HStack(alignment: .center, spacing: BookclubSpace.gutter) {
                 BookclubAvatar(
-                    remoteURL: image?.bookclubImageURL,
                     name: name,
+                    id: candidate.user?.id ?? "",
+                    preset: preset,
                     size: BookclubSpace.tapTarget
                 )
 

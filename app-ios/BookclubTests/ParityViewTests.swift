@@ -457,11 +457,7 @@ final class ParityViewTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "ParityViewTests.badges-sheet-presentation"))
         defaults.removePersistentDomain(forName: "ParityViewTests.badges-sheet-presentation")
         let settings = AppSettings(
-            defaults: defaults,
-            profileImages: ProfileImageStore(
-                directory: FileManager.default.temporaryDirectory
-                    .appendingPathComponent("bookclub-parity-badges-sheet", isDirectory: true)
-            )
+            defaults: defaults
         )
         settings.setLanguage(.englishUS)
         settings.theme = .light
@@ -640,11 +636,7 @@ final class ParityViewTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "ParityViewTests.badges-home-cycle"))
         defaults.removePersistentDomain(forName: "ParityViewTests.badges-home-cycle")
         let settings = AppSettings(
-            defaults: defaults,
-            profileImages: ProfileImageStore(
-                directory: FileManager.default.temporaryDirectory
-                    .appendingPathComponent("bookclub-parity-badges-home-cycle", isDirectory: true)
-            )
+            defaults: defaults
         )
         settings.setLanguage(.portugueseBR)
         settings.theme = .light
@@ -775,11 +767,8 @@ final class ParityViewTests: XCTestCase {
             throw SnapshotError.couldNotCreateSettings
         }
         defaults.removePersistentDomain(forName: suite)
-        let profileDirectory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("bookclub-parity-\(name)", isDirectory: true)
         let settings = AppSettings(
-            defaults: defaults,
-            profileImages: ProfileImageStore(directory: profileDirectory)
+            defaults: defaults
         )
         settings.setLanguage(language)
         settings.theme = theme

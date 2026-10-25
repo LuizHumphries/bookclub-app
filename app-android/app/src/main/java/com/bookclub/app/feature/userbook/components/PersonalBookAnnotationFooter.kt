@@ -15,13 +15,13 @@ internal fun PersonalBookAnnotationFooter(
     viewMoreLabel: String?,
     viewMoreTag: String,
     onViewMore: () -> Unit,
-    writeLabel: String,
+    writeLabel: String?,
     writeTag: String,
     enabled: Boolean,
     onWrite: () -> Unit,
 ) {
     BookclubActionGroup {
-        BookclubButton(
+        if (writeLabel != null) BookclubButton(
             label = writeLabel,
             onClick = onWrite,
             modifier = Modifier.testTag(writeTag),

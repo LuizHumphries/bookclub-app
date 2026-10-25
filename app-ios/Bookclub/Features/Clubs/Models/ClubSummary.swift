@@ -20,6 +20,8 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
     /// A restricted Club remains in navigation, but its server-provided identity
     /// must be rendered through localized neutral copy at every summary surface.
     let isRestricted: Bool
+    /// Preset avatar key (`book-01`…`book-24`); nil renders initials.
+    let avatarPreset: String?
 
     init(
         id: String,
@@ -32,7 +34,8 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         bookConnections: [ClubBookConnection] = [],
         state: ClubState = .open,
         canReopen: Bool = false,
-        isRestricted: Bool = false
+        isRestricted: Bool = false,
+        avatarPreset: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -45,6 +48,7 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         self.bookConnections = bookConnections
         self.state = state
         self.isRestricted = isRestricted
+        self.avatarPreset = isRestricted ? nil : avatarPreset
     }
 
     func withMemberCount(_ count: Int) -> ClubSummary {
@@ -59,7 +63,8 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
             bookConnections: bookConnections,
             state: state,
             canReopen: canReopen,
-            isRestricted: isRestricted
+            isRestricted: isRestricted,
+            avatarPreset: avatarPreset
         )
     }
 
@@ -86,7 +91,8 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
             state: apiClub.state,
             canReopen: apiClub.viewerMembership?.state == "active"
                 && apiClub.canLifecycle(.reopen),
-            isRestricted: apiClub.isRestricted
+            isRestricted: apiClub.isRestricted,
+            avatarPreset: apiClub.avatarPreset
         )
     }
 }

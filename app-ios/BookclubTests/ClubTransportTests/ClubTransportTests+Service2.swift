@@ -28,7 +28,7 @@ extension ClubTransportTests {
             "updatedAt": "2026-08-23T00:00:00Z"
         ]
         let clubRequiredKeys = [
-            "id", "name", "description", "image", "state", "allowsReadingImport",
+            "id", "name", "description", "state", "allowsReadingImport",
             "closedAt", "createdAt", "updatedAt",
             "viewerMembership", "availableActions"
         ]
@@ -40,7 +40,7 @@ extension ClubTransportTests {
             "id": "club-1",
             "name": "Thursday readers",
             "description": NSNull(),
-            "image": NSNull(),
+            "avatarPreset": NSNull(),
             "state": "open",
             "allowsReadingImport": true,
             "closedAt": NSNull(),
@@ -71,7 +71,7 @@ extension ClubTransportTests {
             )
         }
         // Required-nullable root fields accept an explicit null.
-        for key in ["description", "image", "closedAt"] {
+        for key in ["description", "avatarPreset", "closedAt"] {
             var nullValue = clubBase
             nullValue[key] = NSNull()
             XCTAssertNoThrow(try decodeClub(nullValue), "Club field \(key) is nullable by contract.")
@@ -121,7 +121,7 @@ extension ClubTransportTests {
                 "APICreateClubResponse must reject null for non-null key: \(key)"
             )
         }
-        for key in ["description", "image", "closedAt"] {
+        for key in ["description", "avatarPreset", "closedAt"] {
             var nullValue = createClubBase
             nullValue[key] = NSNull()
             XCTAssertNoThrow(try decodeCreatedClub(nullValue), "Create Club field \(key) is nullable by contract.")
@@ -199,7 +199,7 @@ extension ClubTransportTests {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"avatarPreset":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             (
@@ -286,7 +286,7 @@ extension ClubTransportTests {
     func testClubServiceUpdatesAdvancedRulesWithoutNullFields() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"avatarPreset":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "PATCH")
@@ -296,7 +296,7 @@ extension ClubTransportTests {
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
             XCTAssertNil(json["name"])
             XCTAssertNil(json["description"])
-            XCTAssertNil(json["image"])
+            XCTAssertNil(json["avatarPreset"])
             XCTAssertEqual(json["allowsReadingImport"] as? Bool, true)
             XCTAssertNotNil(json["clientMutationId"] as? String)
 
@@ -325,7 +325,7 @@ extension ClubTransportTests {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
-        let clubJSON = Data(#"{"id":"club-1","name":"Restricted club","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[],"isRestricted":true}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Restricted club","description":null,"avatarPreset":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[],"isRestricted":true}"#.utf8)
         defer { MockURLProtocol.requestHandler = nil }
 
         MockURLProtocol.requestHandler = { request in
@@ -333,7 +333,7 @@ extension ClubTransportTests {
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
             XCTAssertNil(json["name"])
             XCTAssertNil(json["description"])
-            XCTAssertNil(json["image"])
+            XCTAssertNil(json["avatarPreset"])
             XCTAssertEqual(json["allowsReadingImport"] as? Bool, true)
             XCTAssertNotNil(json["clientMutationId"] as? String)
             return (try Self.emptyResponse(for: request, status: 200), clubJSON)
@@ -343,7 +343,7 @@ extension ClubTransportTests {
             id: "club-1",
             name: nil,
             description: nil,
-            image: nil,
+            avatarPreset: nil,
             allowsReadingImport: true
         )
         XCTAssertEqual(updated.allowsReadingImport, true)
@@ -353,7 +353,7 @@ extension ClubTransportTests {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
-        let clubJSON = Data(#"{"id":"club-1","name":"New name","description":"New description","image":"new-image","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"New name","description":"New description","avatarPreset":"book-09","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
         defer { MockURLProtocol.requestHandler = nil }
 
         MockURLProtocol.requestHandler = { request in
@@ -361,7 +361,7 @@ extension ClubTransportTests {
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
             XCTAssertEqual(json["name"] as? String, "New name")
             XCTAssertEqual(json["description"] as? String, "New description")
-            XCTAssertEqual(json["image"] as? String, "new-image")
+            XCTAssertEqual(json["avatarPreset"] as? String, "book-09")
             XCTAssertEqual(json["allowsReadingImport"] as? Bool, true)
             XCTAssertNotNil(json["clientMutationId"] as? String)
             return (try Self.emptyResponse(for: request, status: 200), clubJSON)
@@ -371,7 +371,7 @@ extension ClubTransportTests {
             id: "club-1",
             name: "New name",
             description: .some("New description"),
-            image: .some("new-image"),
+            avatarPreset: .some("book-09"),
             allowsReadingImport: true
         )
         XCTAssertEqual(updated.name, "New name")

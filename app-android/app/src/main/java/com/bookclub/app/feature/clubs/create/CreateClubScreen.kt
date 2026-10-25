@@ -44,15 +44,6 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
     ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
         ClubCreateHeader(copy, language)
-        ClubImagePicker(
-            name = clubs.createName.ifBlank { copy.text("clubNamePlaceholder", language) },
-            imageReference = clubs.createImageReference,
-            error = clubs.imageErrors[CREATE_IMAGE_KEY],
-            copy = copy,
-            language = language,
-            onPick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            onRemove = actions.removeCreateClubImage,
-        )
         ClubCreateFields(
             copy = copy,
             language = language,

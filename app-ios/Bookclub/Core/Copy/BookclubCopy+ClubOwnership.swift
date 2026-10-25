@@ -2,16 +2,7 @@ import Foundation
 import SwiftUI
 
 extension BookclubCopy {
-    var clubImageLabel: String { localized("Club image", "Imagem do clube") }
-    var clubImageAdd: String { localized("Add image", "Adicionar imagem") }
-    var clubImageChange: String { localized("Change image", "Trocar imagem") }
-    var clubImageRemove: String { localized("Remove image", "Remover imagem") }
-    var clubImageFailed: String {
-        localized("That image could not be used. Try another one.", "Não foi possível usar essa imagem. Tente outra.")
-    }
-    var clubImageTooLarge: String {
-        localized("That image is too large. Choose an image up to 3 MB.", "Essa imagem é grande demais. Escolha uma imagem de até 3 MB.")
-    }
+    var clubAvatarLabel: String { localized("Club avatar", "Avatar do clube") }
     var clubCompetitionTitle: String { localized("Reading leaderboard", "Ranking de leitura") }
     var clubMoreActions: String { localized("Club actions", "Ações do clube") }
     var clubTransferOwnershipAction: String {

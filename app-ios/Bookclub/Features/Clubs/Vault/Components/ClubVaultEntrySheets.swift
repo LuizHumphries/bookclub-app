@@ -9,7 +9,6 @@ struct ClubVaultEntrySheets: ViewModifier {
     let service: ClubService
     let copy: BookclubCopy
     let entries: [APIClubBookShared]
-    let kind: UserBookAnnotationKind
     let viewerMembershipID: String?
     let viewerRating: Double?
     let viewerTrackedPages: Int?
@@ -44,7 +43,6 @@ struct ClubVaultEntrySheets: ViewModifier {
             .sheet(isPresented: $isShowingAllEntries) {
                 ClubEntriesSheet(
                     entries: entries,
-                    kind: kind,
                     copy: copy,
                     viewerMembershipID: viewerMembershipID,
                     viewerRating: viewerRating,

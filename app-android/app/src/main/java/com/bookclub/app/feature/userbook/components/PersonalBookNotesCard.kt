@@ -56,14 +56,6 @@ internal fun PersonalBookNotesCard(
                 style = BookclubThemeValues.type.bodyMedium,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
             )
-            BookclubButton(
-                label = copy.text("bookCreateNote", language),
-                onClick = onCreate,
-                modifier = Modifier.testTag("note.create"),
-                variant = BookclubButtonVariant.Ghost,
-                size = BookclubButtonSize.Medium,
-                enabled = canWrite,
-            )
         } else {
             PersonalBookNoteRows(entry, NOTE_PREVIEW_LIMIT, isWorking, copy, language, onOpenAudience, onDelete)
             PersonalBookAnnotationFooter(
@@ -72,7 +64,8 @@ internal fun PersonalBookNotesCard(
                 } else null,
                 viewMoreTag = "notes.see-all",
                 onViewMore = onViewMore,
-                writeLabel = copy.text("bookWriteNote", language),
+                // Notes were removed (API 2.5A): reading notes stay visible, writing is gone until 2.5C.
+                writeLabel = null,
                 writeTag = "note.create",
                 enabled = canWrite,
                 onWrite = onCreate,

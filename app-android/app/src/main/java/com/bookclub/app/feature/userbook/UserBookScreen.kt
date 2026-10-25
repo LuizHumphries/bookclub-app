@@ -239,11 +239,6 @@ fun UserBookScreen(
             copy = copy,
             language = language,
             onDismiss = { allNotesOpen = false },
-            onWrite = {
-                allNotesOpen = false
-                draftKind = AnnotationKind.NOTE
-                isComposingNote = true
-            },
             onOpenAudience = openAudienceDialog,
             onDelete = requestDelete,
         )

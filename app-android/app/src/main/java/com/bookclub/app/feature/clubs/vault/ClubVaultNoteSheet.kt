@@ -63,7 +63,11 @@ internal fun ClubVaultNoteSheet(
 ) {
     val isReview = sheet.kind == AnnotationKind.REVIEW
     val isEditing = sheet.editingAnnotationId != null
-    val maxCodePoints = if (isReview) AnnotationKind.REVIEW_MAX_CODE_POINTS else AnnotationKind.NOTE_MAX_CODE_POINTS
+    val maxCodePoints = if (isReview) {
+        maxOf(AnnotationKind.REVIEW_MAX_CODE_POINTS, entry.reviewAnnotation?.migratedTextLength ?: 0)
+    } else {
+        AnnotationKind.NOTE_MAX_CODE_POINTS
+    }
     var draft by remember(sheet) { mutableStateOf(sheet.initialText) }
     var mode by remember(sheet) { mutableStateOf(ClubVaultNoteAudienceMode.AllClubs) }
     var selectedClubBookIds by remember(sheet) { mutableStateOf(setOf(sheet.clubBookId)) }

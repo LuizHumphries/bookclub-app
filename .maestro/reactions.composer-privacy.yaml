@@ -83,12 +83,12 @@ tags:
       - tapOn:
           id: reactions.continue
       - tapOn:
-          id: reactions.compose.text
+          id: reaction.composer.text
       - inputText: "A deterministic private reaction."
       - tapOn:
           id: reactions.continue
       - tapOn:
-          id: reactions.publish
+          id: reaction.composer.submit
 - runFlow:
     when:
       platform: Android

@@ -76,39 +76,10 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
 
         val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
         assertEquals("Books", body["description"]?.toString()?.trim('"'))
-        assertEquals("image-ref", body["image"]?.toString()?.trim('"'))
+        assertFalse(body.containsKey("image"))
         assertFalse(body.containsKey("sharedReadingDurationDays"))
         assertFalse(body.containsKey("lateJoinPolicy"))
         assertEquals("true", body["allowsReadingImport"]?.toString())
-    }
-
-    @Test
-    fun getClubHydratesManagedImageWithAuthenticatedOriginalDataUrl() = runBlocking {
-        credentials.write(CredentialKey.SessionToken, "club-session")
-        val reference = "/v1/clubs/club-1/image?v=2026-09-09T12%3A00%3A00Z"
-        val original = "data:image/png;base64,AQIDBAUG"
-        server.enqueue(
-            MockResponse.Builder()
-                .code(200)
-                .body("""{"id":"club-1","name":"Readers","image":"$reference"}""")
-                .build()
-        )
-        server.enqueue(
-            MockResponse.Builder()
-                .code(200)
-                .body("""{"image":"$original"}""")
-                .build()
-        )
-
-        val club = repository.getClub("club-1")
-
-        assertEquals(original, club.image)
-        val detailRequest = server.takeRequest()
-        val imageRequest = server.takeRequest()
-        assertEquals("Bearer club-session", detailRequest.headers["Authorization"])
-        assertEquals("Bearer club-session", imageRequest.headers["Authorization"])
-        assertEquals("/v1/clubs/club-1", detailRequest.url.encodedPath)
-        assertEquals("/v1/clubs/club-1/image", imageRequest.url.encodedPath)
     }
 
     @Test
@@ -129,51 +100,6 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
         assertEquals(reference, club.image)
         assertEquals("Bearer club-session", server.takeRequest().headers["Authorization"])
         assertEquals("Bearer club-session", server.takeRequest().headers["Authorization"])
-    }
-
-    @Test
-    fun managedImageCanResolveToExternalReferenceAfterServerRefresh() = runBlocking {
-        credentials.write(CredentialKey.SessionToken, "club-session")
-        val reference = "/v1/clubs/club-1/image?v=revision-1"
-        val refreshed = "https://cdn.example.test/club-1.png"
-        server.enqueue(
-            MockResponse.Builder()
-                .code(200)
-                .body("""{"id":"club-1","name":"Readers","image":"$reference"}""")
-                .build()
-        )
-        server.enqueue(
-            MockResponse.Builder()
-                .code(200)
-                .body("""{"image":"$refreshed"}""")
-                .build()
-        )
-
-        val club = repository.getClub("club-1")
-
-        assertEquals(refreshed, club.image)
-    }
-
-    @Test
-    fun listSummaryHydratesClubImageUsedByHome() = runBlocking {
-        credentials.write(CredentialKey.SessionToken, "club-session")
-        val reference = "/v1/clubs/club-1/image?v=revision-1"
-        val original = "data:image/webp;base64,AAECAwQ="
-        server.enqueue(
-            MockResponse.Builder()
-                .code(200)
-                .body(
-                    """[{"id":"club-1","name":"Readers","image":"$reference","summary":{"memberCount":1,"bookCount":0,"bookConnections":[],"viewerReading":null}}]"""
-                )
-                .build()
-        )
-        server.enqueue(MockResponse.Builder().code(200).body("""{"image":"$original"}""").build())
-
-        val summary = repository.listClubSummaries().single()
-
-        assertEquals(original, summary.club.image)
-        assertEquals("/v1/clubs", server.takeRequest().url.encodedPath)
-        assertEquals("/v1/clubs/club-1/image", server.takeRequest().url.encodedPath)
     }
 
     @Test
@@ -224,7 +150,7 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
         val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
         assertEquals("New name", body["name"]?.toString()?.trim('"'))
         assertEquals("New description", body["description"]?.toString()?.trim('"'))
-        assertEquals("new-image", body["image"]?.toString()?.trim('"'))
+        assertFalse(body.containsKey("image"))
         assertEquals("settings-2", body["clientMutationId"]?.toString()?.trim('"'))
         assertEquals("New name", updated.name)
     }

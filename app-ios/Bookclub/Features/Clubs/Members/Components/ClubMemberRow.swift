@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -17,9 +16,9 @@ struct ClubMemberRow: View {
         guard let user = membership.user else { return copy.clubMemberFallback }
         return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
     }
-    private var memberImage: String? {
+    private var memberPreset: String? {
         guard let user = membership.user, !user.isRestricted else { return nil }
-        return user.image
+        return user.avatarPreset
     }
     private var stateLabel: String? {
         membership.state == "active" ? nil : copy.clubMemberBlocked
@@ -53,10 +52,9 @@ struct ClubMemberRow: View {
         HStack(alignment: .center, spacing: BookclubSpace.gutter) {
             ClubAvatarSlot(
                 rank: nil,
-                image: nil,
-                remoteImage: memberImage?.bookclubImage,
-                remoteURL: memberImage?.bookclubImageURL,
                 name: name,
+                id: membership.user?.id ?? "",
+                preset: memberPreset,
                 rankLabel: nil,
                 highlightsLeader: false
             )

@@ -5,7 +5,7 @@ extension LibraryStore {
     /// annotations and reading passes.
     @discardableResult
     func listPageReactions(for id: String) async throws -> [APIPageReaction] {
-        guard let service else { throw BookNoteDeletionError.unavailable }
+        guard let service else { throw BookReviewError.unavailable }
         return try await service.listUserBookReactions(userBookId: id)
     }
 
@@ -20,7 +20,7 @@ extension LibraryStore {
         clubBookIDs: [String] = [],
         for id: String
     ) async throws -> APIPageReaction {
-        guard let service else { throw BookNoteDeletionError.unavailable }
+        guard let service else { throw BookReviewError.unavailable }
         let key = "user-book-page-reaction-create:\(id):\(page):\(pageEnd.map(String.init) ?? ""):\(visibility.rawValue):\(clubBookIDs.sorted().joined(separator: ",")):\(pageReactionFingerprint(content))"
         let mutationID = try mutationID(for: key)
         do {
@@ -51,7 +51,7 @@ extension LibraryStore {
         clubID: String,
         clubBookID: String
     ) async throws -> APIPageReaction {
-        guard let clubService else { throw BookNoteDeletionError.unavailable }
+        guard let clubService else { throw BookReviewError.unavailable }
         let key = "club-page-reaction-create:\(clubID):\(clubBookID):\(page):\(pageEnd.map(String.init) ?? ""):\(visibility.rawValue):\(clubBookIDs.sorted().joined(separator: ",")):\(pageReactionFingerprint(content))"
         let mutationID = try mutationID(for: key)
         do {
@@ -85,7 +85,7 @@ extension LibraryStore {
         clubID: String,
         clubBookID: String
     ) async throws -> APIPageReaction {
-        guard let clubService else { throw BookNoteDeletionError.unavailable }
+        guard let clubService else { throw BookReviewError.unavailable }
         let key = "club-page-reaction-update:\(clubID):\(clubBookID):\(reaction.reactionId):\(pageReactionFingerprint(content)):\(visibility?.rawValue ?? ""):\(clubBookIDs?.sorted().joined(separator: ",") ?? "")"
         let mutationID = try mutationID(for: key)
         do {
@@ -115,7 +115,7 @@ extension LibraryStore {
         clubBookIDs: [String]? = nil,
         for id: String
     ) async throws -> APIPageReaction {
-        guard let service else { throw BookNoteDeletionError.unavailable }
+        guard let service else { throw BookReviewError.unavailable }
         let key = "user-book-page-reaction-update:\(id):\(reaction.reactionId):\(pageReactionFingerprint(content)):\(visibility?.rawValue ?? ""):\(clubBookIDs?.sorted().joined(separator: ",") ?? "")"
         let mutationID = try mutationID(for: key)
         do {
@@ -137,7 +137,7 @@ extension LibraryStore {
     }
 
     func deletePageReaction(_ reaction: APIPageReaction, for id: String) async throws {
-        guard let service else { throw BookNoteDeletionError.unavailable }
+        guard let service else { throw BookReviewError.unavailable }
         let key = "user-book-page-reaction-delete:\(id):\(reaction.reactionId)"
         let mutationID = try mutationID(for: key)
         do {
@@ -152,15 +152,5 @@ extension LibraryStore {
             settleFailedMutation(key, error: error)
             throw error
         }
-    }
-
-    /// A PageReaction media request is authenticated and starts at the immutable range start.
-    func pageReactionMedia(_ reaction: APIPageReaction, for id: String) async throws -> APIResponse<Data> {
-        guard let service else { throw BookNoteDeletionError.unavailable }
-        return try await service.getUserBookPageReactionMedia(
-            userBookId: id,
-            page: reaction.bookPage,
-            reactionID: reaction.reactionId
-        )
     }
 }

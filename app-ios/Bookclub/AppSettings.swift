@@ -112,84 +112,8 @@ enum AppIcon: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum ProfileImageError: Error {
-    case unreadable
-    case tooLarge
-}
-
 extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
-
-    /// Account images are either compact data references written by this app or a URL
-    /// returned by a future image host. Keeping the decoding here lets every surface use
-    /// the same server value without copying transport details into views.
-    var bookclubImage: UIImage? {
-        guard hasPrefix("data:image/"),
-              let separator = firstIndex(of: ",") else { return nil }
-        let encoded = String(self[index(after: separator)...])
-        guard let data = Data(base64Encoded: encoded) else { return nil }
-        return UIImage(data: data)
-    }
-
-    var bookclubImageURL: URL? {
-        guard !hasPrefix("data:") else { return nil }
-        // Compact Club references are authenticated API resources. They are hydrated
-        // by ClubService; treating them as public URLs would omit the bearer boundary.
-        if hasPrefix("/v1/clubs/") && contains("/image") { return nil }
-        if hasPrefix("http://") {
-            return URL(string: "https://" + dropFirst("http://".count))
-        }
-        return URL(string: self)
-    }
-}
-
-extension UIImage {
-    /// Centre-cropped to a square and scaled down, preserving orientation.
-    func squareThumbnail(side: CGFloat) -> UIImage {
-        let source = min(size.width, size.height)
-        let target = min(side, source)
-        let format = UIGraphicsImageRendererFormat.default()
-        format.scale = 1
-        format.opaque = true
-
-        return UIGraphicsImageRenderer(size: CGSize(width: target, height: target), format: format)
-            .image { _ in
-                let scale = target / source
-                let width = size.width * scale
-                let height = size.height * scale
-                draw(in: CGRect(
-                    x: (target - width) / 2,
-                    y: (target - height) / 2,
-                    width: width,
-                    height: height
-                ))
-            }
-    }
-}
-
-/// The reader's profile picture cache. The account owns the image reference now; this
-/// file keeps a local thumbnail so the Account tab never waits on the network.
-struct ProfileImageStore: Sendable {
-    private let fileURL: URL
-
-    init(directory: URL? = nil) {
-        let base = directory ?? FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        fileURL = base.appendingPathComponent("profile-image.jpg")
-    }
-
-    func load() -> Data? {
-        try? Data(contentsOf: fileURL)
-    }
-
-    func save(_ data: Data) throws {
-        try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
-    }
-
-    func clear() {
-        try? FileManager.default.removeItem(at: fileURL)
-    }
 }
 
 @MainActor
@@ -217,29 +141,24 @@ final class AppSettings {
     }
 
     private(set) var icon: AppIcon
-    private(set) var profileImage: UIImage?
     private(set) var notificationPermissionPromptV1Attempted: Bool
 
     @ObservationIgnored private let regionProvider: RegionProviding
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let profileImages: ProfileImageStore
     @ObservationIgnored private var hasChosenLanguage: Bool
 
     init(
         regionProvider: RegionProviding = DeviceRegionProvider(),
-        defaults: UserDefaults = .standard,
-        profileImages: ProfileImageStore = ProfileImageStore()
+        defaults: UserDefaults = .standard
     ) {
         self.regionProvider = regionProvider
         self.defaults = defaults
-        self.profileImages = profileImages
 
         let stored = defaults.string(forKey: Key.language).flatMap(AppLanguage.init(rawValue:))
         hasChosenLanguage = stored != nil
         language = stored ?? .forRegion(Locale.current.region?.identifier)
         theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .light
         icon = .forAlternateName(UIApplication.shared.alternateIconName)
-        profileImage = profileImages.load().flatMap(UIImage.init(data:))
         notificationPermissionPromptV1Attempted = defaults.bool(
             forKey: Key.notificationPermissionPromptV1Attempted
         )
@@ -279,58 +198,5 @@ final class AppSettings {
         } catch {
             self.icon = .forAlternateName(UIApplication.shared.alternateIconName)
         }
-    }
-
-    /// Stores a square thumbnail rather than the original: the avatar is never shown
-    /// larger than 88pt, and a full-resolution photo would be megabytes on disk.
-    func setProfileImage(_ data: Data) throws {
-        guard let square = UIImage(data: data)?.squareThumbnail(side: 512),
-              let jpeg = square.jpegData(compressionQuality: 0.85) else {
-            throw ProfileImageError.unreadable
-        }
-        try profileImages.save(jpeg)
-        profileImage = square
-    }
-
-    /// Encodes the selected Club image without transforming its bytes, format, or
-    /// dimensions. The API owns the same three-megabyte limit, so reject an oversized
-    /// selection before constructing a request body that cannot succeed.
-    func imageReference(_ data: Data) throws -> String {
-        guard data.count <= 3_000_000,
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let typeIdentifier = CGImageSourceGetType(source),
-              let mimeType = UTType(typeIdentifier as String)?.preferredMIMEType,
-              Self.clubImageMIMETypes.contains(mimeType) else {
-            throw data.count > 3_000_000 ? ProfileImageError.tooLarge : ProfileImageError.unreadable
-        }
-
-        return "data:\(mimeType);base64,\(data.base64EncodedString())"
-    }
-
-    private static let clubImageMIMETypes: Set<String> = [
-        "image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif"
-    ]
-
-    /// Account images retain the historical compact thumbnail contract. Club image
-    /// selection uses `imageReference(_:)` above and never passes through this path.
-    func profileImageReference(_ data: Data) throws -> String {
-        guard let image = UIImage(data: data) else { throw ProfileImageError.unreadable }
-        for side in [64.0, 48.0, 32.0] {
-            let square = image.squareThumbnail(side: side)
-            for quality in [0.55, 0.35, 0.2] {
-                guard let jpeg = square.jpegData(compressionQuality: quality) else { continue }
-                let reference = "data:image/jpeg;base64,\(jpeg.base64EncodedString())"
-                if reference.utf8.count <= 1_900 {
-                    return reference
-                }
-            }
-        }
-
-        throw ProfileImageError.tooLarge
-    }
-
-    func clearProfileImage() {
-        profileImages.clear()
-        profileImage = nil
     }
 }

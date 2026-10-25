@@ -74,17 +74,11 @@ func makeDefaults() -> UserDefaults {
 @MainActor
 func makeSettings(
     region: String?,
-    defaults: UserDefaults? = nil,
-    profileImages: ProfileImageStore? = nil
+    defaults: UserDefaults? = nil
 ) -> AppSettings {
     AppSettings(
         regionProvider: StubRegionProvider(regionCode: region),
-        defaults: defaults ?? makeDefaults(),
-        profileImages: profileImages
-            ?? ProfileImageStore(
-                directory: FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-            )
+        defaults: defaults ?? makeDefaults()
     )
 }
 
@@ -110,13 +104,4 @@ func makeReactionAnnotation(
         createdAt: createdAt,
         updatedAt: createdAt
     )
-}
-
-func makeImageData(width: CGFloat, height: CGFloat) -> Data? {
-    UIGraphicsImageRenderer(size: CGSize(width: width, height: height))
-        .image { context in
-            UIColor.systemBlue.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        }
-        .pngData()
 }

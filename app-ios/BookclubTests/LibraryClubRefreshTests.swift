@@ -10,14 +10,12 @@ fileprivate enum LibraryMutationScenario: CaseIterable {
     case page
     case status
     case rating
-    case notes
 
     var mutationPath: String {
         switch self {
         case .page: "/v1/reading-records/reading-record-1/progress"
         case .status: "/v1/reading-records/reading-record-1/pause"
         case .rating: "/v1/user-books/user-book-1"
-        case .notes: "/v1/user-books/user-book-1/annotations"
         }
     }
 }
@@ -107,8 +105,6 @@ final class LibraryClubRefreshTests: XCTestCase {
             )
         case .rating:
             _ = try await fixture.store.setRating(4.5, for: fixture.userBookID)
-        case .notes:
-            _ = try await fixture.store.addNote("A changed note", for: fixture.userBookID)
         }
 
         let expectedPaths = Set([
@@ -136,8 +132,6 @@ final class LibraryClubRefreshTests: XCTestCase {
             XCTAssertEqual(fixture.store.books.first?.status, .paused)
         case .rating:
             XCTAssertEqual(fixture.store.books.first?.rating, 4.5)
-        case .notes:
-            XCTAssertEqual(fixture.store.books.first?.notes, ["A changed note", "An existing note"])
         }
     }
 
@@ -303,7 +297,7 @@ final class LibraryClubRefreshTests: XCTestCase {
             id: "club-1",
             name: "Readers",
             description: nil,
-            image: nil,
+            avatarPreset: nil,
             state: .open,
             allowsReadingImport: true,
             readingMode: ClubReadingMode.freeChoice.rawValue,
@@ -351,7 +345,7 @@ final class LibraryClubRefreshTests: XCTestCase {
             id: initial.id,
             origin: initial.origin,
             rating: scenario == .rating ? 4.5 : initial.rating,
-            notes: scenario == .notes ? ["An existing note", "A changed note"] : initial.notes,
+            notes: initial.notes,
             createdAt: initial.createdAt,
             updatedAt: "2026-09-10T00:00:00Z",
             book: initial.book
@@ -414,13 +408,6 @@ private final class RefreshScript: @unchecked Sendable {
         let data: Data
         let status: Int
         switch (method, path) {
-        case ("POST", fixture.scenario.mutationPath) where fixture.scenario == .notes:
-            markMutationAccepted()
-            data = annotationJSON(
-                id: "annotation-2",
-                text: "A changed note"
-            )
-            status = 201
         case ("POST", fixture.scenario.mutationPath):
             markMutationAccepted()
             data = fixture.scenario == .page || fixture.scenario == .status

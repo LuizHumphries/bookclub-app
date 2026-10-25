@@ -335,10 +335,9 @@ final class AccountTabViewModel {
         }
     }
 
-    /// Sends the API's string image reference. The view keeps the local thumbnail only
-    /// after this succeeds, so a failed patch never makes the device disagree with the
-    /// account returned by the server.
-    func saveImage(reference: String?, language: AppLanguage = .englishUS) async -> Bool {
+    /// Sends the chosen preset key, or null for initials. The account only changes after
+    /// the server accepts it, so a failed patch never makes the device disagree with it.
+    func saveAvatarPreset(_ preset: String?, language: AppLanguage = .englishUS) async -> Bool {
         let copy = BookclubCopy(language: language)
         guard let authService else {
             profileErrorMessage = copy.authRequestFailed
@@ -350,7 +349,7 @@ final class AccountTabViewModel {
         defer { isUpdatingProfile = false }
 
         do {
-            _ = try await authService.updateAccount(image: .some(reference))
+            _ = try await authService.updateAccount(avatarPreset: .some(preset))
             return true
         } catch {
             profileErrorMessage = profileMessage(for: error, fallback: copy)

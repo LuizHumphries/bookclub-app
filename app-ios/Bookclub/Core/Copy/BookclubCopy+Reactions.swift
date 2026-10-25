@@ -47,22 +47,23 @@ extension BookclubCopy {
     var reactionsEndPage: String { localized("End page", "Página final") }
     var reactionsComposeStep: String { localized("What did this moment make you feel?", "O que esse momento fez você sentir?") }
     var reactionsComposePlaceholder: String { localized("Write a reaction…", "Escreva uma reação…") }
-    var reactionsAddImage: String { localized("Add image", "Adicionar imagem") }
-    var reactionsAddGIF: String { localized("Add GIF", "Adicionar GIF") }
+    var reactionComposerEmojiLabel: String { localized("Add emoji", "Adicionar emoji") }
+    func reactionComposerEmojiSelectedLabel(_ emoji: String) -> String {
+        localized("Emoji: \(emoji). Change", "Emoji: \(emoji). Alterar")
+    }
+    var reactionComposerEmojiClear: String { localized("Remove emoji", "Remover emoji") }
+    var reactionComposerEmojiPickerTitle: String { localized("Choose an emoji", "Escolha um emoji") }
+    func reactionComposerCounter(count: Int) -> String {
+        localized("\(count) of 200 characters", "\(count) de 200 caracteres")
+    }
     var reactionsAddEmoji: String { localized("Add emoji", "Adicionar emoji") }
     var reactionsEmojiPlaceholder: String { localized("Emoji", "Emoji") }
-    var reactionsMediaAltText: String { localized("Describe this image", "Descreva esta imagem") }
-    var reactionsMediaCaption: String { localized("Caption (optional)", "Legenda (opcional)") }
-    var reactionsMediaTooLarge: String { localized("Choose a file smaller than 1 MB.", "Escolha um arquivo menor que 1 MB.") }
-    var reactionsMediaLoadFailed: String { localized("That media couldn't be added. Try another file.", "Não foi possível adicionar essa mídia. Tente outro arquivo.") }
-    var reactionsRemoveMedia: String { localized("Remove media", "Remover mídia") }
     var reactionsReviewStep: String { localized("Review reaction", "Revisar reação") }
     var reactionsReviewPublish: String { localized("Publish reaction", "Publicar reação") }
     var reactionsContinue: String { localized("Continue", "Continuar") }
     var reactionsBack: String { localized("Back", "Voltar") }
     var reactionsEdit: String { localized("Edit", "Editar") }
     var reactionsEmojiContent: String { localized("Emoji reaction", "Reação com emoji") }
-    var reactionsMediaLoading: String { localized("Loading media", "Carregando mídia") }
     var reactionsContentRestricted: String { localized("Content unavailable", "Conteúdo indisponível") }
     func reactionsPageReactionAccessibility(author: String, page: Int) -> String {
         localized("\(author), page \(page)", "\(author), página \(page)")
@@ -180,6 +181,18 @@ extension BookclubCopy {
         localized(
             "You're in — welcome to \(clubName)",
             "Você entrou — boas-vindas a \(clubName)"
+        )
+    }
+
+    var reactionsAudienceTitle: String { localized("Who can see this?", "Quem pode ver?") }
+    var reactionsAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
+    var reactionsAudiencePrivate: String { localized("Everything private", "Tudo privado") }
+    var reactionsAudiencePerClub: String { localized("Per club", "Por clube") }
+    var reactionsAudienceLoading: String { localized("Loading clubs…", "Carregando clubes…") }
+    var reactionsAudienceNoClubs: String {
+        localized(
+            "No eligible clubs for this book yet.",
+            "Ainda não há clubes elegíveis para este livro."
         )
     }
 }

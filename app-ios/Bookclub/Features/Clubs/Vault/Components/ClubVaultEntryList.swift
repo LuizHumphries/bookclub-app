@@ -1,21 +1,16 @@
 import SwiftUI
 
-/// What the club has written on the selected tab: a skeleton while loading, an error,
+/// What the club has written on the club: a skeleton while loading, an error,
 /// an empty state, or the first member's entry with a "view more" for the rest.
 struct ClubVaultEntryList: View {
     let copy: BookclubCopy
-    let tab: UserBookAnnotationKind
     let isInitialLoad: Bool
     let errorMessage: String?
     let hasEntries: Bool
-    let tabEntries: [APIClubBookShared]
-    let canAdd: Bool
-    let addLabel: String
-    let isPreparingFromEmptyState: Bool
+    let reviewEntries: [APIClubBookShared]
     let viewerMembershipID: String?
     let viewerRating: Double?
     let viewerTrackedPages: Int?
-    let onAdd: () -> Void
     let onViewMore: () -> Void
     let onReport: (APIClubBookAnnotation) -> Void
 
@@ -29,25 +24,17 @@ struct ClubVaultEntryList: View {
                 if let errorMessage {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
-                if tabEntries.isEmpty {
+                if reviewEntries.isEmpty {
                     BookclubEmptyState(
-                        title: tab == .review ? copy.clubVaultReviewsEmptyTitle : copy.clubVaultEmptyTitle,
-                        message: tab == .review ? copy.clubVaultReviewsEmptyBody : copy.clubVaultEmptyBody,
-                        glyph: tab == .review ? "star.bubble" : "quote.bubble",
-                        accent: tab == .review ? .lagoon : .amber
-                    ) {
-                        if canAdd {
-                            Button(addLabel) {
-                                onAdd()
-                            }
-                            .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, isLoading: isPreparingFromEmptyState))
-                        }
-                    }
+                        title: copy.clubVaultReviewsEmptyTitle,
+                        message: copy.clubVaultReviewsEmptyBody,
+                        glyph: "star.bubble",
+                        accent: .lagoon
+                    ) {}
                 } else {
-                    ForEach(tabEntries.prefix(1)) { entry in
+                    ForEach(reviewEntries.prefix(1)) { entry in
                         ClubVaultEntry(
                             entry: entry,
-                            kind: tab,
                             copy: copy,
                             isViewer: entry.membershipId == viewerMembershipID,
                             viewerRating: viewerRating,
@@ -55,7 +42,7 @@ struct ClubVaultEntryList: View {
                             onReport: onReport
                         )
                     }
-                    if tabEntries.count > 1 {
+                    if reviewEntries.count > 1 {
                         Button(copy.bookViewMore) {
                             onViewMore()
                         }

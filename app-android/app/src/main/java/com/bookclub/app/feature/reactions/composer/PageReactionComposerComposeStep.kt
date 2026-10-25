@@ -49,6 +49,7 @@ internal fun PageReactionComposerComposeStep(
     language: ProductLanguage,
     onTextChange: (String) -> Unit,
     onAltTextChange: (String) -> Unit,
+    showMediaPickers: Boolean,
     onPickImage: () -> Unit,
     onPickGif: () -> Unit,
     onRemoveMedia: () -> Unit,
@@ -64,7 +65,7 @@ internal fun PageReactionComposerComposeStep(
         Column {
             BasicTextField(
                 value = text,
-                onValueChange = { onTextChange(it.takeCodePoints(280)) },
+                onValueChange = { onTextChange(it.takeCodePoints(200)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("reactions.compose.text")
@@ -95,8 +96,8 @@ internal fun PageReactionComposerComposeStep(
                     }
                 },
             )
-            HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
-            Row(
+            if (showMediaPickers) HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
+            if (showMediaPickers) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = BookclubSpace.s1, vertical = BookclubSpace.micro),

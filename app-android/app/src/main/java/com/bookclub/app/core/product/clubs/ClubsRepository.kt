@@ -68,7 +68,6 @@ internal class ClubsRepository(
             jsonBody = buildJsonObject {
                 put("name", name)
                 description?.let { put("description", it) }
-                image?.let { put("image", it) }
                 put("clientMutationId", mutationId)
                 put("readingMode", readingMode)
                 if (readingMode == "shared_reading") {
@@ -99,7 +98,6 @@ internal class ClubsRepository(
             jsonBody = buildJsonObject {
                 name?.let { put("name", it) }
                 if (includeDescription) put("description", description?.let(::JsonPrimitive) ?: JsonNull)
-                if (includeImage) put("image", image?.let(::JsonPrimitive) ?: JsonNull)
                 allowsReadingImport?.let { put("allowsReadingImport", it) }
                 readingMode?.let { put("readingMode", it) }
                 sharedReadingDurationDays?.let { put("sharedReadingDurationDays", it) }
