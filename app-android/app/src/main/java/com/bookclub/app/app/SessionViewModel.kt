@@ -1,5 +1,6 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.feature.userbook.models.ReviewSaveResult
 import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -32,7 +33,6 @@ import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
-import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.feature.account.AccountControllers
 import com.bookclub.app.feature.age.AgeSignalCoordinator
@@ -78,7 +78,6 @@ class SessionViewModel(
     private val copy: ProductCopy,
     private val preferences: AppPreferences,
     private val appIconManager: AppIconManager,
-    private val profileImages: ProfileImageStore,
     private val mutationIntents: MutationIntentStore = MutationIntentStore(),
     private val pushTokenSynchronizer: PushInstallationSynchronizer? = null,
     ageSignalProvider: AgeSignalProviding = NoAgeSignalProvider,
@@ -146,7 +145,7 @@ class SessionViewModel(
         override fun installAuthenticatedUser(user: AuthUser): Unit =
             authSession.installAuthenticatedUser(user)
     }
-    private val account: AccountControllers = AccountControllers(store, repository, copy, profileImages, accountHost)
+    private val account: AccountControllers = AccountControllers(store, repository, copy, accountHost)
     private val accountExport = AccountExportController(store, productRepository)
     private val libraryHost = object : LibraryHost {
         override fun onAuthenticatedMutationSucceeded(operation: OperationId): Unit =
@@ -197,7 +196,7 @@ class SessionViewModel(
             get() = this@SessionViewModel.productLoadGeneration
             set(value) { this@SessionViewModel.productLoadGeneration = value }
     }
-    private val clubs = ClubsControllers(store, productRepository, copy, profileImages, mutationIntents, helpers, clubsHost)
+    private val clubs = ClubsControllers(store, productRepository, copy, mutationIntents, helpers, clubsHost)
     private val sharedReadingHost = object : SharedReadingHost {
         override fun loadProduct(force: Boolean) =
             this@SessionViewModel.loadProduct(force)
@@ -507,7 +506,6 @@ class SessionViewModel(
         store,
         repository,
         copy,
-        profileImages,
         mutationIntents,
         pushTokenSynchronizer,
         account.authMessages,
@@ -635,8 +633,6 @@ class SessionViewModel(
         force: Boolean = false,
     ) = userBookControllers.userBook.loadUserBookAnnotations(userBookId, force)
 
-    fun setNoteEditorDraftDirty(dirty: Boolean) = userBookControllers.userBook.setNoteEditorDraftDirty(dirty)
-
     fun loadAnnotationAudienceOptions(
         userBookId: String,
         force: Boolean = false,
@@ -733,7 +729,9 @@ class SessionViewModel(
     fun saveName() = account.profile.saveName()
 
 
-    fun removeProfileImage() = account.profile.removeProfileImage()
+    fun startAvatarEdit() = account.profile.startAvatarEdit()
+
+    fun saveAvatarPreset(preset: String?) = account.profile.saveAvatarPreset(preset)
 
     fun sendVerificationEmail() = account.verification.sendVerificationEmail()
 
@@ -782,46 +780,22 @@ class SessionViewModel(
 
     fun setBookRating(userBookId: String, rating: Double?) = userBookControllers.userBook.setBookRating(userBookId, rating)
 
-    fun setBookNotes(userBookId: String, notes: List<String>) = userBookControllers.notes.setBookNotes(userBookId, notes)
-
-    fun setBookNotesAudience(
-        userBookId: String,
-        notes: List<String>,
-        audience: UserBookAnnotationAudience,
-        sharedWithCommunity: Boolean = false,
-    ) = userBookControllers.notes.setBookNotesAudience(userBookId, notes, audience, sharedWithCommunity)
-
-    fun addBookReview(
-        userBookId: String,
-        text: String,
-        audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
-        sharedWithCommunity: Boolean = false,
-    ) = userBookControllers.notes.addBookReview(userBookId, text, audience, sharedWithCommunity)
-
-    fun updateBookReviewText(
-        userBookId: String,
-        annotationId: String,
-        text: String,
-    ) = userBookControllers.notes.updateBookReviewText(userBookId, annotationId, text)
-
     fun updateBookNoteAudience(
         userBookId: String,
         annotationId: String,
         audience: UserBookAnnotationAudience,
     ) = userBookControllers.notes.updateBookNoteAudience(userBookId, annotationId, audience)
 
-    fun updateBookNoteAudienceAndSharing(
+    fun saveBookReview(
         userBookId: String,
-        annotationId: String,
-        audience: UserBookAnnotationAudience?,
-        sharedWithCommunity: Boolean?,
-    ) = userBookControllers.notes.updateBookNoteAudienceAndSharing(userBookId, annotationId, audience, sharedWithCommunity)
+        annotationId: String?,
+        text: String,
+        sharedWithCommunity: Boolean,
+        onResult: (ReviewSaveResult) -> Unit,
+    ) = userBookControllers.notes.saveBookReview(userBookId, annotationId, text, sharedWithCommunity, onResult)
 
-    fun setBookNoteSharedWithCommunity(
-        userBookId: String,
-        annotationId: String,
-        shared: Boolean,
-    ) = userBookControllers.notes.setBookNoteSharedWithCommunity(userBookId, annotationId, shared)
+    fun deleteBookReview(userBookId: String, annotationId: String) =
+        userBookControllers.notes.deleteBookReview(userBookId, annotationId)
 
     fun clearBookOperationError(userBookId: String) = userBookControllers.userBook.clearBookOperationError(userBookId)
 
@@ -845,8 +819,6 @@ class SessionViewModel(
         clubId: String,
         clubBookId: String,
     ) = userBookControllers.reactions.hideBookReactionFromClub(userBookId, annotationId, clubId, clubBookId)
-
-    fun deleteBookNote(userBookId: String, deletion: BookNoteDeletion) = userBookControllers.notes.deleteBookNote(userBookId, deletion)
 
     fun removeBook(userBookId: String) = library.removeBook(userBookId)
 
@@ -944,13 +916,7 @@ class SessionViewModel(
         lateJoinPolicy: String,
     ) = clubs.drafts.setCreateClubReadingRules(readingMode, durationDays, lateJoinPolicy)
 
-    fun selectCreateClubImage(data: ByteArray) = clubs.drafts.selectCreateClubImage(data)
-
-    fun removeCreateClubImage() = clubs.drafts.removeCreateClubImage()
-
-    fun selectClubSettingsImage(clubId: String, data: ByteArray) = clubs.drafts.selectClubSettingsImage(clubId, data)
-
-    fun removeClubSettingsImage(clubId: String) = clubs.drafts.removeClubSettingsImage(clubId)
+    fun setCreateClubAvatarPreset(value: String?) = clubs.drafts.setCreateClubAvatarPreset(value)
 
     fun updateClubSettingsDraft(draft: ClubSettingsDraft) = clubs.drafts.updateClubSettingsDraft(draft)
 
@@ -970,7 +936,6 @@ class SessionViewModel(
 
     fun loadClubBookReactions(clubId: String, clubBookId: String, force: Boolean = false) = reactions.loadClubBookReactions(clubId, clubBookId, force)
 
-    suspend fun loadPageReactionMedia(request: PageReactionMediaRequest): ByteArray? = reactions.loadPageReactionMedia(request)
 
     fun savePageReaction(request: PageReactionCreateRequest) = pageReactions.reactions.savePageReaction(request)
 
@@ -1007,15 +972,15 @@ class SessionViewModel(
         clubId: String,
         name: String?,
         description: String?,
-        image: String?,
+        avatarPreset: String?,
         allowsReadingImport: Boolean?,
         readingMode: String = "free_choice",
         sharedReadingDurationDays: Int = 30,
         lateJoinPolicy: String = "wait_for_next",
         includeName: Boolean = true,
         includeDescription: Boolean = true,
-        includeImage: Boolean = true,
-    ) = clubs.lifecycle.updateClubSettings(clubId, name, description, image, allowsReadingImport, readingMode, sharedReadingDurationDays, lateJoinPolicy, includeName, includeDescription, includeImage)
+        includeAvatarPreset: Boolean = false,
+    ) = clubs.lifecycle.updateClubSettings(clubId, name, description, avatarPreset, allowsReadingImport, readingMode, sharedReadingDurationDays, lateJoinPolicy, includeName, includeDescription, includeAvatarPreset)
 
     fun closeOrReopenClub(clubId: String, reopen: Boolean) = clubs.lifecycle.closeOrReopenClub(clubId, reopen)
 
@@ -1225,8 +1190,7 @@ class SessionViewModel(
         private val copy: ProductCopy,
         private val preferences: AppPreferences,
         private val appIconManager: AppIconManager,
-        private val profileImages: ProfileImageStore,
-        private val mutationIntents: MutationIntentStore,
+            private val mutationIntents: MutationIntentStore,
         private val pushTokenSynchronizer: PushInstallationSynchronizer? = null,
         private val ageSignalProvider: AgeSignalProviding = NoAgeSignalProvider,
     ) : ViewModelProvider.Factory {
@@ -1239,7 +1203,6 @@ class SessionViewModel(
                 copy,
                 preferences,
                 appIconManager,
-                profileImages,
                 mutationIntents,
                 pushTokenSynchronizer,
                 ageSignalProvider,

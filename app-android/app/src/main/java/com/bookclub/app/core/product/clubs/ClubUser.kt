@@ -6,11 +6,11 @@ import kotlinx.serialization.Serializable
 data class ClubUser(
     val id: String = "",
     val name: String? = null,
-    val image: String? = null,
+    val avatarPreset: String? = null,
     /** Restricted profiles remain visible in roster context but their content is withheld. */
     val isRestricted: Boolean = false,
 ) {
     /** The server's masked response retires any previously visible identity. */
     val visibleName: String? get() = name?.takeUnless { isRestricted }
-    val visibleImage: String? get() = image?.takeUnless { isRestricted }
+    val visibleAvatarPreset: String? get() = avatarPreset?.takeUnless { isRestricted }
 }

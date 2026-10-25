@@ -62,6 +62,8 @@ internal class ClubsController(
                                 description = "",
                                 nameWasEdited = false,
                                 descriptionWasEdited = false,
+                                avatarPreset = null,
+                                avatarPresetWasEdited = false,
                             )
                         } else {
                             settingsDraft
@@ -77,11 +79,6 @@ internal class ClubsController(
                                     detailErrors = current.product.clubs.detailErrors - clubId,
                                     acceptedMutationRefreshClubIds =
                                         current.product.clubs.acceptedMutationRefreshClubIds - clubId,
-                                    settingsImageReferences = if (snapshot.club.isRestricted) {
-                                        current.product.clubs.settingsImageReferences - clubId
-                                    } else {
-                                        current.product.clubs.settingsImageReferences
-                                    },
                                     settingsDraft = nextSettingsDraft,
                                 )
                             )

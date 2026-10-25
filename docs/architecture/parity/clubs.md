@@ -13,7 +13,7 @@ Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` fi
 | `Members/` | `ClubMembersView` (state, init, refresh) | `ClubMemberChange` | `ClubMemberRow`, `ClubMemberActionsSheet`, `ClubMemberActionRow`, `ClubMemberConfirmSheet`, `BookclubMemberLoadingRows`, `ClubMembersList`, `ClubMembersSheets` |
 | `Invitations/` | `ClubInvitationsView` (state, init, confirmation reconcile), `ClubInvitationsCoordinator` + `+Loading`, `+Revoke`, `InvitationIssueCoordinator` | `APIClubInvitation`, `ClubInvitationStatusPresentation`, `ClubInvitationsState`, `ClubInviteSharePayload` | `ClubInviteSheet`, `ClubInvitationRow`, `ClubInvitationRevokeSheet`, `ClubInvitationsLoadingState`, `ClubInvitationsList`, `ClubInvitationsEmptyState`, `ClubInvitationsAccessLost`, `ClubInvitationsSheets` |
 | `Settings/` | `ClubSettingsView` (state, init, save/image actions) | none | `Components/`: `ClubSettingsNotices`, `ClubSettingsFields`, `ClubSettingsRulesSection`, `ClubSettingsInvitationsLink`, `ClubSettingsDeleteAction`, `ClubSettingsToolbar`, `ClubSettingsSheets`; `ClubRulesFields` and `ClubRulePicker` live in `Create/Components/` and are shared with Create; plus `ClubReadingSetupSheet`, `ClubDeleteSheet` |
-| `Create/` | `CreateClubView` (state, save/image actions) | none | `ClubCreateHeader`, `ClubCreateFields`, `ClubCreateRulesSection`, `ClubRulesFields` + `ClubRulePicker` (shared with Settings), `ClubImagePicker`, `ClubDurationField`, `ClubPhotoPickerLabel`, `ClubRuleChoiceGrid`, `ClubRulesInfoSheet`, `ClubRulesInfoBlock` |
+| `Create/` | `CreateClubView` (state, save/image actions) | none | `ClubCreateHeader`, `ClubCreateFields`, `ClubCreateRulesSection`, `ClubRulesFields` + `ClubRulePicker` (shared with Settings), `ClubAvatarPicker`, `ClubDurationField`, `ClubPhotoPickerLabel`, `ClubRuleChoiceGrid`, `ClubRulesInfoSheet`, `ClubRulesInfoBlock` |
 | `Lifecycle/` | `ClubLifecycleCoordinator` + `+Mutations`, `+Refresh`; `ClubDetailView+Lifecycle` (ownership/leave entry points) | `ClubLifecycleState`, `ClubCloseSheetPolicy` | `ClubCloseSheet` |
 | `Lifecycle/Leave/` | `ClubLeaveCoordinator` + `+Actions`, `+Convergence` | `ClubLeaveState` | `ClubLeaveSheet` |
 | `Lifecycle/OwnershipTransfer/` | `ClubOwnershipTransferView`, `ClubOwnershipTransferCoordinator` + `+Selection`, `+Commit`, `+Refresh` | candidate, resolver, state, failure | `OwnershipTransferCandidateRow`, `ClubOwnershipTransferConfirmationSheet` |
@@ -93,8 +93,7 @@ ClubDurationField <-> ClubDurationField
 ClubEntriesPager <-> ClubEntriesPager
 ClubEntriesSheet <-> ClubEntriesSheet
 ClubIdentityHeader <-> ClubIdentityHeader
-ios-only: ClubAvatarPicker - preset avatar picker for owned/administered clubs; Android port pending (2.5C)
-android-only: ClubImagePicker - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
+ClubAvatarPicker <-> ClubAvatarPicker
 ClubInvitationRevokeSheet <-> ClubInvitationRevokeSheet
 ClubInvitationRow <-> ClubInvitationRow
 ClubInvitationsEmptyState <-> ClubInvitationsEmptyState
@@ -141,9 +140,7 @@ ClubVaultLoadError <-> ClubVaultLoadError
 ClubVaultLoadingRows <-> ClubVaultLoadingRows
 ClubVaultLoadingState <-> ClubVaultLoadingState
 ClubVaultManageMenu <-> ClubVaultManageMenu
-android-only: ClubVaultNote - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 ClubVaultNotesHeader <-> ClubVaultNotesHeader
-android-only: ClubVaultNoteSheet - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 ClubVaultNotesSection <-> ClubVaultNotesSection
 ClubVaultPersonalRating <-> ClubVaultPersonalRating
 ClubVaultProgress <-> ClubVaultProgress
@@ -176,7 +173,7 @@ ios-only: ClubVaultConfirmations - SwiftUI presenter modifier (.sheet/.confirmat
 ios-only: ClubVaultCoordinatorSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubVaultEntrySheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
 ios-only: ClubVaultPersonalSheets - SwiftUI presenter modifier (.sheet/.confirmationDialog on the host view); Compose shows these through ProductSheet in sheets/ClubSheet, driven by AppState, so there is no host-view modifier to pair
-ios-only: ClubVaultReview - Compose ClubVaultNote renders notes and reviews with one clamp/onOpen parameter set; iOS keeps the review card separate
+ClubVaultReview <-> ClubVaultReview
 ios-only: ClubVaultSafetyReportSheet - iOS sheet wrapper around the report form; Compose reports through the app-level SafetyReportHost
 ios-only: ClubVaultToolbar - SwiftUI ToolbarContent for the nav bar; Compose draws the back header in the route page
 android-only: CancelSheet - Compose bottom sheets have no nav bar, so the cancel button is a body component; iOS uses a toolbar item

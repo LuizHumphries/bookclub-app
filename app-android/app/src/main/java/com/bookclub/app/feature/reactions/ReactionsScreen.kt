@@ -44,7 +44,7 @@ fun ReactionsScreen(
     val language = state.language
     val viewer = state.session as? SessionState.Authenticated
     val viewerName = viewer?.user?.displayName
-    val viewerImage = viewer?.user?.image
+    val viewerAvatarPreset = viewer?.user?.avatarPreset
     val entry = route.userBookId?.let { id -> state.product.library.entries.firstOrNull { it.id == id } }
     val routeClubId = route.clubId
     val routeClubBookId = route.clubBookId
@@ -368,7 +368,7 @@ fun ReactionsScreen(
             activeClubBookId = activeClubBookId,
             viewerMembershipId = viewerMembershipId,
             viewerName = viewerName,
-            viewerImage = viewerImage,
+            viewerAvatarPreset = viewerAvatarPreset,
             pageReactionTarget = pageReactionTarget,
             onAudience = { audienceAnnotationID = it.annotationId },
             onDelete = { deleteTarget = it },

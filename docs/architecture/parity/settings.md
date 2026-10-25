@@ -35,5 +35,4 @@ ios-only: EngagementSettingsService - Android exposes these operations on Badges
 ios-only: EngagementSettingsRequest - Android constructs the PATCH payload in BadgesRepository
 android-only: AppIconManager - platform launcher icon selection
 android-only: AppPreferences - Android account-scoped and local preferences
-android-only: ProfileImageStore - local profile-image storage
 ```

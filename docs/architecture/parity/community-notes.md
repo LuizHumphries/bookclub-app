@@ -22,7 +22,6 @@ Type names are unchanged from the pre-split `CommunityNotes.swift`. Types that w
 | `CommunityNotesSection` | `CommunityNotesSection.swift` | `services` (owns models, tab and sheet state) |
 | `CommunityNotesInlineContent` (new) | `Components/` | `noteModel`, `reviewModel`, `tab`, `inlineCount`, `copy`, `onSeeMore()`, `onOpenReview(note)`, `onReport(note)` |
 | `CommunityNoteRow` (new) | `Components/` | `note`, `isFull`, `copy`, `onOpenReview(note)`, `onReport(note)` |
-| `CommunityNotesKindPicker` (new) | `Components/` | `tab`, `copy` |
 | `CommunityNotesPager` (new) | `Components/` | `page`, `pageCount`, `isLoading`, `copy`, `onPrevious()`, `onNext()` |
 | `CommunityNotesSeeMoreButton` (new) | `Components/` | `copy`, `action()` |
 | `CommunityNotesAllSheet` (new) | `Components/` | `model`, `tab`, `copy`, `onDone()`, `onOpenReview(note)`, `onReport(note)` |
@@ -50,7 +49,6 @@ the iOS split and the leaves carry the iOS names and prop names.
 | `CommunityNotesSection` | `CommunityNotesSection` | `bookID`, `services` / `bookId`, `state`, `copy`, `actions`, `allowsReport` |
 | `CommunityNotesInlineContent` | `CommunityNotesInlineContent` | `noteModel`, `reviewModel`, `tab`, `inlineCount`, `copy`, `onSeeMore()`, `onOpenReview`, `onReport`; Android adds `bookId`, `language`, `actions`, `allowsReport`, `onTabChange` |
 | `CommunityNoteRow` | `CommunityNoteRow` | `note`, `isFull`, `copy`, `onOpenReview`, `onReport`; Android adds `language`, `allowsReport` |
-| `CommunityNotesKindPicker` | `CommunityNotesKindPicker` | `tab`, `copy`; Android adds `language`, `onSelect` |
 | `CommunityNotesSeeMoreButton` | `CommunityNotesSeeMoreButton` | `copy`, `action()`; Android adds `language` |
 | `CommunityNotesAllSheet` | `CommunityNotesAllSheet` | `model`, `tab`, `copy`, `onDone()`, `onOpenReview`, `onReport`; Android adds `bookId`, `language`, `actions`, `allowsReport`, `onTabChange` |
 | `CommunityNotesPager` | `CommunityNotesPager` | `page`, `pageCount`, `isLoading`, `copy`, `onPrevious()`, `onNext()`; Android adds `language` |
@@ -63,7 +61,6 @@ android: feature/communitynotes
 CommunityNotesSection <-> CommunityNotesSection
 CommunityNotesInlineContent <-> CommunityNotesInlineContent
 CommunityNoteRow <-> CommunityNoteRow
-android-only: CommunityNotesKindPicker - Android port pending (2.5C): iOS 2.5B removed Notes and media; see reviews-reactions.md
 CommunityNotesSeeMoreButton <-> CommunityNotesSeeMoreButton
 CommunityNotesAllSheet <-> CommunityNotesAllSheet
 CommunityNotesPager <-> CommunityNotesPager

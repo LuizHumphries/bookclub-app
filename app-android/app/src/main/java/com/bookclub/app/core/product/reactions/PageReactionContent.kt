@@ -11,12 +11,10 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
 
-/** Lossless input union. Uploads carry a data URL; server projections carry a protected media URL. */
+/** Input union: text with at most one emoji, or a single emoji on its own. */
 sealed interface PageReactionContentInput {
-    data class Text(val value: String) : PageReactionContentInput
+    data class Text(val value: String, val emoji: String? = null) : PageReactionContentInput
     data class Emoji(val value: String) : PageReactionContentInput
-    data class Image(val dataUrl: String, val altText: String, val caption: String? = null) : PageReactionContentInput
-    data class Gif(val dataUrl: String, val altText: String, val caption: String? = null) : PageReactionContentInput
 }
 
 /** Server content projection. Unknown kinds fail closed instead of becoming a guessed preset. */
@@ -24,16 +22,6 @@ sealed interface PageReactionContentInput {
 sealed interface PageReactionContent {
     data class Text(val value: String, val emoji: String? = null) : PageReactionContent
     data class Emoji(val value: String) : PageReactionContent
-    data class Media(
-        val kind: Kind,
-        val mediaUrl: String,
-        val mimeType: String,
-        val byteSize: Long,
-        val altText: String,
-        val text: String? = null,
-    ) : PageReactionContent {
-        enum class Kind(val wireValue: String) { Image("image"), Gif("gif") }
-    }
 }
 
 object PageReactionContentSerializer : KSerializer<PageReactionContent> {

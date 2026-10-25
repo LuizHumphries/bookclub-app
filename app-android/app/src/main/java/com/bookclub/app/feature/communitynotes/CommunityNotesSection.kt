@@ -25,7 +25,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 /**
- * Anonymous, paginated "Notes from readers" for one book. Draws no author, avatar or
+ * Anonymous, paginated reviews from readers for one book. Draws no author, avatar or
  * club: the API sends none and a note must stay anonymous. Reloads from page one each
  * time it enters composition.
  */
@@ -38,15 +38,10 @@ fun CommunityNotesSection(
     allowsReport: Boolean = true,
 ) {
     val language = state.language
-    var tab by remember(bookId) { mutableStateOf(AnnotationKind.NOTE) }
-    val noteModel = state.product.communityNotes["$bookId#${AnnotationKind.NOTE}"] ?: CommunityNotesUiState()
-    val reviewModel = state.product.communityNotes["$bookId#${AnnotationKind.REVIEW}"] ?: CommunityNotesUiState()
-    val model = if (tab == AnnotationKind.REVIEW) reviewModel else noteModel
-    val inlineCount = if (tab == AnnotationKind.REVIEW) COMMUNITY_REVIEWS_PREVIEW else COMMUNITY_NOTES_PREVIEW
+    val model = state.product.communityNotes["$bookId#${AnnotationKind.REVIEW}"] ?: CommunityNotesUiState()
     var isShowingAll by remember(bookId) { mutableStateOf(false) }
     var openedReview by remember(bookId) { mutableStateOf<CommunityNote?>(null) }
     LaunchedEffect(bookId) {
-        actions.loadCommunityNotes(bookId, AnnotationKind.NOTE)
         actions.loadCommunityNotes(bookId, AnnotationKind.REVIEW)
     }
     val report: (CommunityNote) -> Unit = { note ->
@@ -65,25 +60,22 @@ fun CommunityNotesSection(
         )
         CommunityNotesInlineContent(
             bookId = bookId,
-            noteModel = noteModel,
-            reviewModel = reviewModel,
-            tab = tab,
-            onTabChange = { tab = it },
-            inlineCount = inlineCount,
+            model = model,
+            inlineCount = COMMUNITY_REVIEWS_PREVIEW,
             copy = copy,
             language = language,
             actions = actions,
             allowsReport = allowsReport,
             onSeeMore = {
-                actions.resetCommunityNotesSheet(bookId, tab)
-                actions.loadCommunityNotesPage(bookId, 1, tab)
+                actions.resetCommunityNotesSheet(bookId, AnnotationKind.REVIEW)
+                actions.loadCommunityNotesPage(bookId, 1, AnnotationKind.REVIEW)
                 isShowingAll = true
             },
             onOpenReview = { openedReview = it },
             onReport = report,
         )
         // The sheets live only while the inline content shows notes, as before.
-        if (model.phase == CommunityNotesPhase.Loaded && !(noteModel.notes.isEmpty() && reviewModel.notes.isEmpty())) {
+        if (model.phase == CommunityNotesPhase.Loaded && model.notes.isNotEmpty()) {
             openedReview?.let { review ->
                 CommunityNotesReviewSheet(review, copy, language, onDone = { openedReview = null }, onReport = report)
             }
@@ -91,8 +83,6 @@ fun CommunityNotesSection(
                 CommunityNotesAllSheet(
                     bookId = bookId,
                     model = model,
-                    tab = tab,
-                    onTabChange = { tab = it },
                     copy = copy,
                     language = language,
                     actions = actions,

@@ -6,7 +6,6 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.feature.clubs.vault.ClubVaultNoteSheet
 import com.bookclub.app.feature.userbook.components.BookPageSheet
 import com.bookclub.app.feature.userbook.components.PersonalBookDeleteReadingDialog
 import com.bookclub.app.feature.userbook.components.PersonalBookRemoveDialog
@@ -32,17 +31,6 @@ fun BookSheet(
                 }
             } else {
                 BookPageSheet(entry, state, copy, language, actions)
-            }
-        }
-        is ProductSheet.NoteEditor -> {
-            val entry = state.product.library.entries.firstOrNull { it.id == sheet.userBookId }
-            if (entry == null) {
-                SheetColumn {
-                    BookclubNotice(copy.text("bookLoadFailed", language), true)
-                    BookclubButton(copy.text("bookCancel", language), actions.dismissSheet, variant = BookclubButtonVariant.Text)
-                }
-            } else {
-                ClubVaultNoteSheet(sheet, entry, state, copy, language, actions)
             }
         }
         is ProductSheet.DeleteReading -> {

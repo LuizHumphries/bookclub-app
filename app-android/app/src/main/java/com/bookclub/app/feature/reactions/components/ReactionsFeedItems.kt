@@ -33,7 +33,7 @@ internal fun LazyListScope.reactionsFeedItems(
     activeClubBookId: String?,
     viewerMembershipId: String?,
     viewerName: String?,
-    viewerImage: String?,
+    viewerAvatarPreset: String?,
     pageReactionTarget: PageReactionTarget,
     onAudience: (ReactionProjection) -> Unit,
     onDelete: (ReactionProjection) -> Unit,
@@ -93,7 +93,7 @@ internal fun LazyListScope.reactionsFeedItems(
                         activeClubBookId = activeClubBookId,
                         viewerMembershipId = viewerMembershipId,
                         viewerName = viewerName,
-                        viewerImage = viewerImage,
+                        viewerAvatarPreset = viewerAvatarPreset,
                         onAudience = onAudience,
                         onDelete = onDelete,
                     )
@@ -108,7 +108,7 @@ internal fun LazyListScope.reactionsFeedItems(
                         activeClubBookId = activeClubBookId,
                         viewerMembershipId = viewerMembershipId,
                         viewerName = viewerName,
-                        viewerImage = viewerImage,
+                        viewerAvatarPreset = viewerAvatarPreset,
                         onDelete = onPageDelete,
                         onAudience = onPageAudience,
                     )

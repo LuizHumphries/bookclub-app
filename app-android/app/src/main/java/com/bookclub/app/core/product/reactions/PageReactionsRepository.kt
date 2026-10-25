@@ -1,6 +1,5 @@
 package com.bookclub.app.core.product.reactions
 
-import com.bookclub.app.core.network.ApiBinaryResponse
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.product.ProductRepository.Companion.MAX_PAGES
 import com.bookclub.app.core.product.ProductRepository.Companion.mutationId
@@ -27,19 +26,6 @@ internal class PageReactionsRepository(
         clubBookId: String,
         pageLimit: Int,
     ): List<APIClubBookPageReaction> = pageReactionService.listClubBookReactions(clubId, clubBookId, pageLimit)
-
-    override suspend fun getUserBookPageReactionMedia(
-        userBookId: String,
-        bookPage: Int,
-        reactionId: String,
-    ): ApiBinaryResponse = pageReactionService.getMedia(userBookId, bookPage, reactionId)
-
-    override suspend fun getClubBookPageReactionMedia(
-        clubId: String,
-        clubBookId: String,
-        bookPage: Int,
-        reactionId: String,
-    ): ApiBinaryResponse = pageReactionService.getMedia(clubId, clubBookId, bookPage, reactionId)
 
     override suspend fun createUserBookPageReaction(
         userBookId: String,

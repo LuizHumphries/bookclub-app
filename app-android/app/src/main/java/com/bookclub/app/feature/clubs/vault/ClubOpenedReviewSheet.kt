@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.core.product.clubs.SharedClubBookEntry
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.*
@@ -71,7 +70,6 @@ internal fun ClubOpenedReviewSheet(
                 isViewer = opened.membershipId == viewerMembershipId,
                 viewerRating = viewerRating,
                 viewerTrackedPages = viewerTrackedPages,
-                tab = AnnotationKind.REVIEW,
                 fullReviewId = annotationId,
             )
         }

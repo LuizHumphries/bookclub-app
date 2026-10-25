@@ -17,8 +17,6 @@ interface ClubsApi {
 
     suspend fun getClub(id: String): Club
 
-    suspend fun getClubImage(clubId: String, revision: String? = null): ClubImageResponse
-
     suspend fun getClubLeaderboard(
         clubId: String,
         metric: String = "tracked_pages",
@@ -27,7 +25,7 @@ interface ClubsApi {
     suspend fun createClub(
         name: String,
         description: String?,
-        image: String?,
+        avatarPreset: String?,
         readingMode: String = "free_choice",
         sharedReadingDurationDays: Int = 30,
         lateJoinPolicy: String = "wait_for_next",
@@ -39,9 +37,9 @@ interface ClubsApi {
         id: String,
         name: String? = null,
         description: String? = null,
-        image: String? = null,
+        avatarPreset: String? = null,
         includeDescription: Boolean = false,
-        includeImage: Boolean = false,
+        includeAvatarPreset: Boolean = false,
         allowsReadingImport: Boolean? = null,
         readingMode: String? = null,
         sharedReadingDurationDays: Int? = null,

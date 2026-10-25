@@ -5,14 +5,13 @@ import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.ClubSettingsDraft
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.userbook.BookNoteDeletion
+import com.bookclub.app.feature.userbook.models.ReviewSaveResult
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.reactions.PageReactionAudienceUpdateRequest
 import com.bookclub.app.core.product.reactions.PageReactionCreateRequest
 import com.bookclub.app.core.product.reactions.PageReactionHideRequest
-import com.bookclub.app.core.product.reactions.PageReactionMediaRequest
 import com.bookclub.app.core.product.reactions.PageReactionMutationRequest
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.clubs.PastReadImportDraft
@@ -60,7 +59,6 @@ data class BookclubActions(
     val showSheet: (ProductSheet) -> Unit = {},
     val dismissSheet: () -> Unit = {},
     val dismissSheetKeepingSettingsDraft: () -> Unit = {},
-    val setNoteEditorDraftDirty: (Boolean) -> Unit = {},
     val dismissInvitationSheet: (Long) -> Unit = {},
     val clearToast: () -> Unit = {},
     val clearAcceptedClubFeedback: () -> Unit = {},
@@ -83,19 +81,14 @@ data class BookclubActions(
     val correctCompletion: (String) -> Unit = {},
     val setBookRating: (String, Double?) -> Unit = { _, _ -> },
     val loadUserBookAnnotations: (String, Boolean) -> Unit = { _, _ -> },
-    val setBookNotes: (String, List<String>) -> Unit = { _, _ -> },
-    val setBookNotesAudience: (String, List<String>, UserBookAnnotationAudience, Boolean) -> Unit = { _, _, _, _ -> },
-    val addBookReview: (String, String, UserBookAnnotationAudience, Boolean) -> Unit = { _, _, _, _ -> },
-    val updateBookReviewText: (String, String, String) -> Unit = { _, _, _ -> },
-    val setBookNoteSharedWithCommunity: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    val saveBookReview: (String, String?, String, Boolean, (ReviewSaveResult) -> Unit) -> Unit = { _, _, _, _, _ -> },
+    val deleteBookReview: (String, String) -> Unit = { _, _ -> },
     val loadCommunityNotes: (String, String?) -> Unit = { _, _ -> },
     val loadCommunityNotesPage: (String, Int, String?) -> Unit = { _, _, _ -> },
     val resetCommunityNotesSheet: (String, String?) -> Unit = { _, _ -> },
     val updateBookNoteAudience: (String, String, UserBookAnnotationAudience) -> Unit = { _, _, _ -> },
-    val updateBookNoteAudienceAndSharing: (String, String, UserBookAnnotationAudience?, Boolean?) -> Unit = { _, _, _, _ -> },
     val loadAnnotationAudienceOptions: (String, Boolean) -> Unit = { _, _ -> },
     val clearBookOperationError: (String) -> Unit = {},
-    val deleteBookNote: (String, BookNoteDeletion) -> Unit = { _, _ -> },
     val saveBookReaction: (String, ReactionKind, Int?, String?, String?, UserBookAnnotationAudience) -> Unit =
         { _, _, _, _, _, _ -> },
     val deleteBookReaction: (String, String) -> Unit = { _, _ -> },
@@ -106,7 +99,6 @@ data class BookclubActions(
     val deletePageReaction: (PageReactionMutationRequest) -> Unit = {},
     val updatePageReactionAudience: (PageReactionAudienceUpdateRequest) -> Unit = {},
     val hidePageReactionFromClub: (PageReactionHideRequest) -> Unit = {},
-    val loadPageReactionMedia: suspend (PageReactionMediaRequest) -> ByteArray? = { null },
     val removeBook: (String) -> Unit = {},
     val addClubBookToLibrary: (String, String) -> Unit = { _, _ -> },
     val deleteReading: (String, String) -> Unit = { _, _ -> },
@@ -114,7 +106,8 @@ data class BookclubActions(
     val startNameEdit: () -> Unit = {},
     val updateDraftName: (String) -> Unit = {},
     val saveName: () -> Unit = {},
-    val removeProfileImage: () -> Unit = {},
+    val startAvatarEdit: () -> Unit = {},
+    val saveAvatarPreset: (String?) -> Unit = {},
     val sendVerificationEmail: () -> Unit = {},
     val resendEmailVerification: () -> Unit = {},
     val startPasswordChange: () -> Unit = {},
@@ -146,10 +139,7 @@ data class BookclubActions(
     val loadClub: (String, Boolean) -> Unit = { _, _ -> },
     val updateCreateClubName: (String) -> Unit = {},
     val updateCreateClubDescription: (String) -> Unit = {},
-    val selectCreateClubImage: (ByteArray) -> Unit = {},
-    val removeCreateClubImage: () -> Unit = {},
-    val selectClubSettingsImage: (String, ByteArray) -> Unit = { _, _ -> },
-    val removeClubSettingsImage: (String) -> Unit = {},
+    val setCreateClubAvatarPreset: (String?) -> Unit = {},
     val updateClubSettingsDraft: (ClubSettingsDraft) -> Unit = {},
     val setCreateClubAllowsReadingImport: (Boolean) -> Unit = {},
     val setCreateClubReadingRules: (String, Int, String) -> Unit = { _, _, _ -> },

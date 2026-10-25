@@ -35,7 +35,6 @@ import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.reactions.PageReactionRow
 import com.bookclub.app.core.product.reactions.ReactionsScope
 import com.bookclub.app.feature.reactions.components.ReactionActionButton
-import com.bookclub.app.feature.reactions.models.PageReactionMediaSource
 import com.bookclub.app.feature.reactions.models.pageReactionAudienceIcon
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubDropdownMenuItem
@@ -52,13 +51,12 @@ internal fun PageReactionRowView(
     language: ProductLanguage,
     onDelete: () -> Unit,
     onAudience: () -> Unit,
-    mediaSource: PageReactionMediaSource?,
     onHide: (() -> Unit)?,
     onReport: () -> Unit,
     canMutateViewer: Boolean,
     viewerIdentityKnown: Boolean,
     viewerName: String?,
-    viewerImage: String?,
+    viewerAvatarPreset: String?,
 ) {
     val authorName = when {
         scope == ReactionsScope.Yours -> copy.text("reactionsYou", language)
@@ -124,8 +122,8 @@ internal fun PageReactionRowView(
                     )
                     BookclubAvatar(
                         name = memberIdentityName,
-                        localPath = null,
-                        remoteReference = if (row.profileRestricted) null else if (row.isViewer || scope == ReactionsScope.Yours) viewerImage ?: row.authorImage else row.authorImage,
+                        id = if (row.profileRestricted) "" else row.membershipId.orEmpty(),
+                        preset = if (row.profileRestricted) null else if (row.isViewer || scope == ReactionsScope.Yours) viewerAvatarPreset ?: row.authorAvatarPreset else row.authorAvatarPreset,
                         size = BookclubSpace.avatarDefault,
                     )
                 }
@@ -133,8 +131,8 @@ internal fun PageReactionRowView(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BookclubAvatar(
                         name = memberIdentityName,
-                        localPath = null,
-                        remoteReference = row.authorImage,
+                        id = if (row.profileRestricted) "" else row.membershipId.orEmpty(),
+                        preset = if (row.profileRestricted) null else row.authorAvatarPreset,
                         size = BookclubSpace.avatarDefault,
                     )
                     Text(
@@ -168,7 +166,6 @@ internal fun PageReactionRowView(
                     PageReactionContentView(
                         content = row.content,
                         restricted = row.contentRestricted,
-                        mediaSource = mediaSource,
                         copy = copy,
                         language = language,
                         owned = isOwned,

@@ -34,7 +34,7 @@ fun AccountScreen(
     val account = state.product.account
 
     BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Literary) {
-        IdentityHeader(user, account.localImagePath, copy, language)
+        IdentityHeader(user, copy, language)
 
         if (account.sessionIsMemoryOnly) {
             BookclubNotice(copy.text("sessionNotPersisted", language), isError = true)

@@ -13,25 +13,31 @@ import com.bookclub.app.core.product.library.*
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.userbook.*
-import com.bookclub.app.core.settings.ProfileImageException
-import com.bookclub.app.core.settings.ProfileImageStore
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-/** Profile name and image, password change and account deletion. */
+/** Profile name and avatar preset, password change and account deletion. */
 internal class AccountController(
     store: SessionStore,
     private val repository: AuthRepository,
     private val copy: ProductCopy,
-    private val profileImages: ProfileImageStore,
     private val authMessages: AuthMessages,
     host: AccountHost,
 ) : AccountHost by host {
     private val mutableState = store.mutableState
     private val viewModelScope = store.scope
     private val updateAccountState = store::updateAccountState
+
+    fun startAvatarEdit() {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    account = current.product.account.copy(profileError = null),
+                    sheet = ProductSheet.EditAvatar,
+                )
+            )
+        }
+    }
 
     fun startNameEdit() {
         val user = (mutableState.value.session as? SessionState.Authenticated)?.user ?: return
@@ -98,20 +104,19 @@ internal class AccountController(
         }
     }
 
-    fun removeProfileImage() {
+    /** Saves a preset key, or null for initials, and closes the sheet on success. */
+    fun saveAvatarPreset(preset: String?) {
         updateAccountState { it.copy(isUpdatingProfile = true, profileError = null) }
         viewModelScope.launch {
-            when (val result = repository.clearAvatar()) {
+            when (val result = repository.updateAvatarPreset(preset)) {
                 is AuthResult.Authenticated -> {
-                    withContext(Dispatchers.IO) { profileImages.clear() }
                     installAuthenticatedUser(result.user)
                     mutableState.update { current ->
                         current.copy(
                             product = current.product.copy(
-                                account = current.product.account.copy(
-                                    isUpdatingProfile = false,
-                                    localImagePath = null,
-                                ),
+                                account = current.product.account.copy(isUpdatingProfile = false),
+                                sheet = null,
+                                sheetBackStack = emptyList(),
                                 toast = copy.text("savedToast", current.language),
                             )
                         )

@@ -27,7 +27,7 @@ data class AuthUser(
     val name: String? = null,
     val email: String? = null,
     val emailVerified: Boolean? = null,
-    val image: String? = null,
+    val avatarPreset: String? = null,
 ) {
     val displayName: String get() = name?.takeIf(String::isNotBlank) ?: email ?: "Bookclub reader"
 }
@@ -288,9 +288,9 @@ class AuthRepository(
         buildJsonObject { put("name", name) }.toString()
     )
 
-    /** Photo uploads are gone: clearing the avatar sends a null preset, which shows initials. */
-    suspend fun clearAvatar(): AuthResult = updateAccount(
-        buildJsonObject { put("avatarPreset", JsonNull) }.toString()
+    /** Photo uploads are gone: a preset key picks a built-in avatar, null shows initials. */
+    suspend fun updateAvatarPreset(preset: String?): AuthResult = updateAccount(
+        buildJsonObject { put("avatarPreset", preset?.let(::JsonPrimitive) ?: JsonNull) }.toString()
     )
 
     private suspend fun updateAccount(body: String): AuthResult = when (

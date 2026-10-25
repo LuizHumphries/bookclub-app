@@ -58,7 +58,7 @@ internal fun ReactionRow(
     canMutateViewer: Boolean,
     viewerIdentityKnown: Boolean,
     viewerName: String?,
-    viewerImage: String?,
+    viewerAvatarPreset: String?,
 ) {
     var menuOpen by remember(row.annotationId, scope) { mutableStateOf(false) }
     val viewerCanMutate = canMutateViewer &&
@@ -110,8 +110,8 @@ internal fun ReactionRow(
                     )
                     BookclubAvatar(
                         name = memberIdentityName,
-                        localPath = null,
-                        remoteReference = if (row.profileRestricted) null else if (row.isViewer || scope == ReactionsScope.Yours) viewerImage ?: row.authorImage else row.authorImage,
+                        id = if (row.profileRestricted) "" else row.membershipId.orEmpty(),
+                        preset = if (row.profileRestricted) null else if (row.isViewer || scope == ReactionsScope.Yours) viewerAvatarPreset ?: row.authorAvatarPreset else row.authorAvatarPreset,
                         size = BookclubSpace.avatarDefault,
                     )
                 }
@@ -122,8 +122,8 @@ internal fun ReactionRow(
                 ) {
                     BookclubAvatar(
                         name = memberIdentityName,
-                        localPath = null,
-                        remoteReference = row.authorImage,
+                        id = if (row.profileRestricted) "" else row.membershipId.orEmpty(),
+                        preset = if (row.profileRestricted) null else row.authorAvatarPreset,
                         size = BookclubSpace.avatarDefault,
                     )
                     Text(

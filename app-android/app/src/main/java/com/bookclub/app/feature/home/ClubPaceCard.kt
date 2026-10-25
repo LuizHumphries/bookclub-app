@@ -33,7 +33,7 @@ import com.bookclub.app.ui.components.BookclubChevron
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
-import com.bookclub.app.ui.components.BookclubClubMark
+import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubProgressBar
 import com.bookclub.app.ui.components.bookclubPress
@@ -80,7 +80,7 @@ internal fun ClubPaceCard(
             verticalAlignment = Alignment.Top,
         ) {
             val displayName = projection.club.displayName(copy, language)
-            BookclubClubMark(displayName, projection.club.visibleImage)
+            BookclubAvatar(displayName, if (projection.club.isRestricted) "" else projection.club.id, projection.club.visibleAvatarPreset, BookclubSpace.clubMarkLarge)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(displayName, style = BookclubThemeValues.type.headlineSmall)
                 Text(

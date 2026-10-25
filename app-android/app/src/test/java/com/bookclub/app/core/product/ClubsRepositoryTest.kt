@@ -27,7 +27,7 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
         repository.createClub(
             name = "Readers",
             description = null,
-            image = null,
+            avatarPreset = null,
             readingMode = "shared_reading",
             sharedReadingDurationDays = 30,
             lateJoinPolicy = "join_current",
@@ -59,14 +59,14 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
         server.enqueue(
             MockResponse.Builder()
                 .code(201)
-                .body("""{"id":"club-1","name":"Readers","description":"Books","image":"image-ref"}""")
+                .body("""{"id":"club-1","name":"Readers","description":"Books","avatarPreset":"book-03"}""")
                 .build()
         )
 
         repository.createClub(
             name = "Readers",
             description = "Books",
-            image = "image-ref",
+            avatarPreset = "book-03",
             readingMode = "free_choice",
             sharedReadingDurationDays = 30,
             lateJoinPolicy = "join_current",
@@ -76,29 +76,25 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
 
         val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
         assertEquals("Books", body["description"]?.toString()?.trim('"'))
-        assertFalse(body.containsKey("image"))
+        assertEquals("book-03", body["avatarPreset"]?.toString()?.trim('"'))
         assertFalse(body.containsKey("sharedReadingDurationDays"))
         assertFalse(body.containsKey("lateJoinPolicy"))
         assertEquals("true", body["allowsReadingImport"]?.toString())
     }
 
     @Test
-    fun managedImageFailureKeepsClubMetadataAndCompactReferenceForPlaceholder() = runBlocking {
+    fun getClubDecodesAvatarPreset() = runBlocking {
         credentials.write(CredentialKey.SessionToken, "club-session")
-        val reference = "/v1/clubs/club-1/image?v=revision-1"
         server.enqueue(
             MockResponse.Builder()
                 .code(200)
-                .body("""{"id":"club-1","name":"Readers","image":"$reference"}""")
+                .body("""{"id":"club-1","name":"Readers","avatarPreset":"book-07"}""")
                 .build()
         )
-        server.enqueue(MockResponse.Builder().code(503).body("{}" ).build())
 
         val club = repository.getClub("club-1")
 
-        assertEquals("Readers", club.name)
-        assertEquals(reference, club.image)
-        assertEquals("Bearer club-session", server.takeRequest().headers["Authorization"])
+        assertEquals("book-07", club.avatarPreset)
         assertEquals("Bearer club-session", server.takeRequest().headers["Authorization"])
     }
 
@@ -112,9 +108,9 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
             id = "club-1",
             name = null,
             description = null,
-            image = null,
+            avatarPreset = null,
             includeDescription = false,
-            includeImage = false,
+            includeAvatarPreset = false,
             allowsReadingImport = true,
             mutationId = "settings-1",
         )
@@ -132,16 +128,16 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
     @Test
     fun clubSettingsIncludeExplicitlyEditedIdentityFields(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(
-            """{"id":"club-1","name":"New name","description":"New description","image":"new-image","allowsReadingImport":true}"""
+            """{"id":"club-1","name":"New name","description":"New description","avatarPreset":"book-05","allowsReadingImport":true}"""
         ).build())
 
         val updated = repository.updateClub(
             id = "club-1",
             name = "New name",
             description = "New description",
-            image = "new-image",
+            avatarPreset = "book-05",
             includeDescription = true,
-            includeImage = true,
+            includeAvatarPreset = true,
             allowsReadingImport = true,
             mutationId = "settings-2",
         )
@@ -150,7 +146,7 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
         val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
         assertEquals("New name", body["name"]?.toString()?.trim('"'))
         assertEquals("New description", body["description"]?.toString()?.trim('"'))
-        assertFalse(body.containsKey("image"))
+        assertEquals("book-05", body["avatarPreset"]?.toString()?.trim('"'))
         assertEquals("settings-2", body["clientMutationId"]?.toString()?.trim('"'))
         assertEquals("New name", updated.name)
     }

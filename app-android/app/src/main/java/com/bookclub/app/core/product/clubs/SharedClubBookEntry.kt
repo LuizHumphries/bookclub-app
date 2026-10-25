@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 data class SharedClubBookAnnotationProfile(
     val userId: String,
     val displayName: String,
-    val image: String? = null,
+    val avatarPreset: String? = null,
 )
 
 @Serializable
@@ -41,14 +41,14 @@ data class SharedClubBookAnnotation(
                 return ClubUser(
                     id = profile?.userId ?: "restricted-$membershipId",
                     name = null,
-                    image = null,
+                    avatarPreset = null,
                     isRestricted = true,
                 )
             }
             return ClubUser(
                 id = profile.userId,
                 name = profile.displayName,
-                image = profile.image,
+                avatarPreset = profile.avatarPreset,
             )
         }
 }

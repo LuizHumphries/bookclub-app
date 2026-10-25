@@ -13,7 +13,6 @@ internal class ClubSnapshotRepository(
     private val clubs: ClubsApi,
     private val books: ClubBooksApi,
     private val readings: ClubReadingsApi,
-    private val images: ClubImageHydrator,
 ) : ClubSnapshotApi {
     override suspend fun getClubSnapshot(id: String): ClubSnapshot = coroutineScope {
         val club = async { clubs.getClub(id) }
@@ -38,14 +37,13 @@ internal class ClubSnapshotRepository(
      * through [getClubSnapshot].
      */
     override suspend fun getClubSummarySnapshot(club: Club): ClubSnapshot = coroutineScope {
-        val hydratedClub = images.hydrateClubImage(club)
         val memberships = async { runCatching { clubs.listClubMemberships(club.id) } }
         val books = async { runCatching { books.listClubBooks(club.id) } }
         val readings = async { runCatching { readings.listClubReadings(club.id) } }
         val membershipResult = memberships.await().getOrNull()
         val bookResult = books.await().getOrNull()
         ClubSnapshot(
-            club = hydratedClub,
+            club = club,
             memberships = membershipResult?.memberships.orEmpty(),
             membershipPolicy = membershipResult?.policy,
             books = bookResult?.clubBooks.orEmpty(),

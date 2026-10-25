@@ -5,11 +5,9 @@ import androidx.compose.ui.semantics.role
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
 import com.bookclub.app.core.product.clubs.ClubMembership
 import com.bookclub.app.core.product.clubs.ClubReading
 import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
 import com.bookclub.app.feature.clubs.models.ClubCapabilities
 import com.bookclub.app.feature.clubs.detail.models.ClubLeaderboardProjection
 import com.bookclub.app.feature.clubs.detail.models.ClubLeaderboardRow
@@ -88,16 +86,6 @@ internal fun latestViewerReading(snapshot: ClubSnapshot?): ClubReading? {
     snapshot ?: return null
     val viewerId = snapshot.club.viewerMembership?.id ?: return null
     return latestOpenReadings(snapshot.readings)[viewerId]
-}
-
-/** ClubVault's contextual default is narrow only when this exact ClubBook is writable. */
-internal fun defaultClubVaultNoteAudience(
-    options: List<ClubBookAudienceOption>,
-    currentClubBookId: String,
-): UserBookAnnotationAudience = if (options.any { it.clubBookId == currentClubBookId }) {
-    UserBookAnnotationAudience.selectedClubs(listOf(currentClubBookId))
-} else {
-    UserBookAnnotationAudience.AllClubs
 }
 
 internal fun membershipRole(copy: ProductCopy, language: ProductLanguage, role: String): String = copy.text(

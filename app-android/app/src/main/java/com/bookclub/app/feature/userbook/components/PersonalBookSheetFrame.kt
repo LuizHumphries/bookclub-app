@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
 import com.bookclub.app.ui.components.BookclubNookArtBackground
 import com.bookclub.app.ui.components.NookSheetHandle
@@ -45,7 +47,10 @@ internal fun PersonalBookSheetFrame(
         modifier = Modifier.testTag(tag),
         dragHandle = null,
     ) {
-        Box(modifier = if (fillMaxHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
+        Box(
+            modifier = (if (fillMaxHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                .semantics { testTagsAsResourceId = true },
+        ) {
             BookclubNookArtBackground(Modifier.align(Alignment.TopCenter))
             NookSheetHandle(Modifier.align(Alignment.TopCenter))
             Column(

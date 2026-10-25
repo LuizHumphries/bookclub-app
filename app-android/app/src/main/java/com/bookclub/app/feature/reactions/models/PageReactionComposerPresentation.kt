@@ -1,12 +1,13 @@
 package com.bookclub.app.feature.reactions.models
 
-import android.util.Base64
 import androidx.compose.material3.Text
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
 import com.bookclub.app.core.product.clubs.ClubSummary
+import com.bookclub.app.core.product.reactions.PAGE_REACTION_CHARACTER_LIMIT
 import com.bookclub.app.core.product.reactions.PageReactionContentInput
+import com.bookclub.app.core.product.reactions.pageReactionCharacterCount
 
 internal fun pageReactionAudienceRows(
     allClubs: List<ClubSummary>,
@@ -49,33 +50,14 @@ internal fun pageReactionAudienceSummary(
     }
 }
 
-internal fun pageReactionDraftContent(
-    media: PickedPageReactionMedia?,
-    text: String,
-    altText: String,
-): PageReactionContentInput? {
-    if (media != null) {
-        val trimmedAlt = altText.trim()
-        if (trimmedAlt.isEmpty() || trimmedAlt.codePointCount(0, trimmedAlt.length) > 300) return null
-        val trimmedCaption = text.trim().takeIf(String::isNotEmpty)
-        if (trimmedCaption != null && trimmedCaption.codePointCount(0, trimmedCaption.length) > 280) return null
-        val dataUrl = "data:${media.mimeType};base64,${Base64.encodeToString(media.bytes, Base64.NO_WRAP)}"
-        return when (media.kind) {
-            PageReactionMediaKind.Image -> PageReactionContentInput.Image(dataUrl, trimmedAlt, trimmedCaption)
-            PageReactionMediaKind.Gif -> PageReactionContentInput.Gif(dataUrl, trimmedAlt, trimmedCaption)
-        }
-    }
+/** Text plus at most one emoji, or a lone emoji; 200 code points in all (matches iOS). */
+internal fun pageReactionDraftContent(text: String, emoji: String?): PageReactionContentInput? {
     val value = text.trim()
-    if (value.isEmpty() || value.codePointCount(0, value.length) > 200) return null
-    return if (isSingleRGIEmoji(value)) PageReactionContentInput.Emoji(value)
-    else PageReactionContentInput.Text(value)
-}
-
-internal fun isSingleRGIEmoji(value: String): Boolean {
-    if (value.codePointCount(0, value.length) != 1) return false
-    val codePoint = value.codePointAt(0)
-    return android.icu.lang.UCharacter.hasBinaryProperty(
-        codePoint,
-        android.icu.lang.UProperty.EMOJI_PRESENTATION,
-    )
+    val chosen = emoji?.takeIf(String::isNotEmpty)
+    if (pageReactionCharacterCount(value, chosen) > PAGE_REACTION_CHARACTER_LIMIT) return null
+    return when {
+        value.isEmpty() && chosen == null -> null
+        value.isEmpty() -> PageReactionContentInput.Emoji(chosen!!)
+        else -> PageReactionContentInput.Text(value, chosen)
+    }
 }

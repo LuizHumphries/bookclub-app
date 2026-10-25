@@ -44,10 +44,3 @@ data class PageReactionHideRequest(
     val bookPage: Int,
     val reactionId: String,
 )
-
-/** Protected media fetch input; [bookPage] remains the immutable range start. */
-data class PageReactionMediaRequest(
-    val target: PageReactionTarget,
-    val bookPage: Int,
-    val reactionId: String,
-)

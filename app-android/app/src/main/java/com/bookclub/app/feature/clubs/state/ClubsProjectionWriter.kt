@@ -74,11 +74,6 @@ internal class ClubsProjectionWriter(
                     clubs = current.product.clubs.copy(
                         snapshots = if (snapshot == null) current.product.clubs.snapshots else
                             current.product.clubs.snapshots + (club.id to snapshot.copy(club = club)),
-                        settingsImageReferences = if (club.isRestricted) {
-                            current.product.clubs.settingsImageReferences - club.id
-                        } else {
-                            current.product.clubs.settingsImageReferences
-                        }
                     )
                 )
             )
@@ -116,8 +111,6 @@ internal class ClubsProjectionWriter(
                         transferPreviews = current.product.clubs.transferPreviews - clubId,
                         departedClubIds = current.product.clubs.departedClubIds + clubId,
                         settingsDraft = current.product.clubs.settingsDraft?.takeIf { it.clubId != clubId },
-                        settingsImageReferences = current.product.clubs.settingsImageReferences - clubId,
-                        imageErrors = current.product.clubs.imageErrors - clubId,
                         mutationMessage = null,
                         mutationErrorCode = null,
                     ),

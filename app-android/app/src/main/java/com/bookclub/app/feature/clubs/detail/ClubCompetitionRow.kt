@@ -90,7 +90,7 @@ internal fun ClubCompetitionRow(
                         BookclubThemeValues.colors.onSurfaceVariant.copy(alpha = BookclubLayout.leaderboardRankAlpha)
                     },
                 )
-                BookclubAvatar(name, null, membership?.user?.visibleImage, size = BookclubSpace.avatarDefault)
+                BookclubAvatar(name, if (membership?.user?.isRestricted == true) "" else membership?.user?.id.orEmpty(), membership?.user?.visibleAvatarPreset, size = BookclubSpace.avatarDefault)
             }
             Text(
                 name,

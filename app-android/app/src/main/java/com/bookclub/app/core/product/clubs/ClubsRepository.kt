@@ -21,28 +21,20 @@ import kotlinx.serialization.json.put
 
 internal class ClubsRepository(
     private val client: ApiClient,
-    private val images: ClubImageHydrator,
 ) : ClubsApi {
     override suspend fun listClubSummaries(): List<ClubSummary> {
-        val summaries = client
+        return client
             .executeDecoded<List<ClubListItemResponse>>(OperationId.LIST_CLUBS)
             .map(ClubListItemResponse::toSummary)
-        // Home renders the summary's Club mark, so hydrate this response shape too.
-        return images.hydrateClubSummaries(summaries)
     }
 
     /** Compatibility projection for callers that only need the Club identity. */
     override suspend fun listClubs(): List<Club> = listClubSummaries().map(ClubSummary::club)
 
-    override suspend fun getClub(id: String): Club = images.hydrateClubImage(
-        client.executeDecoded(
-            OperationId.GET_CLUB,
-            pathParameters = mapOf("clubId" to id),
-        )
+    override suspend fun getClub(id: String): Club = client.executeDecoded(
+        OperationId.GET_CLUB,
+        pathParameters = mapOf("clubId" to id),
     )
-
-    override suspend fun getClubImage(clubId: String, revision: String?): ClubImageResponse =
-        images.getClubImage(clubId, revision)
 
     override suspend fun getClubLeaderboard(
         clubId: String,
@@ -56,55 +48,53 @@ internal class ClubsRepository(
     override suspend fun createClub(
         name: String,
         description: String?,
-        image: String?,
+        avatarPreset: String?,
         readingMode: String,
         sharedReadingDurationDays: Int,
         lateJoinPolicy: String,
         allowsReadingImport: Boolean,
         mutationId: String,
-    ): Club = images.hydrateClubImage(
-        client.executeDecoded(
-            OperationId.CREATE_CLUB,
-            jsonBody = buildJsonObject {
-                put("name", name)
-                description?.let { put("description", it) }
-                put("clientMutationId", mutationId)
-                put("readingMode", readingMode)
-                if (readingMode == "shared_reading") {
-                    put("sharedReadingDurationDays", sharedReadingDurationDays)
-                    put("lateJoinPolicy", lateJoinPolicy)
-                }
-                put("allowsReadingImport", allowsReadingImport)
-            }.toString(),
-        )
+    ): Club = client.executeDecoded(
+        OperationId.CREATE_CLUB,
+        jsonBody = buildJsonObject {
+            put("name", name)
+            description?.let { put("description", it) }
+            avatarPreset?.let { put("avatarPreset", it) }
+            put("clientMutationId", mutationId)
+            put("readingMode", readingMode)
+            if (readingMode == "shared_reading") {
+                put("sharedReadingDurationDays", sharedReadingDurationDays)
+                put("lateJoinPolicy", lateJoinPolicy)
+            }
+            put("allowsReadingImport", allowsReadingImport)
+        }.toString(),
     )
 
     override suspend fun updateClub(
         id: String,
         name: String?,
         description: String?,
-        image: String?,
+        avatarPreset: String?,
         includeDescription: Boolean,
-        includeImage: Boolean,
+        includeAvatarPreset: Boolean,
         allowsReadingImport: Boolean?,
         readingMode: String?,
         sharedReadingDurationDays: Int?,
         lateJoinPolicy: String?,
         mutationId: String,
-    ): Club = images.hydrateClubImage(
-        client.executeDecoded(
-            OperationId.UPDATE_CLUB,
-            pathParameters = mapOf("clubId" to id),
-            jsonBody = buildJsonObject {
-                name?.let { put("name", it) }
-                if (includeDescription) put("description", description?.let(::JsonPrimitive) ?: JsonNull)
-                allowsReadingImport?.let { put("allowsReadingImport", it) }
-                readingMode?.let { put("readingMode", it) }
-                sharedReadingDurationDays?.let { put("sharedReadingDurationDays", it) }
-                lateJoinPolicy?.let { put("lateJoinPolicy", it) }
-                put("clientMutationId", mutationId)
-            }.toString(),
-        )
+    ): Club = client.executeDecoded(
+        OperationId.UPDATE_CLUB,
+        pathParameters = mapOf("clubId" to id),
+        jsonBody = buildJsonObject {
+            name?.let { put("name", it) }
+            if (includeDescription) put("description", description?.let(::JsonPrimitive) ?: JsonNull)
+            if (includeAvatarPreset) put("avatarPreset", avatarPreset?.let(::JsonPrimitive) ?: JsonNull)
+            allowsReadingImport?.let { put("allowsReadingImport", it) }
+            readingMode?.let { put("readingMode", it) }
+            sharedReadingDurationDays?.let { put("sharedReadingDurationDays", it) }
+            lateJoinPolicy?.let { put("lateJoinPolicy", it) }
+            put("clientMutationId", mutationId)
+        }.toString(),
     )
 
     override suspend fun deleteClub(id: String, mutationId: String): Unit = client.executeEmpty(
@@ -113,20 +103,16 @@ internal class ClubsRepository(
         jsonBody = mutationBody(mutationId),
     )
 
-    override suspend fun closeClub(id: String, mutationId: String): Club = images.hydrateClubImage(
-        client.executeDecoded(
-            OperationId.CLOSE_CLUB,
-            pathParameters = mapOf("clubId" to id),
-            jsonBody = mutationBody(mutationId),
-        )
+    override suspend fun closeClub(id: String, mutationId: String): Club = client.executeDecoded(
+        OperationId.CLOSE_CLUB,
+        pathParameters = mapOf("clubId" to id),
+        jsonBody = mutationBody(mutationId),
     )
 
-    override suspend fun reopenClub(id: String, mutationId: String): Club = images.hydrateClubImage(
-        client.executeDecoded(
-            OperationId.REOPEN_CLUB,
-            pathParameters = mapOf("clubId" to id),
-            jsonBody = mutationBody(mutationId),
-        )
+    override suspend fun reopenClub(id: String, mutationId: String): Club = client.executeDecoded(
+        OperationId.REOPEN_CLUB,
+        pathParameters = mapOf("clubId" to id),
+        jsonBody = mutationBody(mutationId),
     )
 
     override suspend fun leaveClub(id: String, mutationId: String): Unit = client.executeEmpty(
@@ -179,5 +165,5 @@ internal class ClubsRepository(
             "candidateMembershipId" to JsonPrimitive(candidateId),
             "clientMutationId" to JsonPrimitive(mutationId),
         ),
-    ).let { result -> result.copy(club = images.hydrateClubImage(result.club)) }
+    )
 }

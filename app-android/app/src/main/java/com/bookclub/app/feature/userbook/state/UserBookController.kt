@@ -95,13 +95,6 @@ internal class UserBookController(
         hydrateUserBook(userBookId, allowWhenNotVisible = true)
     }
 
-    fun setNoteEditorDraftDirty(dirty: Boolean) {
-        mutableState.update { current ->
-            if (current.product.noteEditorDraftDirty == dirty) current
-            else current.copy(product = current.product.copy(noteEditorDraftDirty = dirty))
-        }
-    }
-
     /** Loads concrete ClubBook targets for the personal note audience checklist. */
     fun loadAnnotationAudienceOptions(userBookId: String, force: Boolean = false) {
         val current = mutableState.value

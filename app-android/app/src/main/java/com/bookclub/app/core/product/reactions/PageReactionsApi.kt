@@ -1,6 +1,5 @@
 package com.bookclub.app.core.product.reactions
 
-import com.bookclub.app.core.network.ApiBinaryResponse
 import com.bookclub.app.core.product.ProductRepository.Companion.MAX_PAGES
 import com.bookclub.app.core.product.ProductRepository.Companion.mutationId
 import com.bookclub.app.core.product.clubs.*
@@ -19,19 +18,6 @@ interface PageReactionsApi {
         clubBookId: String,
         pageLimit: Int = MAX_PAGES,
     ): List<APIClubBookPageReaction>
-
-    suspend fun getUserBookPageReactionMedia(
-        userBookId: String,
-        bookPage: Int,
-        reactionId: String,
-    ): ApiBinaryResponse
-
-    suspend fun getClubBookPageReactionMedia(
-        clubId: String,
-        clubBookId: String,
-        bookPage: Int,
-        reactionId: String,
-    ): ApiBinaryResponse
 
     suspend fun createUserBookPageReaction(
         userBookId: String,

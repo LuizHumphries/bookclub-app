@@ -60,4 +60,3 @@ internal fun shouldAnimateClubJoin(): Boolean {
     }
 }
 
-internal const val CREATE_IMAGE_KEY = "__create__"

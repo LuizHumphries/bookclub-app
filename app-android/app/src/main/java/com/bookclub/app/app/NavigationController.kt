@@ -210,16 +210,7 @@ internal class NavigationController(
                 } else {
                     current.product.clubs.snapshots[sheet.clubId]?.club?.toSettingsDraft()
                 }
-                val retiredClubId = previousSettingsClubId?.takeUnless { it == sheet.clubId }
-                clubs.copy(
-                    settingsDraft = nextDraft,
-                    settingsImageReferences = retiredClubId?.let {
-                        clubs.settingsImageReferences - it
-                    } ?: clubs.settingsImageReferences,
-                    imageErrors = retiredClubId?.let {
-                        clubs.imageErrors - it
-                    } ?: clubs.imageErrors,
-                )
+                clubs.copy(settingsDraft = nextDraft)
             } else {
                 clubs
             }
@@ -227,7 +218,6 @@ internal class NavigationController(
                 product = current.product.copy(
                     clubs = clubsWithSettingsDraft,
                     sheet = sheet,
-                    noteEditorDraftDirty = false,
                     sheetBackStack = if (replacesBookManagement) {
                         current.product.sheetBackStack
                     } else if (changesSettingsIdentity) {
@@ -251,8 +241,6 @@ internal class NavigationController(
                 product = current.product.copy(
                     clubs = clubs.copy(
                         settingsDraft = clubs.settingsDraft?.takeIf { it.clubId != clubId },
-                        settingsImageReferences = clubs.settingsImageReferences - clubId,
-                        imageErrors = clubs.imageErrors - clubId,
                     ),
                 ),
             )
@@ -263,8 +251,6 @@ internal class NavigationController(
     fun dismissSheetKeepingSettingsDraft() {
         val before = mutableState.value.product.clubs
         val draft = before.settingsDraft
-        val staged = draft?.let { before.settingsImageReferences[it.clubId] }
-        val stagedError = draft?.let { before.imageErrors[it.clubId] }
         dismissSheet()
         if (draft == null) return
         settingsReturnClubId = draft.clubId
@@ -272,15 +258,7 @@ internal class NavigationController(
             val clubs = current.product.clubs
             current.copy(
                 product = current.product.copy(
-                    clubs = clubs.copy(
-                        settingsDraft = draft,
-                        settingsImageReferences = if (draft.clubId in before.settingsImageReferences) {
-                            clubs.settingsImageReferences + (draft.clubId to staged)
-                        } else {
-                            clubs.settingsImageReferences
-                        },
-                        imageErrors = stagedError?.let { clubs.imageErrors + (draft.clubId to it) } ?: clubs.imageErrors,
-                    ),
+                    clubs = clubs.copy(settingsDraft = draft),
                 ),
             )
         }
@@ -305,11 +283,7 @@ internal class NavigationController(
                 is ProductSheet.ClubInvite -> clubs.copy(
                     issuedInvitations = clubs.issuedInvitations - sheet.clubId,
                 )
-                is ProductSheet.ClubSettings -> clubs.copy(
-                    settingsDraft = null,
-                    settingsImageReferences = clubs.settingsImageReferences - sheet.clubId,
-                    imageErrors = clubs.imageErrors - sheet.clubId,
-                )
+                is ProductSheet.ClubSettings -> clubs.copy(settingsDraft = null)
                 ProductSheet.EnterClub -> clubs.copy(
                     invitationToken = "",
                     invitationIsInbound = false,
@@ -328,6 +302,7 @@ internal class NavigationController(
                     draftName = "",
                     profileError = null,
                 )
+                ProductSheet.EditAvatar -> current.product.account.copy(profileError = null)
                 ProductSheet.ChangePassword -> current.product.account.copy(
                     isChangingPassword = false,
                     resetMessage = null,
@@ -346,7 +321,6 @@ internal class NavigationController(
                     account = account,
                     clubs = clubs,
                     sheet = previous,
-                    noteEditorDraftDirty = false,
                     sheetBackStack = if (previous == null) emptyList()
                     else current.product.sheetBackStack.dropLast(1),
                 )

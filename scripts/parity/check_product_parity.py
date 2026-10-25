@@ -1130,15 +1130,11 @@ def check_reactions() -> None:
     for marker in (
         "internal enum class PageReactionComposerStep { Audience, Pages, Compose, Review }",
         "internal enum class PageReactionComposerAudience { OnlyYou, Everyone, Personalized }",
-        "internal enum class PageReactionMediaKind { Image, Gif }",
         "internal data class PageReactionComposerSeed(",
         "val step: PageReactionComposerStep = PageReactionComposerStep.Audience",
         "val audience: PageReactionComposerAudience = PageReactionComposerAudience.OnlyYou",
         "val text: String = \"\"",
-        "val altText: String = \"\"",
-        "val mediaBytes: ByteArray? = null",
-        "val mediaMimeType: String = \"image/jpeg\"",
-        "val mediaIsGif: Boolean = false",
+        "val emoji: String? = null",
         "PageReactionPersonalizedClubPickerDialog",
         "eligibleClubBookIDs",
         "seed: PageReactionComposerSeed = PageReactionComposerSeed()",
@@ -1149,19 +1145,17 @@ def check_reactions() -> None:
         "var step by remember(seed) { mutableStateOf(seed.step) }",
         "var audience by remember(seed) { mutableStateOf(seed.audience) }",
         "var text by remember(seed) { mutableStateOf(seed.text) }",
-        "var media by remember(seed) {",
-        "seed.mediaBytes?.let { bytes ->",
+        "var emoji by remember(seed) { mutableStateOf(seed.emoji) }",
         "PageReactionComposerStep.Audience ->",
         "PageReactionComposerStep.Pages ->",
         "PageReactionComposerStep.Compose ->",
         "PageReactionComposerStep.Review ->",
-        "ActivityResultContracts.GetContent()",
     ):
         if marker not in android_composer:
-            fail(f"Android Reactions composer is missing ordered blank/single-page/media support ({marker})")
-    for marker in ("bookPageEnd = null", "Base64.encodeToString(media.bytes, Base64.NO_WRAP)"):
+            fail(f"Android Reactions composer is missing ordered blank/single-page/emoji support ({marker})")
+    for marker in ("bookPageEnd = null"):
         if marker not in android_reactions:
-            fail(f"Android Reactions composer is missing single-page/media encoding ({marker})")
+            fail(f"Android Reactions composer is missing single-page encoding ({marker})")
     if "ReactionKind." in android_composer or "readingRecord" in android_composer:
         fail("Android PageReaction composer must not depend on emotion presets or reading records")
     for marker in (

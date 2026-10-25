@@ -221,10 +221,6 @@ internal class ProductSyncController(
                         val departed = current.product.clubs.departedClubIds - retiredDepartures
                         val visibleSummaries = clubProjection?.filterNot { it.club.id in departed }
                         val visibleClubs = visibleSummaries?.map(ClubSummary::club)
-                        val restrictedClubIds = visibleSummaries
-                            ?.filter { it.club.isRestricted }
-                            ?.mapTo(mutableSetOf(), { it.club.id })
-                            .orEmpty()
                         current.copy(
                             product = current.product.copy(
                                 library = old.copy(
@@ -240,8 +236,6 @@ internal class ProductSyncController(
                                 clubs = current.product.clubs.copy(
                                     summaries = visibleSummaries?.associateBy { it.club.id }
                                         ?: current.product.clubs.summaries,
-                                    settingsImageReferences = current.product.clubs.settingsImageReferences
-                                        .filterKeys { it !in restrictedClubIds },
                                     isLoadingList = false,
                                     listError = if (clubResult.isFailure) {
                                         copy.text("clubsLoadFailed", current.language)

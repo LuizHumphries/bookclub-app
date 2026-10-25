@@ -8,7 +8,6 @@ import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
-import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import java.util.concurrent.atomic.AtomicInteger
@@ -74,7 +73,6 @@ internal class ReadingFixture(
         copy = ProductCopy.load(context),
         preferences = AppPreferences(context),
         appIconManager = AppIconManager(context),
-        profileImages = ProfileImageStore(context),
     )
 
     fun close() {

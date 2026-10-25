@@ -1,8 +1,5 @@
 package com.bookclub.app.feature.clubs.create
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -12,7 +9,6 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.feature.clubs.models.CREATE_IMAGE_KEY
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton
@@ -20,24 +16,11 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.PageBackdrop
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
     val clubs = state.product.clubs
     val language = state.language
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            }
-            bytes?.let(actions.selectCreateClubImage)
-        }
-    }
     BookclubPage(
         flow = BookclubPageFlow.Form,
         backdrop = PageBackdrop.None,
@@ -52,6 +35,15 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
             nameError = clubs.createError?.takeIf { clubs.createName.isBlank() },
             onNameChange = actions.updateCreateClubName,
             onDescriptionChange = actions.updateCreateClubDescription,
+        )
+        ClubAvatarPicker(
+            clubName = clubs.createName,
+            clubId = "",
+            preset = clubs.createAvatarPreset,
+            copy = copy,
+            language = language,
+            onSelect = actions.setCreateClubAvatarPreset,
+            isDisabled = clubs.isCreating,
         )
         ClubCreateRulesSection(
             copy = copy,

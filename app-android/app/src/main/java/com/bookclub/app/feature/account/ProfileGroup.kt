@@ -1,10 +1,7 @@
 package com.bookclub.app.feature.account
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.bookclub.app.app.AccountUiState
@@ -17,7 +14,7 @@ import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubSettingsGroup
 import com.bookclub.app.ui.components.BookclubSettingsRow
-import com.bookclub.app.ui.components.BookclubTextButton
+import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -31,23 +28,19 @@ internal fun ProfileGroup(
 ) {
     BookclubSettingsGroup(copy.text("accountSectionProfile", language)) {
         BookclubSettingsRow(
-            title = copy.text("photoLabel", language),
+            title = copy.text("avatarLabel", language),
             note = account.profileError,
+            onClick = actions.startAvatarEdit,
+            showsChevron = true,
             trailing = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (!user.image.isNullOrBlank() || account.localImagePath != null) {
-                        BookclubTextButton(
-                            label = copy.text("photoRemove", language),
-                            onClick = actions.removeProfileImage,
-                            enabled = !account.isUpdatingProfile,
-                            color = BookclubThemeValues.colors.onSurfaceVariant,
-                        )
-                    }
-                }
+                BookclubAvatar(
+                    name = user.displayName,
+                    id = user.id.orEmpty(),
+                    preset = user.avatarPreset,
+                    size = BookclubSpace.avatarDefault,
+                )
             },
+            modifier = Modifier.testTag("account.avatar.change"),
         )
         BookclubDivider()
         BookclubSettingsRow(

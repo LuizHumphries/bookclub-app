@@ -8,7 +8,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.ui.components.BookclubField
 
 /**
- * Artwork, name and description. A restricted club shows placeholders until the member types, so
+ * Name and description. A restricted club shows placeholders until the member types, so
  * masked values are never presented as the club's own.
  */
 @Composable
@@ -17,18 +17,13 @@ fun ClubSettingsFields(
     language: ProductLanguage,
     isRestricted: Boolean,
     clubName: String,
-    imageReference: String?,
-    imageError: String?,
     name: String,
     description: String,
     nameWasEdited: Boolean,
     descriptionWasEdited: Boolean,
-    onPickImage: () -> Unit,
-    onRemoveImage: () -> Unit,
     onNameChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
 ) {
-    // Club photos are gone (API 2.5A); 2.5C replaces this slot with the preset picker.
     BookclubField(
         label = copy.text("clubSettingsNameLabel", language),
         placeholder = if (isRestricted && !nameWasEdited) {

@@ -12,7 +12,6 @@ import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
-import com.bookclub.app.core.settings.ProfileImageStore
 import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.TimeoutCancellationException
@@ -91,7 +90,6 @@ class StreakMonthPagingAndroidRuntimeTest {
                 copy = ProductCopy.load(context),
                 preferences = AppPreferences(context),
                 appIconManager = AppIconManager(context),
-                profileImages = ProfileImageStore(context),
             )
             store.put("streak-paging-test", vm)
         }

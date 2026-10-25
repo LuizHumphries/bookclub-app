@@ -9,21 +9,16 @@ import com.bookclub.app.core.product.library.*
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.userbook.*
-import com.bookclub.app.core.settings.ProfileImageException
-import com.bookclub.app.core.settings.ProfileImageStore
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.bookclub.app.feature.clubs.state.ClubLoadHost
 import com.bookclub.app.feature.clubs.state.ClubsProjectionWriter
 
-/** Create-Club and Club-settings drafts, image preparation and Club creation. */
+/** Create-Club and Club-settings drafts and Club creation. */
 internal class ClubDraftsController(
     store: SessionStore,
     private val productRepository: ProductRepository,
     private val copy: ProductCopy,
-    private val profileImages: ProfileImageStore,
     private val mutationIntents: MutationIntentStore,
     private val projection: ClubsProjectionWriter,
     helpers: SessionHelpers,
@@ -52,19 +47,8 @@ internal class ClubDraftsController(
             )
         }
 
-    fun selectCreateClubImage(data: ByteArray) = prepareClubImage(null, data)
-
-    fun removeCreateClubImage() = projection.updateClubsState {
-        it.copy(createImageReference = null, imageErrors = it.imageErrors - CREATE_CLUB_IMAGE_KEY)
-    }
-
-    fun selectClubSettingsImage(clubId: String, data: ByteArray) = prepareClubImage(clubId, data)
-
-    fun removeClubSettingsImage(clubId: String) = projection.updateClubsState {
-        it.copy(
-            settingsImageReferences = it.settingsImageReferences + (clubId to null),
-            imageErrors = it.imageErrors - clubId,
-        )
+    fun setCreateClubAvatarPreset(value: String?) = projection.updateClubsState {
+        it.copy(createAvatarPreset = value)
     }
 
     /** Updates the one active Club settings draft without tying it to a sheet subtree. */
@@ -96,7 +80,7 @@ internal class ClubDraftsController(
                 val club = productRepository.createClub(
                     name = name,
                     description = clubs.createDescription.trim().ifBlank { null },
-                    image = clubs.createImageReference,
+                    avatarPreset = clubs.createAvatarPreset,
                     readingMode = clubs.createReadingMode,
                     sharedReadingDurationDays = clubs.createSharedReadingDurationDays,
                     lateJoinPolicy = clubs.createLateJoinPolicy,
@@ -120,12 +104,11 @@ internal class ClubDraftsController(
                                 isCreating = false,
                                 createName = "",
                                 createDescription = "",
-                                createImageReference = null,
+                                createAvatarPreset = null,
                                 createAllowsReadingImport = true,
                                 createReadingMode = "shared_reading",
                                 createSharedReadingDurationDays = 30,
                                 createLateJoinPolicy = "join_current",
-                                imageErrors = current.product.clubs.imageErrors - CREATE_CLUB_IMAGE_KEY,
                                 createError = null,
                                 departedClubIds = current.product.clubs.departedClubIds - club.id,
                             ),
@@ -144,39 +127,5 @@ internal class ClubDraftsController(
                 }
             }
         }
-    }
-
-    private fun prepareClubImage(clubId: String?, data: ByteArray) {
-        val key = clubId ?: CREATE_CLUB_IMAGE_KEY
-        projection.updateClubsState { it.copy(imageErrors = it.imageErrors - key) }
-        viewModelScope.launch {
-            sessionRunCatching {
-                withContext(Dispatchers.Default) { profileImages.clubImageReference(data) }
-            }.onSuccess { reference ->
-                projection.updateClubsState {
-                    if (clubId == null) {
-                        it.copy(createImageReference = reference, imageErrors = it.imageErrors - key)
-                    } else {
-                        it.copy(
-                            settingsImageReferences = it.settingsImageReferences + (clubId to reference),
-                            imageErrors = it.imageErrors - key,
-                        )
-                    }
-                }
-            }.onFailure { error ->
-                val messageKey = if ((error as? ProfileImageException)?.message == "tooLarge") {
-                    "clubImageTooLarge"
-                } else {
-                    "clubImageFailed"
-                }
-                projection.updateClubsState {
-                    it.copy(imageErrors = it.imageErrors + (key to copy.text(messageKey, mutableState.value.language)))
-                }
-            }
-        }
-    }
-
-    private companion object {
-        const val CREATE_CLUB_IMAGE_KEY = "__create__"
     }
 }

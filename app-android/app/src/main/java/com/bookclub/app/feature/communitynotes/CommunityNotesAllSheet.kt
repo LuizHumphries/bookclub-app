@@ -22,12 +22,13 @@ import com.bookclub.app.app.CommunityNotesUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.communitynotes.CommunityNote
+import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 /**
- * Every note or review for the book, five per page. The review sheet that can open from
+ * Every review for the book, five per page. The review sheet that can open from
  * here is attached by the owner.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,8 +36,6 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 internal fun CommunityNotesAllSheet(
     bookId: String,
     model: CommunityNotesUiState,
-    tab: String,
-    onTabChange: (String) -> Unit,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
@@ -51,7 +50,7 @@ internal fun CommunityNotesAllSheet(
         modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("community-notes.sheet"),
     ) {
         val sheetScroll = rememberScrollState()
-        // A new page starts at its first note, not where the Next button was.
+        // A new page starts at its first review, not where the Next button was.
         LaunchedEffect(model.sheetPage) { sheetScroll.scrollTo(0) }
         Column(
             modifier = Modifier
@@ -66,11 +65,6 @@ internal fun CommunityNotesAllSheet(
                 modifier = Modifier.semantics { heading() },
                 style = BookclubThemeValues.type.headlineSmall,
             )
-            CommunityNotesKindPicker(tab, copy, language) {
-                onTabChange(it)
-                actions.resetCommunityNotesSheet(bookId, it)
-                actions.loadCommunityNotesPage(bookId, 1, it)
-            }
             model.sheetNotes.forEach { note ->
                 CommunityNoteRow(note, copy, language, onOpenReview = onOpenReview, onReport = onReport, allowsReport = allowsReport)
             }
@@ -84,8 +78,8 @@ internal fun CommunityNotesAllSheet(
                     isLoading = model.isLoadingSheet,
                     copy = copy,
                     language = language,
-                    onPrevious = { actions.loadCommunityNotesPage(bookId, model.sheetPage - 1, tab) },
-                    onNext = { actions.loadCommunityNotesPage(bookId, model.sheetPage + 1, tab) },
+                    onPrevious = { actions.loadCommunityNotesPage(bookId, model.sheetPage - 1, AnnotationKind.REVIEW) },
+                    onNext = { actions.loadCommunityNotesPage(bookId, model.sheetPage + 1, AnnotationKind.REVIEW) },
                 )
             }
         }
