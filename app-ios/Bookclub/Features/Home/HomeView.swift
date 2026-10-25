@@ -12,6 +12,8 @@ struct HomeView: View {
     let badges: BadgesStore?
     let onOpenBadges: () -> Void
     let streak: StreakStore?
+    let readingGoal: ReadingGoalStore?
+    let onOpenReadingGoal: () -> Void
 
     init(
         userName: String,
@@ -23,6 +25,8 @@ struct HomeView: View {
         badges: BadgesStore? = nil,
         onOpenBadges: @escaping () -> Void = {},
         streak: StreakStore? = nil,
+        readingGoal: ReadingGoalStore? = nil,
+        onOpenReadingGoal: @escaping () -> Void = {},
         greetingHour: Int = Calendar.current.component(.hour, from: Date())
     ) {
         self.userName = userName
@@ -34,6 +38,8 @@ struct HomeView: View {
         self.badges = badges
         self.onOpenBadges = onOpenBadges
         self.streak = streak
+        self.readingGoal = readingGoal
+        self.onOpenReadingGoal = onOpenReadingGoal
         _hour = State(initialValue: greetingHour)
     }
 
@@ -95,11 +101,12 @@ struct HomeView: View {
             await store.loadIfNeeded()
             if let badges { await badges.loadIfNeeded() }
             if let streak { await streak.refresh() }
+            if let readingGoal { await readingGoal.loadIfNeeded() }
         }
         // A progress mutation is also what can extend the streak.
         .onReceive(NotificationCenter.default.publisher(for: .bookclubBadgeAffectingMutationSucceeded)) { _ in
-            guard let streak else { return }
-            Task { await streak.refresh() }
+            if let streak { Task { await streak.refresh() } }
+            if let readingGoal { Task { await readingGoal.refresh() } }
         }
         .sheet(item: $dayLogModel) { model in
             StreakDayLogSheet(
@@ -142,6 +149,10 @@ struct HomeView: View {
             StreakCalendarSection(store: streak, copy: copy, language: settings.language) { day in
                 openDayLog(day, streak: streak)
             }
+        }
+
+        if let readingGoal {
+            ReadingGoalHomeCard(store: readingGoal, copy: copy, onOpen: onOpenReadingGoal)
         }
 
         HomeReadingCarousel(

@@ -13,4 +13,6 @@ struct APIUserBook: Decodable, Hashable, Sendable, Identifiable {
     let createdAt: String
     let updatedAt: String
     let book: APIBook
+    /// Calendar year a Want-to-read book is planned for. Absent for every other state.
+    var plannedYear: Int? = nil
 }

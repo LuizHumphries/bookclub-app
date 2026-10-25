@@ -68,7 +68,19 @@ extension UserBookService {
             path: "v1/user-books/\(userBookId)",
             body: UpdateUserBookRequest(
                 rating: .some(rating),
-                notes: nil,
+                clientMutationId: mutationID
+            ),
+            response: APIUserBook.self,
+            authenticated: true
+        ).value
+    }
+
+    /// The year a Want-to-read book is planned for. `nil` clears it.
+    func updatePlannedYear(userBookId: String, year: Int?, mutationID: String) async throws -> APIUserBook {
+        try await client.patch(
+            path: "v1/user-books/\(userBookId)",
+            body: UpdateUserBookRequest(
+                plannedYear: .some(year),
                 clientMutationId: mutationID
             ),
             response: APIUserBook.self,

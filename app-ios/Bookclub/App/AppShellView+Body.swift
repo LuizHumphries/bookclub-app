@@ -42,6 +42,7 @@ extension AppShellView {
             store.clearPendingMutationJournal()
             searchModel.clearPendingMutationJournal()
             badges.clearForSessionLoss()
+            readingGoal.clearForSessionLoss()
         }
         .onChange(of: authService.currentUser?.id) { _, accountID in
             changelogStep = 0
@@ -226,6 +227,7 @@ extension AppShellView {
     private func refreshReadingTimeZoneAndStreak() async {
         await pushSettingsModel.load(language: settings.language)
         await streak.refresh()
+        await readingGoal.refresh()
     }
 }
 

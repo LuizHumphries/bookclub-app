@@ -90,6 +90,9 @@ extension AppShellView {
         case .badges:
             BadgesView(store: badges)
                 .bookclubTabBarInset(tabBarHeight)
+        case .readingGoal:
+            ReadingGoalView(store: readingGoal, onOpenBook: open)
+                .bookclubTabBarInset(tabBarHeight)
         }
     }
 

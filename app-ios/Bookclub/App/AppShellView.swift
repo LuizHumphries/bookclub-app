@@ -23,6 +23,7 @@ struct AppShellView: View {
     @State var store: LibraryStore
     @State var badges: BadgesStore
     @State var streak: StreakStore
+    @State var readingGoal: ReadingGoalStore
     /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
     /// is nothing below one — and the vault is the only screen that sits between.
     /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
@@ -107,6 +108,12 @@ struct AppShellView: View {
         _streak = State(
             initialValue: StreakStore(
                 service: StreakService(client: authService.apiClient),
+                prepareReadingTimeZone: prepareReadingTimeZone
+            )
+        )
+        _readingGoal = State(
+            initialValue: ReadingGoalStore(
+                service: ReadingGoalService(client: authService.apiClient),
                 prepareReadingTimeZone: prepareReadingTimeZone
             )
         )

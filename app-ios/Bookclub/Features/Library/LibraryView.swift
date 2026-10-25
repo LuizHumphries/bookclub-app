@@ -22,6 +22,7 @@ struct LibraryView: View {
     @State private var isDateRangePresented = false
     @State private var customRangeStart = Calendar.current.date(byAdding: .month, value: -1, to: .now) ?? .now
     @State private var customRangeEnd = Date.now
+    @State private var plannedYearFailed = false
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -33,6 +34,20 @@ struct LibraryView: View {
             entry.selectedLibraryDate.map { Calendar.current.component(.year, from: $0) }
         }
         return Set(years + [currentYear]).sorted(by: >)
+    }
+
+    private var plannedYears: [Int] {
+        Set(store.books.compactMap { $0.isWantToRead ? $0.userBook.plannedYear : nil }).sorted()
+    }
+
+    private func setPlannedYear(_ year: Int?, for id: String) {
+        Task {
+            do {
+                try await store.setPlannedYear(year, for: id)
+            } catch {
+                plannedYearFailed = true
+            }
+        }
     }
 
     private func label(for filter: LibraryFilter) -> String {
@@ -113,6 +128,7 @@ struct LibraryView: View {
                             categories: LibraryQuery.categoryOptions(from: store.books, copy: copy),
                             copy: copy,
                             years: availableYears,
+                            plannedYears: plannedYears,
                             customRangeStart: $customRangeStart,
                             customRangeEnd: $customRangeEnd,
                             isDateRangePresented: $isDateRangePresented
@@ -146,7 +162,8 @@ struct LibraryView: View {
                                         entry: entry,
                                         copy: copy,
                                         namespace: namespace,
-                                        onOpen: { onOpenBook(entry.id) }
+                                        onOpen: { onOpenBook(entry.id) },
+                                        onSetPlannedYear: { setPlannedYear($0, for: entry.id) }
                                     )
                                 }
                             }
@@ -157,7 +174,8 @@ struct LibraryView: View {
                                 entries: entries,
                                 copy: copy,
                                 namespace: namespace,
-                                onOpenBook: { onOpenBook($0) }
+                                onOpenBook: { onOpenBook($0) },
+                                onSetPlannedYear: { setPlannedYear($1, for: $0) }
                             )
                             .transition(.opacity)
                         }
@@ -178,6 +196,9 @@ struct LibraryView: View {
             resolveInitialFilterIfNeeded()
         }
         .refreshable { await store.reload() }
+        .alert(copy.plannedYearFailed, isPresented: $plannedYearFailed) {
+            Button(copy.doneAction, role: .cancel) {}
+        }
     }
 
     private func resolveInitialFilterIfNeeded() {

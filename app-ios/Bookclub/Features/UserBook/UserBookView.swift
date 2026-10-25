@@ -3,7 +3,7 @@ import SwiftUI
 /// One book, as the reader owns it: the cover at size, where they are in it, what they
 /// gave it and what they wrote about it.
 ///
-/// Everything writable here is writable at the API: `rating` and `notes` are a PATCH on
+/// Everything writable here is writable at the API: `rating` and `plannedYear` are a PATCH on
 /// the user-book, the page and the status are POSTs on the reading record. The screen
 /// offers only the moves the current status allows, because the server rejects the rest.
 struct UserBookView: View {
@@ -120,6 +120,15 @@ struct UserBookView: View {
                         guard let record = records.first(where: { $0.id == id }) else { return }
                         model.askToDelete(reading: record)
                     }
+                )
+            }
+
+            if entry.isWantToRead {
+                PersonalBookPlannedYearSection(
+                    title: copy.plannedYearPickerTitle,
+                    plannedYear: entry.userBook.plannedYear,
+                    copy: copy,
+                    onChange: model.isWorking ? nil : { model.setPlannedYear($0) }
                 )
             }
 

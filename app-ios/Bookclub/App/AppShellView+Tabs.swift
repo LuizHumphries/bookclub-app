@@ -27,7 +27,11 @@ extension AppShellView {
                 onOpenBadges: {
                     navigation.path = [.badges]
                 },
-                streak: streak
+                streak: streak,
+                readingGoal: readingGoal,
+                onOpenReadingGoal: {
+                    navigation.path = [.readingGoal]
+                }
             )
         case .library:
             LibraryView(

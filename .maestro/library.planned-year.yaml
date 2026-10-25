@@ -1,0 +1,84 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - library.planned-year
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- tapOn:
+    id: tab.library
+- extendedWaitUntil:
+    visible:
+      text: "A Field Guide to Wonder"
+    timeout: 10000
+- tapOn:
+    text: "A Field Guide to Wonder"
+- scrollUntilVisible:
+    element:
+      id: book.planned-year
+    centerElement: true
+- tapOn:
+    id: book.planned-year
+- tapOn:
+    text: "Read in [0-9]{4}.*|Ler em [0-9]{4}.*|[0-9]{4}.*"
+    index: 0
+- assertVisible:
+    id: book.planned-year
+- tapOn:
+    text: "(Back|Voltar)"
+- tapOn:
+    id: tab.home
+- scrollUntilVisible:
+    element:
+      id: home.reading-goal.card
+    centerElement: true
+- tapOn:
+    id: home.reading-goal.card
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.planned
+    timeout: 10000
+- assertVisible:
+    text: "A Field Guide to Wonder"

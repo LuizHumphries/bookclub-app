@@ -163,6 +163,35 @@ def community_notes(book_id: str, page: int, limit: int = 20) -> dict:
     }
 
 
+def reading_goal_view(year: int, target: int | None, user_books: list[dict], time_zone: str) -> dict:
+    """The goal view for one year: nothing finished yet, planned books from the shelf."""
+    today = account_today(time_zone)
+    planned = [
+        {
+            "userBookId": item["id"],
+            "bookId": item["book"]["id"],
+            "title": item["book"]["title"],
+            "coverImageUrl": None,
+        }
+        for item in user_books
+        if item.get("plannedYear") == year
+    ]
+    return {
+        "year": year,
+        "targetBooks": target,
+        "finishedCount": 0,
+        "pace": None if target is None or year != today.year else {
+            "expectedBooks": 0.0,
+            "actualBooks": 0,
+            "asOf": today.isoformat(),
+        },
+        "reachedAt": None,
+        "plannedAndFinished": 0,
+        "finishedBooks": {"items": [], "page": 1, "limit": 20, "hasNextPage": False},
+        "plannedBooks": {"items": planned, "page": 1, "limit": 20, "hasNextPage": False},
+    }
+
+
 def user_book(external_id: str = "field-guide-to-wonder") -> dict:
     return {
         "id": USER_BOOK_ID,
@@ -254,6 +283,7 @@ class FixtureState:
             self.auth_attempts: dict[str, int] = {}
             self.auth_replacement_release = threading.Event()
             self.user_books: list[dict] = []
+            self.reading_goal_targets: dict[int, int] = {}
             self.reading_page = 0
             self.reading_time_zone = "UTC"
             self.reading_time_zone_events: list[dict] = []
@@ -497,6 +527,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 self._write(200, {"items": [], "families": []})
             elif path == "/v1/reading-stats":
                 self._write(200, reading_stats(STATE.reading_time_zone))
+            elif path.startswith("/v1/reading-goals/"):
+                year = int(path.rsplit("/", 1)[-1])
+                self._write(200, reading_goal_view(
+                    year, STATE.reading_goal_targets.get(year), STATE.user_books, STATE.reading_time_zone))
             elif path == "/v1/reading-calendar":
                 self._write(200, reading_calendar(parse_qs(parsed.query), STATE.reading_time_zone))
             elif path == "/v1/engagement-settings":
@@ -859,6 +893,20 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 STATE.age_requests.append(body)
             self._write(200, {"age": self._age()})
             return
+        if path.startswith("/v1/reading-goals/"):
+            year = int(path.rsplit("/", 1)[-1])
+            with STATE.lock:
+                if year < account_today(STATE.reading_time_zone).year:
+                    self._write(409, {"code": "READING_GOAL_YEAR_READ_ONLY", "message": "Past years are read-only."})
+                    return
+                target = int(body.get("targetBooks", 0))
+                if target > 0:
+                    STATE.reading_goal_targets[year] = target
+                else:
+                    STATE.reading_goal_targets.pop(year, None)
+                self._write(200, reading_goal_view(
+                    year, STATE.reading_goal_targets.get(year), STATE.user_books, STATE.reading_time_zone))
+            return
         print("fixture: unexpected PUT route", flush=True)
         self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
 
@@ -880,6 +928,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                         review[key] = body[key]
                 self._write(200, review)
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
+                if STATE.user_books and "plannedYear" in body:
+                    STATE.user_books[0]["plannedYear"] = body["plannedYear"]
                 self._write(200, STATE.user_books[0] if STATE.user_books else user_book())
             elif path == "/v1/engagement-settings":
                 if isinstance(body.get("milestoneNotificationEnabled"), bool):

@@ -215,6 +215,12 @@ final class UserBookModel {
         run(confirming: true) { [self] in try await store.setRating(value, for: bookID) }
     }
 
+    func setPlannedYear(_ value: Int?) {
+        run(confirming: true, failureMessage: copy.plannedYearFailed) { [self] in
+            try await store.setPlannedYear(value, for: bookID)
+        }
+    }
+
     func confirmImportedReading(_ record: APIReadingRecord) {
         run(
             confirming: true,
