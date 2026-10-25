@@ -3,13 +3,14 @@ import SwiftUI
 /// One book, as the reader owns it: the cover at size, where they are in it, what they
 /// gave it and what they wrote about it.
 ///
-/// Everything writable here is writable at the API: `rating` and `notes` are a PATCH on
+/// Everything writable here is writable at the API: `rating` and `plannedYear` are a PATCH on
 /// the user-book, the page and the status are POSTs on the reading record. The screen
 /// offers only the moves the current status allows, because the server rejects the rest.
 struct UserBookView: View {
     let bookID: String
     let store: LibraryStore
     var namespace: Namespace.ID?
+    var plannedYearBase = Calendar.current.component(.year, from: .now)
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
@@ -18,7 +19,13 @@ struct UserBookView: View {
 
     @State private var model: UserBookModel
 
-    init(bookID: String, store: LibraryStore, namespace: Namespace.ID? = nil) {
+    init(
+        bookID: String,
+        store: LibraryStore,
+        namespace: Namespace.ID? = nil,
+        plannedYearBase: Int = Calendar.current.component(.year, from: .now)
+    ) {
+        self.plannedYearBase = plannedYearBase
         self.bookID = bookID
         self.store = store
         self.namespace = namespace
@@ -120,6 +127,16 @@ struct UserBookView: View {
                         guard let record = records.first(where: { $0.id == id }) else { return }
                         model.askToDelete(reading: record)
                     }
+                )
+            }
+
+            if entry.isWantToRead {
+                PersonalBookPlannedYearSection(
+                    title: copy.plannedYearPickerTitle,
+                    plannedYear: entry.userBook.plannedYear,
+                    copy: copy,
+                    currentYear: plannedYearBase,
+                    onChange: model.isWorking ? nil : { model.setPlannedYear($0) }
                 )
             }
 

@@ -52,6 +52,7 @@ LibraryListRow <-> LibraryListRow
 LibraryTile <-> LibraryTile
 LibraryMetadataSlot <-> LibraryMetadataSlot
 LibraryStatusSlot <-> LibraryStatusSlot
+ios-only: LibraryPlannedYearMenu - "Read in…" context-menu submenu for Want-to-read books; Android port pending (2.11)
 ios-only: LibraryGridColumns - Android lays the grid out with chunked Rows from BookclubLibraryCardMetric
 android-only: LibraryHost - narrow interface the controller calls back into; the iOS store reaches the same effects through injected closures
 android-only: LibraryFilterMenuItems - Compose dropdown menu rows; iOS builds native Menu content inline

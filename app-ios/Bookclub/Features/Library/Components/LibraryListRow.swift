@@ -5,6 +5,8 @@ struct LibraryListRow: View {
     let copy: BookclubCopy
     var namespace: Namespace.ID?
     let onOpenBook: () -> Void
+    var plannedYearBase = Calendar.current.component(.year, from: .now)
+    var onSetPlannedYear: ((Int?) -> Void)?
 
     var body: some View {
         Button(action: onOpenBook) {
@@ -37,6 +39,11 @@ struct LibraryListRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(BookclubPressStyle())
+        .contextMenu {
+            if let onSetPlannedYear {
+                LibraryPlannedYearMenu(entry: entry, copy: copy, currentYear: plannedYearBase, onSelect: onSetPlannedYear)
+            }
+        }
     }
 
     @ViewBuilder
@@ -72,7 +79,7 @@ struct LibraryListRow: View {
                 BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
                     .frame(maxWidth: BookclubLibraryCardMetric.compactStatusMaxWidth)
             } else {
-                BookclubStatusBadge(label: copy.bookStatusWantToRead)
+                BookclubStatusBadge(label: entry.userBook.plannedYear.map { copy.plannedYearBadge($0) } ?? copy.bookStatusWantToRead)
             }
         }
     }

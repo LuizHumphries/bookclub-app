@@ -5,6 +5,8 @@ struct LibraryList: View {
     let copy: BookclubCopy
     var namespace: Namespace.ID?
     let onOpenBook: (String) -> Void
+    var plannedYearBase = Calendar.current.component(.year, from: .now)
+    var onSetPlannedYear: ((String, Int?) -> Void)?
 
     var body: some View {
         BookclubCard(padding: 0) {
@@ -14,7 +16,9 @@ struct LibraryList: View {
                         entry: entry,
                         copy: copy,
                         namespace: namespace,
-                        onOpenBook: { onOpenBook(entry.id) }
+                        onOpenBook: { onOpenBook(entry.id) },
+                        plannedYearBase: plannedYearBase,
+                        onSetPlannedYear: onSetPlannedYear.map { handler in { handler(entry.id, $0) } }
                     )
 
                     if index < entries.count - 1 {

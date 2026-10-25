@@ -1,0 +1,81 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - home.reading-goal
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.home
+# No goal yet: the card invites the reader to set one.
+- scrollUntilVisible:
+    element:
+      id: home.reading-goal.card
+- tapOn:
+    id: home.reading-goal.card
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.year
+    timeout: 10000
+- tapOn:
+    id: reading-goal.edit
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.editor.field
+    timeout: 5000
+- tapOn:
+    id: reading-goal.editor.field
+- eraseText: 5
+- inputText: "24"
+- tapOn:
+    id: reading-goal.editor.save
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.pace
+    timeout: 10000
+- assertVisible:
+    text: "(On pace|No ritmo).*|.*(ahead of pace|à frente do ritmo).*|(Pace so far|Ritmo até agora).*"
+# Past years are read-only: the previous year offers no edit.
+- tapOn:
+    id: reading-goal.year.previous
+- assertNotVisible:
+    id: reading-goal.edit
+- tapOn:
+    id: reading-goal.year.next
+- assertVisible:
+    id: reading-goal.edit
+# Back on Home the card now carries the goal.
+- tapOn:
+    text: "(Back|Voltar)"
+- assertVisible:
+    id: home.reading-goal.card

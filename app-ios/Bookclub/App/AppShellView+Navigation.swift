@@ -6,7 +6,7 @@ extension AppShellView {
     func destination(for route: AppRoute) -> some View {
         switch route {
         case let .book(id):
-            UserBookView(bookID: id, store: store, namespace: covers)
+            UserBookView(bookID: id, store: store, namespace: covers, plannedYearBase: streak.today.year)
                 .bookclubZoomDestination(id: id, in: covers)
                 .bookclubTabBarInset(tabBarHeight)
         case let .searchBook(id):
@@ -89,6 +89,9 @@ extension AppShellView {
             .bookclubTabBarInset(tabBarHeight)
         case .badges:
             BadgesView(store: badges)
+                .bookclubTabBarInset(tabBarHeight)
+        case .readingGoal:
+            ReadingGoalView(store: readingGoal, onOpenBook: open)
                 .bookclubTabBarInset(tabBarHeight)
         }
     }
