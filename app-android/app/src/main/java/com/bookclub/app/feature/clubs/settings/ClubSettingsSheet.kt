@@ -56,7 +56,7 @@ internal fun ClubSettingsSheet(
             if (capabilities.canSettings) {
                 ClubAvatarPicker(
                     clubName = club.displayName(copy, language),
-                    clubId = club.id,
+                    clubId = if (club.isRestricted) "" else club.id,
                     preset = avatarPreset,
                     copy = copy,
                     language = language,

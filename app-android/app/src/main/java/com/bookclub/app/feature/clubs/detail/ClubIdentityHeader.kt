@@ -33,7 +33,7 @@ internal fun ClubIdentityHeader(snapshot: ClubSnapshot, copy: ProductCopy, langu
     val memberCount = snapshot.memberships.count { it.state == "active" }
     val displayName = club.displayName(copy, language)
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        BookclubAvatar(displayName, club.id, club.visibleAvatarPreset, BookclubSpace.clubMarkLarge)
+        BookclubAvatar(displayName, if (club.isRestricted) "" else club.id, club.visibleAvatarPreset, BookclubSpace.clubMarkLarge)
         Text(displayName, style = BookclubThemeValues.type.headlineLarge)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Icon(

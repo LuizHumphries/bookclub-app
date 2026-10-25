@@ -80,7 +80,7 @@ internal fun ClubPaceCard(
             verticalAlignment = Alignment.Top,
         ) {
             val displayName = projection.club.displayName(copy, language)
-            BookclubAvatar(displayName, projection.club.id, projection.club.visibleAvatarPreset, BookclubSpace.clubMarkLarge)
+            BookclubAvatar(displayName, if (projection.club.isRestricted) "" else projection.club.id, projection.club.visibleAvatarPreset, BookclubSpace.clubMarkLarge)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(displayName, style = BookclubThemeValues.type.headlineSmall)
                 Text(
