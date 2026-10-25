@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.clubs.create.ClubImagePicker
 import com.bookclub.app.ui.components.BookclubField
 
 /**
@@ -29,15 +28,7 @@ fun ClubSettingsFields(
     onNameChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
 ) {
-    ClubImagePicker(
-        name.ifBlank { clubName },
-        imageReference,
-        imageError,
-        copy,
-        language,
-        onPick = onPickImage,
-        onRemove = onRemoveImage,
-    )
+    // Club photos are gone (API 2.5A); 2.5C replaces this slot with the preset picker.
     BookclubField(
         label = copy.text("clubSettingsNameLabel", language),
         placeholder = if (isRestricted && !nameWasEdited) {

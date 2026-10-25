@@ -150,7 +150,7 @@ class ClubsRepositoryTest : ProductRepositoryTestBase() {
         val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
         assertEquals("New name", body["name"]?.toString()?.trim('"'))
         assertEquals("New description", body["description"]?.toString()?.trim('"'))
-        assertEquals("new-image", body["image"]?.toString()?.trim('"'))
+        assertFalse(body.containsKey("image"))
         assertEquals("settings-2", body["clientMutationId"]?.toString()?.trim('"'))
         assertEquals("New name", updated.name)
     }
