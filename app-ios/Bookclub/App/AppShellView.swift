@@ -24,6 +24,9 @@ struct AppShellView: View {
     @State var badges: BadgesStore
     @State var streak: StreakStore
     @State var readingGoal: ReadingGoalStore
+    @State var entitlements: EntitlementStore
+    @State var readingInsights: ReadingInsightsStore
+    @State var libraryImport: LibraryImportStore
     /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
     /// is nothing below one — and the vault is the only screen that sits between.
     /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
@@ -42,8 +45,17 @@ struct AppShellView: View {
 
     init(authService: AuthService, appLinkCoordinator: AppLinkCoordinator) {
         self.authService = authService
+        authService.onAccountDeleted = { accountID in LibraryImportStore.removeRecoveryID(accountID: accountID) }
         _appLinkCoordinator = Bindable(appLinkCoordinator)
-        let clubService = ClubService(client: authService.apiClient)
+        let scope: @MainActor () -> String? = { [weak authService] in
+            guard let authService, authService.isAuthenticated, let id = authService.currentUser?.id else { return nil }
+            return "\(id):\(authService.sessionGeneration)"
+        }
+        let entitlements = EntitlementStore(service: EntitlementService(client: authService.apiClient), session: scope)
+        _entitlements = State(initialValue: entitlements)
+        let clubService = ClubService(client: authService.apiClient, onAcceptedMutation: {
+            entitlements.refreshAfterMutation()
+        })
         self.clubService = clubService
         self.bookSearchService = BookSearchService(client: authService.apiClient)
         _accountModel = State(initialValue: AccountTabViewModel(authService: authService))
@@ -110,14 +122,34 @@ struct AppShellView: View {
             prepareReadingTimeZone: prepareReadingTimeZone
         )
         _streak = State(initialValue: streakStore)
-        _readingGoal = State(
-            initialValue: ReadingGoalStore(
+        let readingGoalStore = ReadingGoalStore(
                 service: ReadingGoalService(client: authService.apiClient),
                 // The goal year is the account-local year, which the streak store learns from the API.
                 today: { streakStore.today },
                 prepareReadingTimeZone: prepareReadingTimeZone
             )
+        _readingGoal = State(initialValue: readingGoalStore)
+        let insights = ReadingInsightsStore(
+            service: ReadingInsightsService(client: authService.apiClient), session: scope,
+            today: { streakStore.today }, canOpenNewYears: { entitlements.snapshot?.perks.retrospectiva == true },
+            prepareReadingTimeZone: prepareReadingTimeZone, onPerkRejected: { perk in entitlements.reject(perk); await entitlements.refresh(force: true) }
         )
+        _readingInsights = State(initialValue: insights)
+        let importSearch = BookSearchService(client: authService.apiClient)
+        _libraryImport = State(initialValue: LibraryImportStore(
+            service: LibraryImportService(client: authService.apiClient), session: scope,
+            accountID: { [weak authService] in authService?.currentUser?.id },
+            search: { query in try await importSearch.search(query: query, page: 1).items },
+            onLibraryChanged: {
+                let acceptedScope = scope()
+                let refreshed = await initialStore.reload()
+                guard acceptedScope != nil, scope() == acceptedScope else { return false }
+                await readingGoalStore.refresh()
+                if insights.stats != nil { await insights.refreshStats() }
+                if insights.retrospectiva != nil { await insights.openRetrospectiva() }
+                return refreshed
+            }, onPerkRejected: { entitlements.reject(.libraryImport); await entitlements.refresh(force: true) }
+        ))
         _badges = State(
             initialValue: BadgesStore(
                 service: BadgeService(client: authService.apiClient),

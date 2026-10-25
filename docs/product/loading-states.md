@@ -55,3 +55,13 @@ Personal-book notes may be absent from the library summary. Opening the book loa
 `getUserBook`, shows localized note-loading feedback, and disables edits until detail
 succeeds. Failure exposes retry. An unchanged summary preserves loaded notes; a
 changed summary requires fresh detail before replacing the note array.
+
+## Reading perks (iOS Phase 2.12; Android pending 2.13)
+
+Stats/story first loads use labeled skeletons; transient failures keep the last same-session
+snapshot with inline retry. A selected different year never displays the previous year's content.
+Unknown/false effective flags hide entries and close unavailable routes without upsell. Unlocked
+years load independently and remain reachable after lapse. Import shows upload/poll/row-action
+busy states independently, keeps same-job rows on failed paging, clears rows on a different job,
+and retries failed canonical Library refresh from progress without re-uploading. Polling stops
+when hidden/backgrounded; session loss fences and clears all private state.

@@ -113,6 +113,9 @@ jobs:
             -only-testing:BookclubTests/StreakDayLogTests \
             -only-testing:BookclubTests/StreakTests \
             -only-testing:BookclubTests/ReadingGoalStoreTests \
+            -only-testing:BookclubTests/EntitlementStoreTests \
+            -only-testing:BookclubTests/ReadingInsightsStoreTests \
+            -only-testing:BookclubTests/LibraryImportStoreTests \
             -only-testing:BookclubTests/ReadingGoalSnapshotTests \
             -only-testing:BookclubTests/ReadingGoalCopyTests \
             -only-testing:BookclubTests/LibraryPlannedYearTests \

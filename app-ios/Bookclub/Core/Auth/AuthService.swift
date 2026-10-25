@@ -5,6 +5,8 @@ import Observation
 @Observable
 final class AuthService {
     @ObservationIgnored private let client: APIClient
+    /// Narrow application cleanup after authoritative account deletion, before identity is discarded.
+    @ObservationIgnored var onAccountDeleted: (String) -> Void = { _ in }
     @ObservationIgnored private let tokenStore: any AuthTokenStore
     @ObservationIgnored private let sessionInvalidation: APIClientSessionInvalidation
     /// A foreground refresh can overlap a deep-link confirmation or profile edit.
@@ -203,6 +205,7 @@ final class AuthService {
     /// Deleting requires the current password, and the server refuses while the
     /// reader still owns clubs — both errors surface to the caller unchanged.
     func deleteAccount(password: String) async throws {
+        let deletedAccountID = currentUser?.id
         let response = try await client.delete(
             path: "v1/auth/account",
             body: DeleteAccountRequest(password: password),
@@ -210,6 +213,7 @@ final class AuthService {
         )
 
         guard response.statusCode == 204 else { throw APIClientError.invalidResponse }
+        if let deletedAccountID { onAccountDeleted(deletedAccountID) }
         try clearLocalSession()
     }
 

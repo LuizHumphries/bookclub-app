@@ -264,6 +264,29 @@ def club(club_id: str = CLUB_ID, name: str = "Thursday readers") -> dict:
     }
 
 
+def insight_totals() -> dict:
+    return {"booksFinished": 13, "pagesFinished": 4200, "dnfCount": 1, "averageDaysToFinish": 8.5,
+            "longestBook": None, "shortestBook": None}
+
+
+def advanced_stats(query: dict) -> dict:
+    return {**insight_totals(), "timeZone": STATE.reading_time_zone,
+            "from": query.get("from", ["2026-01-01"])[0], "to": query.get("to", ["2026-10-25"])[0],
+            "genres": [{"name": "Fiction", "books": 8}], "authors": [{"name": "Synthetic Author", "books": 3}],
+            "ratingDistribution": [{"rating": value / 2, "count": 2 if value == 8 else 0} for value in range(1, 11)],
+            "monthly": [{"month": "2026-01", "books": 3, "pages": 840}],
+            "goalHistory": [{"year": 2025, "targetBooks": 12, "finishedCount": 13, "reached": True}]}
+
+
+def retrospectiva(year: int) -> dict:
+    return {"year": year, "timeZone": STATE.reading_time_zone, "totals": insight_totals(),
+            "goal": {"year": year, "targetBooks": 12, "finishedCount": 13, "reached": True},
+            "topGenres": [{"name": "Fiction", "books": 8}], "topAuthors": [{"name": "Synthetic Author", "books": 3}],
+            "bestRatedBook": None, "firstBook": None, "lastBook": None, "streakRecord": 14,
+            "heatmap": [{"month": m, "activeDays": 4, "pagesAdvanced": 100} for m in range(1, 13)],
+            "clubsReadWith": [{"clubId": CLUB_ID, "name": "Thursday readers", "readings": 2}]}
+
+
 class FixtureState:
     def __init__(self) -> None:
         self.lock = threading.RLock()
@@ -275,6 +298,11 @@ class FixtureState:
             # Never leave a held Terms request from a previous flow waiting.
             if getattr(self, "terms_release", None) is not None:
                 self.terms_release.set()
+            self.perks_enabled = False
+            self.unlocked_years: list[int] = []
+            self.import_snapshot: dict | None = None
+            self.import_rows: list[dict] = []
+            self.import_evidence: list[dict] = []
             self.signed_in = False
             MILESTONE_NOTIFICATIONS["enabled"] = True
             self.auth_case = "default"
@@ -430,6 +458,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             with STATE.lock:
                 self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books)})
             return
+        if path == "/__fixture/perks-evidence":
+            with STATE.lock: self._write(200, {"events": STATE.import_evidence})
+            return
         if path == "/__fixture/account-export-attempts":
             with STATE.lock:
                 self._write(200, {"attempts": list(STATE.account_export_attempts)})
@@ -481,7 +512,39 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return
 
         with STATE.lock:
-            if path == "/v1/user-books":
+            if path == "/v1/entitlements":
+                self._write(200, {"perks": {"advancedStats": STATE.perks_enabled, "retrospectiva": STATE.perks_enabled, "libraryImport": STATE.perks_enabled},
+                    "account": {"limits": {"maxOpenOwnedClubs": 7, "maxTotalMemberships": 11}},
+                    "clubs": [{"clubId": CLUB_ID, "limits": {"maxMembershipsPerClub": 24, "maxAvailableClubBooks": 12}}]})
+            elif path == "/v1/advanced-stats":
+                self._write(200, advanced_stats(parse_qs(parsed.query))) if STATE.perks_enabled else self._write(403, {"code": "PERK_REQUIRED", "message": "unavailable"})
+            elif path == "/v1/retrospectiva/years":
+                self._write(200, {"years": sorted(STATE.unlocked_years, reverse=True)})
+            elif path == "/v1/retrospectiva":
+                year = int(parse_qs(parsed.query).get("year", ["2025"])[0])
+                if year not in STATE.unlocked_years and not STATE.perks_enabled:
+                    self._write(403, {"code": "PERK_REQUIRED", "message": "unavailable"})
+                elif year >= account_today(STATE.reading_time_zone).year:
+                    self._write(403, {"code": "RETROSPECTIVA_LOCKED", "message": "not open yet"})
+                else:
+                    STATE.unlocked_years = sorted(set(STATE.unlocked_years + [year]), reverse=True)
+                    self._write(200, retrospectiva(year))
+            elif path.startswith("/v1/imports/"):
+                if not STATE.perks_enabled:
+                    self._write(403, {"code": "PERK_REQUIRED", "message": "unavailable"})
+                elif STATE.import_snapshot is None:
+                    self._write(404, {"code": "NOT_FOUND", "message": "not found"})
+                elif path.endswith("/rows"):
+                    page = int(parse_qs(parsed.query).get("page", ["1"])[0]); limit = int(parse_qs(parsed.query).get("limit", ["20"])[0])
+                    start = (page - 1) * limit
+                    STATE.import_evidence.append({"event": "rows", "page": page})
+                    self._write(200, {"items": STATE.import_rows[start:start + limit], "page": page, "limit": limit, "hasNextPage": start + limit < len(STATE.import_rows)})
+                else:
+                    if STATE.import_snapshot["status"] in {"queued", "processing"}:
+                        STATE.import_snapshot.update({"status": "needs_review", "processedRows": 3, "importedRows": 1})
+                    if not STATE.user_books: STATE.user_books = [user_book()]
+                    self._write(200, STATE.import_snapshot)
+            elif path == "/v1/user-books":
                 self._write(200, {"items": STATE.user_books, "page": 1, "limit": 100, "hasNextPage": False})
             elif path == "/v1/account/data-export":
                 self._write(200, {"request": STATE.account_export_request})
@@ -568,6 +631,33 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if path == "/__fixture/reset":
             STATE.reset()
             self._write(204)
+            return
+        if path == "/__fixture/perks":
+            body = self._json_body()
+            with STATE.lock:
+                STATE.perks_enabled = body.get("enabled") is True
+                STATE.unlocked_years = [2024] if body.get("lapsed") is True else []
+            self._write(204)
+            return
+        if path == "/v1/imports":
+            if not self._guard(path): return
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(min(length, 4194304 + 1024))
+            # Only safe metadata is retained. Synthetic external file bytes are discarded.
+            valid = b'name="file"; filename="goodreads.csv"' in raw and b'Title' in raw
+            if not valid:
+                self._write(400, {"code": "BAD_REQUEST", "message": "invalid fixture multipart"}); return
+            with STATE.lock:
+                if not STATE.perks_enabled:
+                    self._write(403, {"code": "PERK_REQUIRED", "message": "unavailable"}); return
+                STATE.import_rows = [{"id": "00000000-0000-4000-8000-0000000000a" + str(i), "rowNumber": i + 1,
+                    "title": "A Field Guide to Wonder" if i == 1 else "Synthetic unmatched book", "author": "Synthetic Author",
+                    "isbn13": None, "isbn10": None, "rating": 0, "shelf": "read", "reason": "no_match"} for i in (1, 2)]
+                STATE.import_snapshot = {"id": "00000000-0000-4000-8000-0000000000f0", "source": "goodreads", "status": "queued",
+                    "totalRows": 3, "processedRows": 0, "importedRows": 0, "skippedRows": 0, "unmatchedRows": 2,
+                    "failureCode": None, "createdAt": "2026-10-25T00:00:00Z", "completedAt": None}
+                STATE.import_evidence.append({"event": "upload", "bytes": length, "benignFilename": True})
+                self._write(202, STATE.import_snapshot)
             return
         if path == "/__fixture/release-terms":
             with STATE.lock:
@@ -917,7 +1007,21 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return
         body = self._json_body()
         with STATE.lock:
-            if path == "/v1/auth/account":
+            if path.startswith("/v1/imports/") and "/rows/" in path:
+                row_id = path.rsplit("/", 1)[-1]
+                if not STATE.perks_enabled:
+                    self._write(403, {"code": "PERK_REQUIRED", "message": "unavailable"}); return
+                if not STATE.import_snapshot or not any(r["id"] == row_id for r in STATE.import_rows):
+                    self._write(404, {"code": "NOT_FOUND", "message": "not found"}); return
+                STATE.import_rows = [r for r in STATE.import_rows if r["id"] != row_id]
+                key = "skippedRows" if body.get("action") == "skip" else "importedRows"
+                STATE.import_snapshot[key] += 1
+                STATE.import_snapshot["unmatchedRows"] = len(STATE.import_rows)
+                STATE.import_snapshot["status"] = "needs_review" if STATE.import_rows else "completed"
+                if not STATE.import_rows: STATE.import_snapshot["completedAt"] = "2026-10-25T00:00:01Z"
+                STATE.import_evidence.append({"event": "row-action", "action": body.get("action")})
+                self._write(200, STATE.import_snapshot)
+            elif path == "/v1/auth/account":
                 if "avatarPreset" in body:
                     STATE.avatar_preset = body.get("avatarPreset")
                 self._write(200, {"user": {"id": USER_ID, "name": body.get("name", "QA Reader"), "email": "qa.reader@example.test", "emailVerified": True, "image": None, "avatarPreset": STATE.avatar_preset}})

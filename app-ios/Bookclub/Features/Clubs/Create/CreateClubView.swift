@@ -7,6 +7,7 @@ import UIKit
 /// State and the save action live here.
 /// Android counterpart: `CreateClubScreen`.
 struct CreateClubView: View {
+    @Environment(\.accountCapacityLimits) private var accountLimits
     let store: LibraryStore
     var onCreated: ((String) -> Void)?
 
@@ -66,7 +67,12 @@ struct CreateClubView: View {
                 dismiss()
             }
         } catch {
-            errorMessage = clubCreateErrorMessage(for: error, copy: copy)
+            if (error as? APIClientError)?.errorCode?.rawValue == "USER_CLUB_LIMIT_REACHED", let accountLimits {
+                errorMessage = copy.clubLimitSheetBody(maxOpenOwnedClubs: accountLimits.maxOpenOwnedClubs,
+                    maxTotalMemberships: accountLimits.maxTotalMemberships)
+            } else {
+                errorMessage = clubCreateErrorMessage(for: error, copy: copy)
+            }
         }
     }
 

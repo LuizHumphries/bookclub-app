@@ -1,0 +1,82 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - account.retrospectiva
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript: ../scripts/maestro/fixture-enable-perks.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: helpers/sign-in-form.yaml
+    env:
+      AUTH_EMAIL: "qa.reader@example.test"
+      AUTH_PASSWORD: "fixture-password-123"
+      AUTH_EXPECTED_ID: shell
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.retrospectiva.open
+    direction: DOWN
+- tapOn:
+    id: account.retrospectiva.open
+- extendedWaitUntil:
+    visible:
+      id: retrospectiva.story
+    timeout: 10000
+- assertVisible:
+    id: retrospectiva.page.position
+- tapOn:
+    id: retrospectiva.page.next
+- assertVisible: ".*13.*12.*"
+# Begin below the story's nested vertical page scroller to scroll the outer page.
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- assertVisible:
+    id: retrospectiva.share.include-identity
+- assertNotVisible: "QA Reader"
+- tapOn:
+    id: retrospectiva.share.action
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Copy|Copiar"
+          timeout: 10000
+      - swipe:
+          start: 50%, 20%
+          end: 50%, 90%
+- tapOn:
+    id: tab.account
+- runScript: ../scripts/maestro/fixture-lapse-perks.js
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 15000
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.retrospectiva.open
+    direction: DOWN
+- assertNotVisible:
+    id: account.import-goodreads.open
+- tapOn:
+    id: account.retrospectiva.open
+- extendedWaitUntil:
+    visible:
+      id: retrospectiva.story
+    timeout: 10000
+- assertVisible: "2024"

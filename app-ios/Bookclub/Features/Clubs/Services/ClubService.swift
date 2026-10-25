@@ -6,6 +6,7 @@ import UIKit
 @MainActor
 final class ClubService {
     let client: APIClient
+    let onAcceptedMutation: () -> Void
     /// Invitation list/revoke transport lives in the contract adapter so this feature
     /// cannot accidentally drift from the pinned OpenAPI response shape. ClubService
     /// still owns capability gates, duplicate-command suppression, and snapshot state.
@@ -58,7 +59,8 @@ final class ClubService {
     /// enough that a reader who genuinely meant it twice is not told no.
     static let commandCooldown: TimeInterval = 1.2
 
-    init(client: APIClient) {
+    init(client: APIClient, onAcceptedMutation: @escaping () -> Void = {}) {
+        self.onAcceptedMutation = onAcceptedMutation
         self.client = client
         self.contractService = ClubContractService(client: client)
     }

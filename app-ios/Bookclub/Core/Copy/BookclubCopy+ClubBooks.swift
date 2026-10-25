@@ -14,21 +14,12 @@ extension BookclubCopy {
     var clubBookAddFailed: String {
         localized("That book could not be added. Try again.", "Não foi possível adicionar esse livro. Tente de novo.")
     }
-    var clubBookLimitTitle: String {
-        localized("More books, soon", "Mais livros, em breve")
+    var clubBookLimitTitle: String { localized("Future-book capacity reached", "Limite de livros futuros atingido") }
+    var clubBookLimitBody: String { localized("The club has no available future-book slot right now.", "O clube não tem vaga para outro livro futuro agora.") }
+    func clubBookLimitBody(maxAvailableClubBooks: Int) -> String {
+        localized("This club currently allows up to \(maxAvailableClubBooks) available future books. Finished books do not occupy these slots.", "Este clube permite até \(maxAvailableClubBooks) livros futuros disponíveis. Livros concluídos não ocupam essas vagas.")
     }
-    var clubBookLimitBody: String {
-        localized(
-            "On the free plan, a Club can have up to 4 books lined up for future reading. Books the Club has already finished do not count toward this limit and have no planned limit.",
-            "No plano gratuito, um clube pode ter até 4 livros na fila para leitura futura. Livros que o clube já terminou não entram nesse limite e não têm limite planejado."
-        )
-    }
-    var clubBookLimitTiming: String {
-        localized(
-            "Finish the current reading to make room for another future book. You can also archive or delete a book. Paid memberships are coming soon and will raise this limit. Testers will get this power too.",
-            "Termine a leitura atual para abrir espaço para outro livro futuro. Você também pode arquivar ou excluir um livro. Assinaturas pagas chegam em breve e aumentarão esse limite. Quem participa dos testes também vai ganhar esse poder."
-        )
-    }
+    var clubBookLimitTiming: String { localized("Finish, archive or remove an available book to make room, then refresh.", "Conclua, arquive ou remova um livro disponível para abrir espaço e atualize.") }
     var clubBookFull: String {
         localized(
             "This club is full. Archive a book before adding another.",

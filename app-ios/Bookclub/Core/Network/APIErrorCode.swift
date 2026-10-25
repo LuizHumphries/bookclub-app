@@ -20,6 +20,13 @@ enum APIErrorCode: Equatable {
     }
 
     static let knownValues: Set<String> = [
+        "ENTITLEMENT_OWNERSHIP_CONFLICT",
+        "ENTITLEMENT_PROVIDER_EVENT_CONFLICT",
+        "ENTITLEMENT_PROVIDER_UNAVAILABLE",
+        "IMPORT_ROW_PROCESSING",
+        "PERK_REQUIRED",
+        "RETROSPECTIVA_LOCKED",
+
         "AGE_ALREADY_SET",
         "AGE_REQUIRED",
         "AGE_UNDER_MINIMUM",

@@ -6,7 +6,7 @@ Scope: every `Club*.swift`, `CreateClubView.swift` and `ClubDetailView.swift` fi
 
 | Area | Screens / coordinators | Models | Components |
 | --- | --- | --- | --- |
-| `Overview/` | `ClubsView`, `EnterClubView`, `ClubDetailView` (state, init, computed) with state-holder extensions `+Observers`, `+Actions` | `ClubSnapshot`, `ClubSnapshotSupport`, `ClubRequests`, `ClubDetailProjection`, `ClubDetailSurfaceCapabilities`, `ClubLeaderboardProjection`, `ClubFreePolicy` | `ClubRow`, `ClubsLoadingState`, `ClubCreationLimitSheet`, `ClubBookLimitExplanation`, `ClubIdentityHeader`, `ClubMark`, `ClubStatsStrip`, `ClubCompetition`, `ClubCompetitionRow`, `ClubAvatarSlot`, `ClubReadingRow`, `ClubDetailLoadingState`, `ClubDetailEmptyRow`, `Components/`: `ClubDetailTopBar` (toolbar), `ClubDetailHeader` (+ `ClubLifecycleStatus` slot, `ClubReadOnlyNotice`, `ClubPastReadReviewBanner/Error`), `ClubDetailSection` (slot), `ClubMembersSection`, `ClubReadingsSection`, `ClubDetailFloatingActions`, `ClubDetailErrorState`, sheet modifiers `ClubBookSheets`, `ClubSharedReadingSheets`, `ClubMemberSheets`, `ClubManagementSheets`, `ClubLeaveSheetModifier`; `Models/ClubStatistics` |
+| `Overview/` | `ClubsView`, `EnterClubView`, `ClubDetailView` (state, init, computed) with state-holder extensions `+Observers`, `+Actions` | `ClubSnapshot`, `ClubSnapshotSupport`, `ClubRequests`, `ClubDetailProjection`, `ClubDetailSurfaceCapabilities`, `ClubLeaderboardProjection` | `ClubRow`, `ClubsLoadingState`, `ClubCreationLimitSheet`, `ClubBookLimitExplanation`, `ClubIdentityHeader`, `ClubMark`, `ClubStatsStrip`, `ClubCompetition`, `ClubCompetitionRow`, `ClubAvatarSlot`, `ClubReadingRow`, `ClubDetailLoadingState`, `ClubDetailEmptyRow`, `Components/`: `ClubDetailTopBar` (toolbar), `ClubDetailHeader` (+ `ClubLifecycleStatus` slot, `ClubReadOnlyNotice`, `ClubPastReadReviewBanner/Error`), `ClubDetailSection` (slot), `ClubMembersSection`, `ClubReadingsSection`, `ClubDetailFloatingActions`, `ClubDetailErrorState`, sheet modifiers `ClubBookSheets`, `ClubSharedReadingSheets`, `ClubMemberSheets`, `ClubManagementSheets`, `ClubLeaveSheetModifier`; `Models/ClubStatistics` |
 | `Books/` | `ClubBooks`, `ClubBookPickerView` (state, init, state-holder extensions `+Search`, `+Add`) | `ClubBookState`, presentation types, `ClubBookSearchRequestGate`, error-message helpers | `ClubBookRow`, `ClubBookDeckCard`, `ClubBookDeckArtwork`, `ClubBookCollectionTabs`, `ClubBookCollectionDrawerContent`, `ClubBooksDrawer`, `ClubBookSignal`, `ClubBookSearchRow`, `ClubBookSearchLoading`, `ClubBookPickerSearchSection`, `ClubBookPickerToolbar`, `ClubBookPickerSheets` (+ `ClubBookPickerDetailDestination`), `PastReadReviewSheet`, `PastReadSetupSheet` |
 | `Books/Management/` | `ClubBookManagementCoordinator` + `+Intents`, `+Execution`, `+Failures` | capability, state enums, `ClubService+BookManagement` | `ClubBookManagementSheet` |
 | `Vault/` | `ClubVaultView` (state, init, derived props) with state-holder extensions `+Observers`, `+Shelf`, `+Library`, `+Loading` | `ClubVaultVerdicts`, `ClubVaultNoteContext`, `OpenedClubReview` | `Components/`: `ClubVaultBookHeader`, `ClubVaultReaderActions`, `ClubVaultAddToLibrary`, `ClubVaultLibraryRetry`, `ClubVaultManageMenu`, `ClubVaultToolbar`, `ClubVaultPersonalRating`, `ClubVaultVerdictSection`, `ClubVaultNotesSection` (+ `ClubVaultNotesHeader`, `ClubVaultEntryList`), `ClubVaultReactionsLink`, `ClubVaultLoadError`, `ClubEntriesSheet` (+ `ClubEntriesPager`), `ClubOpenedReviewSheet`, `ClubVaultSafetyReportSheet`; modifiers `ClubVaultPersonalSheets`, `ClubVaultEntrySheets`, `ClubVaultCoordinatorSheets`, `ClubVaultConfirmations`. Replaces `+Sections` and `+Entries`; same names as Android `ClubVault*` |
@@ -190,3 +190,16 @@ android-only: EnterClubContent - Compose shares the enter-club body between the 
 android-only: NotesOnlyMark - Compose has no star-slash icon, so the mark is drawn by hand; iOS uses SF Symbol star.slash
 android-only: OwnershipTransferLoadingState - Compose draws a skeleton while transfer candidates load; iOS ClubOwnershipTransferView shows no candidate placeholder
 ```
+
+Phase 2.12 removes `ClubFreePolicy` and its inferred create/join gates from iOS. The server
+accepts/refuses admission. Entitlement account maximums appear only in a neutral refusal
+sheet; roster/book policies remain authoritative for members/admins. No fixed 2/4 caps,
+coming-soon tag, artwork or paid-tier promises remain. `ClubsFloatingActions` now takes
+`copy`, `dynamicTypeSize`, `onEnterClub`; `ClubCreationLimitSheet` adds optional `limits`;
+`ClubBookLimitExplanation` adds optional `maxAvailableClubBooks`. These existing Android
+component contract updates are **pending Phase 2.13**; existing pairs do not certify them yet.
+
+CreateClubView also reads the optional effective account limits solely to explain an authoritative
+USER_CLUB_LIMIT_REACHED refusal. Missing limits retain the neutral ordinary refusal copy; they
+never block local entry or become guessed counts. Android same refusal-copy responsibility is
+pending Phase 2.13.

@@ -4,6 +4,7 @@ import SwiftUI
 import UIKit
 
 struct EnterClubView: View {
+    @Environment(\.accountCapacityLimits) private var accountLimits
     let store: LibraryStore
     let initialToken: String
     let expectedIntentID: UUID?
@@ -185,7 +186,7 @@ struct EnterClubView: View {
         }
         .bookclubSheet([.medium, .large])
         .sheet(isPresented: $isShowingClubLimit) {
-            ClubCreationLimitSheet(copy: copy)
+            ClubCreationLimitSheet(copy: copy, limits: accountLimits)
         }
     }
 
@@ -211,11 +212,6 @@ struct EnterClubView: View {
             return
         }
         guard canEnter else { return }
-
-        if isClubEntryBlockedByFreeLimit(clubs: store.clubs) {
-            isShowingClubLimit = true
-            return
-        }
 
         errorMessage = nil
         let intentID: UUID

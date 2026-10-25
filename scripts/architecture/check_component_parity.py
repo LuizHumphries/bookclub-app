@@ -16,6 +16,10 @@ fenced `parity` block:
 A feature whose subtree belongs to another feature's own block carries `skip: <FolderName> - reason`.
 Folders with that name (compared case-insensitively) are left out of this block on both sides.
 
+A staged iOS-first feature may use `pending: Foo <-> Foo - Phase 2.13 port pending`.
+This is reported explicitly and becomes an error once the Android file exists, requiring
+verification and promotion to a complete pair. It is never a native-only exception.
+
 Names are file stems (`Foo.swift` <-> `Foo.kt`), looked up recursively under the feature folder.
 The check fails when
 
@@ -63,6 +67,7 @@ class Block:
         self.android_dir: str | None = None
         self.skip_dirs: set[str] = set()
         self.pairs: list[tuple[str, str]] = []
+        self.pending: list[tuple[str, str, str]] = []
         self.ios_only: dict[str, str] = {}
         self.android_only: dict[str, str] = {}
         self.errors: list[str] = []
@@ -87,6 +92,13 @@ def parse(path: Path) -> Block | None:
                 block.errors.append(f"line {number}: `skip` needs `Folder - reason`: {line}")
                 continue
             block.skip_dirs.add(name.strip().lower())
+        elif line.startswith("pending:"):
+            pair, sep, reason = line[8:].partition(" - ")
+            left, arrow, right = pair.partition("<->")
+            if not sep or not reason.strip() or not arrow:
+                block.errors.append(f"line {number}: pending needs iOS <-> Android - reason")
+            else:
+                block.pending.append((left.strip(), right.strip(), reason.strip()))
         elif line.startswith(("ios-only:", "android-only:")):
             side, _, rest = line.partition(":")
             name, sep, reason = rest.partition(" - ")
@@ -137,7 +149,7 @@ def check(block: Block) -> list[str]:
         return errors
     ios_base, android_base = IOS_ROOT / block.ios_dir, ANDROID_ROOT / block.android_dir
     for base in (ios_base, android_base):
-        if not base.is_dir():
+        if not base.is_dir() and not (base == android_base and block.pending and not block.pairs and not block.android_only):
             errors.append(f"{block.path.name}: folder does not exist: {base.relative_to(ROOT)}")
     if errors:
         return errors
@@ -169,6 +181,14 @@ def check(block: Block) -> list[str]:
         if name in seen_android:
             errors.append(f"{block.feature}: `{name}` is both paired and android-only")
 
+    for ios_name, android_name, reason in block.pending:
+        if ios_name not in ios_files:
+            errors.append(f"{block.feature}: pending iOS file `{ios_name}.swift` not found")
+        if android_name in android_files:
+            errors.append(f"{block.feature}: pending Android file `{android_name}.kt` exists; verify and promote to a pair")
+        if ios_name in seen_ios or ios_name in block.ios_only:
+            errors.append(f"{block.feature}: pending `{ios_name}` also listed as complete/native-only")
+        seen_ios.add(ios_name)
     listed_ios = seen_ios | set(block.ios_only)
     listed_android = seen_android | set(block.android_only)
     for name, path in ios_files.items():
@@ -213,7 +233,7 @@ def main() -> int:
         status = "FAIL" if found else "ok"
         print(
             f"{status:4} {feature}: {len(block.pairs)} pairs, {len(block.ios_only)} ios-only, "
-            f"{len(block.android_only)} android-only"
+            f"{len(block.android_only)} android-only, {len(block.pending)} pending Android"
         )
     for feature in PENDING_FEATURES:
         print(f"pend {feature}: not converted yet (no parity block)")
@@ -224,7 +244,9 @@ def main() -> int:
             print(f"error: {message}")
         print(f"\n{len(errors)} component parity problem(s).")
         return 1
-    print(f"\ncomponent parity ok: {len(blocks)} feature(s), {pairs} pair(s), {len(PENDING_FEATURES)} pending.")
+    print(f"\ncomponent parity ok: {len(blocks)} feature(s), {pairs} completed pair(s), "
+          f"{sum(len(block.pending) for block in blocks.values())} pending Android component(s), "
+          f"{len(PENDING_FEATURES)} pending feature(s).")
     return 0
 
 

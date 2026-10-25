@@ -58,7 +58,7 @@ struct AppShellNavigationState: Equatable {
                 return clubID == id
             case let .reactions(route):
                 return route.clubID == id
-            case .book, .searchBook, .bookDetails, .createClub, .badges, .readingGoal:
+            case .book, .searchBook, .bookDetails, .createClub, .badges, .readingGoal, .advancedStats, .retrospectiva, .libraryImport:
                 return false
             }
         }

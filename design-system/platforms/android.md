@@ -418,3 +418,10 @@ with a leading "Select" row meaning no value, so no age is ever preselected. The
 `BookclubSpace.selectFieldBorderWidth` and `BookclubRadius.input`; targets stay 48dp or taller and each select exposes
 `"<label>, <value>"` to TalkBack. Month and year option rows carry `<idPrefix>.birth-<month|year>.option.<n>` tags.
 `AgeConfirmationScreen` and `AgeLoadFailedScreen` are non-dismissible (`BackHandler`).
+
+Phase 2.12 pre-registers `BookclubPerksMetric` in both runtime mirrors from
+`components.readingInsights`: 440 story viewport, 320×400 logical share card, 3× export
+(960×1200). Perks UI implementation remains pending Phase 2.13. Use native pager/year/date
+controls and system ACTION_SEND/file-picker adapters while preserving exact iOS component
+inputs, page/state order, layout, copy and test tags. Identity is off by default; comparison
+uses the external iOS PNG documented in the reading-insights parity manifest.

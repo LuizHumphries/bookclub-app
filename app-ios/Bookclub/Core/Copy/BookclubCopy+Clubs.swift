@@ -9,21 +9,14 @@ extension BookclubCopy {
 
     var clubsTitle: String { localized("Clubs", "Clubes") }
     var clubsCreateAction: String { localized("Create a club", "Criar clube") }
-    var clubLimitSheetTitle: String { localized("Two clubs, for now", "Dois clubes, por enquanto") }
-    var clubLimitSheetBody: String {
-        localized(
-            "The Free tier includes up to 2 clubs, whether you create or join them. A paid membership will unlock more clubs.",
-            "O plano gratuito inclui até 2 clubes, criados por você ou acessados por convite. Uma assinatura paga vai liberar mais clubes."
-        )
+    var clubLimitSheetTitle: String { localized("Club capacity reached", "Limite de clubes atingido") }
+    var clubLimitSheetBody: String { localized("You can't create or join another club right now.", "Você não pode criar ou entrar em outro clube agora.") }
+    func clubLimitSheetBody(maxOpenOwnedClubs: Int, maxTotalMemberships: Int) -> String {
+        localized("You can own up to \(maxOpenOwnedClubs) open clubs and belong to up to \(maxTotalMemberships) clubs in total.", "Você pode ter até \(maxOpenOwnedClubs) clubes abertos e participar de até \(maxTotalMemberships) clubes no total.")
     }
-    var clubLimitSheetTiming: String {
-        localized(
-            "Memberships are coming soon. As a thank-you for helping test Bookclub, testers will get this power too.",
-            "As assinaturas chegam em breve. Como agradecimento por ajudar a testar o Bookclub, quem participa dos testes também vai ganhar esse poder."
-        )
-    }
+    var clubLimitSheetTiming: String { localized("Refresh to see your current access before trying again.", "Atualize para ver seu acesso atual antes de tentar de novo.") }
     var clubLimitSheetCTA: String { localized("Got it", "Entendi") }
-    var clubLimitSheetTag: String { localized("Coming soon", "Em breve") }
+    var clubLimitSheetTag: String { localized("Current capacity", "Capacidade atual") }
     var clubCreateTitle: String { localized("Create a club", "Criar clube") }
     var clubCreateSubtitle: String {
         localized(

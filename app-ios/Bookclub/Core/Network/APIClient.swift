@@ -180,6 +180,19 @@ struct APIClient {
         )
     }
 
+    /// A single bounded Goodreads CSV. The external filename never leaves the device.
+    func uploadLibraryImport<Response: Decodable>(data: Data, response: Response.Type) async throws -> APIResponse<Response> {
+        let boundary = "Bookclub-\(UUID().uuidString)"
+        var body = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"goodreads.csv\"\r\nContent-Type: text/csv\r\n\r\n".utf8)
+        body.append(data)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        let result = try await perform(method: "POST", path: "v1/imports", body: body,
+            authenticated: true, contentType: "multipart/form-data; boundary=\(boundary)")
+        guard result.response.statusCode == 202 else { throw APIClientError.invalidResponse }
+        do { return APIResponse(value: try Self.decoder.decode(Response.self, from: result.data), response: result.response) }
+        catch { throw APIClientError.decoding(error) }
+    }
+
     private func send<Response: Decodable>(
         method: String,
         path: String,
@@ -220,7 +233,8 @@ struct APIClient {
         query: [URLQueryItem] = [],
         body: Data?,
         authenticated: Bool,
-        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy,
+        contentType: String = "application/json"
     ) async throws -> (data: Data, response: HTTPURLResponse) {
         var url = baseURL.appendingPathComponent(path)
 
@@ -247,7 +261,7 @@ struct APIClient {
 
         if let body {
             request.httpBody = body
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         }
 
         let requestToken: String?

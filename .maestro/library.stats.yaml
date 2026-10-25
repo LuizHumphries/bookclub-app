@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - library.stats
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript: ../scripts/maestro/fixture-enable-perks.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: helpers/sign-in-form.yaml
+    env:
+      AUTH_EMAIL: "qa.reader@example.test"
+      AUTH_PASSWORD: "fixture-password-123"
+      AUTH_EXPECTED_ID: shell
+- tapOn:
+    id: tab.library
+- extendedWaitUntil:
+    visible:
+      id: library.stats.open
+    timeout: 10000
+- tapOn:
+    id: library.stats.open
+- extendedWaitUntil:
+    visible:
+      id: advanced-stats.summary
+    timeout: 10000
+- assertVisible: "Books finished, 13|Livros concluídos, 13"
+- tapOn:
+    id: advanced-stats.range.open
+- assertVisible:
+    id: advanced-stats.range.apply
+- tapOn:
+    id: advanced-stats.range.apply
+- assertVisible:
+    id: advanced-stats.summary
+- scrollUntilVisible:
+    element:
+      id: advanced-stats.goals
+    direction: DOWN
+- assertVisible: ".*2025.*"
+- tapOn:
+    id: tab.library
+- runScript: ../scripts/maestro/fixture-disable-perks.js
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 15000
+- tapOn:
+    id: tab.library
+- assertNotVisible:
+    id: library.stats.open
+- tapOn:
+    id: tab.account
+- assertNotVisible:
+    id: account.import-goodreads.open
+- assertNotVisible:
+    id: account.retrospectiva.open

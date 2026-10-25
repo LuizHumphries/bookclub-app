@@ -33,6 +33,7 @@ extension ClubService {
 
         let value = try await work()
         settled[key] = Date()
+        onAcceptedMutation()
         return value
     }
 

@@ -112,7 +112,7 @@ extension BookclubCopy {
         localized("This club book is no longer available. Refresh and try again.", "Este livro do clube não está mais disponível. Atualize e tente novamente.")
     }
     var apiErrorClubCapacity: String {
-        localized("This club has no open seat right now.", "Este clube não tem vaga agora.")
+        localized("A club or account capacity limit was reached.", "Um limite de capacidade do clube ou da conta foi atingido.")
     }
     var apiErrorClubAlreadyOpen: String {
         localized("This club is already open.", "Este clube já está aberto.")

@@ -99,7 +99,7 @@ struct ClubBookPickerView: View {
                 // Capacity applies only to future books. The plus entry point opens here;
                 // readers can switch to Lidos to import an already-finished book.
                 if clubBookPolicy?.isAtCapacity == true, !addingPastRead {
-                    ClubBookLimitExplanation(copy: copy)
+                    ClubBookLimitExplanation(copy: copy, maxAvailableClubBooks: clubBookPolicy?.maxAvailableClubBooks)
                 }
 
                 if !addingPastRead && clubBookPolicy?.isAtCapacity == true {

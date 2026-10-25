@@ -512,7 +512,7 @@
       "area": "club-detail",
       "given": ["the viewer is an active Owner or Admin", "the Club is open", "the ClubBook policy may be available, full, or stale"],
       "action": "derive Add Book visibility and handle a raced createClubBook conflict",
-      "expect": ["hide every future-book Add Book entry point when available ClubBooks reaches the returned maximum", "open every Add Book entry point in Para ler", "keep archive, delete, and especially finish-reading management available so future-book capacity can be freed", "treat the free-plan maximum of 4 as applying only to future books; finished Lidos do not count and have no planned limit", "show a native Coming soon explanation with the dedicated future-book illustration only in Para ler when the picker is full", "keep Lidos addable without the capacity explanation", "keep the operational Archive a book before adding another guidance as the final error when CLUB_BOOK_LIMIT_REACHED wins a raced add", "show explicit Club-full guidance for CLUB_BOOK_LIMIT_REACHED instead of a generic add failure"],
+      "expect": ["hide every future-book Add Book entry point when available ClubBooks reaches the returned maximum", "open every Add Book entry point in Para ler", "keep archive, delete, and especially finish-reading management available so future-book capacity can be freed", "use the returned future-book maximum; finished Lidos do not occupy available slots", "show a neutral native explanation with the returned maximum only in Para ler when the picker is full", "keep Lidos addable without the capacity explanation", "keep the operational Archive a book before adding another guidance as the final error when CLUB_BOOK_LIMIT_REACHED wins a raced add", "show explicit Club-full guidance for CLUB_BOOK_LIMIT_REACHED instead of a generic add failure"],
       "iosEvidence": ["ClubBookPolicy.isAtCapacity", "ClubDetailSurfaceCapabilities", "ClubBookLimitExplanation", "ClubBookCollectionTabs", "BookclubCopy.clubBookLimitTitle", "clubBookAddErrorMessage", "BookclubTests.testClubDetailSurfaceHidesAddAtCapacityButKeepsBookManagement", "BookclubTests.testClubBookAddConflictUsesExplicitFullMessage"],
       "androidEvidence": ["ClubCapabilities.canAddBook", "ClubBookLimitExplanation", "ProductCopy", "ClubBookAddFailureTest.capacityConflictUsesFullMessage", "CopyCatalogTest.clubBookLimitExplanationCopyIsPresentAndBilingual"]
     },
@@ -544,11 +544,22 @@
     {
       "id": "clubs.create.loaded-limit-sheet",
       "area": "clubs",
-      "given": ["the Clubs screen has loaded the reader's complete list", "the list contains 2 or more Clubs"],
+      "given": [
+        "any loaded club count and the latest effective account limits"
+      ],
       "action": "tap the prominent create action or compact Enter Club action",
-      "expect": ["present the native Club-limit sheet", "do not navigate to Create Club or Enter Club", "show localized optimistic limit and memberships-coming-soon copy", "keep the artwork decorative and the native Coming soon tag readable", "with 0 or 1 loaded Clubs, keep both actions available as before", "a deep-link or stale-count acceptance that returns USER_CLUB_LIMIT_REACHED opens the same sheet"],
-      "iosEvidence": ["isClubCreationBlockedByFreeLimit", "ClubsView", "EnterClubView", "ClubCreationLimitSheet", "BookclubTests.testClubsTabCreateAndEnterActionsUseFreeLimitAtTwoLoadedClubs"],
-      "androidEvidence": ["isClubLimitReachedForFreeTier", "ClubsScreen", "SessionViewModel.acceptInvitation", "ClubCreationLimitSheet", "ProductSheet.ClubLimit"]
+      "expect": [
+        "allow create and invitation entry without client membership counting",
+        "let the server accept or refuse the command",
+        "show neutral current API maximums on server refusal without upsell or tester promises"
+      ],
+      "iosEvidence": [
+        "ClubsView",
+        "EnterClubView",
+        "ClubCreationLimitSheet",
+        "EntitlementStore"
+      ],
+      "androidEvidence": []
     },
     {
       "id": "club.leaderboard-all-book-filters",
@@ -1084,6 +1095,63 @@
       "action": "choose one of the 24 book presets or Use initials",
       "expect": ["show 24 presets book-01 to book-24 plus a Use initials option", "send avatarPreset only after choosing; null selects initials", "initials render on a token color derived from the id", "one avatar component renders preset or initials everywhere", "no image upload, crop, camera or photo library access exists"],
       "iosEvidence": ["AvatarPresetPicker", "AccountAvatarSheet", "ClubAvatarPicker", "BookclubAvatar", "AvatarPreset"]
+    },
+    {
+      "id": "library.stats",
+      "area": "membership-perks",
+      "given": [
+        "authenticated account and effective server capabilities"
+      ],
+      "action": "open the matching entry and complete the native journey",
+      "expect": [
+        "hide unknown/false capability entry",
+        "render all server aggregates and chosen calendar range without local recomputation",
+        "retain same-session content on transient failure"
+      ],
+      "iosEvidence": [
+        "AdvancedStatsView",
+        "ReadingInsightsStore",
+        "ReadingInsightsStoreTests"
+      ]
+    },
+    {
+      "id": "account.retrospectiva",
+      "area": "membership-perks",
+      "given": [
+        "authenticated account and effective server capabilities"
+      ],
+      "action": "open the matching entry and complete the native journey",
+      "expect": [
+        "fetch unlocked years without perk",
+        "retain lapsed unlocked years",
+        "only GET intentionally selected year",
+        "share locally with identity off by default"
+      ],
+      "iosEvidence": [
+        "RetrospectivaView",
+        "ReadingInsightsStore",
+        "RetrospectivaShareCard"
+      ]
+    },
+    {
+      "id": "account.import-goodreads",
+      "area": "membership-perks",
+      "given": [
+        "authenticated account and effective server capabilities"
+      ],
+      "action": "open the matching entry and complete the native journey",
+      "expect": [
+        "use actual native picker and preserve original CSV",
+        "bound read to 4MiB+1 with session-attempt fencing",
+        "poll visible server progress and recover account-scoped last ID",
+        "resolve or skip then reload unmatched page1",
+        "refresh library/goals when imported count increases"
+      ],
+      "iosEvidence": [
+        "LibraryImportView",
+        "LibraryImportStore",
+        "LibraryImportStoreTests"
+      ]
     }
   ]
 }

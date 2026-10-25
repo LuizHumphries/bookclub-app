@@ -8,10 +8,7 @@ import SwiftUI
 struct ClubsFloatingActions: View {
     let copy: BookclubCopy
     let dynamicTypeSize: DynamicTypeSize
-    let isEnterBlocked: Bool
-    let isCreateBlocked: Bool
     let onEnterClub: () -> Void
-    let onClubLimit: () -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
@@ -31,13 +28,7 @@ struct ClubsFloatingActions: View {
     }
 
     private var enterClubAction: some View {
-        Button {
-            if isEnterBlocked {
-                onClubLimit()
-            } else {
-                onEnterClub()
-            }
-        } label: {
+        Button { onEnterClub() } label: {
             Label(copy.clubEnterAction, systemImage: "link")
         }
         .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
@@ -46,19 +37,7 @@ struct ClubsFloatingActions: View {
     }
 
     private var createClubAction: some View {
-        Group {
-            if isCreateBlocked {
-                Button {
-                    onClubLimit()
-                } label: {
-                    createClubActionLabel
-                }
-            } else {
-                NavigationLink(value: AppRoute.createClub) {
-                    createClubActionLabel
-                }
-            }
-        }
+        NavigationLink(value: AppRoute.createClub) { createClubActionLabel }
         .buttonStyle(BookclubFloatingActionStyle(size: .prominent))
         .accessibilityLabel(copy.clubsCreateAccessibility)
         .accessibilityIdentifier("club.create.open")
