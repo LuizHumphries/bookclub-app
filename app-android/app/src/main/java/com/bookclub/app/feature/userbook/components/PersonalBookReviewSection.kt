@@ -11,6 +11,9 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.library.LibraryEntry
 import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonVariant
+import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -25,6 +28,7 @@ internal fun PersonalBookReviewSection(
     onCreate: () -> Unit,
     onDelete: (UserBookAnnotation) -> Unit,
     onViewMore: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         Text(
@@ -43,6 +47,13 @@ internal fun PersonalBookReviewSection(
                 onEdit = { onEdit(review) },
                 onDelete = { onDelete(review) },
                 onViewMore = onViewMore,
+            )
+        } else if (entry.notesLoadFailed) {
+            BookclubNotice(copy.text("bookLoadFailed", language), true)
+            BookclubButton(
+                label = copy.text("libraryRetry", language),
+                onClick = onRetry,
+                variant = BookclubButtonVariant.Text,
             )
         } else {
             PersonalBookReviewEmpty(entry.notesLoaded && !isWorking, copy, language, onCreate = onCreate)

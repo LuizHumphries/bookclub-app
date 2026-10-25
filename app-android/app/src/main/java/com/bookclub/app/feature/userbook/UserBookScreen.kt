@@ -105,6 +105,7 @@ fun UserBookScreen(
             onCreate = { composerTarget = ReviewEditorTarget(null) },
             onDelete = { reviewToDelete = it },
             onViewMore = { reviewOpen = true },
+            onRetry = { actions.openDetail(com.bookclub.app.app.AppRoute.PersonalBook(entry.id)) },
         )
 
         PersonalBookReactionsLink(entry.id, copy, language, actions)
