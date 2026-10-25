@@ -24,6 +24,25 @@ final class ReadingGoalStoreTests: XCTestCase {
         XCTAssertNotNil(store.currentView, "A failed refresh keeps the last good view")
     }
 
+    func testSelectedYearFollowsAccountYearUntilReaderPicksOne() async {
+        var accountToday = CalendarDay(year: 2026, month: 12, day: 31)
+        let service = StubGoalService()
+        let store = ReadingGoalStore(service: service, today: { accountToday })
+        XCTAssertEqual(store.selectedYear, 2026)
+
+        accountToday = CalendarDay(year: 2025, month: 12, day: 31)
+        await store.refresh()
+        XCTAssertEqual(store.currentYear, 2025)
+        XCTAssertEqual(store.selectedYear, 2025)
+        XCTAssertTrue(store.isEditable(2025))
+        XCTAssertFalse(store.isEditable(2024))
+
+        await store.select(year: 2027)
+        accountToday = CalendarDay(year: 2026, month: 1, day: 1)
+        await store.refresh()
+        XCTAssertEqual(store.selectedYear, 2027, "A year the reader picked is kept")
+    }
+
     func testPastYearsAreReadOnlyAndNeverSaved() async {
         let service = StubGoalService()
         let store = ReadingGoalStore(service: service, today: { self.today })

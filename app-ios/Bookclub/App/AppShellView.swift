@@ -105,15 +105,16 @@ struct AppShellView: View {
         let initialStore = library
         #endif
         _store = State(initialValue: initialStore)
-        _streak = State(
-            initialValue: StreakStore(
-                service: StreakService(client: authService.apiClient),
-                prepareReadingTimeZone: prepareReadingTimeZone
-            )
+        let streakStore = StreakStore(
+            service: StreakService(client: authService.apiClient),
+            prepareReadingTimeZone: prepareReadingTimeZone
         )
+        _streak = State(initialValue: streakStore)
         _readingGoal = State(
             initialValue: ReadingGoalStore(
                 service: ReadingGoalService(client: authService.apiClient),
+                // The goal year is the account-local year, which the streak store learns from the API.
+                today: { streakStore.today },
                 prepareReadingTimeZone: prepareReadingTimeZone
             )
         )

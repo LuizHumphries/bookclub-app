@@ -24,6 +24,8 @@ final class ReadingGoalStore {
     @ObservationIgnored private let todayProvider: () -> CalendarDay
     @ObservationIgnored private let prepareReadingTimeZone: @MainActor () async throws -> Void
     @ObservationIgnored private var generations: [Int: Int] = [:]
+    /// Until the reader picks a year, the screen follows the account-local current year as it becomes known.
+    @ObservationIgnored private var hasChosenYear = false
 
     init(
         service: any ReadingGoalFetching,
@@ -56,12 +58,14 @@ final class ReadingGoalStore {
 
     /// Reloads the current year and, when different, the year on screen.
     func refresh() async {
+        if !hasChosenYear { selectedYear = currentYear }
         await load(year: currentYear)
         if selectedYear != currentYear { await load(year: selectedYear) }
     }
 
     func select(year: Int) async {
         guard years.contains(year) else { return }
+        hasChosenYear = true
         selectedYear = year
         await load(year: year)
     }
@@ -158,6 +162,7 @@ final class ReadingGoalStore {
         loadingYears = []
         loadingMoreYears = []
         isSaving = false
+        hasChosenYear = false
         saveFailed = false
         selectedYear = currentYear
     }
