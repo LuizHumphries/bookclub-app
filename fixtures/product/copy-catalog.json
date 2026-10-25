@@ -1,5 +1,5 @@
 {
-  "count" : 1583,
+  "count" : 1649,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -14195,12 +14195,606 @@
       "variant" : 1
     },
     {
+      "enUS" : "Club image",
+      "key" : "clubImageLabel",
+      "member" : "clubImageLabel",
+      "ptBR" : "Imagem do clube",
+      "section" : "Errors",
+      "sourceLine" : 4238,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add image",
+      "key" : "clubImageAdd",
+      "member" : "clubImageAdd",
+      "ptBR" : "Adicionar imagem",
+      "section" : "Errors",
+      "sourceLine" : 4239,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Change image",
+      "key" : "clubImageChange",
+      "member" : "clubImageChange",
+      "ptBR" : "Trocar imagem",
+      "section" : "Errors",
+      "sourceLine" : 4240,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove image",
+      "key" : "clubImageRemove",
+      "member" : "clubImageRemove",
+      "ptBR" : "Remover imagem",
+      "section" : "Errors",
+      "sourceLine" : 4241,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That image could not be used. Try another one.",
+      "key" : "clubImageFailed",
+      "member" : "clubImageFailed",
+      "ptBR" : "Não foi possível usar essa imagem. Tente outra.",
+      "section" : "Errors",
+      "sourceLine" : 4242,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That image is too large. Choose an image up to 3 MB.",
+      "key" : "clubImageTooLarge",
+      "member" : "clubImageTooLarge",
+      "ptBR" : "Essa imagem é grande demais. Escolha uma imagem de até 3 MB.",
+      "section" : "Errors",
+      "sourceLine" : 4243,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Notes and Reviews",
+      "key" : "bookNotesTitle",
+      "member" : "bookNotesTitle",
+      "ptBR" : "Anotações e resenhas",
+      "section" : "Errors",
+      "sourceLine" : 4244,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Notes",
+      "key" : "bookTabNotes",
+      "member" : "bookTabNotes",
+      "ptBR" : "Anotações",
+      "section" : "Errors",
+      "sourceLine" : 4245,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading your notes…",
+      "key" : "bookNotesLoading",
+      "member" : "bookNotesLoading",
+      "ptBR" : "Carregando suas anotações…",
+      "section" : "Errors",
+      "sourceLine" : 4246,
+      "variant" : 1
+    },
+    {
+      "enUS" : "A line that stayed with you? Keep it here.",
+      "key" : "bookNotesEmpty",
+      "member" : "bookNotesEmpty",
+      "ptBR" : "Uma frase que ficou com você? Guarde aqui.",
+      "section" : "Errors",
+      "sourceLine" : 4247,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Write note",
+      "key" : "bookWriteNote",
+      "member" : "bookWriteNote",
+      "ptBR" : "Escrever anotação",
+      "section" : "Errors",
+      "sourceLine" : 4248,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Write your note",
+      "key" : "bookNotePlaceholder",
+      "member" : "bookNotePlaceholder",
+      "ptBR" : "Escreva sua anotação",
+      "section" : "Errors",
+      "sourceLine" : 4249,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add note",
+      "key" : "bookAddNote",
+      "member" : "bookAddNote",
+      "ptBR" : "Adicionar anotação",
+      "section" : "Errors",
+      "sourceLine" : 4250,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create your note",
+      "key" : "bookCreateNote",
+      "member" : "bookCreateNote",
+      "ptBR" : "Criar sua anotação",
+      "section" : "Errors",
+      "sourceLine" : 4251,
+      "variant" : 1
+    },
+    {
+      "enUS" : "New note",
+      "key" : "bookNewNoteTitle",
+      "member" : "bookNewNoteTitle",
+      "ptBR" : "Nova anotação",
+      "section" : "Errors",
+      "sourceLine" : 4252,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Save",
+      "key" : "bookNoteSave",
+      "member" : "bookNoteSave",
+      "ptBR" : "Salvar",
+      "section" : "Errors",
+      "sourceLine" : 4253,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Discard this note?",
+      "key" : "bookNoteDiscardTitle",
+      "member" : "bookNoteDiscardTitle",
+      "ptBR" : "Descartar esta anotação?",
+      "section" : "Errors",
+      "sourceLine" : 4254,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your draft will be lost.",
+      "key" : "bookNoteDiscardBody",
+      "member" : "bookNoteDiscardBody",
+      "ptBR" : "O rascunho será perdido.",
+      "section" : "Errors",
+      "sourceLine" : 4255,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Discard",
+      "key" : "bookNoteDiscard",
+      "member" : "bookNoteDiscard",
+      "ptBR" : "Descartar",
+      "section" : "Errors",
+      "sourceLine" : 4256,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Note added for {audience}",
+      "key" : "bookNoteSaved",
+      "member" : "bookNoteSaved",
+      "ptBR" : "Anotação adicionada para {audience}",
+      "section" : "Errors",
+      "sourceLine" : 4258,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Who can see this?",
+      "key" : "bookNoteAudienceTitle",
+      "member" : "bookNoteAudienceTitle",
+      "ptBR" : "Quem pode ver?",
+      "section" : "Errors",
+      "sourceLine" : 4260,
+      "variant" : 1
+    },
+    {
+      "enUS" : "All clubs",
+      "key" : "bookNoteAudienceAllClubs",
+      "member" : "bookNoteAudienceAllClubs",
+      "ptBR" : "Todos os clubes",
+      "section" : "Errors",
+      "sourceLine" : 4261,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Everything private",
+      "key" : "bookNoteAudiencePrivate",
+      "member" : "bookNoteAudiencePrivate",
+      "ptBR" : "Tudo privado",
+      "section" : "Errors",
+      "sourceLine" : 4262,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Per club",
+      "key" : "bookNoteAudiencePerClub",
+      "member" : "bookNoteAudiencePerClub",
+      "ptBR" : "Por clube",
+      "section" : "Errors",
+      "sourceLine" : 4263,
+      "variant" : 1
+    },
+    {
+      "enUS" : "1 club",
+      "key" : "bookNoteAudienceOneClub",
+      "member" : "bookNoteAudienceOneClub",
+      "ptBR" : "1 clube",
+      "section" : "Errors",
+      "sourceLine" : 4264,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} clubs",
+      "key" : "bookNoteAudienceCount",
+      "member" : "bookNoteAudienceCount",
+      "ptBR" : "{count} clubes",
+      "section" : "Errors",
+      "sourceLine" : 4266,
+      "variant" : 1
+    },
+    {
+      "enUS" : "No eligible clubs for this book yet.",
+      "key" : "bookNoteAudienceNoClubs",
+      "member" : "bookNoteAudienceNoClubs",
+      "ptBR" : "Ainda não há clubes elegíveis para este livro.",
+      "section" : "Errors",
+      "sourceLine" : 4268,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Select all",
+      "key" : "bookNoteAudienceSelectAll",
+      "member" : "bookNoteAudienceSelectAll",
+      "ptBR" : "Selecionar todos",
+      "section" : "Errors",
+      "sourceLine" : 4269,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Only me",
+      "key" : "bookNoteAudienceOnlyMe",
+      "member" : "bookNoteAudienceOnlyMe",
+      "ptBR" : "Só eu",
+      "section" : "Errors",
+      "sourceLine" : 4270,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Pick clubs",
+      "key" : "bookNoteAudienceMyClubs",
+      "member" : "bookNoteAudienceMyClubs",
+      "ptBR" : "Escolher clubes",
+      "section" : "Errors",
+      "sourceLine" : 4271,
+      "variant" : 1
+    },
+    {
+      "enUS" : " · Public",
+      "key" : "bookNoteAudienceAnonymousSuffix",
+      "member" : "bookNoteAudienceAnonymousSuffix",
+      "ptBR" : " · Pública",
+      "section" : "Errors",
+      "sourceLine" : 4272,
+      "variant" : 1
+    },
+    {
+      "enUS" : "All notes",
+      "key" : "bookNotesAllTitle",
+      "member" : "bookNotesAllTitle",
+      "ptBR" : "Todas as anotações",
+      "section" : "Errors",
+      "sourceLine" : 4273,
+      "variant" : 1
+    },
+    {
+      "enUS" : "All notes · {count}",
+      "key" : "bookNotesSeeAll",
+      "member" : "bookNotesSeeAll",
+      "ptBR" : "Todas as anotações · {count}",
+      "section" : "Errors",
+      "sourceLine" : 4275,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Done",
+      "key" : "bookNoteAudienceDone",
+      "member" : "bookNoteAudienceDone",
+      "ptBR" : "Concluído",
+      "section" : "Errors",
+      "sourceLine" : 4277,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading clubs…",
+      "key" : "bookNoteAudienceLoading",
+      "member" : "bookNoteAudienceLoading",
+      "ptBR" : "Carregando clubes…",
+      "section" : "Errors",
+      "sourceLine" : 4278,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Change note privacy",
+      "key" : "bookNoteAudienceChange",
+      "member" : "bookNoteAudienceChange",
+      "ptBR" : "Alterar privacidade da anotação",
+      "section" : "Errors",
+      "sourceLine" : 4279,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Note privacy: {audience}",
+      "key" : "bookNoteAudienceAccessibility",
+      "member" : "bookNoteAudienceAccessibility",
+      "ptBR" : "Privacidade da anotação: {audience}",
+      "section" : "Errors",
+      "sourceLine" : 4281,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Note privacy saved",
+      "key" : "bookNotePrivacySaved",
+      "member" : "bookNotePrivacySaved",
+      "ptBR" : "Privacidade da anotação salva",
+      "section" : "Errors",
+      "sourceLine" : 4283,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Couldn't save note privacy",
+      "key" : "bookNotePrivacySaveFailed",
+      "member" : "bookNotePrivacySaveFailed",
+      "ptBR" : "Não foi possível salvar a privacidade da anotação",
+      "section" : "Errors",
+      "sourceLine" : 4284,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete note",
+      "key" : "bookDeleteNote",
+      "member" : "bookDeleteNote",
+      "ptBR" : "Excluir anotação",
+      "section" : "Errors",
+      "sourceLine" : 4285,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete this note?",
+      "key" : "bookDeleteNoteTitle",
+      "member" : "bookDeleteNoteTitle",
+      "ptBR" : "Excluir esta anotação?",
+      "section" : "Errors",
+      "sourceLine" : 4286,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This note will be permanently deleted.",
+      "key" : "bookDeleteNoteBody",
+      "member" : "bookDeleteNoteBody",
+      "ptBR" : "Esta anotação será excluída e não poderá ser recuperada.",
+      "section" : "Errors",
+      "sourceLine" : 4287,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Note deleted",
+      "key" : "bookNoteDeleted",
+      "member" : "bookNoteDeleted",
+      "ptBR" : "Anotação excluída",
+      "section" : "Errors",
+      "sourceLine" : 4288,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't delete this note. Try again.",
+      "key" : "bookNoteDeleteFailed",
+      "member" : "bookNoteDeleteFailed",
+      "ptBR" : "Não foi possível excluir esta anotação. Tente de novo.",
+      "section" : "Errors",
+      "sourceLine" : 4289,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Edit note",
+      "key" : "bookEditNoteTitle",
+      "member" : "bookEditNoteTitle",
+      "ptBR" : "Editar anotação",
+      "section" : "Errors",
+      "sourceLine" : 4290,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Type",
+      "key" : "bookNoteKindPicker",
+      "member" : "bookNoteKindPicker",
+      "ptBR" : "Tipo",
+      "section" : "Errors",
+      "sourceLine" : 4291,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Note",
+      "key" : "bookKindNote",
+      "member" : "bookKindNote",
+      "ptBR" : "Anotação",
+      "section" : "Errors",
+      "sourceLine" : 4292,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Show on the book page",
+      "key" : "shareWithCommunityLabel",
+      "member" : "shareWithCommunityLabel",
+      "ptBR" : "Mostrar na página do livro",
+      "section" : "Errors",
+      "sourceLine" : 4293,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Readers see it anonymously, never your name.",
+      "key" : "shareWithCommunityHelp",
+      "member" : "shareWithCommunityHelp",
+      "ptBR" : "Leitores veem de forma anônima, nunca seu nome.",
+      "section" : "Errors",
+      "sourceLine" : 4294,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't change sharing for this note.",
+      "key" : "shareWithCommunityFailed",
+      "member" : "shareWithCommunityFailed",
+      "ptBR" : "Não foi possível alterar o compartilhamento desta anotação.",
+      "section" : "Errors",
+      "sourceLine" : 4295,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Photo",
+      "key" : "photoLabel",
+      "member" : "photoLabel",
+      "ptBR" : "Foto",
+      "section" : "Errors",
+      "sourceLine" : 4296,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose photo",
+      "key" : "photoAdd",
+      "member" : "photoAdd",
+      "ptBR" : "Escolher foto",
+      "section" : "Errors",
+      "sourceLine" : 4297,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Change photo",
+      "key" : "photoChange",
+      "member" : "photoChange",
+      "ptBR" : "Trocar foto",
+      "section" : "Errors",
+      "sourceLine" : 4298,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove photo",
+      "key" : "photoRemove",
+      "member" : "photoRemove",
+      "ptBR" : "Remover foto",
+      "section" : "Errors",
+      "sourceLine" : 4299,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Removing photo",
+      "key" : "photoRemoving",
+      "member" : "photoRemoving",
+      "ptBR" : "Removendo foto",
+      "section" : "Errors",
+      "sourceLine" : 4300,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't save that photo. Pick another one.",
+      "key" : "photoFailed",
+      "member" : "photoFailed",
+      "ptBR" : "Não foi possível salvar essa foto. Escolha outra.",
+      "section" : "Errors",
+      "sourceLine" : 4301,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That photo is too large. Choose a simpler image.",
+      "key" : "photoTooLarge",
+      "member" : "photoTooLarge",
+      "ptBR" : "Essa foto é grande demais. Escolha uma imagem mais simples.",
+      "section" : "Errors",
+      "sourceLine" : 4302,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You've reached the media storage limit. Remove an existing image or GIF reaction, or publish text instead.",
+      "key" : "apiErrorPageReactionMediaQuota",
+      "member" : "apiErrorPageReactionMediaQuota",
+      "ptBR" : "Você atingiu o limite de armazenamento de mídia. Remova uma reação existente com imagem ou GIF, ou publique texto.",
+      "section" : "Errors",
+      "sourceLine" : 4303,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add image",
+      "key" : "reactionsAddImage",
+      "member" : "reactionsAddImage",
+      "ptBR" : "Adicionar imagem",
+      "section" : "Errors",
+      "sourceLine" : 4304,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add GIF",
+      "key" : "reactionsAddGIF",
+      "member" : "reactionsAddGIF",
+      "ptBR" : "Adicionar GIF",
+      "section" : "Errors",
+      "sourceLine" : 4305,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Describe this image",
+      "key" : "reactionsMediaAltText",
+      "member" : "reactionsMediaAltText",
+      "ptBR" : "Descreva esta imagem",
+      "section" : "Errors",
+      "sourceLine" : 4306,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Caption (optional)",
+      "key" : "reactionsMediaCaption",
+      "member" : "reactionsMediaCaption",
+      "ptBR" : "Legenda (opcional)",
+      "section" : "Errors",
+      "sourceLine" : 4307,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose a file smaller than 1 MB.",
+      "key" : "reactionsMediaTooLarge",
+      "member" : "reactionsMediaTooLarge",
+      "ptBR" : "Escolha um arquivo menor que 1 MB.",
+      "section" : "Errors",
+      "sourceLine" : 4308,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That media couldn't be added. Try another file.",
+      "key" : "reactionsMediaLoadFailed",
+      "member" : "reactionsMediaLoadFailed",
+      "ptBR" : "Não foi possível adicionar essa mídia. Tente outro arquivo.",
+      "section" : "Errors",
+      "sourceLine" : 4309,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove media",
+      "key" : "reactionsRemoveMedia",
+      "member" : "reactionsRemoveMedia",
+      "ptBR" : "Remover mídia",
+      "section" : "Errors",
+      "sourceLine" : 4310,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading media",
+      "key" : "reactionsMediaLoading",
+      "member" : "reactionsMediaLoading",
+      "ptBR" : "Carregando mídia",
+      "section" : "Errors",
+      "sourceLine" : 4311,
+      "variant" : 1
+    },
+    {
       "enUS" : "I have read and accept the Terms and Community Standards effective {date}.",
       "key" : "termsAcceptanceStatement",
       "member" : "termsAcceptanceStatement",
       "ptBR" : "Li e aceito os Termos e padrões da comunidade vigentes em {date}.",
       "section" : "Current Terms",
-      "sourceLine" : 4239,
+      "sourceLine" : 4316,
       "variant" : 1
     },
     {
@@ -14209,7 +14803,7 @@
       "member" : "termsAcceptanceRequired",
       "ptBR" : "Aceite os Termos atuais para continuar.",
       "section" : "Current Terms",
-      "sourceLine" : 4245,
+      "sourceLine" : 4322,
       "variant" : 1
     },
     {
@@ -14218,7 +14812,7 @@
       "member" : "termsUnavailable",
       "ptBR" : "Os Termos atuais estão indisponíveis. Tente novamente mais tarde.",
       "section" : "Current Terms",
-      "sourceLine" : 4248,
+      "sourceLine" : 4325,
       "variant" : 1
     },
     {
@@ -14227,7 +14821,7 @@
       "member" : "termsLoading",
       "ptBR" : "Carregando os Termos atuais…",
       "section" : "Current Terms",
-      "sourceLine" : 4251,
+      "sourceLine" : 4328,
       "variant" : 1
     },
     {
@@ -14236,7 +14830,7 @@
       "member" : "termsUpdated",
       "ptBR" : "Os Termos mudaram. Leia e aceite a versão atual para continuar.",
       "section" : "Current Terms",
-      "sourceLine" : 4254,
+      "sourceLine" : 4331,
       "variant" : 1
     },
     {
@@ -14245,7 +14839,7 @@
       "member" : "readCurrentTerms",
       "ptBR" : "Ler os Termos atuais",
       "section" : "Current Terms",
-      "sourceLine" : 4257,
+      "sourceLine" : 4334,
       "variant" : 1
     }
   ],
