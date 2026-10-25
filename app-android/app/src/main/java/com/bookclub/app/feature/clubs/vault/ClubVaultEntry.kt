@@ -46,7 +46,7 @@ internal fun ClubVaultEntry(
     val displayedTrackedPages = if (isViewer) viewerTrackedPages else entry.trackedPages
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            BookclubAvatar(name, entry.user.id, entry.user.avatarPreset, size = BookclubSpace.avatarDefault)
+            BookclubAvatar(name, if (entry.user.isRestricted) "" else entry.user.id, entry.user.visibleAvatarPreset, size = BookclubSpace.avatarDefault)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(
                     name,

@@ -122,7 +122,7 @@ internal fun PageReactionRowView(
                     )
                     BookclubAvatar(
                         name = memberIdentityName,
-                        id = row.membershipId.orEmpty(),
+                        id = if (row.profileRestricted) "" else row.membershipId.orEmpty(),
                         preset = if (row.profileRestricted) null else if (row.isViewer || scope == ReactionsScope.Yours) viewerAvatarPreset ?: row.authorAvatarPreset else row.authorAvatarPreset,
                         size = BookclubSpace.avatarDefault,
                     )
@@ -131,7 +131,7 @@ internal fun PageReactionRowView(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BookclubAvatar(
                         name = memberIdentityName,
-                        id = row.membershipId.orEmpty(),
+                        id = if (row.profileRestricted) "" else row.membershipId.orEmpty(),
                         preset = if (row.profileRestricted) null else row.authorAvatarPreset,
                         size = BookclubSpace.avatarDefault,
                     )
