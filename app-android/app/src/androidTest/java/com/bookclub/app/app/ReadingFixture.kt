@@ -52,6 +52,8 @@ internal class ReadingFixture(
     initialReadingGoalTarget: Int? = null,
     private val includeReadingGoalResponses: Boolean = false,
     private val includeLibraryImportResponses: Boolean = false,
+    private val failSignOut: Boolean = false,
+    failReadingTimeZone: Boolean = false,
 ) : Interceptor {
     private val lock = Any()
     private val calls = mutableListOf<RecordedCall>()
@@ -60,6 +62,7 @@ internal class ReadingFixture(
     @Volatile private var readingGoalTarget: Int? = initialReadingGoalTarget
     @Volatile private var importedCompletionYear: Int? = null
     @Volatile private var failLibraryRefresh = false
+    @Volatile private var readingTimeZoneFailed = failReadingTimeZone
     @Volatile private var plannedYear: Int? = null
     @Volatile private var plannedYearResponseGate: CountDownLatch? = null
     @Volatile private var failPlannedYear = false
@@ -141,6 +144,12 @@ internal class ReadingFixture(
         importedCompletionYear = year
     }
 
+    fun setReadingTimeZoneFailure(failed: Boolean) { readingTimeZoneFailed = failed }
+
+    fun requestIndex(method: String, path: String, successfulOnly: Boolean = false): Int = synchronized(lock) {
+        calls.indexOfFirst { it.method == method && it.path == path && (!successfulOnly || it.responseCode in 200..299) }
+    }
+
     fun setLibraryRefreshFailure(failed: Boolean) {
         failLibraryRefresh = failed
     }
@@ -155,6 +164,7 @@ internal class ReadingFixture(
                     path = request.url.encodedPath,
                     body = body,
                     responseBody = response.body,
+                    responseCode = response.code,
                 )
             }
         }
@@ -175,6 +185,10 @@ internal class ReadingFixture(
         method == "GET" && path == "/v1/auth/me" -> json(
             """{"user":{"id":"reader-1","name":"Test Reader","email":"reader@example.test","emailVerified":true},"age":{"ageStatus":"complete","ageBand":"18_plus","ageAssurance":"self_declared","canPurchase":false,"purchaseBlockReason":"AGE_ASSURANCE_INSUFFICIENT"}}""",
         )
+        method == "POST" && path == "/v1/auth/sign-out" && failSignOut -> PlannedResponse(503,
+            """{"code":"SERVICE_UNAVAILABLE","message":"Sign out intentionally failed"}""")
+        path == "/v1/engagement-settings" && readingTimeZoneFailed -> PlannedResponse(503,
+            """{"code":"SERVICE_UNAVAILABLE","message":"Timezone synchronization intentionally failed"}""")
         method == "GET" && path == "/v1/badges" -> json("""{"items":[],"families":[]}""")
         method == "GET" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
         method == "PATCH" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
@@ -280,7 +294,7 @@ internal class ReadingFixture(
         """{"memberships":[${membershipJson()}],"policy":{"maxMembershipsPerClub":5,"totalMemberships":1}}"""
 
     private fun membershipJson(): String =
-        """{"id":"membership-1","role":"owner","state":"active","createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","user":{"id":"reader-1","name":"Test Reader"},"availableActions":["edit"]}"""
+        """{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-09-01T00:00:00Z","blockedAt":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","user":{"id":"reader-1","name":"Test Reader"},"availableActions":["edit"]}"""
 
     private fun clubBooksJson(): String =
         """{"clubBooks":[{"id":"$CLUB_BOOK_ID","clubId":"$CLUB_ID","state":"available","book":${bookJson()}}],"policy":{"maxAvailableClubBooks":5,"availableClubBooks":1},"page":1,"limit":100,"hasNextPage":false}"""
@@ -330,6 +344,7 @@ internal class ReadingFixture(
         val path: String,
         val body: String,
         val responseBody: String,
+        val responseCode: Int,
     )
 
     private companion object {

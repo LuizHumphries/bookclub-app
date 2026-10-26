@@ -89,3 +89,5 @@ The parent reported production and AndroidTest compilation green at the eighth i
 
 
 Calendar layout uses the source `BookclubSpace.tapTarget` (44) for day/blank cells and month controls; Retry reserves only the source minimum height. Native hit bounds remain 48dp without inflating layout: installed Compose1.12 `AbstractClickableNode.getExtendedTouchPadding` reads `LocalViewConfiguration.minimumTouchTargetSize`; `ViewConfiguration` supplies `DpSize(48,48)`. This replaces the old48dp visible layout and preserves native pointer admission. Larger font content can still grow the source minimum-height cells.
+
+`StreakDayCell` renders marker art only when a reading-volume marker exists, matching the Swift stack. An unmarked date does not reserve a hidden30dp marker below its label. That obsolete Android-only reservation made date-bearing rows taller than all-blank rows and produced an actual3px calendar-height change for February2026; the exact native height regression remains the verification gate, with no tolerance allowance.

@@ -18,10 +18,6 @@ fun LibraryStore.clearPendingMutationJournal() {
     activeAccountID?.let { pendingMutationJournal?.clear(it) }
 }
 
-fun LibraryStore.clearPendingCompletionCorrections() {
-    pendingCompletionCorrections.clear()
-}
-
 fun LibraryStore.bindPendingMutationAccount(accountID: String?) {
     bindAccount(accountID)
 }

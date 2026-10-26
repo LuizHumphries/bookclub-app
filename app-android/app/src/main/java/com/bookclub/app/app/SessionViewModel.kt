@@ -73,7 +73,8 @@ class SessionViewModel(
     private val store = SessionStore(mutableState, viewModelScope, productRepository, preferences)
 
     internal val clubService = ClubService(repository.apiClient)
-    internal val userBookService = UserBookService(repository.apiClient)
+    internal val userBookService = UserBookService(repository.apiClient,
+        prepareReadingTimeZone = { prepareFeatureReadingTimeZone() })
     internal val libraryStore = LibraryStore(service = userBookService, clubService = clubService,
         pendingMutationJournal = mutationIntents.pendingMutationJournal,
         pendingMutationAccountScope = mutationIntents.pendingMutationAccountScope, scope = viewModelScope)
@@ -185,7 +186,6 @@ class SessionViewModel(
         override fun pushSessionBinding(accountID: String, generation: Long) = this@SessionViewModel.pushSessionBinding(accountID, generation)
         override fun isCurrentPushSession(accountID: String, generation: Long) = this@SessionViewModel.isCurrentPushSession(accountID, generation)
         override fun setSubmitting(value: Boolean) = this@SessionViewModel.setSubmitting(value)
-        override fun clearPendingCompletionCorrections() = libraryStore.clearPendingCompletionCorrections()
         override fun invalidateSessionScopedCaches() = clearSessionOwners()
         override fun openInvitation(token: String) = this@SessionViewModel.openInvitation(token)
         override fun openPush(destination: PushDestination) = this@SessionViewModel.openPush(destination)

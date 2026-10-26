@@ -42,8 +42,6 @@ internal class AuthSessionLifecycle(
     fun prepareSignOut() {
         invitationCoordinator.explicitSignOut()
         pendingPush = null
-        clearPendingCompletionCorrections()
-        mutationIntents.clear()
     }
 
     /**

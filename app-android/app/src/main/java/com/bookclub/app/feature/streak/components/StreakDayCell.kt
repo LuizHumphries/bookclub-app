@@ -7,10 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,7 +21,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.unit.dp
 import com.bookclub.app.feature.streak.store.StreakStore
 import com.bookclub.app.feature.streak.models.*
 import com.bookclub.app.core.copy.BookclubCopy
@@ -94,12 +91,10 @@ internal fun StreakDayCell(
                 },
                 minScale = BookclubFlameTierColor.calendarLabelMinScale,
             )
-            // The marker slot is always reserved so a day gaining its marker (data arriving) never
-            // grows the cell or its row.
+            // Match the source stack: only read days contain marker art. Empty days and blank grid
+            // slots share the same minimum-height reservation instead of adding an empty marker.
             if (marker != null) {
                 ReadingVolumeMarkerImage(marker)
-            } else {
-                Spacer(Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp))
             }
         }
         if (marker != null) {

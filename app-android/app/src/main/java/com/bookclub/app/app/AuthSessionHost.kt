@@ -31,8 +31,6 @@ internal interface AuthSessionHost {
 
     fun setSubmitting(value: Boolean)
 
-    fun clearPendingCompletionCorrections()
-
     fun invalidateSessionScopedCaches()
 
     fun openInvitation(token: String)
