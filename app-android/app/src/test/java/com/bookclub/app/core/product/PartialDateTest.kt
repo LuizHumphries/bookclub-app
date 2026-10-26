@@ -136,6 +136,6 @@ class PartialDateTest {
         ).forEach { current ->
             assertNull(pages.applying(response, 2, false, recordKey, current))
         }
-        assertEquals(listOf(1, 2), pages.entries.map { it.page })
+        assertEquals(listOf(1L, 2L), pages.entries.map { it.page })
     }
 }

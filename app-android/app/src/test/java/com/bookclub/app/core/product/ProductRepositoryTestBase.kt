@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.testsupport.MainDispatcherRule
+import org.junit.Rule
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.feature.library.models.*
@@ -17,6 +19,7 @@ import org.junit.Assert.*
 import org.junit.Before
 
 abstract class ProductRepositoryTestBase {
+    @get:Rule val mainDispatcherRule = MainDispatcherRule()
     protected lateinit var server: MockWebServer
     protected lateinit var credentials: InMemoryCredentialStore
     protected lateinit var repository: ProductRepository

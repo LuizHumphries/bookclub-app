@@ -52,11 +52,11 @@ class LibraryStoreTests : ProductRepositoryTestBase() {
     fun initialLibraryFilterUsesTheFirstNonemptyShelfInProductPriority() {
         assertEquals(
             LibraryFilter.Reading,
-            preferredFilter(listOf(filterEntry("reading"), filterEntry("want"), filterEntry("paused"), filterEntry("finished"))),
+            preferredFilter(listOf(filterEntry("reading"), filterEntry("want"), filterEntry("paused"), filterEntry("completed"))),
         )
-        assertEquals(LibraryFilter.WantToRead, preferredFilter(listOf(filterEntry("want"), filterEntry("paused"), filterEntry("finished"))))
-        assertEquals(LibraryFilter.Paused, preferredFilter(listOf(filterEntry("paused"), filterEntry("finished"))))
-        assertEquals(LibraryFilter.Finished, preferredFilter(listOf(filterEntry("finished"))))
+        assertEquals(LibraryFilter.WantToRead, preferredFilter(listOf(filterEntry("want"), filterEntry("paused"), filterEntry("completed"))))
+        assertEquals(LibraryFilter.Paused, preferredFilter(listOf(filterEntry("paused"), filterEntry("completed"))))
+        assertEquals(LibraryFilter.Finished, preferredFilter(listOf(filterEntry("completed"))))
         assertEquals(LibraryFilter.All, preferredFilter(emptyList()))
     }
 
@@ -275,7 +275,7 @@ class LibraryStoreTests : ProductRepositoryTestBase() {
         val dataStore = MemoryPendingMutationJournalDataStore()
         val journal = AndroidPendingMutationJournal(dataStore = dataStore, nowEpochMillis = { now })
         val accountScope = PendingMutationAccountScope("account-a", journal)
-        val intent = PendingMutationIntentDescriptor.safe("reading.start", UserBookID)
+        val intent = requireNotNull(PendingMutationIntentDescriptor.library("reading-start:$UserBookID:new"))
         journal.save("expired-id", intent, "account-a", Instant.ofEpochMilli(now))
         now += Duration.ofDays(4).toMillis()
         dispatch { request ->

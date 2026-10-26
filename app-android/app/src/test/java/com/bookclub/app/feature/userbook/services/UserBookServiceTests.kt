@@ -98,7 +98,7 @@ class UserBookServiceTests : ProductRepositoryTestBase() {
     fun progressHistoryAsksTheApiForTheSortAndPage() = runBlocking {
         server.enqueue(
             MockResponse.Builder().code(200).body(
-                """{"id":"record-1","progressEntries":[{"id":"p1","page":10,"recordedAt":"2026-03-02T10:00:00Z","readAt":"2026-03-01","readAtPrecision":"month"},{"id":"p2","page":5,"recordedAt":"2026-03-01T10:00:00Z"}],"hasMoreProgress":true}""",
+                """{"id":"record-1","progressEntries":[{"id":"p1","page":10,"recordedAt":"2026-03-02T10:00:00Z","readAt":"2026-03-01","readAtPrecision":"month"},{"id":"p2","page":5,"recordedAt":"2026-03-01T10:00:00Z","readAt":null,"readAtPrecision":"day"}],"hasMoreProgress":true}""",
             ).build(),
         )
 
