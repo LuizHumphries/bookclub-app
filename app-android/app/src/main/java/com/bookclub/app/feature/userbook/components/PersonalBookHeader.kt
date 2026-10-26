@@ -3,6 +3,7 @@ package com.bookclub.app.feature.userbook.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -78,8 +79,12 @@ internal fun PersonalBookHeader(
                 detailsLabel = copy.text("bookViewMoreDetails"),
                 detailsRoute = AppRoute.BookDetails(entry.id),
                 cover = {
-                    val cover = BookclubCover(entry.book.title, entry.book.coverURL, width = com.bookclub.app.ui.theme.BookclubCoverMetric.largeWidth)
-                    if (namespace != null) cover.bookclubZoomSource(entry.id, namespace) else cover
+                    BookclubCover(
+                        entry.book.title,
+                        entry.book.coverURL,
+                        modifier = Modifier.bookclubZoomSource(entry.id, namespace),
+                        width = com.bookclub.app.ui.theme.BookclubCoverMetric.largeWidth,
+                    )
                 },
                 badges = {
                     PersonalBookBadges(

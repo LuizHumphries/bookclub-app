@@ -35,8 +35,8 @@ internal fun SharedReadingDurationControl(
         val binding = remember {
             object : MutableState<Int> {
                 override var value get() = latestDuration.value; set(value) { latestChange.value(value) }
-                override fun component1() = value
-                override fun component2(): (Int) -> Unit = { value = it }
+                override fun component1() = this.value
+                override fun component2(): (Int) -> Unit = { this.value = it }
             }
         }
         SharedReadingDurationPicker(binding, copy)
