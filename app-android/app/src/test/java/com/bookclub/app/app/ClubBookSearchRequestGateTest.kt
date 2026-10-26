@@ -1,15 +1,15 @@
 package com.bookclub.app.app
 
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClubBookSearchRequestGateTest {
-    private val result = SearchBook(
-        bookId = "book-1",
-        source = "google_books",
+    private val result = BookSearchItem(
+        bookID = "book-1",
+        source = BookSearchItem.Source.GoogleBooks,
         externalId = "external-1",
         title = "A book",
     )

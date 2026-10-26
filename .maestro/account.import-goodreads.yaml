@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags:
   - regression
   - platform-ios
+  - platform-android
   - account.import-goodreads
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
@@ -37,6 +38,11 @@ tags:
       # Files exposes the label separately; select the actual document thumbnail.
       - tapOn:
           point: 18%, 28%
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "goodreads.csv"
 - extendedWaitUntil:
     visible: "Review unmatched books|Revise os livros não encontrados"
     timeout: 15000

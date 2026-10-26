@@ -48,7 +48,7 @@ Unchanged by this work. Android keeps its own club screens under `feature/clubs`
 ```parity
 ios: Features/Clubs
 android: feature/clubs
-ClubsView <-> ClubsScreen
+ClubsView <-> ClubsView
 EnterClubView <-> EnterClubScreen
 ClubDetailView <-> ClubDetailScreen
 ClubMembersView <-> ClubMembersScreen
@@ -57,7 +57,7 @@ ClubVaultView <-> ClubVaultScreen
 CreateClubView <-> CreateClubScreen
 ClubOwnershipTransferView <-> OwnershipTransferScreen
 ClubSettingsView <-> ClubSettingsSheet
-ClubBookPickerView <-> ClubBookPickerSheet
+ClubBookPickerView <-> ClubBookPickerView
 PastReadSetupSheet <-> ClubPastReadSetupPane
 BookclubMemberLoadingRows <-> BookclubMemberLoadingRows
 ClubBookCollectionDrawerContent <-> ClubBookCollectionDrawerContent
@@ -194,12 +194,13 @@ android-only: OwnershipTransferLoadingState - Compose draws a skeleton while tra
 Phase 2.12 removes `ClubFreePolicy` and its inferred create/join gates from iOS. The server
 accepts/refuses admission. Entitlement account maximums appear only in a neutral refusal
 sheet; roster/book policies remain authoritative for members/admins. No fixed 2/4 caps,
-coming-soon tag, artwork or paid-tier promises remain. `ClubsFloatingActions` now takes
-`copy`, `dynamicTypeSize`, `onEnterClub`; `ClubCreationLimitSheet` adds optional `limits`;
-`ClubBookLimitExplanation` adds optional `maxAvailableClubBooks`. These existing Android
-component contract updates are **pending Phase 2.13**; existing pairs do not certify them yet.
+coming-soon tag, artwork or paid-tier promises remain. `ClubsFloatingActions` takes
+`copy`, `dynamicTypeSize`, `onEnterClub`; `ClubCreationLimitSheet` takes optional `limits`;
+`ClubBookLimitExplanation` takes optional `maxAvailableClubBooks` on both platforms. These
+three leaves occupy `Features/Clubs/List/Components` and
+`feature/clubs/list/components`; Android adapts dynamic type and native modifiers while retaining
+the same component responsibility, defaults, public inputs and visible behavior.
 
 CreateClubView also reads the optional effective account limits solely to explain an authoritative
 USER_CLUB_LIMIT_REACHED refusal. Missing limits retain the neutral ordinary refusal copy; they
-never block local entry or become guessed counts. Android same refusal-copy responsibility is
-pending Phase 2.13.
+never block local entry or become guessed counts on either platform.

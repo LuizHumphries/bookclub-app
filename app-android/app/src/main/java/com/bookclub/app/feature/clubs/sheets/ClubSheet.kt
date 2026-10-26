@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.core.entitlements.models.AccountCapacityLimits
 import com.bookclub.app.feature.clubs.books.ClubBookManagementSheet
-import com.bookclub.app.feature.clubs.books.ClubBookPickerSheet
+import com.bookclub.app.feature.clubs.books.ClubBookPickerView
 import com.bookclub.app.feature.clubs.books.ClubBooksDrawer
 import com.bookclub.app.feature.clubs.books.PastReadReviewSheet
 import com.bookclub.app.feature.clubs.create.EnterClubContent
@@ -20,7 +22,7 @@ import com.bookclub.app.feature.clubs.settings.ClubSettingsSheet
 import com.bookclub.app.feature.clubs.settings.ClubReadingSetupSheet
 import com.bookclub.app.feature.clubs.lifecycle.ClubReadingWithdrawalSheet
 import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.feature.clubs.list.ClubCreationLimitSheet
+import com.bookclub.app.feature.clubs.list.components.ClubCreationLimitSheet
 import com.bookclub.app.feature.clubs.sheets.CancelSheet
 import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
 
@@ -30,9 +32,14 @@ fun ClubSheet(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
+    accountLimits: AccountCapacityLimits?,
 ) {
     when (sheet) {
-        ProductSheet.ClubLimit -> ClubCreationLimitSheet(state.language, copy, actions)
+        ProductSheet.ClubLimit -> ClubCreationLimitSheet(
+            copy.bookclubCopy(state.language),
+            accountLimits,
+            actions.dismissSheet,
+        )
         ProductSheet.EnterClub -> ClubSheetColumn {
             EnterClubContent(state.product.clubs.invitationIsInbound, state, copy, actions)
             CancelSheet(
@@ -47,7 +54,7 @@ fun ClubSheet(
         is ProductSheet.PastReadReviews -> PastReadReviewSheet(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubReadingSetup -> ClubReadingSetupSheet(sheet, state, copy, actions)
         is ProductSheet.ClubSettings -> ClubSettingsSheet(sheet.clubId, state, copy, actions)
-        is ProductSheet.ClubBookPicker -> ClubBookPickerSheet(sheet.clubId, state, copy, actions)
+        is ProductSheet.ClubBookPicker -> ClubBookPickerView(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubInvite -> ClubInviteSheet(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubMemberActions -> ClubMemberActionsSheet(sheet, state, copy, actions)
         is ProductSheet.ClubLifecycle -> ClubCloseSheet(sheet, state, copy, actions)

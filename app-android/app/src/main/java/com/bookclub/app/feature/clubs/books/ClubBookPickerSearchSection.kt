@@ -12,7 +12,7 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.item
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubNotice
@@ -28,8 +28,8 @@ internal fun ClubBookPickerSearchSection(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
-    onDetails: (SearchBook) -> Unit,
-    onSelectPastRead: (SearchBook) -> Unit,
+    onDetails: (BookSearchItem) -> Unit,
+    onSelectPastRead: (BookSearchItem) -> Unit,
 ) {
     val language = state.language
     val clubs = state.product.clubs

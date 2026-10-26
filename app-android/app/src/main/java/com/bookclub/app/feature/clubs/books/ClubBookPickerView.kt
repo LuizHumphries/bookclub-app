@@ -9,9 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.clubs.sheets.CancelSheet
-import com.bookclub.app.feature.clubs.list.ClubBookLimitExplanation
+import com.bookclub.app.feature.clubs.list.components.ClubBookLimitExplanation
 import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
 import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
 import com.bookclub.app.app.BookclubActions
@@ -19,7 +20,7 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun ClubBookPickerSheet(
+internal fun ClubBookPickerView(
     clubId: String,
     state: BookclubUiState,
     copy: ProductCopy,
@@ -33,11 +34,11 @@ internal fun ClubBookPickerSheet(
     // Every Add Book entry point starts in Para ler; capacity does not apply to Lidos.
     var addingPastRead by remember(clubId) { mutableStateOf(false) }
     // Past reads pick the book first; the member/date setup opens only after a selection.
-    var setupItem by remember(clubId) { mutableStateOf<SearchBook?>(null) }
+    var setupItem by remember(clubId) { mutableStateOf<BookSearchItem?>(null) }
     val clubs = state.product.clubs
     // Hoisted above the details early return so closing details lands on the same result.
     val pickerScroll = rememberScrollState()
-    var detailItem by remember(clubId) { mutableStateOf<SearchBook?>(null) }
+    var detailItem by remember(clubId) { mutableStateOf<BookSearchItem?>(null) }
     detailItem?.let { picked ->
         ClubBookDetailsPane(picked, state, copy, actions) { detailItem = null }
         return
@@ -66,7 +67,7 @@ internal fun ClubBookPickerSheet(
         }
         // Capacity applies only to future books. Lidos stays available without the promo.
         if (isFull && !addingPastRead) {
-            ClubBookLimitExplanation(language, copy)
+            ClubBookLimitExplanation(copy.bookclubCopy(language), snapshot?.bookPolicy?.maxAvailableClubBooks)
         }
         if (!addingPastRead && isFull) {
             BookclubNotice(

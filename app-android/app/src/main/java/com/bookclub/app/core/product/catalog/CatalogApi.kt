@@ -7,9 +7,10 @@ import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.sharedreading.*
 import com.bookclub.app.core.product.streak.*
 import com.bookclub.app.core.product.userbook.*
+import com.bookclub.app.feature.search.models.BookSearchItem
 
 interface CatalogApi {
-    suspend fun searchBooks(query: String, page: Int, limit: Int = 20): PagedResponse<SearchBook>
+    suspend fun searchBooks(query: String, page: Int, limit: Int = 20): PagedResponse<BookSearchItem>
 
     suspend fun listBookCommunityNotes(
         bookId: String,

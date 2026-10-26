@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags:
   - regression
   - platform-ios
+  - platform-android
   - account.retrospectiva
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
@@ -19,6 +20,22 @@ tags:
       AUTH_EXPECTED_ID: shell
 - tapOn:
     id: tab.account
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Dark"
+          direction: DOWN
+          centerElement: true
+      - tapOn:
+          text: "Dark"
+      - scrollUntilVisible:
+          element:
+            id: account.retrospectiva.open
+          direction: UP
+          centerElement: true
 - scrollUntilVisible:
     element:
       id: account.retrospectiva.open
@@ -46,6 +63,14 @@ tags:
 - assertNotVisible: "QA Reader"
 - tapOn:
     id: retrospectiva.share.action
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Sharing image"
+          timeout: 10000
+      - pressKey: Back
 - runFlow:
     when:
       platform: iOS

@@ -1,4 +1,4 @@
-package com.bookclub.app.feature.clubs.list
+package com.bookclub.app.feature.clubs.list.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,11 +11,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import androidx.compose.ui.semantics.semantics
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -36,21 +35,24 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun ClubsFloatingActions(
     modifier: Modifier,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
+    fontScale: Float,
     onEnterClub: () -> Unit,
     onCreateClub: () -> Unit,
 ) {
-    val stacked = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
+    val stacked = fontScale >= BookclubLayout.accessibilityStackFontScale
     val enterClub = @Composable {
         BookclubButton(
-            label = copy.text("clubEnterAction", language),
+            label = copy.text("clubEnterAction"),
             onClick = onEnterClub,
             variant = BookclubButtonVariant.Tonal,
             size = BookclubButtonSize.Medium,
             fullWidth = false,
             leadingIcon = Icons.Outlined.Link,
             isElevated = true,
+            modifier = Modifier.semantics {
+                contentDescription = copy.text("clubsEnterAccessibility")
+            },
         )
     }
     val createClub = @Composable {
@@ -63,7 +65,7 @@ internal fun ClubsFloatingActions(
         ) {
             Icon(
                 Icons.Outlined.Add,
-                contentDescription = copy.text("clubsCreateAccessibility", language),
+                contentDescription = copy.text("clubsCreateAccessibility"),
                 modifier = Modifier.size(BookclubIconSize.floatingAction),
             )
         }

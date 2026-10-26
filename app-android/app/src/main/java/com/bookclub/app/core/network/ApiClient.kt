@@ -14,8 +14,10 @@ import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
@@ -206,7 +208,34 @@ class ApiClient(
             return ApiResult.Failure(ApiFailure.InvalidRequest(error.message ?: "invalid request"))
         }
 
-        return when (val network = httpClient.newCall(builtRequest.request).await()) {
+        return executeBuilt(operation, builtRequest)
+    }
+
+    /** The only multipart request in this app: one bounded Goodreads file field. */
+    suspend fun executeMultipartFile(
+        operation: OperationId,
+        filename: String,
+        mediaType: String,
+        bytes: ByteArray,
+        authenticated: Boolean = true,
+    ): ApiResult {
+        require(operation == OperationId.CREATE_LIBRARY_IMPORT) { "multipart is restricted to createLibraryImport" }
+        require(filename.isNotBlank())
+        require(bytes.size <= 4 * 1024 * 1024) { "library import exceeds 4 MiB" }
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("file", filename, bytes.toRequestBody(mediaType.toMediaType()))
+            .build()
+        val builtRequest = try {
+            buildRequest(operation, emptyMap(), emptyList(), null, authenticated, body)
+        } catch (error: IllegalArgumentException) {
+            return ApiResult.Failure(ApiFailure.InvalidRequest(error.message ?: "invalid request"))
+        }
+        return executeBuilt(operation, builtRequest)
+    }
+
+    private suspend fun executeBuilt(operation: OperationId, builtRequest: BuiltRequest): ApiResult =
+        when (val network = httpClient.newCall(builtRequest.request).await()) {
             is NetworkResult.Failure -> {
                 // A transport result can arrive after sign-out or a replacement
                 // login. Do not turn an old request into a visible retry/error on
@@ -221,7 +250,6 @@ class ApiClient(
                 consume(operation, builtRequest, network.response)
             }
         }
-    }
 
     /**
      * Executes a contract-bound request without converting a binary body to UTF-8. This is used
@@ -316,6 +344,7 @@ class ApiClient(
         queryParameters: List<Pair<String, String>>,
         jsonBody: String?,
         authenticated: Boolean,
+        bodyOverride: RequestBody? = null,
     ): BuiltRequest {
         val expectedParameters = Placeholder.findAll(operation.pathTemplate)
             .map { match -> match.groupValues[1] }
@@ -344,7 +373,8 @@ class ApiClient(
                 requestBuilder.header("Authorization", "Bearer $token")
         }
 
-        val body = jsonBody?.toRequestBody(JsonMediaType)
+        require(jsonBody == null || bodyOverride == null) { "request cannot have two bodies" }
+        val body = bodyOverride ?: jsonBody?.toRequestBody(JsonMediaType)
         val emptyBody = ByteArray(0).toRequestBody(null)
         when (operation.method) {
             HttpMethod.GET -> requestBuilder.get()

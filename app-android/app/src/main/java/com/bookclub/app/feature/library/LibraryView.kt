@@ -25,6 +25,8 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
+import com.bookclub.app.feature.library.components.LibraryStatsAction
+import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.feature.library.models.LibraryQuery
 import com.bookclub.app.app.BookclubActions
@@ -42,7 +44,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 @Composable
-fun LibraryView(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
+fun LibraryView(
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+    canOpenStats: Boolean,
+) {
     val library = state.product.library
     val language = state.language
     var query by remember { mutableStateOf(LibraryQuery()) }
@@ -83,6 +90,10 @@ fun LibraryView(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
                 onGridSelected = { actions.setLibraryGrid(true) },
                 onListSelected = { actions.setLibraryGrid(false) },
             )
+        }
+
+        if (canOpenStats) {
+            LibraryStatsAction(copy.bookclubCopy(language), onOpen = { actions.openDetail(AppRoute.AdvancedStats) })
         }
 
         when {

@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.communitynotes.CommunityNotesSection
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubCommunityRating
@@ -30,7 +30,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
  */
 @Composable
 internal fun ColumnScope.BookSearchDetailScreen(
-    item: SearchBook,
+    item: BookSearchItem,
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
@@ -85,7 +85,7 @@ internal fun ColumnScope.BookSearchDetailScreen(
             }
         }
         item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
-        item.averageRatingValue?.let { rating ->
+        item.averageRating?.value?.let { rating ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 BookclubRatingBadge(rating)
                 item.ratingsCount?.takeIf { it > 0 }?.let { count ->
@@ -103,10 +103,10 @@ internal fun ColumnScope.BookSearchDetailScreen(
             }
         }
         // Only a row the API already stores has a book id to ask about.
-        if (item.existsLocally == true && item.bookId != null) {
-            CommunityNotesSection(item.bookId, state, copy, actions, allowsReport = showsAddAction)
+        if (item.existsLocally == true && item.bookID != null) {
+            CommunityNotesSection(item.bookID, state, copy, actions, allowsReport = showsAddAction)
         }
-        BookSourceAttribution(source = item.bookSource, copy = copy, language = language)
+        BookSourceAttribution(source = item.source, copy = copy, language = language)
         if (showsAddAction) {
             SearchDetailAddButton(
                 copy = copy,

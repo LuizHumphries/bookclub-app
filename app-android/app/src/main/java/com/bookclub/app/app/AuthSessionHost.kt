@@ -15,6 +15,12 @@ internal interface AuthSessionHost {
 
     fun loadReadingGoal(force: Boolean = false)
 
+    fun loadEntitlements(force: Boolean = false)
+
+    fun loadUnlockedRetrospectivaYears()
+
+    fun clearPerkStores()
+
     fun loadEngagementSettings(force: Boolean = false)
 
     fun loadAge()

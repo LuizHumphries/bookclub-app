@@ -50,6 +50,17 @@ class AppPreferences(context: Context) {
         preferences.edit().putString(ReadingTimeZoneKeyPrefix + accountID, timeZone).apply()
     }
 
+    fun lastLibraryImportID(accountID: String): String? =
+        preferences.getString(LibraryImportKeyPrefix + accountID, null)
+
+    fun setLibraryImportID(accountID: String, importID: String) {
+        preferences.edit().putString(LibraryImportKeyPrefix + accountID, importID).apply()
+    }
+
+    fun removeLibraryImportID(accountID: String) {
+        preferences.edit().remove(LibraryImportKeyPrefix + accountID).apply()
+    }
+
     /**
      * Claims the device-level v1 first-launch notification prompt. The synchronous
      * commit is intentional: callers invoke this immediately before launching the
@@ -73,6 +84,7 @@ class AppPreferences(context: Context) {
         const val LanguageKey = "language"
         const val AppearanceKey = "appearance"
         const val ReadingTimeZoneKeyPrefix = "reading_timezone.last_reported."
+        const val LibraryImportKeyPrefix = "bookclub.library-import.last-id."
         const val NotificationPermissionPromptV1AttemptedKey =
             "notification_permission_prompt_v1_attempted"
     }

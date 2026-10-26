@@ -39,6 +39,9 @@ Settings export.
 | `book.review.yaml` | Library book: "Write your review" opens the Review editor (2,000-character counter, "Share anonymously" toggle), saves, then Edit review reopens it (iOS and Android). |
 | `reading.page-reaction.yaml` | Page reaction composer has the emoji slot and 200-character counter and no media picker; a text reaction publishes (iOS and Android). |
 | `account.avatar-preset.yaml` | Account avatar opens the preset picker (24 presets plus "Use initials") and choosing one returns to the account (iOS and Android). |
+| `account.retrospectiva.yaml` | Opens the unlocked annual recap, checks story pages and identity-off preview, opens the native share chooser, and confirms lapsed access preserves 2024 (iOS and Android). |
+| `account.import-goodreads.yaml` | Selects a synthetic CSV through the platform document picker, resolves one unmatched row, skips another, and verifies completion (iOS and Android). |
+| `library.stats.yaml` | Opens Advanced Stats, applies a date range, checks the 2025 goal row, and confirms perk-gated actions disappear after entitlement loss (iOS and Android). |
 | `auth.signup-age-gate.yaml` | Create account opens on the birth-date step (Continue disabled until month and year are chosen); an under-16 sign-up shows the calm `auth.under-age` screen and returns to the start (iOS; Android in 2.3). |
 | `account.age-confirm.yaml` | A signed-in account with age required is blocked by the confirm-birth-date sheet until a month and year are submitted, then reaches the shell (iOS; Android in 2.3). |
 | `account.data-export.yaml` | Account Settings shows a seeded sent status and short cooldown, keeps format choice closed before the deadline, then enables it at expiry and restores the new sent status/cooldown after relaunch. Before another flow resets fixture state, it verifies exactly one authenticated JSON POST with a valid mutation UUID (iOS and Android; no real email). |
@@ -167,6 +170,13 @@ Sign-in only works on a recent emulator when all of the following hold:
    The default 2 GB image gets ANRs under Maestro.
 4. Do not use `hideKeyboard` when no keyboard is shown: on Android it sends Back
    and leaves the screen. Use `scrollUntilVisible` (see `helpers/reveal.yaml`).
+5. Before running `account.import-goodreads.yaml` on Android, seed the emulator's
+   Downloads through the Android fixture helper. It writes only the app-owned
+   synthetic fixture folder and leaves the selected CSV unchanged:
+
+   ```sh
+   ANDROID_DEVICE_ID=emulator-5554 scripts/maestro/seed-import-csv-android.sh
+   ```
 
 ## Fixture behavior worth knowing
 

@@ -13,15 +13,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
-import com.bookclub.app.app.isClubMembershipLimitReachedForFreeTier
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.feature.clubs.list.ClubsLoadingState
-import com.bookclub.app.feature.clubs.models.isClubCreationBlockedByFreeLimit
+import com.bookclub.app.feature.clubs.list.components.ClubsFloatingActions
 import com.bookclub.app.feature.sharedreading.*
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubNotice
@@ -32,7 +33,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 
 @Composable
-fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
+fun ClubsView(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
     val language = state.language
     val library = state.product.library
     val clubsState = state.product.clubs
@@ -82,22 +83,10 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
         }
         ClubsFloatingActions(
             modifier = Modifier.align(Alignment.BottomEnd).padding(BookclubSpace.containerMargin),
-            copy = copy,
-            language = language,
-            onEnterClub = {
-                if (isClubMembershipLimitReachedForFreeTier(library.clubs)) {
-                    actions.showSheet(ProductSheet.ClubLimit)
-                } else {
-                    actions.showSheet(ProductSheet.EnterClub)
-                }
-            },
-            onCreateClub = {
-                if (isClubCreationBlockedByFreeLimit(library.clubs)) {
-                    actions.showSheet(ProductSheet.ClubLimit)
-                } else {
-                    actions.openDetail(AppRoute.CreateClub)
-                }
-            },
+            copy = copy.bookclubCopy(language),
+            fontScale = LocalDensity.current.fontScale,
+            onEnterClub = { actions.showSheet(ProductSheet.EnterClub) },
+            onCreateClub = { actions.openDetail(AppRoute.CreateClub) },
         )
     }
 }

@@ -12,6 +12,13 @@ import com.bookclub.app.core.auth.AuthFailure
 import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.core.auth.AuthResult
 import com.bookclub.app.core.auth.AuthUser
+import com.bookclub.app.core.entitlements.models.EntitlementPerk
+import com.bookclub.app.core.entitlements.services.EntitlementFetching
+import com.bookclub.app.core.entitlements.store.EntitlementStore
+import com.bookclub.app.feature.readinginsights.services.ReadingInsightsFetching
+import com.bookclub.app.feature.readinginsights.store.ReadingInsightsStore
+import com.bookclub.app.feature.libraryimport.services.LibraryImportServing
+import com.bookclub.app.feature.libraryimport.store.LibraryImportStore
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiCallException
@@ -58,6 +65,7 @@ import com.bookclub.app.feature.communitynotes.CommunityNotesController
 import com.bookclub.app.feature.library.LibraryController
 import com.bookclub.app.feature.library.LibraryHost
 import com.bookclub.app.feature.library.models.LibraryBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.push.models.PushDestination
 import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
 import com.bookclub.app.feature.push.state.PushController
@@ -71,6 +79,7 @@ import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
 import com.bookclub.app.feature.readinggoal.services.ReadingGoalFetching
 import com.bookclub.app.feature.userbook.state.UserBookControllers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,6 +90,9 @@ class SessionViewModel(
     private val repository: AuthRepository,
     private val productRepository: ProductRepository,
     private val readingGoalService: ReadingGoalFetching,
+    private val entitlementService: EntitlementFetching,
+    private val readingInsightsService: ReadingInsightsFetching,
+    private val libraryImportService: LibraryImportServing,
     private val copy: ProductCopy,
     private val preferences: AppPreferences,
     private val appIconManager: AppIconManager,
@@ -122,6 +134,34 @@ class SessionViewModel(
     private val streak = StreakController(store, productRepository)
     private val readingGoal = ReadingGoalStore(store, readingGoalService)
     internal val readingGoalStore: ReadingGoalStore get() = readingGoal
+    private val entitlements = EntitlementStore(entitlementService, ::currentSessionScope, viewModelScope)
+    internal val entitlementStore: EntitlementStore get() = entitlements
+    private val readingInsights = ReadingInsightsStore(
+        service = readingInsightsService,
+        session = ::currentSessionScope,
+        today = { mutableState.value.product.streak.today },
+        canOpenNewYears = { entitlements.snapshot?.perks?.retrospectiva == true },
+        prepareReadingTimeZone = ::prepareFeatureReadingTimeZone,
+        onPerkRejected = { perk ->
+            entitlements.reject(perk)
+            entitlements.refresh(force = true)
+        },
+    )
+    internal val readingInsightsStore: ReadingInsightsStore get() = readingInsights
+    private val libraryImport = LibraryImportStore(
+        service = libraryImportService,
+        session = ::currentSessionScope,
+        accountID = ::currentAccountID,
+        preferences = preferences,
+        scope = viewModelScope,
+        search = { query -> productRepository.searchBooks(query, page = 1, limit = 20).items },
+        onLibraryChanged = ::refreshLibraryAfterImport,
+        onPerkRejected = {
+            entitlements.reject(EntitlementPerk.LibraryImport)
+            entitlements.refresh(force = true)
+        },
+    )
+    internal val libraryImportStore: LibraryImportStore get() = libraryImport
     private val communityNotes = CommunityNotesController(store, productRepository)
     private val push = PushController(store, productRepository, copy, pushTokenSynchronizer)
     private val search = SearchController(
@@ -152,6 +192,8 @@ class SessionViewModel(
 
         override fun installAuthenticatedUser(user: AuthUser): Unit =
             authSession.installAuthenticatedUser(user)
+
+        override fun onAccountDeleted(accountID: String) = libraryImport.removeRecoveryID(accountID)
     }
     private val account: AccountControllers = AccountControllers(store, repository, copy, accountHost)
     private val accountExport = AccountExportController(store, productRepository)
@@ -453,6 +495,8 @@ class SessionViewModel(
 
         override fun refreshReadingGoal() = this@SessionViewModel.refreshReadingGoal()
 
+        override fun refreshEntitlementsAfterAcceptedMutation() = entitlements.refreshAfterMutation()
+
         override fun markAbsentCorrectionDeletions(): Unit =
             this@SessionViewModel.markAbsentCorrectionDeletions()
 
@@ -470,6 +514,9 @@ class SessionViewModel(
         search,
         streak,
         readingGoal,
+        entitlements,
+        readingInsights,
+        libraryImport,
         reactions,
         clubs,
         clubBooks,
@@ -488,6 +535,12 @@ class SessionViewModel(
         override fun loadStreak(month: java.time.LocalDate?) = this@SessionViewModel.loadStreak(month)
 
         override fun loadReadingGoal(force: Boolean) = this@SessionViewModel.loadReadingGoal(force)
+
+        override fun loadEntitlements(force: Boolean) = this@SessionViewModel.loadEntitlements(force)
+
+        override fun loadUnlockedRetrospectivaYears() = this@SessionViewModel.loadUnlockedRetrospectivaYears()
+
+        override fun clearPerkStores() = this@SessionViewModel.clearPerkStores()
 
         override fun loadEngagementSettings(force: Boolean) = this@SessionViewModel.loadEngagementSettings(force)
 
@@ -678,6 +731,42 @@ class SessionViewModel(
     }
 
     fun refreshReadingGoal(forceTimeZoneRefresh: Boolean = false) = readingGoal.refresh(forceTimeZoneRefresh)
+
+    fun loadEntitlements(force: Boolean = false) {
+        viewModelScope.launch { entitlements.refresh(force) }
+    }
+
+    fun loadUnlockedRetrospectivaYears() {
+        viewModelScope.launch { readingInsights.refreshUnlockedYears() }
+    }
+
+    private fun clearPerkStores() {
+        entitlements.clearForSessionLoss()
+        readingInsights.clearForSessionLoss()
+        libraryImport.clearForSessionLoss()
+    }
+
+    private fun currentAccountID(): String? =
+        (mutableState.value.session as? SessionState.Authenticated)?.user?.id
+
+    private fun currentSessionScope(): String? = currentAccountID()?.let { "$it:$sessionGeneration" }
+
+    private suspend fun prepareFeatureReadingTimeZone() {
+        val accountID = currentAccountID() ?: throw CancellationException()
+        val generation = sessionGeneration
+        store.synchronizeReadingTimeZone(accountID, generation)
+        if (currentAccountID() != accountID || sessionGeneration != generation) throw CancellationException()
+    }
+
+    private suspend fun refreshLibraryAfterImport(): Boolean {
+        val scopeID = currentSessionScope() ?: return false
+        val refreshed = productSync.reloadLibraryForImport(scopeID, ::currentSessionScope)
+        if (!refreshed || currentSessionScope() != scopeID) return false
+        readingGoal.refresh()
+        if (readingInsights.uiState.stats != null) readingInsights.refreshStats()
+        if (readingInsights.uiState.retrospectiva != null) readingInsights.openRetrospectiva()
+        return currentSessionScope() == scopeID
+    }
 
     fun retryStreak() = streak.retryStreak()
 
@@ -1091,8 +1180,12 @@ class SessionViewModel(
         synchronizePush(notificationPermissionGranted)
         loadEngagementSettings(force = true)
         viewModelScope.launch {
+            val entitlementsRefresh = launch { entitlements.refresh(force = true) }
+            val yearsRefresh = launch { readingInsights.refreshUnlockedYears() }
             streak.refreshStreakIfIdleAndAwait(forceTimeZoneRefresh = true)
             readingGoal.refresh(forceTimeZoneRefresh = true)
+            entitlementsRefresh.join()
+            yearsRefresh.join()
         }
     }
 
@@ -1100,8 +1193,12 @@ class SessionViewModel(
     fun onDeviceTimeZoneChanged() {
         loadEngagementSettings(force = true)
         viewModelScope.launch {
+            val entitlementsRefresh = launch { entitlements.refresh(force = true) }
+            val yearsRefresh = launch { readingInsights.refreshUnlockedYears() }
             streak.refreshForTimeZoneChangeAndAwait()
             readingGoal.refresh(forceTimeZoneRefresh = true)
+            entitlementsRefresh.join()
+            yearsRefresh.join()
         }
     }
 
@@ -1221,6 +1318,9 @@ class SessionViewModel(
         private val repository: AuthRepository,
         private val productRepository: ProductRepository,
         private val readingGoalService: ReadingGoalFetching,
+        private val entitlementService: EntitlementFetching,
+        private val readingInsightsService: ReadingInsightsFetching,
+        private val libraryImportService: LibraryImportServing,
         private val copy: ProductCopy,
         private val preferences: AppPreferences,
         private val appIconManager: AppIconManager,
@@ -1235,6 +1335,9 @@ class SessionViewModel(
                 repository,
                 productRepository,
                 readingGoalService,
+                entitlementService,
+                readingInsightsService,
+                libraryImportService,
                 copy,
                 preferences,
                 appIconManager,

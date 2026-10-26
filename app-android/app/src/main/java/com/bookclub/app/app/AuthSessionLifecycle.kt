@@ -104,6 +104,7 @@ internal class AuthSessionLifecycle(
             sessionGeneration += 1L
             changelogPresentationState = ChangelogPresentationState()
             invalidateSessionScopedCaches()
+            if (result is AuthResult.Authenticated) clearPerkStores()
         }
         if (result is AuthResult.Authenticated) {
             mutationIntents.setAccount(result.user.id)
@@ -165,6 +166,8 @@ internal class AuthSessionLifecycle(
             loadBadges()
             loadStreak()
             loadReadingGoal()
+            loadEntitlements(force = true)
+            loadUnlockedRetrospectivaYears()
             loadEngagementSettings()
             synchronizePush(mutableState.value.product.account.notificationsPermissionGranted)
             pendingInvitationToken?.let(::openInvitation)

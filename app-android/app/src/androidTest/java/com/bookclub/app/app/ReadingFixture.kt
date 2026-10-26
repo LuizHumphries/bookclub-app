@@ -9,6 +9,9 @@ import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
+import com.bookclub.app.core.entitlements.services.EntitlementService
+import com.bookclub.app.feature.readinginsights.services.ReadingInsightsService
+import com.bookclub.app.feature.libraryimport.services.LibraryImportService
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import java.util.concurrent.atomic.AtomicInteger
@@ -75,6 +78,9 @@ internal class ReadingFixture(
         repository = authRepository,
         productRepository = productRepository,
         readingGoalService = ReadingGoalService(apiClient),
+        entitlementService = EntitlementService(apiClient),
+        readingInsightsService = ReadingInsightsService(apiClient),
+        libraryImportService = LibraryImportService(apiClient),
         copy = ProductCopy.load(context),
         preferences = AppPreferences(context),
         appIconManager = AppIconManager(context),

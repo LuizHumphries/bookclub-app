@@ -4,7 +4,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubBook
 import com.bookclub.app.core.product.clubs.PastReadImportDraft
@@ -59,7 +59,7 @@ internal fun BookclubUiState.isShowingUserBook(userBookId: String): Boolean = wh
 internal sealed interface ClubBookSearchRequestDecision {
     data object Start : ClubBookSearchRequestDecision
     data object InFlight : ClubBookSearchRequestDecision
-    data class Cached(val items: List<SearchBook>) : ClubBookSearchRequestDecision
+    data class Cached(val items: List<BookSearchItem>) : ClubBookSearchRequestDecision
 }
 
 /**
@@ -70,7 +70,7 @@ internal class ClubBookSearchRequestGate(
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val lifetimeMillis: Long = CACHE_LIFETIME_MILLIS,
 ) {
-    private class CachedResults(val items: List<SearchBook>, val storedAtMillis: Long)
+    private class CachedResults(val items: List<BookSearchItem>, val storedAtMillis: Long)
 
     private val cache = mutableMapOf<String, CachedResults>()
     private var inFlightQuery: String? = null
@@ -91,7 +91,7 @@ internal class ClubBookSearchRequestGate(
         return ClubBookSearchRequestDecision.Start
     }
 
-    fun complete(query: String, items: List<SearchBook>): Boolean {
+    fun complete(query: String, items: List<BookSearchItem>): Boolean {
         if (inFlightQuery != query) return false
         cache[query] = CachedResults(items, nowMillis())
         inFlightQuery = null
@@ -136,7 +136,7 @@ internal fun Club.toSettingsDraft(): ClubSettingsDraft = ClubSettingsDraft(
     lateJoinPolicy = lateJoinPolicy,
 )
 
-internal fun SearchUiState.item(withID: String): SearchBook? =
+internal fun SearchUiState.item(withID: String): BookSearchItem? =
     results.firstOrNull { it.id == withID }
         ?: authorBooks.results.firstOrNull { it.id == withID }
 

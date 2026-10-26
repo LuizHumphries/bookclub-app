@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags:
   - regression
   - platform-ios
+  - platform-android
   - library.stats
 ---
 - runScript: ../scripts/maestro/fixture-reset.js

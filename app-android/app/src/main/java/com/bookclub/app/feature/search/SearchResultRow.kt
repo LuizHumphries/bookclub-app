@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -40,7 +40,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 /** One search result card. [onOpen] opens the details page; [onAdd] adds the book to the library. */
 @Composable
 internal fun SearchResultRow(
-    item: SearchBook,
+    item: BookSearchItem,
     copy: ProductCopy,
     language: ProductLanguage,
     isAdded: Boolean,
@@ -53,7 +53,7 @@ internal fun SearchResultRow(
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
             BookclubCover(
                 item.title,
-                item.normalizedCoverUrl,
+                item.coverURL?.toString(),
                 width = BookclubCoverMetric.smallWidth,
                 onClick = onOpen,
             )
@@ -78,7 +78,7 @@ internal fun SearchResultRow(
                                     color = BookclubThemeValues.colors.onSurfaceVariant,
                                 )
                             }
-                            item.averageRatingValue?.let { BookclubRatingBadge(it) }
+                            item.averageRating?.value?.let { BookclubRatingBadge(it) }
                         }
                     }
                     // The button is taller than one title line; pull it up so its centre sits on the title line.
@@ -110,7 +110,7 @@ internal fun SearchResultRow(
 
 @Composable
 private fun SearchAddControl(
-    item: SearchBook,
+    item: BookSearchItem,
     isAdded: Boolean,
     isAdding: Boolean,
     isAddDisabled: Boolean,

@@ -10,6 +10,8 @@ import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.account.components.AccountPerksGroup
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubNotice
@@ -23,11 +25,13 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 
 @Composable
-fun AccountScreen(
+fun AccountTabView(
     state: BookclubUiState,
     user: AuthUser,
     copy: ProductCopy,
     actions: BookclubActions,
+    canOpenRetrospectiva: Boolean,
+    canImportLibrary: Boolean,
     legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val language = state.language
@@ -42,6 +46,14 @@ fun AccountScreen(
         account.message?.let { BookclubNotice(it, account.messageIsError) }
 
         ProfileGroup(user, account, copy, language, actions)
+
+        AccountPerksGroup(
+            canOpenRetrospectiva = canOpenRetrospectiva,
+            canImportLibrary = canImportLibrary,
+            copy = copy.bookclubCopy(language),
+            onOpenRetrospectiva = { actions.openDetail(com.bookclub.app.app.AppRoute.Retrospectiva) },
+            onOpenLibraryImport = { actions.openDetail(com.bookclub.app.app.AppRoute.LibraryImport) },
+        )
 
         SecurityGroup(copy, language, actions, isEmailVerified = user.emailVerified == true)
 

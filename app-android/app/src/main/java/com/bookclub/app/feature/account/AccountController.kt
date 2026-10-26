@@ -203,7 +203,11 @@ internal class AccountController(
         updateAccountState { it.copy(isDeleting = true, deleteError = null) }
         viewModelScope.launch {
             when (val result = repository.deleteAccount(password)) {
-                AuthResult.SignedOut -> applyAuthResult(result)
+                AuthResult.SignedOut -> {
+                    val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
+                    if (accountID != null) onAccountDeleted(accountID)
+                    applyAuthResult(result)
+                }
                 is AuthResult.Failure -> updateAccountState {
                     val code = (result.reason as? AuthFailure.Api)
                         ?.failure

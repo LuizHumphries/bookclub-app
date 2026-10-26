@@ -215,6 +215,9 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                                 copy = copy,
                                 actions = actions,
                                 readingGoalStore = viewModel.readingGoalStore,
+                                entitlementStore = viewModel.entitlementStore,
+                                readingInsightsStore = viewModel.readingInsightsStore,
+                                libraryImportStore = viewModel.libraryImportStore,
                             )
                         }
                     }

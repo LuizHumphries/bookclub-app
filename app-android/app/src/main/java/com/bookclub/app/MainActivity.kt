@@ -61,6 +61,9 @@ class MainActivity : ComponentActivity() {
                 repository = dependencies.authRepository,
                 productRepository = dependencies.productRepository,
                 readingGoalService = dependencies.readingGoalService,
+                entitlementService = dependencies.entitlementService,
+                readingInsightsService = dependencies.readingInsightsService,
+                libraryImportService = dependencies.libraryImportService,
                 copy = dependencies.copy,
                 preferences = dependencies.preferences,
                 appIconManager = dependencies.appIconManager,
@@ -87,6 +90,9 @@ class MainActivity : ComponentActivity() {
                     legalAccess = LegalAccessConfiguration.fromBuildConfig,
                     actions = actions,
                     readingGoalStore = sessionViewModel.readingGoalStore,
+                    entitlementStore = sessionViewModel.entitlementStore,
+                    readingInsightsStore = sessionViewModel.readingInsightsStore,
+                    libraryImportStore = sessionViewModel.libraryImportStore,
                 )
             }
         }
