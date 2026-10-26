@@ -58,7 +58,6 @@ tags:
     element:
       id: account.sign-out
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: account.sign-out
 - assertVisible:

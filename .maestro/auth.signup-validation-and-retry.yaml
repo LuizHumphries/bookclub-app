@@ -64,18 +64,29 @@ tags:
     text: "Enter a valid email, like you@example.com.|Digite um e-mail válido, como voce@exemplo.com."
 - tapOn:
     id: auth.create-account.email
-- eraseText
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - eraseText
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - eraseText: 12
 - inputText: "qa.signup@example.test"
 - runFlow:
     file: helpers/type-password.yaml
     env:
       TARGET: auth.create-account.password
       VALUE: "short"
+      ERASE_COUNT: "0"
 - runFlow:
     file: helpers/type-confirm.yaml
     env:
       TARGET: auth.create-account.confirm-password
       VALUE: "short"
+      ERASE_COUNT: "0"
 - runFlow:
     file: helpers/signup-submit.yaml
 - assertVisible:
@@ -85,11 +96,13 @@ tags:
     env:
       TARGET: auth.create-account.password
       VALUE: "fixture-password-123"
+      ERASE_COUNT: "5"
 - runFlow:
     file: helpers/type-confirm.yaml
     env:
       TARGET: auth.create-account.confirm-password
       VALUE: "different-password"
+      ERASE_COUNT: "5"
 - runFlow:
     file: helpers/signup-submit.yaml
 - assertVisible:
@@ -99,6 +112,7 @@ tags:
     env:
       TARGET: auth.create-account.confirm-password
       VALUE: "fixture-password-123"
+      ERASE_COUNT: "18"
 - runFlow:
     file: helpers/signup-submit.yaml
 - assertVisible:

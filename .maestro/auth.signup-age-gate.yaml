@@ -67,11 +67,13 @@ tags:
     env:
       TARGET: auth.create-account.password
       VALUE: "fixture-password-123"
+      ERASE_COUNT: "0"
 - runFlow:
     file: helpers/type-confirm.yaml
     env:
       TARGET: auth.create-account.confirm-password
       VALUE: "fixture-password-123"
+      ERASE_COUNT: "0"
 - runFlow:
     file: helpers/signup-submit.yaml
 # The server rejects under-16: a calm screen, nothing kept, back to the start.

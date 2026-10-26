@@ -60,11 +60,13 @@ tags:
     env:
       TARGET: auth.create-account.password
       VALUE: "fixture-password-123"
+      ERASE_COUNT: "0"
 - runFlow:
     file: helpers/type-confirm.yaml
     env:
       TARGET: auth.create-account.confirm-password
       VALUE: "fixture-password-123"
+      ERASE_COUNT: "0"
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
