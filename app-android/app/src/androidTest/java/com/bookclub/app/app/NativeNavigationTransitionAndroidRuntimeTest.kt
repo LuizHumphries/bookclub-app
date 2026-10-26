@@ -80,6 +80,58 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         }
     }
 
+    @Test fun successfulSearchAddsAreConsumedAndOpenEachInsertedPersonalBook() {
+        withRootApp(AppTab.Search, includeSearchAddResponses = true) { fixture, vm ->
+            compose.runOnIdle { vm.searchModel.searchImmediately("fixture books", language) }
+            compose.waitUntil(10_000) { vm.searchModel.state.value.results.size == 2 }
+
+            addSearchResultAndAssertRoute(
+                itemID = "search-book-1",
+                userBookID = "added-user-book-1",
+                title = "Added Search Book One",
+                fixture = fixture,
+                vm = vm,
+                expectedAddCount = 1,
+            )
+
+            compose.runOnIdle { vm.closeDetail() }
+            compose.waitUntil(10_000) {
+                vm.shellNavigation.selectedTab == AppTab.Search && vm.shellNavigation.path.isEmpty()
+            }
+            compose.onNodeWithTag("tab.search.content").assertIsDisplayed()
+
+            addSearchResultAndAssertRoute(
+                itemID = "search-book-2",
+                userBookID = "added-user-book-2",
+                title = "Added Search Book Two",
+                fixture = fixture,
+                vm = vm,
+                expectedAddCount = 2,
+            )
+            assertTrue(vm.searchModel.state.value.addedBook == null)
+            assertEquals(2, fixture.requestCount("POST", "/v1/user-books"))
+        }
+    }
+
+    private fun addSearchResultAndAssertRoute(
+        itemID: String,
+        userBookID: String,
+        title: String,
+        fixture: ReadingFixture,
+        vm: SessionViewModel,
+        expectedAddCount: Int,
+    ) {
+        compose.onNodeWithTag("search.add.$itemID").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            vm.libraryStore.book(userBookID)?.title == title &&
+                vm.searchModel.state.value.addedBook == null &&
+                vm.shellNavigation.selectedTab == AppTab.Search &&
+                vm.shellNavigation.path.lastOrNull() == AppRoute.PersonalBook(userBookID)
+        }
+        compose.onNodeWithText(title).assertIsDisplayed()
+        assertEquals(expectedAddCount, fixture.requestCount("POST", "/v1/user-books"))
+    }
+
     private fun selectListAndTitleSort() {
         compose.onNodeWithContentDescription(copy.text("libraryListView", language)).performClick()
         compose.onNodeWithContentDescription(copy.text("librarySortLabel", language)).performClick()
@@ -99,7 +151,20 @@ class NativeNavigationTransitionAndroidRuntimeTest {
     private fun book() = compose.onNode(hasText("The Shared Book") and hasClickAction())
 
     private fun withLibrary(block: (ReadingFixture, SessionViewModel) -> Unit) {
-        val fixture = ReadingFixture(compose.activity, existingRecord = false, failCompletion = false)
+        withRootApp(AppTab.Library, block = block)
+    }
+
+    private fun withRootApp(
+        initialTab: AppTab,
+        includeSearchAddResponses: Boolean = false,
+        block: (ReadingFixture, SessionViewModel) -> Unit,
+    ) {
+        val fixture = ReadingFixture(
+            compose.activity,
+            existingRecord = false,
+            failCompletion = false,
+            includeSearchAddResponses = includeSearchAddResponses,
+        )
         val owner = ViewModelStore()
         lateinit var vm: SessionViewModel
         compose.runOnUiThread {
@@ -110,7 +175,7 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         try {
             compose.waitUntil(20_000) { vm.libraryStore.book(USER_BOOK_ID) != null && vm.state.value.session is SessionState.Authenticated }
             compose.runOnUiThread {
-                vm.selectTab(AppTab.Library)
+                vm.selectTab(initialTab)
                 compose.activity.setContent {
                     val state by vm.state.collectAsState()
                     val actions = remember { vm.bookclubActions() }
@@ -128,7 +193,11 @@ class NativeNavigationTransitionAndroidRuntimeTest {
                     }
                 }
             }
-            compose.onNodeWithTag("tab.library.content").assertIsDisplayed()
+            when (initialTab) {
+                AppTab.Library -> compose.onNodeWithTag("tab.library.content").assertIsDisplayed()
+                AppTab.Search -> compose.onNodeWithTag("tab.search.content").assertIsDisplayed()
+                else -> error("Unsupported runtime test tab: $initialTab")
+            }
             block(fixture, vm)
         } finally {
             fixture.releasePlannedYearResponse()

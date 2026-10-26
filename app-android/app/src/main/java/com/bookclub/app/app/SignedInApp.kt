@@ -127,6 +127,7 @@ internal fun SignedInApp(
     val entitlementState by entitlementStore.state.collectAsState()
     val entitlementSnapshot = entitlementState.snapshot
     val libraryState by libraryStore.state.collectAsState()
+    val searchState by searchModel.state.collectAsState()
     val auth = LocalAuthService.current
     val toasts = com.bookclub.app.ui.LocalBookclubToasts.current
     var awardPresentationReady by remember { mutableStateOf(false) }
@@ -174,6 +175,13 @@ internal fun SignedInApp(
     )
 
     LaunchedEffect(Unit) { actions.loadProduct(false) }
+    LaunchedEffect(searchState.addedBook) {
+        val addedBook = searchState.addedBook ?: return@LaunchedEffect
+        val entry = libraryStore.insert(addedBook)
+        if (searchModel.consumeAddedBook() == null) return@LaunchedEffect
+        if (navigation.selectedTab != AppTab.Search) navigation.selectTab(AppTab.Search)
+        navigation.open(entry.id)
+    }
     BackHandler(enabled = state.detailRoute != null) { actions.closeDetail() }
 
     LaunchedEffect(

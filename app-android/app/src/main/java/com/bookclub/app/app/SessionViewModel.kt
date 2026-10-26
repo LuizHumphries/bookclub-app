@@ -41,6 +41,7 @@ import com.bookclub.app.feature.streak.store.StreakStore
 import com.bookclub.app.feature.streak.services.StreakService
 import com.bookclub.app.feature.userbook.services.UserBookService
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -421,31 +422,23 @@ class SessionViewModel(
 
     fun onAppResume(notificationPermissionGranted: Boolean) {
         viewModelScope.launch { pushSettingsModel.synchronizeIfPossible() }
-        loadEngagementSettings(force = true)
-        viewModelScope.launch {
-            val entitlementsRefresh = launch { entitlements.refresh(force = true) }
-            val yearsRefresh = launch { readingInsights.refreshUnlockedYears() }
-            prepareFeatureReadingTimeZone(forceRefresh = true)
-            streak.refresh()
-            readingGoal.refresh()
-            entitlementsRefresh.join()
-            yearsRefresh.join()
-        }
+        viewModelScope.launch { refreshReadingTimeZoneAndStreak() }
     }
 
     /** Refreshes date-based reads immediately when Android reports a device-zone change. */
 
     fun onDeviceTimeZoneChanged() {
-        loadEngagementSettings(force = true)
-        viewModelScope.launch {
-            val entitlementsRefresh = launch { entitlements.refresh(force = true) }
-            val yearsRefresh = launch { readingInsights.refreshUnlockedYears() }
-            prepareFeatureReadingTimeZone(forceRefresh = true)
-            streak.refresh()
-            readingGoal.refresh()
-            entitlementsRefresh.join()
-            yearsRefresh.join()
-        }
+        viewModelScope.launch { refreshReadingTimeZoneAndStreak() }
+    }
+
+    private suspend fun refreshReadingTimeZoneAndStreak() = coroutineScope {
+        val entitlementsRefresh = launch { entitlements.refresh(force = true) }
+        val yearsRefresh = launch { readingInsights.refreshUnlockedYears() }
+        pushSettingsModel.load(itLanguage())
+        streak.refresh()
+        readingGoal.refresh()
+        entitlementsRefresh.join()
+        yearsRefresh.join()
     }
 
 

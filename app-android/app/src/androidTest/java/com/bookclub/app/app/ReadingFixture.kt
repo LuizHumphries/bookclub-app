@@ -54,6 +54,7 @@ internal class ReadingFixture(
     private val includeLibraryImportResponses: Boolean = false,
     private val failSignOut: Boolean = false,
     failReadingTimeZone: Boolean = false,
+    private val includeSearchAddResponses: Boolean = false,
 ) : Interceptor {
     private val lock = Any()
     private val calls = mutableListOf<RecordedCall>()
@@ -190,8 +191,29 @@ internal class ReadingFixture(
         path == "/v1/engagement-settings" && readingTimeZoneFailed -> PlannedResponse(503,
             """{"code":"SERVICE_UNAVAILABLE","message":"Timezone synchronization intentionally failed"}""")
         method == "GET" && path == "/v1/badges" -> json("""{"items":[],"families":[]}""")
+        method == "GET" && includeSearchAddResponses && path == "/v1/books/search" ->
+            json(searchBookPageJson())
+        method == "POST" && includeSearchAddResponses && path == "/v1/user-books" -> {
+            val externalID = Json.parseToJsonElement(body).jsonObject.getValue("externalId").jsonPrimitive.content
+            when (externalID) {
+                "google-search-1" -> PlannedResponse(
+                    201,
+                    searchAddedUserBookJson("added-user-book-1", "search-book-1", "Added Search Book One", externalID),
+                )
+                "google-search-2" -> PlannedResponse(
+                    201,
+                    searchAddedUserBookJson("added-user-book-2", "search-book-2", "Added Search Book Two", externalID),
+                )
+                else -> PlannedResponse(404, """{"code":"NOT_FOUND","message":"unknown search result"}""")
+            }
+        }
+        method == "GET" && includeSearchAddResponses && path == "/v1/user-books/added-user-book-1" ->
+            json(searchAddedUserBookJson("added-user-book-1", "search-book-1", "Added Search Book One", "google-search-1"))
+        method == "GET" && includeSearchAddResponses && path == "/v1/user-books/added-user-book-2" ->
+            json(searchAddedUserBookJson("added-user-book-2", "search-book-2", "Added Search Book Two", "google-search-2"))
         method == "GET" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
         method == "PATCH" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
+        method == "GET" && includeReadingGoalResponses && path == "/v1/reading-calendar" -> json("""{"days":[]}""")
         method == "GET" && includeReadingGoalResponses && path == "/v1/reading-stats" -> json(
             """{"timeZone":"UTC","asOfDate":"2026-10-08","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}""",
         )
@@ -313,6 +335,12 @@ internal class ReadingFixture(
 
     private fun userBookJson(): String =
         """{"id":"$USER_BOOK_ID","origin":"personal","plannedYear":${plannedYear?.toString() ?: "null"},"rating":null,"notes":[],"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","book":${bookJson()}}"""
+
+    private fun searchBookPageJson(): String =
+        """{"items":[{"id":"search-book-1","source":"google_books","externalId":"google-search-1","title":"Added Search Book One","authors":["Writer One"],"pageCount":210},{"id":"search-book-2","source":"google_books","externalId":"google-search-2","title":"Added Search Book Two","authors":["Writer Two"],"pageCount":180}],"page":1,"hasNextPage":false}"""
+
+    private fun searchAddedUserBookJson(id: String, bookID: String, title: String, externalID: String): String =
+        """{"id":"$id","origin":"personal","rating":null,"plannedYear":null,"notes":[],"annotations":[],"createdAt":"2026-10-26T12:00:00Z","updatedAt":"2026-10-26T12:00:00Z","book":{"id":"$bookID","source":"google_books","externalId":"$externalID","title":"$title","authors":["Author"],"pageCount":210}}"""
 
     private fun readingRecordJson(
         status: String = "reading",
