@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,7 +36,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 
 import com.bookclub.app.feature.streak.store.StreakStore
 import com.bookclub.app.feature.streak.models.*
@@ -46,6 +49,7 @@ import com.bookclub.app.ui.components.ScaleToFitText
 import com.bookclub.app.ui.theme.BookclubFlameTierColor
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubRadius
+import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubStreakFrame
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -68,6 +72,21 @@ internal fun StreakCalendarCard(
     val canGoForward = store.canShowNextMonth
     val monthTitle = month.title(locale)
     val firstDay = java.time.DayOfWeek.SUNDAY
+    val textMeasurer = rememberTextMeasurer()
+    val labelPixels = textMeasurer.measure(
+        text = month.dayCount().toString(),
+        style = BookclubThemeValues.type.labelSmall,
+        maxLines = 1,
+        softWrap = false,
+    ).size.height
+    // Native font metrics can make a real label + marker taller than the source minimum.
+    // Reserve that measured stack for every slot, including blank and loading cells.
+    val cellMinimum = with(LocalDensity.current) {
+        maxOf(
+            BookclubSpace.tapTarget.roundToPx(),
+            labelPixels + BookclubReadingVolumeMarker.SIZE_DP.dp.roundToPx(),
+        ).toDp()
+    }
     
     // One fixed-size frame for every tier: the stroke is drawn inside the same box, and the accents
     // are overlays, so moving between tiers never shifts the layout.
@@ -148,7 +167,7 @@ internal fun StreakCalendarCard(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                         for (col in 0 until DAYS_IN_WEEK) {
                             val day = row * DAYS_IN_WEEK + col - blanks + 1
-                            Box(Modifier.weight(1f).heightIn(min = BookclubSpace.tapTarget), contentAlignment = Alignment.Center) {
+                            Box(Modifier.weight(1f).heightIn(min = cellMinimum), contentAlignment = Alignment.Center) {
                                 if (day in 1..length) {
                                     StreakDayCell(CalendarDay(month.year, month.month, day), if (failed) null else store.day(CalendarDay(month.year, month.month, day)), CalendarDay(month.year, month.month, day) == today, CalendarDay(month.year, month.month, day) > today, copy, locale, onSelectDay)
                                 }
