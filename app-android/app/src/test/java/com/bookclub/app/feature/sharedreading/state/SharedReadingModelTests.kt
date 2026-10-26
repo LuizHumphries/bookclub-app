@@ -109,7 +109,8 @@ class SharedReadingModelTests {
         val viewer = APIClubMembership("viewer", "member", "active", null, null, "created", "updated", null, emptyList())
         return SharedReadingModel("club", LibraryStore(scope = scope), service).also {
             val copy = ProductCopy.forTesting(mapOf("sharedReadingLoadFailed" to ("Load failed" to "Load failed"),
-                "sharedReadingUpdateFailed" to ("Update failed" to "Update failed"), "apiErrorUnknown" to ("Unknown error" to "Unknown error")))
+                "sharedReadingUpdateFailed" to ("Update failed" to "Update failed"), "apiErrorUnknown" to ("Unknown error" to "Unknown error"),
+                "apiErrorBadGateway" to ("Service unavailable" to "Service unavailable")))
             it.bind(APIClub("club", "Readers", null, null, ClubState.Open, viewerMembership = viewer), emptyList(), copy.bookclubCopy(ProductLanguage.EnglishUS), Locale.US)
         }
     }
