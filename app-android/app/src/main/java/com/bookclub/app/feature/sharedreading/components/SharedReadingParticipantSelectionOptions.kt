@@ -1,146 +1,72 @@
 package com.bookclub.app.feature.sharedreading.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.outlined.CallMerge
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.feature.sharedreading.models.eligibleImportRecords
-import com.bookclub.app.feature.sharedreading.models.formatSharedDate
-import com.bookclub.app.feature.sharedreading.models.readingStatusLabel
-import com.bookclub.app.ui.components.BookclubNotice
-import com.bookclub.app.ui.theme.BookclubSpace
-import com.bookclub.app.ui.theme.BookclubThemeValues
+import androidx.compose.runtime.*
+import com.bookclub.app.core.copy.BookclubCopy
+import com.bookclub.app.feature.clubs.services.ClubReadingSelection
+import com.bookclub.app.feature.userbook.models.APIReadingRecord
+import com.bookclub.app.feature.userbook.models.ReadingStatus
+import com.bookclub.app.ui.LocalBookclubTaskScope
+import com.bookclub.app.ui.components.*
+import com.bookclub.app.ui.theme.*
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun SharedReadingParticipantSelectionOptions(
-    round: SharedReadingRound,
-    readingId: String,
-    books: List<ClubBook>,
-    library: List<LibraryBook>,
-    allowsReadingImport: Boolean,
-    deadlinePassed: Boolean,
-    isMutating: Boolean,
-    error: String? = null,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    onSelect: (String, String?) -> Unit,
-    showPendingLabel: Boolean = true,
-) {
-    val records = eligibleImportRecords(round, books, library, deadlinePassed, allowsReadingImport)
-    var lastSelection by remember(readingId) { mutableStateOf<Pair<String, String?>?>(null) }
-    val preferredRecordId = books.firstOrNull { it.id == round.clubBookId }?.let { target ->
-        library.firstOrNull {
-            it.book.source == target.book.source &&
-                (it.book.id == target.book.id ||
-                    (!target.book.externalId.isNullOrBlank() && it.book.externalId == target.book.externalId))
-        }?.record?.id
+internal fun SharedReadingParticipantSelectionOptions(records: List<APIReadingRecord>, preferredRecordID: String?, deadlinePassed: Boolean,
+    isSubmitting: Boolean, errorMessage: String?, copy: BookclubCopy, onSelect: suspend (ClubReadingSelection, String?) -> Boolean,
+    onSelectionSucceeded: (() -> Unit)? = null) {
+    val scope = LocalBookclubTaskScope.current
+    var isSaving by remember { mutableStateOf(false) }
+    var didFail by remember { mutableStateOf(false) }
+    var lastSelection by remember { mutableStateOf<Pair<ClubReadingSelection, String?>?>(null) }
+    val disabled = isSubmitting || isSaving
+    val primary = records.firstOrNull { it.id == preferredRecordID } ?: records.firstOrNull()
+    fun choose(selection: ClubReadingSelection, id: String?) {
+        if (disabled) return
+        didFail = false; lastSelection = selection to id; isSaving = true
+        scope.launch {
+            val succeeded = onSelect(selection, id)
+            isSaving = false
+            if (succeeded) onSelectionSucceeded?.invoke() else didFail = true
+        }
     }
-    val primaryRecord = records.firstOrNull { it.id == preferredRecordId } ?: records.firstOrNull()
-    val otherRecords = records.filter { it.id != primaryRecord?.id }
-
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        if (showPendingLabel) {
-            Text(
-                copy.text("sharedReadingPending", language),
-                style = BookclubThemeValues.type.labelBold,
-            )
-        }
-
-        error?.let { BookclubNotice(it, true) }
-
-        if (error != null && lastSelection != null) {
-            OutlinedButton(
-                onClick = {
-                    lastSelection?.let { (selection, recordId) -> onSelect(selection, recordId) }
-                },
-                enabled = !isMutating,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(copy.text("retryAction", language))
+        if (errorMessage != null) BookclubNotice(errorMessage, true)
+        else if (didFail) BookclubNotice(copy.text("sharedReadingUpdateFailed"), true)
+        if (didFail) lastSelection?.let { held -> BookclubButton(copy.retryAction, { choose(held.first, held.second) },
+            variant = BookclubButtonVariant.Tonal, size = BookclubButtonSize.Medium, enabled = !disabled) }
+        if (deadlinePassed) BookclubNotice(copy.text("sharedReadingDeadlinePassed"))
+        primary?.let { record -> SharedReadingChoiceButton(copy.text("sharedReadingUseExistingReading"),
+            copy.text("sharedReadingUseExistingReadingDetail", parameters = mapOf("pages" to record.currentPage.toString(), "total" to record.pageCount.toString())),
+            Icons.Outlined.CallMerge, SharedReadingChoiceTone.Existing, isSaving && lastSelection == (ClubReadingSelection.ImportExisting to record.id),
+            { choose(ClubReadingSelection.ImportExisting, record.id) }, !disabled) }
+        if (!deadlinePassed) SharedReadingChoiceButton(copy.text("sharedReadingStartNew"), copy.text("sharedReadingStartNewDetail"), Icons.Outlined.MenuBook,
+            SharedReadingChoiceTone.New, isSaving && lastSelection == (ClubReadingSelection.StartNew to null), { choose(ClubReadingSelection.StartNew, null) }, !disabled)
+        val others = records.filter { it.id != primary?.id }
+        if (others.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            Text(copy.text("sharedReadingOtherCycles"), style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+            others.forEach { record ->
+                val status = copy.text(when (record.status) {
+                    ReadingStatus.reading -> "bookStatusReading"
+                    ReadingStatus.paused -> "bookStatusPaused"
+                    ReadingStatus.completed -> "clubReadingFinished"
+                    ReadingStatus.abandoned, ReadingStatus.unknown -> "clubReadingUnavailable"
+                })
+                val date = runCatching { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                    .withLocale(Locale.forLanguageTag(copy.language.tag)).format(Instant.parse(record.updatedAt).atZone(ZoneId.systemDefault())) }.getOrDefault(record.updatedAt)
+                BookclubButton(copy.text("sharedReadingImportRecord", parameters = mapOf("status" to status, "date" to date)),
+                    { choose(ClubReadingSelection.ImportExisting, record.id) }, variant = BookclubButtonVariant.Ghost,
+                    size = BookclubButtonSize.Medium, enabled = !disabled)
             }
         }
-
-        if (deadlinePassed) {
-            BookclubNotice(copy.text("sharedReadingDeadlinePassed", language), false)
-        }
-
-        primaryRecord?.let { record ->
-            SharedReadingChoiceButton(
-                title = copy.text("sharedReadingUseExistingReading", language),
-                detail = copy.text(
-                    "sharedReadingUseExistingReadingDetail",
-                    language,
-                    parameters = mapOf(
-                        "pages" to record.currentPage.toString(),
-                        "total" to record.pageCount.toString(),
-                    ),
-                ),
-                icon = Icons.AutoMirrored.Outlined.LibraryBooks,
-                tone = SharedReadingChoiceTone.Existing,
-                enabled = !isMutating,
-                onClick = {
-                    lastSelection = "import_existing" to record.id
-                    onSelect("import_existing", record.id)
-                },
-            )
-        }
-
-        if (!deadlinePassed) {
-            SharedReadingChoiceButton(
-                title = copy.text("sharedReadingStartNew", language),
-                detail = copy.text("sharedReadingStartNewDetail", language),
-                icon = Icons.Outlined.Add,
-                tone = SharedReadingChoiceTone.New,
-                enabled = !isMutating && readingId.isNotBlank(),
-                onClick = {
-                    lastSelection = "start_new" to null
-                    onSelect("start_new", null)
-                },
-            )
-        }
-
-        if (otherRecords.isNotEmpty()) {
-            Text(
-                copy.text("sharedReadingOtherCycles", language),
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
-            otherRecords.forEach { record ->
-                OutlinedButton(
-                    onClick = {
-                        lastSelection = "import_existing" to record.id
-                        onSelect("import_existing", record.id)
-                    },
-                    enabled = !isMutating,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        copy.text(
-                            "sharedReadingImportRecord",
-                            language,
-                            parameters = mapOf(
-                                "status" to readingStatusLabel(record.readingStatus, copy, language),
-                                "date" to formatSharedDate(record.updatedAt, language),
-                            ),
-                        )
-                    )
-                }
-            }
-        }
-
     }
 }

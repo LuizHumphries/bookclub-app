@@ -2,6 +2,8 @@ package com.bookclub.app.feature.badges
 
 import com.bookclub.app.feature.badges.models.*
 
+import com.bookclub.app.feature.badges.components.badgeArtworkResourceIDs
+import com.bookclub.app.feature.badges.components.badgeArtworkResourceId
 import com.bookclub.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

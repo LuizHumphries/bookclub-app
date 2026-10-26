@@ -1,15 +1,17 @@
 package com.bookclub.app.core.auth.pendingmutations
 
-import com.bookclub.app.core.security.CredentialKey
-import com.bookclub.app.core.security.CredentialStore
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.time.Instant
 
 /** Android's protected-storage adapter for the shared pending-mutation journal contract. */
 class AndroidPendingMutationJournal(
-    private val credentialStore: CredentialStore? = null,
+    private val dataStore: PendingMutationJournalDataStore? = null,
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
 ) : PendingMutationJournal {
@@ -28,7 +30,7 @@ class AndroidPendingMutationJournal(
                 entry.matches(intent, accountID) &&
                     entry.phase.isRecoverable &&
                     nowEpochMillis() - entry.createdAtEpochMillis <= MAX_AGE_MILLIS
-            }?.mutationId
+            }?.mutationID
         }
     }
 
@@ -46,26 +48,26 @@ class AndroidPendingMutationJournal(
         mutationID: String,
         intent: PendingMutationIntentDescriptor,
         accountID: String,
-        createdAtEpochMillis: Long,
+        createdAt: Instant,
     ) {
         if (!intent.isJournalable || accountID.isBlank() || mutationID.isBlank()) return
         synchronized(lock) {
             val index = entries.indexOfLast { entry ->
                 entry.matches(intent, accountID) &&
-                    entry.mutationId == mutationID &&
+                    entry.mutationID == mutationID &&
                     entry.phase.isRecoverable
             }
             if (index >= 0) {
-                entries[index] = entries[index].copy(phase = PendingMutationPhase.Pending.name)
+                entries[index] = entries[index].copy(phase = PendingMutationPhase.Pending)
             } else {
                 entries += PendingMutationJournalEntry(
-                    accountId = accountID,
-                    operation = intent.operation,
+                    accountID = accountID,
+                    operation = normalizedOperation(intent.operation),
                     target = intent.target,
                     payload = intent.payload,
-                    mutationId = mutationID,
-                    createdAtEpochMillis = createdAtEpochMillis,
-                    phase = PendingMutationPhase.Pending.name,
+                    mutationID = mutationID,
+                    createdAtEpochMillis = createdAt.toEpochMilli(),
+                    phase = PendingMutationPhase.Pending,
                 )
             }
             persistLocked()
@@ -81,10 +83,10 @@ class AndroidPendingMutationJournal(
         if (!intent.isJournalable || accountID.isBlank() || mutationID.isBlank()) return
         synchronized(lock) {
             val index = entries.indexOfLast { entry ->
-                entry.matches(intent, accountID) && entry.mutationId == mutationID
+                entry.matches(intent, accountID) && entry.mutationID == mutationID
             }
             if (index < 0) return
-            entries[index] = entries[index].copy(phase = phase.name)
+            entries[index] = entries[index].copy(phase = phase)
             persistLocked()
         }
     }
@@ -102,7 +104,7 @@ class AndroidPendingMutationJournal(
         intent: PendingMutationIntentDescriptor,
         accountID: String,
         newMutationID: String,
-        createdAtEpochMillis: Long,
+        createdAt: Instant,
     ) {
         if (!intent.isJournalable || accountID.isBlank() || newMutationID.isBlank()) return
         synchronized(lock) {
@@ -110,16 +112,16 @@ class AndroidPendingMutationJournal(
                 entry.matches(intent, accountID) && entry.phase.isRecoverable
             }
             if (oldIndex >= 0) {
-                entries[oldIndex] = entries[oldIndex].copy(phase = PendingMutationPhase.Expired.name)
+                entries[oldIndex] = entries[oldIndex].copy(phase = PendingMutationPhase.Expired)
             }
             entries += PendingMutationJournalEntry(
-                accountId = accountID,
-                operation = intent.operation,
+                accountID = accountID,
+                operation = normalizedOperation(intent.operation),
                 target = intent.target,
                 payload = intent.payload,
-                mutationId = newMutationID,
-                createdAtEpochMillis = createdAtEpochMillis,
-                phase = PendingMutationPhase.Pending.name,
+                mutationID = newMutationID,
+                createdAtEpochMillis = createdAt.toEpochMilli(),
+                phase = PendingMutationPhase.Pending,
             )
             persistLocked()
         }
@@ -133,7 +135,7 @@ class AndroidPendingMutationJournal(
                     nowEpochMillis() - entry.createdAtEpochMillis > MAX_AGE_MILLIS
             }
             if (index < 0) return
-            entries[index] = entries[index].copy(phase = PendingMutationPhase.Expired.name)
+            entries[index] = entries[index].copy(phase = PendingMutationPhase.Expired)
             persistLocked()
         }
     }
@@ -143,9 +145,9 @@ class AndroidPendingMutationJournal(
         val now = nowEpochMillis()
         return synchronized(lock) {
             entries.asSequence()
-                .filter { it.accountId == accountID && it.phase.isRecoverable }
+                .filter { it.accountID == accountID && it.phase.isRecoverable }
                 .filter { now - it.createdAtEpochMillis > MAX_AGE_MILLIS }
-                .mapNotNull { it.toRecovery(phase = PendingMutationPhase.Expired) }
+                .map { it.toRecovery(phase = PendingMutationPhase.Expired) }
                 .toList()
         }
     }
@@ -155,9 +157,9 @@ class AndroidPendingMutationJournal(
         val now = nowEpochMillis()
         return synchronized(lock) {
             entries.asSequence()
-                .filter { it.accountId == accountID && it.phase.isRecoverable }
+                .filter { it.accountID == accountID && it.phase.isRecoverable }
                 .filter { now - it.createdAtEpochMillis <= MAX_AGE_MILLIS }
-                .mapNotNull { it.toRecovery() }
+                .map { it.toRecovery() }
                 .toList()
         }
     }
@@ -166,8 +168,8 @@ class AndroidPendingMutationJournal(
         if (accountID.isBlank()) return emptyList()
         return synchronized(lock) {
             entries.asSequence()
-                .filter { it.accountId == accountID }
-                .mapNotNull { it.toRecovery() }
+                .filter { it.accountID == accountID }
+                .map { it.toRecovery() }
                 .toList()
         }
     }
@@ -175,36 +177,40 @@ class AndroidPendingMutationJournal(
     override fun clear(accountID: String) {
         if (accountID.isBlank()) return
         synchronized(lock) {
-            entries = entries.filterNot { it.accountId == accountID }.toMutableList()
+            entries = entries.filterNot { it.accountID == accountID }.toMutableList()
             persistLocked()
         }
     }
 
     private fun readStoredEntries(): MutableList<PendingMutationJournalEntry> {
-        val encoded = credentialStore?.read(CredentialKey.PendingMutationJournal) ?: return mutableListOf()
+        val encoded = dataStore?.read()?.toString(Charsets.UTF_8) ?: return mutableListOf()
         return runCatching {
-            val document = json.decodeFromString<PendingMutationJournalDocument>(encoded)
+            val root = json.parseToJsonElement(encoded).jsonObject
             // Version 2 only retained digests and cannot safely reconstruct retry payloads.
-            require(document.version == JOURNAL_VERSION)
-            document.entries.filter { it.isValid() }.toMutableList()
+            require(root.getValue("version").jsonPrimitive.int == JOURNAL_VERSION)
+            root["entries"]?.jsonArray.orEmpty().mapNotNull { element ->
+                runCatching {
+                    json.decodeFromJsonElement<PendingMutationJournalEntry>(element)
+                        .let { entry -> entry.copy(operation = normalizedOperation(entry.operation)) }
+                }.getOrNull()
+            }.filter { it.isValid() }.toMutableList()
         }.getOrElse {
-            credentialStore?.delete(CredentialKey.PendingMutationJournal)
+            dataStore?.delete()
             mutableListOf()
         }
     }
 
     private fun persistLocked() {
         entries = trimEntries(entries).toMutableList()
-        val store = credentialStore ?: return
+        val store = dataStore ?: return
         runCatching {
             store.write(
-                CredentialKey.PendingMutationJournal,
                 json.encodeToString(
                     PendingMutationJournalDocument(
                         version = JOURNAL_VERSION,
                         entries = entries,
                     ),
-                ),
+                ).toByteArray(Charsets.UTF_8),
             )
         }
     }
@@ -221,14 +227,14 @@ class AndroidPendingMutationJournal(
                     true
                 } else {
                     val newestReplacement = retained.lastOrNull {
-                        it.accountId == entry.accountId &&
+                            it.accountID == entry.accountID &&
                             it.operation == "reading.correction.create" &&
                             it.target == bookID
                     }
                     newestReplacement == null || newestReplacement.phase !in setOf(
-                        PendingMutationPhase.Pending.name,
-                        PendingMutationPhase.Retryable.name,
-                        PendingMutationPhase.Expired.name,
+                        PendingMutationPhase.Pending,
+                        PendingMutationPhase.Retryable,
+                        PendingMutationPhase.Expired,
                     )
                 }
             }
@@ -238,36 +244,33 @@ class AndroidPendingMutationJournal(
             if (bookID == null) {
                 retained.removeAt(index)
             } else {
-                retained.removeAll { it.accountId == candidate.accountId && it.correctionBookID() == bookID }
+                retained.removeAll { it.accountID == candidate.accountID && it.correctionBookID() == bookID }
             }
         }
         return retained
     }
 
     private fun PendingMutationJournalEntry.isValid(): Boolean =
-        accountId.isNotBlank() && operation.isNotBlank() && target.isNotBlank() &&
-            mutationId.isNotBlank() && createdAtEpochMillis > 0 &&
-            PendingMutationPhase.entries.any { it.name == phase }
+        accountID.isNotBlank() && operation.isNotBlank() && target.isNotBlank() &&
+            mutationID.isNotBlank() && createdAtEpochMillis > 0
 
     private fun PendingMutationJournalEntry.matches(
         intent: PendingMutationIntentDescriptor,
         accountID: String,
-    ): Boolean = accountId == accountID && operation == intent.operation &&
+    ): Boolean = this.accountID == accountID && operation == normalizedOperation(intent.operation) &&
         target == intent.target && payload == intent.payload
 
     private fun PendingMutationJournalEntry.toRecovery(
         phase: PendingMutationPhase? = null,
-    ): PendingMutationRecovery? = runCatching {
-        PendingMutationRecovery(
-            accountId = accountId,
-            operation = operation,
-            target = target,
-            payload = payload,
-            mutationId = mutationId,
-            createdAtEpochMillis = createdAtEpochMillis,
-            phase = phase ?: PendingMutationPhase.valueOf(this.phase),
-        )
-    }.getOrNull()
+    ): PendingMutationRecovery = PendingMutationRecovery(
+        accountID = accountID,
+        operation = operation,
+        target = target,
+        payload = payload,
+        mutationID = mutationID,
+        createdAt = Instant.ofEpochMilli(createdAtEpochMillis),
+        phase = phase ?: this.phase,
+    )
 
     private fun PendingMutationJournalEntry.correctionBookID(): String? = when (operation) {
         "reading.correction.create" -> target
@@ -275,33 +278,16 @@ class AndroidPendingMutationJournal(
         else -> null
     }
 
-    private val String.isRecoverable: Boolean
-        get() = this == PendingMutationPhase.Pending.name || this == PendingMutationPhase.Retryable.name
+    private val PendingMutationPhase.isRecoverable: Boolean
+        get() = this == PendingMutationPhase.Pending || this == PendingMutationPhase.Retryable
 
-    private val String.isEvictableTerminal: Boolean
-        get() = this == PendingMutationPhase.Completed.name ||
-            this == PendingMutationPhase.Abandoned.name ||
-            this == PendingMutationPhase.Expired.name
+    private val PendingMutationPhase.isEvictableTerminal: Boolean
+        get() = this == PendingMutationPhase.Completed ||
+            this == PendingMutationPhase.Abandoned ||
+            this == PendingMutationPhase.Expired
 
     private val PendingMutationIntentDescriptor.isJournalable: Boolean
         get() = classification == PendingMutationFieldClassification.Safe
-
-    @Serializable
-    private data class PendingMutationJournalEntry(
-        val accountId: String,
-        val operation: String,
-        val target: String,
-        val payload: String? = null,
-        val mutationId: String,
-        val createdAtEpochMillis: Long,
-        val phase: String,
-    )
-
-    @Serializable
-    private data class PendingMutationJournalDocument(
-        val version: Int = JOURNAL_VERSION,
-        val entries: List<PendingMutationJournalEntry> = emptyList(),
-    )
 
     private companion object {
         const val DEFAULT_MAX_ENTRIES = 64
@@ -309,3 +295,7 @@ class AndroidPendingMutationJournal(
         const val MAX_AGE_MILLIS = 3 * 24 * 60 * 60 * 1000L
     }
 }
+
+/** Persists the canonical iOS operation while reading Android's previous acknowledgement key. */
+private fun normalizedOperation(operation: String): String =
+    if (operation == "badge.seen") "badge.markSeen" else operation

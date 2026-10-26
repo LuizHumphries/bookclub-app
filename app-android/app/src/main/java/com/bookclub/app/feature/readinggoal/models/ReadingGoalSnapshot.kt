@@ -63,5 +63,3 @@ data class ReadingGoalPlannedBook(
 
 @Serializable
 data class PutReadingGoalRequest(val targetBooks: Int)
-
-enum class ReadingGoalList { Finished, Planned }

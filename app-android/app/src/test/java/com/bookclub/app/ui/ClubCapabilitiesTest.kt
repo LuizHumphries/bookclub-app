@@ -1,10 +1,12 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.clubs.Club
-import com.bookclub.app.core.product.clubs.ClubBookPolicy
-import com.bookclub.app.core.product.clubs.ClubMembership
-import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.feature.clubs.detail.models.clubCapabilities
+import com.bookclub.app.feature.clubs.models.APIClub
+import com.bookclub.app.feature.clubs.models.ClubState
+import com.bookclub.app.feature.clubs.services.contract.MembershipAction
+import com.bookclub.app.feature.clubs.models.ClubBookPolicy
+import com.bookclub.app.feature.clubs.models.APIClubMembership
+import com.bookclub.app.feature.clubs.detail.models.ClubSnapshot
+import com.bookclub.app.feature.clubs.detail.models.ClubDetailSurfaceCapabilities
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,12 +14,13 @@ import org.junit.Test
 class ClubCapabilitiesTest {
     @Test
     fun sharedReadingDetailsBelongToMembersWhileManagementBelongsToManagers() {
-        val member = ClubMembership(
+        val member = APIClubMembership(
             id = "membership-1",
             role = "member",
             state = "active",
+            joinedAt = null, blockedAt = null, createdAt = "now", updatedAt = "now", user = null, availableActions = null,
         )
-        val memberCapabilities = clubCapabilities(
+        val memberCapabilities = capabilities(
             snapshot(
                 ClubBookPolicy(),
                 viewer = member,
@@ -25,96 +28,97 @@ class ClubCapabilitiesTest {
             )
         )
         assertTrue(memberCapabilities.canViewSharedReadingDetails)
-        assertFalse(memberCapabilities.canManageBooks)
+        assertFalse(memberCapabilities.canDeleteClubBook)
 
-        val ownerCapabilities = clubCapabilities(snapshot(ClubBookPolicy()))
-        assertTrue(ownerCapabilities.canManageBooks)
+        val ownerCapabilities = capabilities(snapshot(ClubBookPolicy()))
+        assertTrue(ownerCapabilities.canDeleteClubBook)
         assertFalse(ownerCapabilities.canViewSharedReadingDetails)
     }
 
     @Test
     fun fullCapacityHidesAddButKeepsBookManagement() {
-        val capabilities = clubCapabilities(
+        val capabilities = capabilities(
             snapshot(ClubBookPolicy(maxAvailableClubBooks = 4, availableClubBooks = 4))
         )
 
-        assertFalse(capabilities.canAddBook)
-        assertTrue(capabilities.canManageBooks)
+        assertFalse(capabilities.canAddClubBook)
+        assertTrue(capabilities.canDeleteClubBook)
     }
 
     @Test
     fun availableOrPartialCapacityKeepsAddVisible() {
         assertTrue(
-            clubCapabilities(
+            capabilities(
                 snapshot(ClubBookPolicy(maxAvailableClubBooks = 4, availableClubBooks = 3))
-            ).canAddBook
+            ).canAddClubBook
         )
         assertTrue(
-            clubCapabilities(
+            capabilities(
                 snapshot(ClubBookPolicy(maxAvailableClubBooks = null, availableClubBooks = 4))
-            ).canAddBook
+            ).canAddClubBook
         )
     }
 
     @Test
     fun leaveUsesTheMatchingRosterActionWhenViewerProjectionOmitsActions() {
-        val viewerProjection = ClubMembership(
+        val viewerProjection = APIClubMembership(
             id = "membership-1",
             role = "admin",
             state = "active",
-            availableActions = null,
+            joinedAt = null, blockedAt = null, createdAt = "now", updatedAt = "now", user = null, availableActions = null,
         )
-        val roster = viewerProjection.copy(availableActions = listOf("leave_club"))
+        val roster = viewerProjection.copy(availableActions = listOf(MembershipAction.LeaveClub))
 
         assertTrue(
-            clubCapabilities(
+            capabilities(
                 snapshot(
                     ClubBookPolicy(maxAvailableClubBooks = 4, availableClubBooks = 3),
                     viewer = viewerProjection,
                     memberships = listOf(roster),
                 )
-            ).canLeave
+            ).canLeaveClub
         )
     }
 
     @Test
     fun leaveFailsClosedForMismatchedUnrelatedMissingOrActionlessRosterRows() {
-        val viewer = ClubMembership(
+        val viewer = APIClubMembership(
             id = "membership-1",
             role = "admin",
             state = "active",
+            joinedAt = null, blockedAt = null, createdAt = "now", updatedAt = "now", user = null, availableActions = null,
         )
-        val leaveRow = viewer.copy(availableActions = listOf("leave_club"))
+        val leaveRow = viewer.copy(availableActions = listOf(MembershipAction.LeaveClub))
 
         assertFalse(
-            clubCapabilities(
+            capabilities(
                 snapshot(
                     ClubBookPolicy(),
                     viewer = viewer,
                     memberships = listOf(leaveRow.copy(role = "member")),
                 )
-            ).canLeave
+            ).canLeaveClub
         )
         assertFalse(
-            clubCapabilities(
+            capabilities(
                 snapshot(
                     ClubBookPolicy(),
                     viewer = viewer,
                     memberships = listOf(leaveRow.copy(state = "blocked")),
                 )
-            ).canLeave
+            ).canLeaveClub
         )
         assertFalse(
-            clubCapabilities(
+            capabilities(
                 snapshot(
                     ClubBookPolicy(),
                     viewer = viewer,
                     memberships = listOf(viewer),
                 )
-            ).canLeave
+            ).canLeaveClub
         )
         assertFalse(
-            clubCapabilities(
+            capabilities(
                 snapshot(
                     ClubBookPolicy(),
                     viewer = viewer,
@@ -122,39 +126,43 @@ class ClubCapabilitiesTest {
                         leaveRow.copy(id = "membership-unrelated"),
                     ),
                 )
-            ).canLeave
+            ).canLeaveClub
         )
         assertFalse(
-            clubCapabilities(
+            capabilities(
                 snapshot(
                     ClubBookPolicy(),
                     viewer = viewer,
                     memberships = emptyList(),
                 )
-            ).canLeave
+            ).canLeaveClub
         )
     }
 
+    private fun capabilities(snapshot: ClubSnapshot): ClubDetailSurfaceCapabilities = ClubDetailSurfaceCapabilities.resolve(snapshot.club, snapshot.memberships, snapshot.clubBookPolicy)
+
     private fun snapshot(
         policy: ClubBookPolicy,
-        viewer: ClubMembership = ClubMembership(
+        viewer: APIClubMembership = APIClubMembership(
             id = "membership-1",
             role = "owner",
             state = "active",
+            joinedAt = null, blockedAt = null, createdAt = "now", updatedAt = "now", user = null, availableActions = null,
         ),
-        memberships: List<ClubMembership> = listOf(viewer),
+        memberships: List<APIClubMembership> = listOf(viewer),
     ): ClubSnapshot {
         return ClubSnapshot(
-            club = Club(
+            club = APIClub(
                 id = "club-1",
                 name = "After Hours",
-                state = "open",
+                state = ClubState.Open,
+                description = null, avatarPreset = null,
                 viewerMembership = viewer,
             ),
             memberships = memberships,
             membershipPolicy = null,
             books = emptyList(),
-            bookPolicy = policy,
+            clubBookPolicy = policy,
             readings = emptyList(),
         )
     }

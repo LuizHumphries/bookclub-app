@@ -4,15 +4,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.reactions.MergedReactionsSection
 import com.bookclub.app.core.product.reactions.PageReactionRow
+import com.bookclub.app.core.product.reactions.PageReactionHideRequest
 import com.bookclub.app.core.product.reactions.PageReactionTarget
-import com.bookclub.app.core.product.reactions.ReactionProjection
 import com.bookclub.app.core.product.reactions.ReactionsScope
-import com.bookclub.app.core.product.reactions.mergedReactionSectionRows
+import com.bookclub.app.feature.reactions.models.ReactionsFeedSection
 import com.bookclub.app.ui.theme.BookclubSpace
 
 /** Loading, empty and sectioned feed content below the controls. */
@@ -22,21 +20,19 @@ internal fun LazyListScope.reactionsFeedItems(
     scope: ReactionsScope,
     loading: Boolean,
     hasRows: Boolean,
-    exactPage: Int?,
-    displayedSections: List<MergedReactionsSection>,
+    exactPage: Long?,
+    displayedSections: List<ReactionsFeedSection>,
     expandedGroups: Set<String>,
     onToggleSection: (String, Boolean) -> Unit,
     onShowAll: () -> Unit,
-    actions: BookclubActions,
-    userBookId: String?,
+    onHide: (PageReactionHideRequest) -> Unit,
+    onReport: (com.bookclub.app.feature.clubs.services.contract.SafetyReportTarget) -> Unit,
     activeClubId: String?,
     activeClubBookId: String?,
     viewerMembershipId: String?,
     viewerName: String?,
     viewerAvatarPreset: String?,
     pageReactionTarget: PageReactionTarget,
-    onAudience: (ReactionProjection) -> Unit,
-    onDelete: (ReactionProjection) -> Unit,
     onPageDelete: (PageReactionRow) -> Unit,
     onPageAudience: (PageReactionRow) -> Unit,
 ) {
@@ -62,12 +58,9 @@ internal fun LazyListScope.reactionsFeedItems(
             ReactionsEmptyState(scope = scope, copy = copy, language = language)
         }
         else -> {
-            // Keep legacy annotations and PageReactions in one canonical section order. A
-            // page range remains a single section, while an exact-page PageReaction shares
-            // one collapsed accordion with the legacy group for that page.
+            // A page range remains one section, with the PageReaction rows expanded inside it.
             displayedSections.forEachIndexed { sectionIndex, section ->
                 val expanded = section.id in expandedGroups
-                val visibleRows = mergedReactionSectionRows(section, expanded)
                 item(key = "reactions-header-${section.id}") {
                     MergedReactionSectionHeader(
                         section = section,
@@ -81,28 +74,13 @@ internal fun LazyListScope.reactionsFeedItems(
                     )
                 }
                 if (expanded) {
-                    reactionRowItems(
-                        sectionId = section.id,
-                        rows = visibleRows.legacyRows,
-                        scope = scope,
-                        copy = copy,
-                        language = language,
-                        actions = actions,
-                        userBookId = userBookId,
-                        activeClubId = activeClubId,
-                        activeClubBookId = activeClubBookId,
-                        viewerMembershipId = viewerMembershipId,
-                        viewerName = viewerName,
-                        viewerAvatarPreset = viewerAvatarPreset,
-                        onAudience = onAudience,
-                        onDelete = onDelete,
-                    )
                     pageReactionRowItems(
-                        rows = visibleRows.pageRows,
+                        rows = section.pageRows,
                         scope = scope,
                         copy = copy,
                         language = language,
-                        actions = actions,
+                        onHide = onHide,
+                        onReport = onReport,
                         pageReactionTarget = pageReactionTarget,
                         activeClubId = activeClubId,
                         activeClubBookId = activeClubBookId,

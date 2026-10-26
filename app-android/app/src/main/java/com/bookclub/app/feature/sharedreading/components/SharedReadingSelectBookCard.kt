@@ -9,8 +9,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -18,10 +17,9 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun SharedReadingSelectBookCard(
+    copy: BookclubCopy,
     canAddBook: Boolean,
-    isMutating: Boolean,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    isSubmitting: Boolean,
     onAddBook: () -> Unit,
 ) {
     SelectionSurface {
@@ -31,21 +29,21 @@ internal fun SharedReadingSelectBookCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(
-                    copy.text("sharedReadingSelectBook", language),
+                    copy.text("sharedReadingSelectBook"),
                     style = BookclubThemeValues.type.headlineMedium,
                 )
                 Text(
-                    copy.text("sharedReadingNoEligibleBooks", language),
+                    copy.text("sharedReadingNoEligibleBooks"),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
             }
             if (canAddBook) {
                 BookclubButton(
-                    label = copy.text("clubAddBookAction", language),
+                    label = copy.text("clubAddBookAction"),
                     onClick = onAddBook,
-                    enabled = !isMutating,
-                    isLoading = isMutating,
+                    enabled = !isSubmitting,
+                    isLoading = isSubmitting,
                     size = BookclubButtonSize.Medium,
                     leadingIcon = Icons.Outlined.Add,
                 )

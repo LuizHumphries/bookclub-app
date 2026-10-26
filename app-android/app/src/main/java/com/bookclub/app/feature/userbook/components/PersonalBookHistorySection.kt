@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
@@ -21,7 +19,7 @@ internal fun PersonalBookHistorySection(
     entry: LibraryBook,
     copy: ProductCopy,
     language: ProductLanguage,
-    actions: BookclubActions,
+    onDelete: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         BookclubSectionTitle(copy.text("bookReadingHistoryTitle", language))
@@ -33,10 +31,7 @@ internal fun PersonalBookHistorySection(
                     index,
                     copy,
                     language,
-                    onDelete = { actions.showSheet(ProductSheet.DeleteReading(entry.id, record.id)) },
-                    onConfirm = if (record.confirmationPending) {
-                        { actions.confirmImportedReadingRecord(record.id) }
-                    } else null,
+                    onDelete = { onDelete(record.id) },
                 )
                 if (index != entry.previousReadings.lastIndex) {
                     HorizontalDivider(

@@ -58,6 +58,8 @@ internal fun PageReactionComposerEmojiPicker(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()

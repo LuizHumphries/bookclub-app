@@ -42,7 +42,12 @@ class AuthService(
     val apiClient: ApiClient get() = repository.apiClient
     val sessionIsMemoryOnly: Boolean get() {
         observationRevision
-        return repository.sessionIsMemoryOnly
+        return session() != null && repository.sessionIsMemoryOnly
+    }
+
+    fun expireSessionForAuthentication() {
+        repository.expireSessionForAuthentication()
+        onSignedOut()
     }
 
     suspend fun signOut(expectedGeneration: Long? = sessionGeneration) {

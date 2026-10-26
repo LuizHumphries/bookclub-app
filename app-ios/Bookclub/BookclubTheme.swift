@@ -905,6 +905,7 @@ enum BookclubSelection {
     static let calendarRows = 4
     static let calendarGap: CGFloat = 3
     static let calendarDotRadius: CGFloat = 1.5
+    static let sparkInitialScale: CGFloat = 0.2
     static let sparkCount = 12
     static let sparkRadius: CGFloat = 112
     static let sparkSize: CGFloat = 8
@@ -4396,3 +4397,6 @@ enum BookclubPerksMetric {
     static let shareHeight: CGFloat = 400
     static let shareScale: CGFloat = 3
 }
+
+/// Existing report-editor geometry shared with Android.
+enum BookclubSafetyReportMetric { static let editorMinimumHeight: CGFloat = 120 }

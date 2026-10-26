@@ -1612,10 +1612,10 @@ def check_badges() -> None:
         "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift|app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift|app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift|app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift": ("struct BadgesView", "narrowWidthThreshold", "AccessibilityFocusState", "badgeTurn"),
         "app-ios/Bookclub/App/AppShellView+Navigation.swift": ("case .badges:", "BadgesView(store: badges)"),
         "app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgeMedallion.kt": ("fun BadgesScreen", "BadgesLoadState", "contentDescription", "badgeTurnMillis"),
-        "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesController.kt": ("loadBadges", "distinctBy { it.id }", "sessionGeneration"),
+        "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/state/BadgesStore.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/state/BadgesStore+Publishing.kt": ("loadBadges", "distinctBy { it.id }", "sessionGeneration"),
     }
     for relative, markers in evidence.items():
-        # "a|b" joins files that together hold one implementation (facade plus extracted controller).
+        # "a|b" joins the shell wiring and the feature-owned implementation.
         source = "\n".join((ROOT / part).read_text(encoding="utf-8") for part in relative.split("|"))
         for marker in markers:
             if marker not in source:

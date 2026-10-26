@@ -145,7 +145,7 @@ struct SafetyReportSheet: View {
                         .bookclubText(.bodyMd)
                         .foregroundStyle(BookclubColor.onSurface)
                         .accessibilityLabel(copy.safetyReportExplanationLabel)
-                        .frame(minHeight: 120)
+                        .frame(minHeight: BookclubSafetyReportMetric.editorMinimumHeight)
                         .padding(BookclubSpace.stackSm)
                         .background(BookclubColor.surfaceContainerLow, in: RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
                         .overlay {

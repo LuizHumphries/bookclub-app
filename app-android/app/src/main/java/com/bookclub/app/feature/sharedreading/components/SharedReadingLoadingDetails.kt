@@ -10,7 +10,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun SharedReadingLoadingDetails(modifier: Modifier) {
+internal fun SharedReadingLoadingDetails(modifier: Modifier = Modifier) {
     val type = BookclubThemeValues.type
     Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
         Column {

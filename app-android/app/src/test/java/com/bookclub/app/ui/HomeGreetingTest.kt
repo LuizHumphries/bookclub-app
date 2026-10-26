@@ -1,10 +1,12 @@
 package com.bookclub.app.ui
 
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.feature.userbook.models.APIBook
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.userbook.ReadingRecord
+import com.bookclub.app.feature.userbook.models.APIReadingRecord
+import com.bookclub.app.feature.userbook.models.ReadingStatus
 import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.feature.home.homeGreetingText
 import com.bookclub.app.feature.home.homeGreetingVariant
@@ -37,29 +39,29 @@ class HomeGreetingTest {
 
         assertEquals(
             "Back to A long book title?",
-            homeGreetingText(copy, ProductLanguage.EnglishUS, listOf(active), 20),
+            homeGreetingText(copy.bookclubCopy(ProductLanguage.EnglishUS), listOf(active), 20),
         )
         assertEquals(
             "Voltar para A long book title?",
-            homeGreetingText(copy, ProductLanguage.PortugueseBR, listOf(active), 20),
+            homeGreetingText(copy.bookclubCopy(ProductLanguage.PortugueseBR), listOf(active), 20),
         )
         assertEquals(
             "Good morning",
-            homeGreetingText(copy, ProductLanguage.EnglishUS, listOf(wantToRead), 8),
+            homeGreetingText(copy.bookclubCopy(ProductLanguage.EnglishUS), listOf(wantToRead), 8),
         )
         assertEquals(
             "Bom dia",
-            homeGreetingText(copy, ProductLanguage.PortugueseBR, listOf(wantToRead), 8),
+            homeGreetingText(copy.bookclubCopy(ProductLanguage.PortugueseBR), listOf(wantToRead), 8),
         )
     }
 
     private fun entry(title: String, status: String?): LibraryBook {
-        val book = CatalogBook(id = title, title = title, pageCount = 100)
+        val book = APIBook(id = title, title = title, pageCount = 100)
         val record = status?.let {
-            ReadingRecord(
+            APIReadingRecord(
                 id = "record-$title",
                 userBookId = title,
-                status = it,
+                status = ReadingStatus.fromWire(it),
                 totalPagesSnapshot = 100,
                 book = book,
             )

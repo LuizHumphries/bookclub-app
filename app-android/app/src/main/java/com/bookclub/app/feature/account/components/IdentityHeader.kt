@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.BookclubCopy
-import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubIdentityName
 import com.bookclub.app.ui.components.bookclubTrailingFade

@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product.safety
 
+import com.bookclub.app.feature.clubs.services.contract.*
+
 import com.bookclub.app.core.product.ProductRepository.Companion.mutationId
 import com.bookclub.app.core.product.reactions.*
 
@@ -9,7 +11,7 @@ interface SafetyApi {
         reason: SafetyReportReason,
         explanation: String? = null,
         mutationId: String,
-    ): SafetyReportReceipt
+    ): APISafetyReportReceipt
 
-    suspend fun getSafetyReport(reportId: String): SafetyReportReceipt
+    suspend fun getSafetyReport(reportId: String): APISafetyReportReceipt
 }

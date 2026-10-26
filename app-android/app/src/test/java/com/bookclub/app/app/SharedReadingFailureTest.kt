@@ -3,7 +3,8 @@ package com.bookclub.app.app
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiErrorCode
 import com.bookclub.app.core.network.ApiFailure
-import com.bookclub.app.core.product.clubs.Club
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.sharedreading.models.sharedReadingUpdateErrorMessage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -26,8 +27,7 @@ class SharedReadingFailureTest {
             "Finish the current reading.",
             sharedReadingUpdateErrorMessage(
                 error,
-                com.bookclub.app.core.copy.ProductLanguage.EnglishUS,
-                copy,
+                copy.bookclubCopy(com.bookclub.app.core.copy.ProductLanguage.EnglishUS),
                 "The round could not be updated.",
             ),
         )
@@ -47,8 +47,7 @@ class SharedReadingFailureTest {
             "Conclua a leitura atual.",
             sharedReadingUpdateErrorMessage(
                 error,
-                com.bookclub.app.core.copy.ProductLanguage.PortugueseBR,
-                copy,
+                copy.bookclubCopy(com.bookclub.app.core.copy.ProductLanguage.PortugueseBR),
                 "The round could not be updated.",
             ),
         )

@@ -38,7 +38,6 @@ fun BookclubPage(
     decoration: BookclubPageDecoration = BookclubPageDecoration.None,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    com.bookclub.app.ui.RecompositionProbe("BookclubPage")
     @Composable
     fun PageColumn() {
         val scrollModifier = Modifier

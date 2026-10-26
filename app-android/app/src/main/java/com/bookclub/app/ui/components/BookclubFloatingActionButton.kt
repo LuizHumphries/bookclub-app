@@ -25,6 +25,7 @@ fun BookclubFloatingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = BookclubSpace.floatingAction,
+    enabled: Boolean = true,
     shape: Shape = RoundedCornerShape(BookclubRadius.floatingAction),
     containerColor: Color = BookclubThemeValues.colors.primary,
     contentColor: Color = BookclubThemeValues.colors.onPrimary,
@@ -35,6 +36,7 @@ fun BookclubFloatingActionButton(
         modifier = modifier
             .size(size)
             .bookclubPress(
+                enabled = enabled,
                 role = Role.Button,
                 shape = shape,
                 restingShadow = restingShadow,

@@ -3,11 +3,11 @@ package com.bookclub.app.feature.streak
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.size
 import com.bookclub.app.R
-import com.bookclub.app.app.StreakUiState
-import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.feature.streak.store.StreakStore
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.streak.FlameTier
-import com.bookclub.app.core.product.streak.ReadingCalendarDay
+import com.bookclub.app.feature.streak.models.FlameTier
+import com.bookclub.app.feature.streak.models.ReadingCalendarDay
 import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import java.time.LocalDate
 import java.time.YearMonth
@@ -18,31 +18,30 @@ internal fun streakLocale(language: ProductLanguage): Locale =
     if (language == ProductLanguage.PortugueseBR) Locale.forLanguageTag("pt-BR") else Locale.US
 
 /** Tier label next to the streak count ("Blaze"); the none tier reads "None"/"Nenhuma", like iOS. */
-internal fun streakTierName(tier: FlameTier, copy: ProductCopy, language: ProductLanguage): String = when (tier) {
-    FlameTier.None -> copy.text("flameTierName", language, variant = 1)
-    FlameTier.Ember -> copy.text("flameTierName", language, variant = 2)
-    FlameTier.Flame -> copy.text("flameTierName", language, variant = 3)
-    FlameTier.Blaze -> copy.text("flameTierName", language, variant = 4)
-    FlameTier.Inferno -> copy.text("flameTierName", language, variant = 5)
-    FlameTier.Legend -> copy.text("flameTierName", language, variant = 6)
+internal fun streakTierName(tier: FlameTier, copy: BookclubCopy, language: ProductLanguage): String = when (tier) {
+    FlameTier.None -> copy.text("flameTierName", variant = 1)
+    FlameTier.Ember -> copy.text("flameTierName", variant = 2)
+    FlameTier.Flame -> copy.text("flameTierName", variant = 3)
+    FlameTier.Blaze -> copy.text("flameTierName", variant = 4)
+    FlameTier.Inferno -> copy.text("flameTierName", variant = 5)
+    FlameTier.Legend -> copy.text("flameTierName", variant = 6)
 }
 
-internal fun streakCountText(days: Int, copy: ProductCopy, language: ProductLanguage): String = copy.text(
+internal fun streakCountText(days: Int, copy: BookclubCopy, language: ProductLanguage): String = copy.text(
     "streakAccessibility",
-    language,
     variant = if (days == 1) 1 else 2,
     parameters = mapOf("days" to days.toString()),
 )
 
 /** TalkBack label for the section header: the day count, then the tier ("7 day streak, Blaze"). */
-internal fun streakHeaderLabel(days: Int, tier: FlameTier, copy: ProductCopy, language: ProductLanguage): String =
+internal fun streakHeaderLabel(days: Int, tier: FlameTier, copy: BookclubCopy, language: ProductLanguage): String =
     streakCountText(days, copy, language)
 
-/** Reading days (pages > 0) and total pages for the visible month, from the calendar's days[]. */
+/** Reading days (pages > 0L) and total pages for the visible month, from the calendar's days[]. */
 internal fun streakMonthTotals(
-    days: Map<String, com.bookclub.app.core.product.streak.ReadingCalendarDay>,
+    days: Map<String, com.bookclub.app.feature.streak.models.ReadingCalendarDay>,
     month: LocalDate,
-): Pair<Int, Int> {
+): Pair<Int, Long> {
     val target = YearMonth.from(month)
     val inMonth = days.values.filter {
         runCatching { YearMonth.from(LocalDate.parse(it.date)) }.getOrNull() == target && it.pagesAdvanced > 0
@@ -51,22 +50,22 @@ internal fun streakMonthTotals(
 }
 
 /** Summary line above the month selector, "7 reading days · 126 pages" with singular/plural variants (EN + PT-BR). */
-internal fun streakSummaryText(readingDays: Int, pages: Int, copy: ProductCopy, language: ProductLanguage): String {
+internal fun streakSummaryText(readingDays: Int, pages: Long, copy: BookclubCopy, language: ProductLanguage): String {
     val dayText = copy.text(
-        "streakMonthSummary", language,
+        "streakMonthSummary",
         variant = if (readingDays == 1) 1 else 2,
         parameters = mapOf("readingDays" to readingDays.toString()),
     )
     val pageText = copy.text(
-        "streakMonthSummary", language,
-        variant = if (pages == 1) 3 else 4,
+        "streakMonthSummary",
+        variant = if (pages == 1L) 3 else 4,
         parameters = mapOf("pages" to pages.toString()),
     )
     return "$dayText · $pageText"
 }
 
 /** The frame tier: the API tier, or the neutral frame whenever the history is unavailable. */
-internal fun streakFrameTier(streak: StreakUiState): FlameTier =
+internal fun streakFrameTier(streak: StreakStore): FlameTier =
     if (streak.hasLoadFailure) FlameTier.None else streak.stats?.flameTier ?: FlameTier.None
 
 /** First column of the grid for a month, given the locale's first weekday. */
@@ -74,23 +73,21 @@ internal fun streakLeadingBlanks(month: LocalDate, firstDay: java.time.DayOfWeek
     ((month.dayOfWeek.value - firstDay.value) + 7) % 7
 
 /** Visible page range for one marker ("1–20 pages"), from the token thresholds and the copy catalog. */
-internal fun streakVolumeDetail(marker: BookclubReadingVolumeMarker, copy: ProductCopy, language: ProductLanguage): String =
+internal fun streakVolumeDetail(marker: BookclubReadingVolumeMarker, copy: BookclubCopy, language: ProductLanguage): String =
     copy.text(
         "readingVolumeDetail",
-        language,
         variant = marker.ordinal + 1,
         parameters = mapOf("lower" to marker.minPages.toString(), "upper" to (marker.maxPages ?: marker.minPages).toString()),
     )
 
-internal fun streakLegendSpoken(marker: BookclubReadingVolumeMarker, copy: ProductCopy, language: ProductLanguage): String {
+internal fun streakLegendSpoken(marker: BookclubReadingVolumeMarker, copy: BookclubCopy, language: ProductLanguage): String {
     val variant = marker.ordinal + 1
     val range = copy.text(
         "readingVolumeAccessibility",
-        language,
         variant = variant,
         parameters = mapOf("lower" to marker.minPages.toString(), "upper" to (marker.maxPages ?: marker.minPages).toString()),
     )
-    return "${copy.text("readingVolumeLabel", language, variant = variant)}, $range"
+    return "${copy.text("readingVolumeLabel", variant = variant)}, $range"
 }
 
 internal const val DAYS_IN_WEEK = 7
@@ -102,17 +99,16 @@ internal const val STREAK_GRID_ROWS = 6
 internal fun streakDayDescription(
     dateLabel: String,
     isToday: Boolean,
-    pages: Int,
-    copy: ProductCopy,
+    pages: Long,
+    copy: BookclubCopy,
     language: ProductLanguage,
 ): String {
     val parts = mutableListOf(dateLabel)
-    if (isToday) parts += copy.text("streakToday", language)
-    if (pages > 0) {
+    if (isToday) parts += copy.text("streakToday")
+    if (pages > 0L) {
         parts += copy.text(
             "streakDayPagesAccessibility",
-            language,
-            variant = if (pages == 1) 1 else 2,
+            variant = if (pages == 1L) 1 else 2,
             parameters = mapOf("pages" to pages.toString()),
         )
     }

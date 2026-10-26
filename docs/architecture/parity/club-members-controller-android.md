@@ -1,8 +1,5 @@
-# Club members and ownership controller (Android)
+# Roster and ownership transfer
 
-`SessionViewModel` delegates `changeMembership`, `removeMembership`, `previewOwnershipTransfer`, `transferOwnership` and the transfer-confirmation failure dismissal to `feature/clubs/ClubMembersController`.
+The old ClubMembersController/ClubMembersHost bridge is removed. ClubMembersView owns roster state and typed service callbacks; ClubOwnershipTransferCoordinator owns eligibility, confirmation, stable mutation identity and accepted-result convergence. ClubService member overlays fence older roster responses.
 
-- Moved verbatim with the same private member names. The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
-- Sheet, club state, mutation and failure helpers, projection install, membership publish and replace and the accepted-mutation refresh reach the controller through `ClubMembersHost`.
-- Four ViewModel delegates gained explicit `Unit` return types to break Kotlin type-inference cycles. No behavior effect.
-- verify_split against `HEAD` (`--ignore-visibility`): 4 removed (those retyped delegate lines); added lines are only constructor, delegate and wiring declarations.
+See [Clubs parity](clubs.md) and [SharedReading parity](shared-reading.md) for actual source pairs, public boundaries and native lifetime adapters. The previous controller-split receipts are historical, not current verification.

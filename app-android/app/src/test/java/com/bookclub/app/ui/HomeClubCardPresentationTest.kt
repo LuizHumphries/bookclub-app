@@ -1,16 +1,17 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.clubs.Club
-import com.bookclub.app.core.product.clubs.ClubMembership
-import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.feature.clubs.models.*
+import com.bookclub.app.feature.clubs.services.contract.ClubAction
+import com.bookclub.app.feature.library.models.BookSummary
+import com.bookclub.app.feature.library.store.*
+import kotlinx.coroutines.runBlocking
+import com.bookclub.app.feature.userbook.models.APIBook
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.userbook.ReadingRecord
-import com.bookclub.app.core.product.userbook.ReadingStatus
+import com.bookclub.app.feature.userbook.models.APIReadingRecord
+import com.bookclub.app.feature.userbook.models.ReadingStatus
 import com.bookclub.app.feature.userbook.models.APIUserBook
-import com.bookclub.app.feature.home.HomeClubCardContent
-import com.bookclub.app.feature.home.homeClubCardPresentation
-import com.bookclub.app.feature.home.homeReadingEntries
-import com.bookclub.app.feature.home.reconcileHomeSelection
+import com.bookclub.app.feature.home.components.HomeClubCardContent
+import com.bookclub.app.feature.home.components.reconcileHomeSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,7 +19,8 @@ import org.junit.Test
 
 class HomeClubCardPresentationTest {
     @Test
-    fun homeReadingProjectionKeepsReadingGroupThenPausedThenOneWantToRead() {
+    fun homeReadingProjectionKeepsReadingGroupThenPausedThenOneWantToRead(): Unit = runBlocking {
+        fun projected(books: List<LibraryBook>) = LibraryStore(scope = this, books = books).homeReadings
         val entries = listOf(
             entry("reading-1", "reading"),
             entry("reading-2", "reading"),
@@ -30,15 +32,15 @@ class HomeClubCardPresentationTest {
 
         assertEquals(
             listOf("reading-1", "reading-2"),
-            homeReadingEntries(entries).map(LibraryBook::id),
+            projected(entries).map(LibraryBook::id),
         )
         assertEquals(
             listOf("paused-1"),
-            homeReadingEntries(entries.filter { it.status != ReadingStatus.Reading }).map(LibraryBook::id),
+            projected(entries.filter { it.status != ReadingStatus.reading }).map(LibraryBook::id),
         )
         assertEquals(
             listOf("want-1"),
-            homeReadingEntries(entries.filter { it.status == null }).map(LibraryBook::id),
+            projected(entries.filter { it.status == null }).map(LibraryBook::id),
         )
     }
 
@@ -55,10 +57,10 @@ class HomeClubCardPresentationTest {
         val owner = club(state = "closed", role = "owner", actions = listOf("reopen_club"))
         val member = club(state = "closed", role = "member", actions = listOf("reopen_club"))
 
-        assertEquals(HomeClubCardContent.Closed, homeClubCardPresentation(owner, hasBook = true).content)
-        assertEquals(HomeClubCardContent.Closed, homeClubCardPresentation(member, hasBook = false).content)
-        assertTrue(homeClubCardPresentation(owner, hasBook = true).canReopen)
-        assertFalse(homeClubCardPresentation(member, hasBook = false).canReopen)
+        assertEquals(HomeClubCardContent.Closed(true), HomeClubCardContent.resolve(owner))
+        assertEquals(HomeClubCardContent.Closed(false), HomeClubCardContent.resolve(member))
+        assertTrue((HomeClubCardContent.resolve(owner) as HomeClubCardContent.Closed).canReopen)
+        assertFalse((HomeClubCardContent.resolve(member) as HomeClubCardContent.Closed).canReopen)
     }
 
     @Test
@@ -71,16 +73,17 @@ class HomeClubCardPresentationTest {
             actions = listOf("reopen_club"),
         )
 
-        assertFalse(homeClubCardPresentation(ownerWithoutAction, hasBook = false).canReopen)
-        assertFalse(homeClubCardPresentation(blockedOwner, hasBook = false).canReopen)
+        assertFalse((HomeClubCardContent.resolve(ownerWithoutAction) as HomeClubCardContent.Closed).canReopen)
+        assertFalse((HomeClubCardContent.resolve(blockedOwner) as HomeClubCardContent.Closed).canReopen)
     }
 
     @Test
     fun openStateDistinguishesARealBookFromTheTextOnlyEmptyState() {
         val open = club(state = "open", role = "member")
 
-        assertEquals(HomeClubCardContent.Reading, homeClubCardPresentation(open, hasBook = true).content)
-        assertEquals(HomeClubCardContent.NoBook, homeClubCardPresentation(open, hasBook = false).content)
+        val readingClub = club(state = "open", role = "member", reading = ClubReading(BookSummary("book", "Title", "Author", null, 100), 100, 0))
+        assertEquals(HomeClubCardContent.Reading, HomeClubCardContent.resolve(readingClub))
+        assertEquals(HomeClubCardContent.NoBook, HomeClubCardContent.resolve(open))
     }
 
     private fun club(
@@ -88,25 +91,27 @@ class HomeClubCardPresentationTest {
         role: String,
         membershipState: String = "active",
         actions: List<String> = emptyList(),
-    ) = Club(
+        reading: ClubReading? = null,
+    ) = ClubSummary(APIClub(
         id = "club-1",
         name = "After Hours",
-        state = state,
-        viewerMembership = ClubMembership(
+        description = null, avatarPreset = null,
+        state = if (state == "closed") ClubState.Closed else ClubState.Open,
+        viewerMembership = APIClubMembership(
             id = "membership-1",
             role = role,
-            state = membershipState,
+            state = membershipState, createdAt = "2026-01-01T00:00:00Z", updatedAt = "2026-01-01T00:00:00Z",
         ),
-        availableActions = actions,
-    )
+        availableActions = actions.map(::ClubAction),
+    ), reading = reading)
 
     private fun entry(id: String, status: String?): LibraryBook {
-        val book = CatalogBook(id = "catalog-$id", title = id, pageCount = 100)
+        val book = APIBook(id = "catalog-$id", title = id, pageCount = 100)
         val record = status?.let {
-            ReadingRecord(
+            APIReadingRecord(
                 id = "record-$id",
                 userBookId = id,
-                status = it,
+                status = ReadingStatus.fromWire(it),
                 totalPagesSnapshot = 100,
                 book = book,
             )

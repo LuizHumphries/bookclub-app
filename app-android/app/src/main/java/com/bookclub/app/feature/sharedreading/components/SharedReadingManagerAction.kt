@@ -25,17 +25,17 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun SharedReadingManagerAction(title: String, detail: String, glyph: SelectionGlyph, accent: BookclubAccent, enabled: Boolean, onClick: () -> Unit) {
+internal fun SharedReadingManagerAction(title: String, detail: String, icon: SelectionGlyph, accent: BookclubAccent, enabled: Boolean, onTap: () -> Unit) {
     val shape = RoundedCornerShape(BookclubRadius.card)
     Row(
         Modifier.fillMaxWidth().heightIn(min = BookclubSelection.rowHeight)
             .background(BookclubThemeValues.colors.surfaceContainerLow, shape)
-            .bookclubPress(enabled = enabled, shape = shape, onClick = onClick)
+            .bookclubPress(enabled = enabled, shape = shape, onClick = onTap)
             .padding(BookclubSpace.stackSm),
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(BookclubSpace.minimumTouchTarget).background(accent.fill, CircleShape), contentAlignment = Alignment.Center) {
-            SelectionIcon(glyph, accent.ink)
+            SelectionIcon(icon, accent.ink)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
             Text(title, style = BookclubThemeValues.type.labelBold)

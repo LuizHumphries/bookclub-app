@@ -16,10 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.core.product.sharedreading.SharedReadingRound
+import com.bookclub.app.core.copy.BookclubCopy
+import com.bookclub.app.feature.clubs.models.APIClubBook
+import com.bookclub.app.feature.clubs.services.contract.SharedReadingRoundState
+import com.bookclub.app.feature.clubs.services.contract.APISharedReadingRound
 import com.bookclub.app.feature.sharedreading.models.formatSharedDate
 import com.bookclub.app.feature.sharedreading.models.sharedReadingRoundNeedsParticipantSelection
 import com.bookclub.app.ui.components.BookclubCard
@@ -32,59 +32,53 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun SharedReadingSelectedBookCard(
-    snapshot: ClubSnapshot,
-    round: SharedReadingRound,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    onOpenDetails: () -> Unit,
+    round: APISharedReadingRound,
+    book: APIClubBook?,
+    totalBookCount: Int,
+    copy: BookclubCopy,
+    showsPendingParticipantAction: Boolean = false,
+    onOpenBook: (String) -> Unit,
+    onOpenPendingParticipantSelection: () -> Unit,
     onViewBooks: () -> Unit,
 ) {
-    val book = snapshot.books.firstOrNull { it.id == round.clubBookId }
-    val title = book?.book?.title ?: copy.text("sharedReadingBookFallback", language)
+    val title = book?.book?.title ?: copy.text("sharedReadingBookFallback")
     val accessibilityLayout = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
     val stateLabel: String?
     val timingLabel: String
     when (round.state) {
-        "active" -> {
+        SharedReadingRoundState.Active -> {
             stateLabel = null
             timingLabel = copy.text(
                 "sharedReadingDeadline",
-                language,
-                parameters = mapOf("date" to formatSharedDate(round.deadlineAt, language)),
+                parameters = mapOf("date" to formatSharedDate(round.deadlineAt, copy.language)),
             )
         }
-        "scheduled" -> {
-            stateLabel = copy.text("sharedReadingScheduledBook", language)
+        SharedReadingRoundState.Scheduled -> {
+            stateLabel = copy.text("sharedReadingScheduledBook")
             timingLabel = copy.text(
                 "sharedReadingScheduledFor",
-                language,
-                parameters = mapOf("date" to formatSharedDate(round.startsAt, language)),
+                parameters = mapOf("date" to formatSharedDate(round.startsAt, copy.language)),
             )
         }
         else -> {
-            stateLabel = copy.text("sharedReadingStateUnavailable", language)
-            timingLabel = copy.text("sharedReadingStateUnavailable", language)
+            stateLabel = copy.text("sharedReadingStateUnavailable")
+            timingLabel = copy.text("sharedReadingStateUnavailable")
         }
     }
     val bookCountLabel = copy.text(
         "clubBookCount",
-        language,
-        variant = if (snapshot.books.size == 1) 1 else 2,
-        parameters = mapOf("count" to snapshot.books.size.toString()),
+        variant = if (totalBookCount == 1) 1 else 2,
+        parameters = mapOf("count" to totalBookCount.toString()),
     )
-    val viewAllLabel = copy.text("sharedReadingViewAllBooks", language)
-    val viewerHasPendingSelection = sharedReadingRoundNeedsParticipantSelection(
-        round,
-        snapshot.club.viewerMembership?.id,
-    )
+    val viewAllLabel = copy.text("sharedReadingViewAllBooks")
+    val viewerHasPendingSelection = showsPendingParticipantAction
+    val onOpenDetails = { if (showsPendingParticipantAction) onOpenPendingParticipantSelection() else onOpenBook(round.clubBookId) }
     val bodyLabel = copy.text(
         if (viewerHasPendingSelection) "sharedReadingPendingBodyLabel" else "sharedReadingClubBookBodyLabel",
-        language,
         parameters = mapOf("title" to title),
     )
     val bodyHint = copy.text(
         if (viewerHasPendingSelection) "sharedReadingPendingBodyHint" else "sharedReadingClubBookBodyHint",
-        language,
     )
 
     BookclubCard(
@@ -113,9 +107,9 @@ internal fun SharedReadingSelectedBookCard(
                     stateLabel = stateLabel,
                     timingLabel = timingLabel,
                     pendingHint = if (viewerHasPendingSelection) {
-                        copy.text("sharedReadingPendingHint", language)
+                        copy.text("sharedReadingPendingHint")
                     } else null,
-                    titleMaxLines = Int.MAX_VALUE,
+                    titleLineLimit = null,
                 )
                 SharedReadingBlendedCover(
                     book = book,
@@ -150,7 +144,7 @@ internal fun SharedReadingSelectedBookCard(
                     stateLabel = stateLabel,
                     timingLabel = timingLabel,
                     pendingHint = if (viewerHasPendingSelection) {
-                        copy.text("sharedReadingPendingHint", language)
+                        copy.text("sharedReadingPendingHint")
                     } else null,
                 )
             }

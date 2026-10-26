@@ -30,7 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.feature.userbook.models.APIUserBookAnnotation
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubReviewMetric
@@ -44,7 +44,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
  */
 @Composable
 internal fun PersonalBookReviewPreview(
-    review: UserBookAnnotation,
+    review: APIUserBookAnnotation,
     isWorking: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,

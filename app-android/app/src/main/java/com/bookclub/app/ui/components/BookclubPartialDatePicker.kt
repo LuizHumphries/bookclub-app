@@ -1,33 +1,38 @@
 package com.bookclub.app.ui.components
 
+import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.ui.semantics.heading
-import com.bookclub.app.ui.theme.BookclubIconSize
-import com.bookclub.app.ui.theme.BookclubSpace
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,11 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,12 +58,16 @@ import com.bookclub.app.core.product.DatePrecision
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.PartialDateSelection
 import com.bookclub.app.core.product.locale
-import com.bookclub.app.feature.library.PastDatePickerDialog
+import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubPartialDatePickerMetric
+import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
+import java.time.ZoneOffset
 import java.time.format.TextStyle
+import java.util.Locale
 
 /**
  * One control for every date a reader may know only roughly: a Day/Month/Year selector and the
@@ -347,4 +359,66 @@ private fun emphasised(line: String, phrases: List<String>, strong: SpanStyle): 
         }
     }
     append(line.substring(last))
+}
+
+/** Calendar components cross Material's UTC-millisecond API without becoming local instants. */
+internal fun LocalDate.toUtcDayMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+internal fun Long.toLocalUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+/** Runs Android's native calendar widgets in the selected product language. */
+@Composable
+internal fun LocalizedPickerContext(language: ProductLanguage, locale: Locale, content: @Composable () -> Unit) {
+    val baseConfiguration = LocalConfiguration.current
+    val baseContext = LocalContext.current
+    val localizedConfiguration = remember(language, baseConfiguration) {
+        Configuration(baseConfiguration).apply { setLocales(LocaleList(locale)) }
+    }
+    val localizedContext = baseContext.createConfigurationContext(localizedConfiguration)
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedConfiguration,
+        content = content,
+    )
+}
+
+/** Android's native single-day calendar adapter for the paired partial-date control. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PastDatePickerDialog(
+    initial: LocalDate,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit,
+) {
+    val locale = if (language == ProductLanguage.PortugueseBR) Locale.forLanguageTag("pt-BR") else Locale.US
+    val todayMillis = LocalDate.now().toUtcDayMillis()
+    val pickerState = remember(locale, initial) {
+        DatePickerState(
+            locale = locale,
+            initialSelectedDateMillis = initial.toUtcDayMillis(),
+            yearRange = 1900..LocalDate.now().year,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayMillis
+                override fun isSelectableYear(year: Int) = year <= LocalDate.now().year
+            },
+        )
+    }
+    val selected = pickerState.selectedDateMillis?.toLocalUtcDate()
+    LocalizedPickerContext(language, locale) {
+        DatePickerDialog(
+            onDismissRequest = onDismiss,
+            confirmButton = {
+                TextButton(enabled = selected != null, onClick = { selected?.let(onConfirm) }) {
+                    Text(copy.text("libraryDateApply", language))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(copy.text("libraryCancel", language)) }
+            },
+        ) {
+            DatePicker(state = pickerState, showModeToggle = false)
+        }
+    }
 }

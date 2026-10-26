@@ -1,92 +1,103 @@
 package com.bookclub.app.feature.clubs.list
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import com.bookclub.app.app.AppRoute
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.app.BookclubUiState
-import com.bookclub.app.app.ProductSheet
-import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.app.links.*
 import com.bookclub.app.core.copy.bookclubCopy
-import com.bookclub.app.core.product.clubs.Club
-import com.bookclub.app.feature.clubs.list.ClubsLoadingState
-import com.bookclub.app.feature.clubs.list.components.ClubsFloatingActions
-import com.bookclub.app.feature.sharedreading.*
-import com.bookclub.app.ui.components.BookclubEmptyState
-import com.bookclub.app.ui.components.BookclubNotice
-import com.bookclub.app.ui.components.BookclubPage
-import com.bookclub.app.ui.theme.BookclubPageFlow
-import com.bookclub.app.ui.theme.BookclubSpace
-import com.bookclub.app.ui.theme.BookclubThemeValues
-import com.bookclub.app.ui.theme.PageBackdrop
+import com.bookclub.app.feature.clubs.create.EnterClubView
+import com.bookclub.app.feature.clubs.list.components.*
+import com.bookclub.app.feature.clubs.models.APIClub
+import com.bookclub.app.feature.library.store.LibraryStore
+import com.bookclub.app.feature.library.store.loadIfNeeded
+import com.bookclub.app.feature.library.store.reload
+import com.bookclub.app.feature.library.store.consumeClubJoinFeedback
+import com.bookclub.app.ui.*
+import com.bookclub.app.ui.components.*
+import com.bookclub.app.ui.theme.*
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ClubsView(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
-    val language = state.language
-    val library = state.product.library
-    val clubsState = state.product.clubs
+internal fun ClubsView(store: LibraryStore, invitationCoordinator: AppLinkCoordinator,
+    onRequiresAuthentication: () -> Unit = {}, onEntered: (APIClub) -> Unit = {}) {
+    val copy = LocalProductCopy.current.bookclubCopy(LocalAppSettings.current.language)
+    val navigate = LocalNavigation.current
+    val toasts = LocalBookclubToasts.current
+    val state by store.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    val enterClubPresentation = rememberBookclubRouteState("clubs-enter-presentation") { mutableStateOf(false) }
+    var isShowingEnterClub by enterClubPresentation
+    LaunchedEffect(store) { store.loadIfNeeded() }
     Box(Modifier.fillMaxSize()) {
-        BookclubPage(
-            flow = BookclubPageFlow.Page,
-            backdrop = PageBackdrop.None,
-        ) {
-            Text(copy.text("clubsTitle", language), style = BookclubThemeValues.type.headlineLarge)
-            clubsState.mutationMessage?.takeIf { !clubsState.mutationFailed }?.let { BookclubNotice(it, false) }
+        BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.None, topPadding = BookclubSpace.zero) {
+            Text(copy.text("clubsTitle"), style = BookclubThemeValues.type.headlineLarge)
             when {
-                library.clubs.isEmpty() && library.isInitialLoad ->
-                    ClubsLoadingState(copy.text("clubsLoading", language))
-                library.clubs.isEmpty() && clubsState.listError != null -> BookclubEmptyState(
-                    title = copy.text("clubsLoadFailed", language),
-                    body = copy.text("clubLoadFailed", language),
-                    icon = Icons.Outlined.Groups,
-                    accent = BookclubThemeValues.accents.sunset,
-                    action = copy.text("clubRetry", language),
-                    onAction = { actions.loadProduct(true) },
-                )
-                library.clubs.isEmpty() -> BookclubEmptyState(
-                    title = copy.text("noClubsTitle", language),
-                    body = copy.text("noClubsBody", language),
-                    icon = Icons.Outlined.Groups,
-                    accent = BookclubThemeValues.accents.lagoon,
-                    action = copy.text("clubsCreateAction", language),
-                    onAction = { actions.openDetail(AppRoute.CreateClub) },
-                )
+                state.clubs.isEmpty() && state.isInitialLoad -> ClubsLoadingState(copy.text("clubsLoading"))
+                state.clubs.isEmpty() && state.loadFailed -> BookclubEmptyState(
+                    title = copy.text("clubsLoadFailed"), body = copy.text("clubLoadFailed"), icon = Icons.Outlined.WifiOff,
+                    accent = BookclubThemeValues.accents.sunset, action = copy.text("clubRetry"),
+                    onAction = { scope.launch { store.reload() } })
+                state.clubs.isEmpty() -> BookclubEmptyState(
+                    title = copy.text("noClubsTitle"), body = copy.text("noClubsBody"), icon = Icons.Outlined.Groups,
+                    accent = BookclubThemeValues.accents.lagoon, action = copy.text("clubsCreateAction"),
+                    onAction = { navigate(AppRoute.CreateClub) })
                 else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-                    library.clubs.forEach { club ->
-                        val joinAnimationToken = clubsState.acceptedFeedbackToken
-                            .takeIf { it > 0L && clubsState.acceptedFeedbackClubId == club.id }
-                        ClubRow(
-                            club,
-                            clubsState.summaries[club.id],
-                            clubsState.snapshots[club.id],
-                            copy,
-                            language,
-                            joinAnimationToken,
-                            actions.clearAcceptedClubFeedback,
-                        ) { actions.openDetail(AppRoute.Club(club.id)) }
+                    state.clubs.forEach { club ->
+                        val interaction = remember(club.id) { MutableInteractionSource() }
+                        Box(Modifier.clickable(interactionSource = interaction, indication = null) { navigate(AppRoute.Club(club.id)) }) {
+                            ClubRow(club, copy, state.clubJoinFeedback?.takeIf { it.clubID == club.id }?.token) { token ->
+                                state.clubJoinFeedback?.takeIf { it.token == token }?.let(store::consumeClubJoinFeedback)
+                            }
+                        }
                     }
                 }
             }
             Spacer(Modifier.height(BookclubSpace.bottomContentInset))
         }
-        ClubsFloatingActions(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(BookclubSpace.containerMargin),
-            copy = copy.bookclubCopy(language),
-            fontScale = LocalDensity.current.fontScale,
-            onEnterClub = { actions.showSheet(ProductSheet.EnterClub) },
-            onCreateClub = { actions.openDetail(AppRoute.CreateClub) },
-        )
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = BookclubSpace.containerMargin,
+            top = BookclubSpace.gutter, bottom = BookclubSpace.stackSm)) {
+            ClubsFloatingActions(copy, LocalDensity.current.fontScale, { isShowingEnterClub = true })
+        }
+    }
+    if (isShowingEnterClub) {
+        DisposableEffect(invitationCoordinator) {
+            invitationCoordinator.beginManualPresentation()
+            onDispose { invitationCoordinator.endManualPresentation() }
+        }
+        fun cancel() {
+            invitationCoordinator.pendingInvitationIntentID?.let { invitationCoordinator.handleInvitationSheetDismiss(it) }
+            invitationCoordinator.endManualPresentation()
+        }
+        val dismissAllowed = remember { mutableStateOf(true) }
+        ModalBottomSheet(onDismissRequest = { if (dismissAllowed.value) { cancel(); isShowingEnterClub = false } },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || dismissAllowed.value })) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+
+            CompositionLocalProvider(LocalBookclubSheetDismissAllowed provides dismissAllowed, LocalDismiss provides { isShowingEnterClub = false }) {
+                EnterClubView(store = store, invitationCoordinator = invitationCoordinator,
+                    onCancelled = ::cancel,
+                    onRequiresAuthentication = {
+                        invitationCoordinator.releaseManualPresentationForAuthentication(); onRequiresAuthentication()
+                    }, onEntered = { club ->
+                        invitationCoordinator.endManualPresentation()
+                        toasts.show(copy.text("clubJoinedToast", parameters = mapOf("clubName" to club.name)))
+                        onEntered(club)
+                    })
+            }
+        }
     }
 }

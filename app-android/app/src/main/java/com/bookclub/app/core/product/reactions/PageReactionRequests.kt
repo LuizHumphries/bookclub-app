@@ -16,8 +16,8 @@ data class PageReactionTarget(
 
 data class PageReactionCreateRequest(
     val target: PageReactionTarget,
-    val bookPage: Int,
-    val bookPageEnd: Int? = null,
+    val bookPage: Long,
+    val bookPageEnd: Long? = null,
     val content: PageReactionContentInput,
     val visibility: PageReactionVisibility,
     val clubBookIds: List<String> = emptyList(),
@@ -26,13 +26,13 @@ data class PageReactionCreateRequest(
 data class PageReactionMutationRequest(
     val target: PageReactionTarget,
     /** The immutable start page used in every mutation path, including range rows. */
-    val bookPage: Int,
+    val bookPage: Long,
     val reactionId: String,
 )
 
 data class PageReactionAudienceUpdateRequest(
     val target: PageReactionTarget,
-    val bookPage: Int,
+    val bookPage: Long,
     val reactionId: String,
     val visibility: PageReactionVisibility,
     val clubBookIds: List<String> = emptyList(),
@@ -41,6 +41,6 @@ data class PageReactionAudienceUpdateRequest(
 /** A viewer Hide action from a Club projection. The owner audience is resolved privately. */
 data class PageReactionHideRequest(
     val target: PageReactionTarget,
-    val bookPage: Int,
+    val bookPage: Long,
     val reactionId: String,
 )

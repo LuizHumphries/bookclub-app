@@ -1,8 +1,6 @@
 package com.bookclub.app.core.auth.pendingmutations
 
 /** Safe descriptors may be written to the protected journal; sensitive descriptors stay in memory. */
-enum class PendingMutationFieldClassification { Safe, Sensitive }
-
 data class PendingMutationIntentDescriptor(
     val operation: String,
     val target: String,
@@ -38,6 +36,9 @@ data class PendingMutationIntentDescriptor(
         fun safe(operation: String, target: String, payload: String? = null) =
             PendingMutationIntentDescriptor(operation, target, payload)
 
+        fun searchAdd(itemID: String, externalID: String) =
+            safe("user-book.add", itemID, externalID)
+
         fun sensitive(operation: String, target: String, payload: String? = null) =
             PendingMutationIntentDescriptor(
                 operation,
@@ -47,22 +48,3 @@ data class PendingMutationIntentDescriptor(
             )
     }
 }
-
-enum class PendingMutationPhase { Pending, Retryable, Completed, Abandoned, Expired }
-
-data class PendingMutationRecovery(
-    val accountId: String,
-    val operation: String,
-    val target: String,
-    val payload: String? = null,
-    val mutationId: String,
-    val createdAtEpochMillis: Long,
-    val phase: PendingMutationPhase,
-)
-
-class PendingMutationExpiredError(
-    val operation: String,
-    val target: String,
-) : IllegalStateException(
-    "Pending mutation $operation for $target needs explicit reconciliation before retry",
-)

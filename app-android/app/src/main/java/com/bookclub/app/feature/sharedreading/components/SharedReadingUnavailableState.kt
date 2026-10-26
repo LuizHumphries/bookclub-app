@@ -4,8 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -15,14 +14,13 @@ import com.bookclub.app.ui.theme.BookclubSpace
 @Composable
 internal fun SharedReadingUnavailableState(
     error: String?,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     onRetry: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        BookclubNotice(error ?: copy.text("sharedReadingStateUnavailable", language), true)
+        BookclubNotice(error ?: copy.text("sharedReadingStateUnavailable"), true)
         BookclubButton(
-            copy.text("clubRetry", language),
+            copy.text("clubRetry"),
             onClick = onRetry,
             variant = BookclubButtonVariant.Tonal,
             size = BookclubButtonSize.Medium,

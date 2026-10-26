@@ -15,7 +15,7 @@ struct BadgeAwardSparkles: View {
                     y: isVisible ? sin(angle) * BookclubSelection.sparkRadius : 0
                 )
                 .opacity(isVisible ? 1 : 0)
-                .scaleEffect(isVisible ? 1 : 0.2)
+                .scaleEffect(isVisible ? 1 : BookclubSelection.sparkInitialScale)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
         }

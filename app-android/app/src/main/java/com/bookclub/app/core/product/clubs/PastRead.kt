@@ -1,7 +1,7 @@
 package com.bookclub.app.core.product.clubs
 
 import com.bookclub.app.core.product.PartialDate
-import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.feature.userbook.models.APIBook
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -35,7 +35,7 @@ data class PastReadReview(
     val readOn: String? = null,
     val readOnPrecision: String = "day",
     val pastReadAt: String,
-    val book: CatalogBook,
+    val book: APIBook,
 ) {
     val isPending: Boolean get() = pendingReview
     val isRead: Boolean get() = outcome == "read"

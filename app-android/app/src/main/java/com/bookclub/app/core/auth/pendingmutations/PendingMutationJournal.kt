@@ -1,5 +1,7 @@
 package com.bookclub.app.core.auth.pendingmutations
 
+import java.time.Instant
+
 /** Account-scoped persistence contract shared by mutation owners. */
 interface PendingMutationJournal {
     fun mutationID(intent: PendingMutationIntentDescriptor, accountID: String): String?
@@ -13,7 +15,7 @@ interface PendingMutationJournal {
         mutationID: String,
         intent: PendingMutationIntentDescriptor,
         accountID: String,
-        createdAtEpochMillis: Long,
+        createdAt: Instant,
     )
 
     fun mark(
@@ -29,7 +31,7 @@ interface PendingMutationJournal {
         intent: PendingMutationIntentDescriptor,
         accountID: String,
         newMutationID: String,
-        createdAtEpochMillis: Long,
+        createdAt: Instant,
     )
 
     fun retireExpired(intent: PendingMutationIntentDescriptor, accountID: String)

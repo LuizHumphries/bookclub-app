@@ -3,8 +3,8 @@ package com.bookclub.app.feature.reactions.models
 import androidx.compose.material3.Text
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
-import com.bookclub.app.core.product.clubs.ClubSummary
+import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
+import com.bookclub.app.feature.clubs.models.ClubSummary
 import com.bookclub.app.core.product.reactions.PAGE_REACTION_CHARACTER_LIMIT
 import com.bookclub.app.core.product.reactions.PageReactionContentInput
 import com.bookclub.app.core.product.reactions.pageReactionCharacterCount
@@ -13,19 +13,19 @@ internal fun pageReactionAudienceRows(
     allClubs: List<ClubSummary>,
     options: List<ClubBookAudienceOption>,
 ): List<PageReactionAudienceClubRow> {
-    val optionByClub = options.associateBy { it.clubId }
+    val optionByClub = options.associateBy { it.clubID }
     val summaryRows = allClubs.map { summary ->
         PageReactionAudienceClubRow(
-            id = summary.club.id,
-            name = summary.club.visibleName ?: summary.club.name,
-            isRestricted = summary.club.isRestricted,
-            option = optionByClub[summary.club.id],
+            id = summary.id,
+            name = summary.name,
+            isRestricted = summary.isRestricted,
+            option = optionByClub[summary.id],
         )
     }
     val knownIDs = summaryRows.mapTo(mutableSetOf(), PageReactionAudienceClubRow::id)
-    val optionRows = options.filterNot { it.clubId in knownIDs }.map { option ->
+    val optionRows = options.filterNot { it.clubID in knownIDs }.map { option ->
         PageReactionAudienceClubRow(
-            id = option.clubId,
+            id = option.clubID,
             name = option.clubName,
             isRestricted = false,
             option = option,
@@ -44,7 +44,7 @@ internal fun pageReactionAudienceSummary(
     PageReactionComposerAudience.OnlyYou -> copy.text("reactionsAudienceOnlyYou", language)
     PageReactionComposerAudience.Everyone -> copy.text("reactionsAudienceEveryone", language)
     PageReactionComposerAudience.Personalized -> {
-        val names = options.filter { it.clubBookId in selectedIDs }.map { it.clubName }
+        val names = options.filter { it.clubBookID in selectedIDs }.map { it.clubName }
         if (names.isEmpty()) copy.text("reactionsAudiencePersonalized", language)
         else "${copy.text("reactionsAudiencePersonalized", language)}: ${names.joinToString(", ")}"
     }

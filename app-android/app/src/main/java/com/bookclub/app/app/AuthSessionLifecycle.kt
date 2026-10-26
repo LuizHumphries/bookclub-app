@@ -11,7 +11,7 @@ import com.bookclub.app.core.product.changelog.ChangelogPresentationState
 import com.bookclub.app.feature.account.AuthMessages
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.update
-import com.bookclub.app.core.product.reactions.ReactionsUiState
+import com.bookclub.app.app.links.*
 
 /**
  * Owns the signed-in/signed-out transition: session restore, sign-out, 401 invalidation and
@@ -26,6 +26,7 @@ internal class AuthSessionLifecycle(
     private val pushTokenSynchronizer: PushInstallationSynchronizer?,
     private val authMessages: AuthMessages,
     private val linkState: AppLinkState,
+    private val invitationCoordinator: AppLinkCoordinator,
     host: AuthSessionHost,
 ) : AuthSessionHost by host {
     private val mutableState = store.mutableState
@@ -33,19 +34,14 @@ internal class AuthSessionLifecycle(
     private var sessionGeneration: Long by store::sessionGeneration
     private var changelogPresentationState by store::changelogPresentationState
     private var pendingPush by linkState::pendingPush
-    private var pendingInvitationToken by linkState::pendingInvitationToken
-    private var queuedInvitationToken by linkState::queuedInvitationToken
-    private val invitationAuthenticationHandoffs get() = linkState.invitationAuthenticationHandoffs
 
     fun restoreSession() {
         viewModelScope.launch { applyAuthResult(repository.restoreSession()) }
     }
 
     fun prepareSignOut() {
-        pendingInvitationToken = null
-        queuedInvitationToken = null
+        invitationCoordinator.explicitSignOut()
         pendingPush = null
-        invitationAuthenticationHandoffs.clear()
         clearPendingCompletionCorrections()
         mutationIntents.clear()
     }
@@ -60,15 +56,8 @@ internal class AuthSessionLifecycle(
         // argument remains part of the seam so callers cannot accidentally treat an
         // unrelated transport failure as an authentication boundary.
         if (requestToken.isBlank()) return
-        val current = mutableState.value
-        val invitation = pendingInvitationToken
-            ?: queuedInvitationToken
-            // A reader may have typed a token into Enter Club without opening a
-            // deep link. Preserve that draft too if a different protected request
-            // discovers that the bearer expired while the sheet is visible.
-            ?: current.product.clubs.invitationToken.takeIf(String::isNotBlank)
-        if (invitation != null) pendingInvitationToken = invitation
         if (!repository.invalidateSession(requestToken)) return
+        invitationCoordinator.preserveInvitationForAuthentication()
         applyAuthResult(AuthResult.SignedOut)
         mutableState.update { state ->
             state.copy(
@@ -101,12 +90,6 @@ internal class AuthSessionLifecycle(
                     authRoute = AppRoute.AccountLanding,
                     form = AuthFormState(),
                     age = AgeUiState(age = result.age),
-                    reactions = ReactionsUiState(),
-                    product = current.product.copy(
-                        library = current.product.library.copy(isInitialLoad = !productHasLoaded),
-                        communityNotes = emptyMap(),
-                        clubs = current.product.clubs.copy(settingsDraft = null),
-                    ),
                 )
                 AuthResult.SignupAccepted -> signupAcceptedState(current)
                 AuthResult.SignedOut -> current.copy(
@@ -116,11 +99,7 @@ internal class AuthSessionLifecycle(
                     selectedTab = AppTab.Home,
                     detailRoute = null,
                     detailBackStack = emptyList(),
-                    reactions = ReactionsUiState(),
                     age = AgeUiState(),
-                    product = ProductUiState(
-                        badges = BadgesUiState(state = BadgesLoadState.SessionLost),
-                    ),
                 )
                 is AuthResult.Failure -> current.copy(
                     session = SessionState.SignedOut,
@@ -144,14 +123,11 @@ internal class AuthSessionLifecycle(
             loadUnlockedRetrospectivaYears()
             loadEngagementSettings()
             synchronizePush(false)
-            pendingInvitationToken?.let(::openInvitation)
-            pendingInvitationToken = null
+            invitationCoordinator.sessionDidBecomeAuthenticated()
             pendingPush?.let(::openPush)
             pendingPush = null
         } else if (result is AuthResult.SignedOut) {
-            resetFeatureStateForSignOut()
-            queuedInvitationToken = null
-            invitationAuthenticationHandoffs.clear()
+            invitationCoordinator.sessionDidSignOut()
             mutationIntents.clear()
         }
     }

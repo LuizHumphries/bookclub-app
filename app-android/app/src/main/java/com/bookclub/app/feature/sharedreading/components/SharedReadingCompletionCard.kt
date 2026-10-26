@@ -13,8 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.sharedreading.models.SharedReadingCompletion
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -25,8 +24,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun SharedReadingCompletionCard(
     completion: SharedReadingCompletion,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     onDismiss: () -> Unit,
 ) {
         BookclubCard(contentPadding = BookclubSpace.cardPaddingLg) {
@@ -42,31 +40,30 @@ internal fun SharedReadingCompletionCard(
                     tint = BookclubThemeValues.colors.tertiary,
                 )
                 Text(
-                    copy.text("sharedReadingCompletionTitle", language),
+                    copy.text("sharedReadingCompletionTitle"),
                     style = BookclubThemeValues.type.headlineMedium,
                     color = BookclubThemeValues.colors.onSurface,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
                 SharedReadingCompletionFact(
-                    label = copy.text("clubNameLabel", language),
+                    label = copy.text("clubNameLabel"),
                     value = completion.clubName,
                 )
                 SharedReadingCompletionFact(
-                    label = copy.text("sharedReadingBookSection", language),
+                    label = copy.text("sharedReadingBookSection"),
                     value = completion.bookTitle,
                 )
                 Text(
                     copy.text(
                         "sharedReadingFinished",
-                        language,
                         parameters = mapOf("date" to completion.finishedDate),
                     ),
                     style = BookclubThemeValues.type.labelSmall,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
                 BookclubButton(
-                    label = copy.text("sharedReadingCompletionDone", language),
+                    label = copy.text("sharedReadingCompletionDone"),
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
                     size = BookclubButtonSize.Medium,

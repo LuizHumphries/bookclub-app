@@ -42,7 +42,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -68,13 +68,13 @@ internal fun PageReactionPersonalizedClubPickerDialog(
     onDone: (Set<String>) -> Unit,
 ) {
     var selection by remember(initialSelection) {
-        mutableStateOf(initialSelection.intersect(options.map { it.clubBookId }.toSet()))
+        mutableStateOf(initialSelection.intersect(options.map { it.clubBookID }.toSet()))
     }
-    val validSelection = selection.intersect(options.map { it.clubBookId }.toSet())
+    val validSelection = selection.intersect(options.map { it.clubBookID }.toSet())
     val canApply = loaded && !isLoading && errorMessage == null && validSelection.isNotEmpty()
 
     LaunchedEffect(options) {
-        selection = selection.intersect(options.map { it.clubBookId }.toSet())
+        selection = selection.intersect(options.map { it.clubBookID }.toSet())
     }
 
     Dialog(
@@ -137,7 +137,7 @@ internal fun PageReactionPersonalizedClubPickerDialog(
                             text = copy.text("reactionsAudienceNoEligibleClubs", language),
                         )
                         else -> options.sortedBy { it.clubName.lowercase() }.forEach { option ->
-                            val isSelected = option.clubBookId in validSelection
+                            val isSelected = option.clubBookID in validSelection
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -147,8 +147,8 @@ internal fun PageReactionPersonalizedClubPickerDialog(
                                         enabled = true,
                                         role = Role.Checkbox,
                                         onClick = {
-                                            selection = if (isSelected) validSelection - option.clubBookId
-                                            else validSelection + option.clubBookId
+                                            selection = if (isSelected) validSelection - option.clubBookID
+                                            else validSelection + option.clubBookID
                                         },
                                     ),
                                 shape = RoundedCornerShape(BookclubRadius.small),

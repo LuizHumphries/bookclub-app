@@ -2,10 +2,10 @@ package com.bookclub.app.ui
 
 import org.junit.Assert.assertFalse
 import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
-import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.streak.FlameTier
+import com.bookclub.app.feature.streak.models.FlameTier
 import com.bookclub.app.ui.theme.BookclubStreakAccent
 import com.bookclub.app.ui.theme.BookclubStreakFrame
 import java.io.File
@@ -15,7 +15,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.bookclub.app.feature.streak.streakFrameTier
 import com.bookclub.app.feature.streak.streakHeaderLabel
 import com.bookclub.app.feature.streak.streakLegendSpoken
 import com.bookclub.app.feature.streak.streakSummaryText
@@ -78,42 +77,35 @@ class HomeStreakFrameTest {
     }
 
     @Test
-    fun errorStateUsesNeutralFrameAndNoCount() {
-        val failed = StreakUiState(visibleMonth = LocalDate.of(2026, 10, 1), monthFailed = true)
-        assertTrue(failed.showsCalendar)
-        assertEquals(FlameTier.None, streakFrameTier(failed))
-    }
-
-    @Test
     fun summaryHandlesSingularAndPlural() {
-        assertEquals("7 reading days · 126 pages", streakSummaryText(7, 126, copy, ProductLanguage.EnglishUS))
-        assertEquals("1 reading day · 1 page", streakSummaryText(1, 1, copy, ProductLanguage.EnglishUS))
-        assertEquals("7 dias de leitura · 126 páginas", streakSummaryText(7, 126, copy, ProductLanguage.PortugueseBR))
-        assertEquals("1 dia de leitura · 1 página", streakSummaryText(1, 1, copy, ProductLanguage.PortugueseBR))
+        assertEquals("7 reading days · 126 pages", streakSummaryText(7, 126, copy.bookclubCopy(ProductLanguage.EnglishUS), ProductLanguage.EnglishUS))
+        assertEquals("1 reading day · 1 page", streakSummaryText(1, 1, copy.bookclubCopy(ProductLanguage.EnglishUS), ProductLanguage.EnglishUS))
+        assertEquals("7 dias de leitura · 126 páginas", streakSummaryText(7, 126, copy.bookclubCopy(ProductLanguage.PortugueseBR), ProductLanguage.PortugueseBR))
+        assertEquals("1 dia de leitura · 1 página", streakSummaryText(1, 1, copy.bookclubCopy(ProductLanguage.PortugueseBR), ProductLanguage.PortugueseBR))
     }
 
     @Test
     fun headerLabelStatesDaysOnly() {
-        assertEquals("7 day streak", streakHeaderLabel(7, FlameTier.Blaze, copy, ProductLanguage.EnglishUS))
-        assertEquals("7 dias seguidos", streakHeaderLabel(7, FlameTier.Blaze, copy, ProductLanguage.PortugueseBR))
-        assertEquals("1 day streak", streakHeaderLabel(1, FlameTier.None, copy, ProductLanguage.EnglishUS))
+        assertEquals("7 day streak", streakHeaderLabel(7, FlameTier.Blaze, copy.bookclubCopy(ProductLanguage.EnglishUS), ProductLanguage.EnglishUS))
+        assertEquals("7 dias seguidos", streakHeaderLabel(7, FlameTier.Blaze, copy.bookclubCopy(ProductLanguage.PortugueseBR), ProductLanguage.PortugueseBR))
+        assertEquals("1 day streak", streakHeaderLabel(1, FlameTier.None, copy.bookclubCopy(ProductLanguage.EnglishUS), ProductLanguage.EnglishUS))
     }
 
     @Test
     fun noneTierKeepsItsLocalizedLabel() {
-        assertEquals("None", streakTierName(FlameTier.None, copy, ProductLanguage.EnglishUS))
-        assertEquals("Nenhuma", streakTierName(FlameTier.None, copy, ProductLanguage.PortugueseBR))
+        assertEquals("None", streakTierName(FlameTier.None, copy.bookclubCopy(ProductLanguage.EnglishUS), ProductLanguage.EnglishUS))
+        assertEquals("Nenhuma", streakTierName(FlameTier.None, copy.bookclubCopy(ProductLanguage.PortugueseBR), ProductLanguage.PortugueseBR))
     }
 
     @Test
     fun infoSheetRangesComeFromTokensAndCatalog() {
         val en = ProductLanguage.EnglishUS
-        assertEquals("1–20 pages", streakVolumeDetail(BookclubReadingVolumeMarker.Some, copy, en))
-        assertEquals("21–50 pages", streakVolumeDetail(BookclubReadingVolumeMarker.Few, copy, en))
-        assertEquals("51+ pages", streakVolumeDetail(BookclubReadingVolumeMarker.Lots, copy, en))
-        assertEquals("1–20 páginas", streakVolumeDetail(BookclubReadingVolumeMarker.Some, copy, ProductLanguage.PortugueseBR))
-        assertEquals("Lots, 51 or more pages", streakLegendSpoken(BookclubReadingVolumeMarker.Lots, copy, en))
-        assertEquals("Pouco, de 1 a 20 páginas", streakLegendSpoken(BookclubReadingVolumeMarker.Some, copy, ProductLanguage.PortugueseBR))
+        assertEquals("1–20 pages", streakVolumeDetail(BookclubReadingVolumeMarker.Some, copy.bookclubCopy(en), en))
+        assertEquals("21–50 pages", streakVolumeDetail(BookclubReadingVolumeMarker.Few, copy.bookclubCopy(en), en))
+        assertEquals("51+ pages", streakVolumeDetail(BookclubReadingVolumeMarker.Lots, copy.bookclubCopy(en), en))
+        assertEquals("1–20 páginas", streakVolumeDetail(BookclubReadingVolumeMarker.Some, copy.bookclubCopy(ProductLanguage.PortugueseBR), ProductLanguage.PortugueseBR))
+        assertEquals("Lots, 51 or more pages", streakLegendSpoken(BookclubReadingVolumeMarker.Lots, copy.bookclubCopy(en), en))
+        assertEquals("Pouco, de 1 a 20 páginas", streakLegendSpoken(BookclubReadingVolumeMarker.Some, copy.bookclubCopy(ProductLanguage.PortugueseBR), ProductLanguage.PortugueseBR))
     }
 
     @Test

@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookclub.app.R
-import com.bookclub.app.core.product.streak.FlameTier
+import com.bookclub.app.feature.streak.models.FlameTier
 import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.pow
@@ -162,7 +162,7 @@ enum class BookclubReadingVolumeMarker(val lightAssetName: String, val darkAsset
         const val LOTS_MIN_PAGES = 51
 
         /** Null for zero (or fewer) pages: no marker. */
-        fun forPages(pagesAdvanced: Int): BookclubReadingVolumeMarker? = when {
+        fun forPages(pagesAdvanced: Long): BookclubReadingVolumeMarker? = when {
             pagesAdvanced < SOME_MIN_PAGES -> null
             pagesAdvanced < FEW_MIN_PAGES -> Some
             pagesAdvanced < LOTS_MIN_PAGES -> Few
@@ -850,6 +850,7 @@ object BookclubMotion {
     // Compose expresses this native camera setting in pixels; keep its optical
     // compensation in the theme alongside the shared perspective token.
     const val badgeCameraDistance = 14f
+    val badgeTurnEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
     val pressEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val drawEasing = CubicBezierEasing(0.76f, 0f, 0.18f, 1f)
     val burstEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -881,6 +882,7 @@ object BookclubSelection {
     const val calendarRows = 4
     val calendarGap = 3.dp
     val calendarDotRadius = 1.5.dp
+    const val sparkInitialScale = 0.2f
     const val sparkCount = 12
     val sparkRadius = 112.dp
     val sparkSize = 8.dp
@@ -1307,3 +1309,12 @@ object BookclubToastMetric {
     val iconSize = 16.dp
     const val durationMilliseconds = 2_200L
 }
+
+/** Shared presentation mode used by Library and Club book collections. */
+enum class BookclubViewMode { Grid, List }
+
+/** Mirrors the existing iOS SafetyReport TextEditor minimum, in points/dp. */
+object BookclubSafetyReportMetric { val editorMinimumHeight = 120.dp }
+
+
+object BookclubTypeScale { const val leaderboardRank = 1.20f }

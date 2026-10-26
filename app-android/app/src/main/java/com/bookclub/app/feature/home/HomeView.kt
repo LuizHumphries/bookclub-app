@@ -1,117 +1,132 @@
 package com.bookclub.app.feature.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.app.BookclubUiState
-import com.bookclub.app.core.auth.AuthUser
-import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.badges.state.BadgesStore
+import com.bookclub.app.feature.home.components.*
+import com.bookclub.app.feature.clubs.models.ClubSummary
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.userbook.ReadingStatus
-import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.streak.StreakCalendarSection
+import com.bookclub.app.feature.library.store.*
 import com.bookclub.app.feature.readinggoal.components.ReadingGoalHomeCard
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
-import com.bookclub.app.app.AppRoute
-import com.bookclub.app.ui.RecompositionProbe
-import com.bookclub.app.ui.components.BookclubIdentityName
-import com.bookclub.app.ui.components.BookclubPage
-import com.bookclub.app.ui.theme.BookclubPageBackdropExtent
-import com.bookclub.app.ui.theme.BookclubPageFlow
-import com.bookclub.app.ui.theme.BookclubSpace
-import com.bookclub.app.ui.theme.BookclubThemeValues
-import com.bookclub.app.ui.theme.PageBackdrop
+import com.bookclub.app.feature.streak.StreakCalendarSection
+import com.bookclub.app.feature.streak.daylog.*
+import com.bookclub.app.feature.streak.models.CalendarDay
+import com.bookclub.app.feature.streak.store.StreakStore
+import com.bookclub.app.feature.userbook.models.ReadingStatus
+import com.bookclub.app.ui.*
+import com.bookclub.app.ui.components.*
+import com.bookclub.app.ui.theme.*
+import java.time.Instant
 import java.time.LocalTime
 
-@Composable
-internal fun HomeView(
-    state: BookclubUiState,
-    user: AuthUser,
-    copy: ProductCopy,
-    actions: BookclubActions,
-    greetingHour: Int = LocalTime.now().hour,
-    readingGoalStore: ReadingGoalStore? = null,
-) {
-    RecompositionProbe("HomeView")
-    val language = state.language
-    val library = state.product.library
-    // Derived once per input change: a new list instance per recomposition would defeat the
-    // carousels' skipping (unstable params compare by identity) on every streak page.
-    val homeReadings = remember(library.entries) { homeReadingEntries(library.entries) }
-    val clubSummaries = state.product.clubs.summaries
-    val clubSnapshots = state.product.clubs.snapshots
-    val homeClubs = remember(library.clubs, clubSummaries, clubSnapshots) {
-        homeClubProjectionOrder(homeClubProjections(library.clubs, clubSummaries, clubSnapshots))
-    }
-
-    BookclubPage(
-        flow = BookclubPageFlow.Page,
-        backdrop = PageBackdrop.Home,
-        backdropExtent = com.bookclub.app.ui.theme.BookclubPageBackdropExtent.Content,
-    ) {
-        Column {
-            Text(
-                homeGreetingText(copy, language, homeReadings, greetingHour),
-                modifier = Modifier.fillMaxWidth(),
-                style = BookclubThemeValues.type.bodyLarge,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            BookclubIdentityName(
-                name = user.displayName,
-                color = BookclubThemeValues.colors.primary,
-            )
-        }
-
-        if (library.isInitialLoad && library.entries.isEmpty() && library.clubs.isEmpty()) {
-            HomeLoadingState(copy.text("homeLoading", language))
-        } else {
-            ReadingStats(library.entries, copy, language, actions)
-
-            StreakCalendarSection(state.product.streak, copy, language, actions, library.entries)
-
-            readingGoalStore?.let { store ->
-                ReadingGoalHomeCard(store, copy) { actions.openDetail(AppRoute.ReadingGoal) }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                HomeReadingCarousel(
-                    entries = homeReadings,
-                    copy = copy,
-                    language = language,
-                    operationErrors = library.operationErrors,
-                    actions = actions,
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                HomeClubCarousel(
-                    projections = homeClubs,
-                    copy = copy,
-                    language = language,
-                    actions = actions,
-                )
-            }
-
-            BadgesHomePreview(language, state.product.badges, copy, actions)
-        }
-    }
+/** Native view storage corresponding to the Swift HomeView's retained @State fields. */
+private class HomeViewState(val hour: Int) {
+    var finishStats: BookclubCompletionStats? by mutableStateOf(null)
+    var clubPendingReopen: ClubSummary? by mutableStateOf(null)
+    var dayLogModel: StreakDayLogModel? by mutableStateOf(null)
+    val dayLogInFlight = StreakDayLogInFlight()
 }
 
-/** Home keeps one live status group together, then falls back to one next book. */
-internal fun homeReadingEntries(entries: List<LibraryBook>): List<LibraryBook> {
-    val reading = entries.filter { it.status == ReadingStatus.Reading }
-    if (reading.isNotEmpty()) return reading
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeView(
+    userName: String,
+    store: LibraryStore,
+    namespace: BookclubZoomScope? = null,
+    onNavigate: (HomeRoute) -> Unit,
+    onOpenBook: (String) -> Unit,
+    onReopenClub: suspend (String, String) -> Unit,
+    badges: BadgesStore? = null,
+    onOpenBadges: () -> Unit = {},
+    streak: StreakStore? = null,
+    readingGoal: ReadingGoalStore? = null,
+    onOpenReadingGoal: () -> Unit = {},
+    greetingHour: Int = LocalTime.now().hour,
+) {
+    val state = rememberBookclubRouteState("home") { HomeViewState(greetingHour) }
+    val settings = LocalAppSettings.current
+    val auth = LocalAuthService.current
+    val catalog = LocalProductCopy.current
+    val copy = catalog.bookclubCopy(settings.language)
+    val library by store.state.collectAsState()
+    val readings = remember(library.books) { store.homeReadings }
+    val clubs = remember(library.clubs) { store.homeClubs }
+    fun openDayLog(day: CalendarDay, currentStreak: StreakStore) {
+        if (!StreakDayKind.classify(day, currentStreak.today).isLoggable) return
+        val books = library.books.filter { it.status == ReadingStatus.reading }
+        val openToday = currentStreak.today
+        val zone = currentStreak.stats?.timeZone
+        val accountID = auth.currentUser?.id
+        val generation = auth.sessionGeneration
+        fun isCurrentSession() = accountID != null && auth.currentUser?.id == accountID && auth.sessionGeneration == generation
+        state.dayLogModel = StreakDayLogModel(day, openToday, books, mode = StreakDayLogMode.PagesRead,
+            todayAtSubmit = { StreakDayLogClock.todayAtSubmit(openToday, zone, Instant.now()) }) { id, page, readAt ->
+            state.dayLogInFlight.run(id) {
+                if (!isCurrentSession()) throw kotlinx.coroutines.CancellationException()
+                val updated = store.setPage(page, readAt, forID = id)
+                if (!isCurrentSession()) throw kotlinx.coroutines.CancellationException()
+                updated?.record?.activityDayReason
+            }
+        }
+    }
+    LaunchedEffect(store, badges, streak, readingGoal) {
+        store.loadIfNeeded()
+        badges?.loadIfNeeded()
+        streak?.refresh()
+        readingGoal?.refresh()
+    }
+    BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home, backdropExtent = BookclubPageBackdropExtent.Content) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(homeGreetingText(copy, readings, state.hour), style = BookclubThemeValues.type.bodyLarge,
+                color = BookclubThemeValues.colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BookclubIdentityName(userName, color = BookclubThemeValues.colors.primary)
+        }
+        if (library.isInitialLoad && library.books.isEmpty() && library.clubs.isEmpty()) HomeLoadingState(copy.text("homeLoading"))
+        else {
+            ReadingStats(store, copy) { onNavigate(HomeRoute.Library(it)) }
+            if (streak != null && (streak.stats != null || streak.hasLoadFailure))
+                StreakCalendarSection(streak, copy, settings.language) { openDayLog(it, streak) }
+            readingGoal?.let { ReadingGoalHomeCard(it, copy, onOpenReadingGoal) }
+            HomeReadingCarousel(readings, store, copy, namespace = namespace, onNavigateToSearch = { onNavigate(HomeRoute.Search) }, onOpenBook = onOpenBook,
+                onFinish = { state.finishStats = it })
+            HomeClubCarousel(clubs, copy, onNavigateToCreate = { onNavigate(HomeRoute.CreateClub) },
+                onOpenClub = { onNavigate(HomeRoute.Club(it)) }, onRequestReopen = { state.clubPendingReopen = it })
+            badges?.let { BadgesHomePreview(it, copy, onOpenBadges) }
+        }
+    }
+    state.finishStats?.let { stats ->
+        BookclubFinishCelebration(copy.text("bookCelebrationTitle"), copy.text("bookCelebrationBody"), copy.text("bookCelebrationDone"),
+            onDismiss = { if (state.finishStats === stats) state.finishStats = null }, stats = stats,
+            pagesLabel = copy.text("bookCompletionPages"), daysLabel = copy.text("bookCompletionDays"), streakLabel = copy.text("bookCompletionStreak"))
+    }
+    state.dayLogModel?.let { model ->
+        val allowed = remember(model) { mutableStateOf(true) }
+        val currentAllowed by rememberUpdatedState(allowed.value)
+        val dismiss = { if (state.dayLogModel === model) state.dayLogModel = null }
+        ModalBottomSheet(onDismissRequest = { if (allowed.value) dismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true,
+            confirmValueChange = { it != SheetValue.Hidden || currentAllowed })) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
 
-    val paused = entries.filter { it.status == ReadingStatus.Paused }
-    if (paused.isNotEmpty()) return paused
+            CompositionLocalProvider(LocalDismiss provides dismiss, LocalBookclubSheetDismissAllowed provides allowed) {
+                StreakDayLogSheet(model, copy, streakDayLabel(model.day, settings.language))
+            }
+        }
+    }
+    state.clubPendingReopen?.let { club ->
+        val allowed = remember(club.id) { mutableStateOf(true) }
+        val currentAllowed by rememberUpdatedState(allowed.value)
+        val dismiss = { if (state.clubPendingReopen?.id == club.id) state.clubPendingReopen = null }
+        ModalBottomSheet(onDismissRequest = { if (allowed.value) dismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false,
+            confirmValueChange = { it != SheetValue.Hidden || currentAllowed })) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
 
-    return entries.firstOrNull(LibraryBook::isWantToRead)?.let(::listOf).orEmpty()
+            CompositionLocalProvider(LocalDismiss provides dismiss, LocalBookclubSheetDismissAllowed provides allowed) { HomeClubReopenSheet(club, copy, onReopenClub) }
+        }
+    }
 }

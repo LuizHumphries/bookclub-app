@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.library.components
 
+import com.bookclub.app.feature.library.models.*
+
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -26,12 +28,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.plannedYearClearAction
-import com.bookclub.app.core.copy.plannedYearAction
-import com.bookclub.app.core.copy.plannedYearOption
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.ui.LocalProductLanguage
 import com.bookclub.app.ui.components.rememberBookclubPressIndication
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -40,14 +38,13 @@ import com.bookclub.app.ui.theme.BookclubIconSize
 @Composable
 internal fun LibraryPlannedYearMenu(
     entry: LibraryBook,
-    copy: ProductCopy,
+    copy: BookclubCopy,
     currentYear: Int,
     onSelect: (Int?) -> Unit,
     onOpenBook: () -> Unit,
     modifier: Modifier = Modifier.fillMaxWidth(),
     content: @Composable () -> Unit,
 ) {
-    val language = LocalProductLanguage.current
     val plannedYear = entry.userBook.plannedYear
     var expanded by remember(entry.id) { mutableStateOf(false) }
     var choosingYear by remember(entry.id) { mutableStateOf(false) }
@@ -69,7 +66,7 @@ internal fun LibraryPlannedYearMenu(
         content()
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text(copy.plannedYearAction(language)) },
+                text = { Text(copy.text("plannedYearAction")) },
                 leadingIcon = { Icon(Icons.Outlined.CalendarMonth, null) },
                 trailingIcon = {
                     Icon(
@@ -84,7 +81,7 @@ internal fun LibraryPlannedYearMenu(
                 HorizontalDivider()
                 (currentYear..currentYear + 10).forEach { year ->
                     DropdownMenuItem(
-                        text = { Text(copy.plannedYearOption(year)) },
+                        text = { Text(year.toString()) },
                         modifier = Modifier.semantics { selected = plannedYear == year },
                         leadingIcon = if (plannedYear == year) ({ Icon(Icons.Outlined.Check, null) }) else null,
                         onClick = {
@@ -96,7 +93,7 @@ internal fun LibraryPlannedYearMenu(
                 if (plannedYear != null) {
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text(copy.plannedYearClearAction(language), color = BookclubThemeValues.colors.error) },
+                        text = { Text(copy.text("plannedYearClearAction"), color = BookclubThemeValues.colors.error) },
                         leadingIcon = { Icon(Icons.Outlined.Close, null, tint = BookclubThemeValues.colors.error) },
                         onClick = {
                             expanded = false

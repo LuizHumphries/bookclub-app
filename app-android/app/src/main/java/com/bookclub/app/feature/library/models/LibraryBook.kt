@@ -1,35 +1,37 @@
 package com.bookclub.app.feature.library.models
 
-import com.bookclub.app.core.product.catalog.CatalogBook
-import com.bookclub.app.core.product.library.LibraryCategoryOption
-import com.bookclub.app.core.product.userbook.ReadingRecord
-import com.bookclub.app.core.product.userbook.ReadingStatus
-import com.bookclub.app.core.product.userbook.UserBookAnnotation
-import com.bookclub.app.core.product.userbook.noteTexts
+import com.bookclub.app.feature.userbook.models.APIBook
+import com.bookclub.app.feature.userbook.models.APIReadingRecord
+import com.bookclub.app.feature.userbook.models.ReadingStatus
+import com.bookclub.app.feature.userbook.models.APIUserBookAnnotation
 import com.bookclub.app.feature.userbook.models.APIUserBook
+import com.bookclub.app.feature.userbook.models.UserBookAnnotationKind
 import java.time.Instant
 
 data class LibraryBook(
     val userBook: APIUserBook,
-    val record: ReadingRecord?,
-    val history: List<ReadingRecord>,
-    val notesLoadFailed: Boolean = false,
+    val record: APIReadingRecord?,
+    val history: List<APIReadingRecord> = emptyList(),
 ) {
-    val noteAnnotations: List<UserBookAnnotation> get() = userBook.annotations.orEmpty()
-    /** The reader's single review for this book, if any; excluded from [notes]. */
-    val reviewAnnotation: UserBookAnnotation? get() = noteAnnotations.firstOrNull { it.isReview }
-    val notes: List<String> get() = userBook.annotations?.noteTexts() ?: userBook.notes.orEmpty()
-    val notesLoaded: Boolean get() = userBook.annotations != null || userBook.notes != null
+    val noteAnnotations: List<APIUserBookAnnotation> get() = userBook.annotations.orEmpty()
+    /** The reader's single Review for this book, if any. */
+    val reviewAnnotation: APIUserBookAnnotation? get() = noteAnnotations.firstOrNull { it.kind == UserBookAnnotationKind.REVIEW }
+    val notesLoaded: Boolean get() = userBook.annotations != null
     val id: String get() = userBook.id
-    val book: CatalogBook get() = userBook.book
-    val status: ReadingStatus? get() = record?.readingStatus
-    val currentPage: Int get() = record?.currentPage ?: 0
-    val pageCount: Int get() = record?.pageCount ?: book.pageCount
+    val book: APIBook get() = userBook.book
+    val title: String get() = book.title
+    val author: String get() = book.authorLine
+    val coverURL: String? get() = book.coverURL
+    val rating: Double? get() = userBook.rating
+    val status: ReadingStatus? get() = record?.status
+    val currentPage: Long get() = record?.currentPage ?: 0L
+    val pageCount: Long get() = record?.pageCount ?: book.pageCount.toLong()
     val fraction: Float
-        get() = if (pageCount <= 0) 0f else (currentPage.toFloat() / pageCount.toFloat()).coerceIn(0f, 1f)
+        get() = if (pageCount <= 0L) 0f else (currentPage.toDouble() / pageCount.toDouble()).toFloat().coerceIn(0f, 1f)
     val isWantToRead: Boolean get() = record == null
-    val isFinished: Boolean get() = status == ReadingStatus.Completed
-    val isOpen: Boolean get() = status == null || status in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
+    val hasStarted: Boolean get() = record != null
+    val isFinished: Boolean get() = status == ReadingStatus.completed
+    val isOpen: Boolean get() = status == null || status in setOf(ReadingStatus.reading, ReadingStatus.paused, ReadingStatus.unknown)
     val categoryKeys: Set<String>
         get() = book.categories.mapNotNull { it.trim().takeIf(String::isNotEmpty)?.let(::normalizeLibraryKey) }.toSet()
     /**
@@ -47,12 +49,12 @@ data class LibraryBook(
             }
             .sortedWith(compareBy<LibraryCategoryOption> { it.label }.thenBy { it.key })
     val selectedLibraryDate: Instant?
-        get() = if (status == ReadingStatus.Completed) {
+        get() = if (status == ReadingStatus.completed) {
             record?.completedAt?.let(::parseLibraryInstant)
         } else {
             parseLibraryInstant(userBook.createdAt)
         }
-    val previousReadings: List<ReadingRecord>
+    val previousReadings: List<APIReadingRecord>
         get() = history
             .filterNot { it.id == record?.id }
             .sortedByDescending { record ->

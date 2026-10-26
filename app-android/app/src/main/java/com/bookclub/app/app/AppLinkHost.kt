@@ -10,5 +10,5 @@ internal interface AppLinkHost {
 
     fun openDetail(route: AppRoute)
 
-    fun discardSettingsReturn()
+    fun selectTab(tab: AppTab)
 }

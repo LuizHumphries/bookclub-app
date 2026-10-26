@@ -1,80 +1,91 @@
-# Streak parity manifest (iOS)
+# Streak source parity
 
-iOS Streak lives in `app-ios/Bookclub/Features/Streak/`. Type names and public APIs are unchanged
-from the pre-split `Streak.swift`, `StreakViews.swift` and `StreakDayLog.swift`. Three pieces of the
-day log sheet were extracted into stateless views. Closure props end in `()`.
+Android mirrors the thirty iOS Streak source files, including real feature-owned Models, Services, Store, Components and DayLog folders. The old StreakController/global ProductUiState projection and month cache are retired. `StreakService` directly implements `StreakFetching` over the actual API client; `StreakStore` owns observable stats, visible month, days, loading/failure state, reader paging and request generations.
 
-## Models, service and store
+## Calendar ownership and inputs
 
-| Type | File |
+| Type | Matching inputs/responsibility |
 | --- | --- |
-| `FlameTier` | `Models/FlameTier.swift` (colour mapping in `Components/FlameTier+Color.swift`) |
-| `ReadingStreakStats`, `ReadingCalendarBook`, `ReadingCalendarDay`, `ReadingCalendarResponse` | `Models/<Type>.swift` |
-| `CalendarDay`, `CalendarMonth` | `Models/<Type>.swift` |
-| `StreakFetching`, `StreakService` | `Services/StreakService.swift` |
-| `StreakStore` | `Store/StreakStore.swift` |
+| `StreakStore` | `service`, `calendar`, `now`, `prepareReadingTimeZone`; native `scope` maps Swift's internal retry/paging Tasks |
+| `StreakCalendarSection` | `store`, `copy`, `language`, optional `onSelectDay`; owns the info presentation only |
+| `StreakCalendarCard` | `store`, `copy`, `language`, optional `onSelectDay` |
+| `StreakDayCell` | `day`, optional `record`, `isToday`, `isFuture`, `copy`, `locale`, optional `onSelect` |
+| `StreakMonthSummaryBlock` | `copy`, `streakDays`, `tier`, `readingDays`, `pages`, `isLoading`, `isHidden` |
+| `StreakFrame` | `tier`, `cornerRadius`; native modifier/content map Swift ViewModifier application |
+| `StreakInfoSheet` | `copy`; the presenting section owns the native sheet |
+| `StreakBadgeArt`, `ReadingVolumeMarkerImage` | `id` and static milestone/ID methods; `marker` |
 
-## UI components
+The API's asOfDate is authoritative for today and the current month. Until explicit paging, successful refresh follows profile-local rollover. Every refresh supersedes older reads; a stale stats completion cannot start a new month request or publish. Paging immediately clears marks from the previous month. Failed revalidation retains valid stats/data but exposes unavailable history and a neutral frame, never a fabricated zero. The summary is pending until the visible month is loaded, and the grid always reserves six rows. Calendar page quantities and their month sum use Long to retain the Swift64-bit/protocol range; a valid zero remains zero. Unknown/malformed additive flame tier degrades to None while currentStreak remains required.
 
-| Type | File | Props |
-| --- | --- | --- |
-| `StreakCalendarSection` | `StreakCalendarSection.swift` | `store`, `copy`, `language`, `onSelectDay()` (owns the info-sheet flag) |
-| `StreakCalendarCard` | `Components/StreakCalendarCard.swift` | `store` (month navigation and loading), `copy`, `language`, `onSelectDay()` |
-| `StreakDayCell` | `Components/StreakDayCell.swift` | `day`, `record`, `isToday`, `isFuture`, `copy`, `locale`, `onSelect()` |
-| `StreakMonthSummaryBlock` | `Components/StreakMonthSummaryBlock.swift` | `copy`, `streakDays`, `tier`, `readingDays`, `pages`, `isLoading`, `isHidden` |
-| `StreakFrame` | `Components/StreakFrame.swift` | `tier`, `cornerRadius` |
-| `StreakBadgeArt`, `ReadingVolumeMarkerImage` | `Components/` | `id` / `marker` |
-| `StreakInfoSheet` | `Components/StreakInfoSheet.swift` | `copy` |
-| `StreakDayLogSheet` | `DayLog/StreakDayLogSheet.swift` | `model`, `copy`, `dateLabel` |
-| `StreakDayLogBookRow` | `DayLog/StreakDayLogBookRow.swift` | `book`, `isSelected`, `onSelect()` |
-| `StreakDayLogPagesStepper` | `DayLog/StreakDayLogPagesStepper.swift` | `copy`, `book`, `input` (binding), `errorText` |
-| `StreakDayLogPreviewCard` | `DayLog/StreakDayLogPreviewCard.swift` | `copy`, `from`, `to` |
+Timezone preparation precedes date-sensitive requests. The shell awaits its mandatory foreground timezone read before the Streak/goal sequence. A failed preparation does not issue a device-local calendar request. Session clearing advances the owner generation and retires private stats/days; older completions cannot repopulate them. The native task scope supplies lifetime, not a second account/token cache.
 
-Streak statistics and calendar reads wait for the shared account-timezone synchronizer before
-requesting date-based data. Authenticated launch/resume and system timezone changes refresh the
-profile-local day first; a failed or canceled timezone refresh does not fall back to a device-local
-calendar request.
+## Native adapters and proof limits
 
-Day log logic types (`StreakDayLogModel`, `StreakDayKind`, `StreakDayLogMode`, `StreakDayLogValidation`,
-`ActivityDayReason`, `StreakDayLogInFlight`, `StreakDayLogClock`, `streakDayLabel`) each have their own file in `DayLog/`.
+CalendarDay keeps components throughout; CalendarMonth uses Gregorian month arithmetic and localized titles, with Foundation weekday numbering mapped explicitly. Instant/ZoneId and native date formatting replace Foundation types. Compose observable state and binding/content arguments replace Observation and SwiftUI bindings/modifiers. The native slot/marker rendering retains the same copy/tags/order; Android touch bounds preserve required accessibility size. Theme tier/reading-volume values remain shared tokens. The only extra Streak file is the native formatting/resource adapter, not another state owner.
 
-## iOS and Android differences noticed (not fixed)
+Real service HTTP cases cover required/additive fields, date query bounds, zero and >Int32 page totals. Held-read Store cases cover required newer refresh, paging marks/failure and session-loss fences. Retained grid/marker/frame cases and real Store-driven native height/Home tests cover their separate UI boundaries. These tests are authored and migrated; final compilation/test/native results belong to the integrated gate. The inventory below is source presence, not runtime proof.
 
-- Android's streak calendar and day log files were reorganised by a separate change; this pass did
-  not compare their layout or behaviour with iOS.
-- `StreakCalendarCard` still takes the `StreakStore` because it drives month paging and loading
-  itself. Making it fully value-driven would change when fetches happen, so it was left alone.
-
-## Component pairing (iOS <-> Android)
-
-Machine-readable pairing checked by `scripts/architecture/check_component_parity.py`. Names are file
-stems; `streak-android.md` lists the Android composables per file.
 
 ```parity
 ios: Features/Streak
 android: feature/streak
-StreakCalendarSection <-> StreakCalendarSection
-StreakCalendarCard <-> StreakCalendarCard
-StreakFrame <-> StreakFrame
-StreakDayCell <-> StreakDayCell
-StreakMonthSummaryBlock <-> StreakMonthSummaryBlock
-StreakInfoSheet <-> StreakInfoSheet
-StreakBadgeArt <-> StreakBadgeArt
+ActivityDayReason <-> ActivityDayReason
+CalendarDay <-> CalendarDay
+CalendarMonth <-> CalendarMonth
+FlameTier <-> FlameTier
+FlameTier+Color <-> FlameTier+Color
+ReadingCalendarBook <-> ReadingCalendarBook
+ReadingCalendarDay <-> ReadingCalendarDay
+ReadingCalendarResponse <-> ReadingCalendarResponse
+ReadingStreakStats <-> ReadingStreakStats
 ReadingVolumeMarkerImage <-> ReadingVolumeMarkerImage
-StreakDayLogSheet <-> StreakDayLogSheet
+StreakBadgeArt <-> StreakBadgeArt
+StreakCalendarCard <-> StreakCalendarCard
+StreakCalendarSection <-> StreakCalendarSection
+StreakDayCell <-> StreakDayCell
+StreakDayKind <-> StreakDayKind
 StreakDayLogBookRow <-> StreakDayLogBookRow
+StreakDayLogClock <-> StreakDayLogClock
+StreakDayLogInFlight <-> StreakDayLogInFlight
+StreakDayLogMode <-> StreakDayLogMode
+StreakDayLogModel <-> StreakDayLogModel
 StreakDayLogPagesStepper <-> StreakDayLogPagesStepper
 StreakDayLogPreviewCard <-> StreakDayLogPreviewCard
-StreakDayLogClock <-> StreakDayLogClock
-StreakDayLogMode <-> StreakDayLogMode
+StreakDayLogSheet <-> StreakDayLogSheet
 StreakDayLogValidation <-> StreakDayLogValidation
-StreakDayKind <-> StreakDayKind
-streakDayLabel <-> StreakDayLabel
-StreakStore <-> StreakController
-ios-only: StreakDayLogModel - Android keeps the sheet state in StreakDayLogSheet (remember) and DayLogPhase
-ios-only: StreakDayLogInFlight - Android serializes saves through the session store, not a per-book guard
-ios-only: ActivityDayReason - Android defines the enum in core/product/streak, outside the feature package
-android-only: DayLogPhase - Compose sheet phase enum; iOS derives the phase from StreakDayLogModel
-android-only: StreakPresentation - Android month and tier formatting helpers; iOS keeps them on the store and copy
-android-only: StreakDayLogPresentation - Android day-log copy and preview helpers; iOS keeps them in StreakDayLogModel
+StreakFrame <-> StreakFrame
+StreakInfoSheet <-> StreakInfoSheet
+StreakMonthSummaryBlock <-> StreakMonthSummaryBlock
+StreakService <-> StreakService
+StreakStore <-> StreakStore
+streakDayLabel <-> streakDayLabel
+android-only: StreakPresentation - native localized formatting, system weekday and resource adapters; no calendar owner
 ```
+
+## Day Log typed owner and inputs
+
+The DayLog subtree now mirrors all twelve Swift source files under `Features/Streak/DayLog` with actual definitions under `feature/streak/daylog`: `ActivityDayReason`, `StreakDayKind`, `StreakDayLogBookRow`, `StreakDayLogClock`, `StreakDayLogInFlight`, `StreakDayLogMode`, `StreakDayLogModel`, `StreakDayLogPagesStepper`, `StreakDayLogPreviewCard`, `StreakDayLogSheet`, `StreakDayLogValidation`, `streakDayLabel`. The old flat DayLog files and Core ActivityDayReason definition are retired, without aliases. `DayLogPhase` becomes the model's nested `Phase`; its Done case carries the accepted verdict.
+
+Product interfaces, in source order:
+
+- `StreakDayLogModel(day, today, books, mode = NewPage, todayAtSubmit = nil, submit)`; submit is suspend `(bookID: String, page: Long, readAt: PartialDate?) -> ActivityDayReason?` and may throw.
+- Model state: day, kind, books, selectedBookID, input, mode, phase; derived selectedBook, validation, visibleError, canConfirm, isFinished, readAt, isSaving, id; operations select(id), confirm().
+- `StreakDayLogSheet(model, copy, dateLabel)` holds its initial passed model, matching Swift State ownership; Home supplies the ModalBottomSheet/presentation binding.
+- `StreakDayLogBookRow(book, isSelected, onSelect)`.
+- `StreakDayLogPagesStepper(copy, book, input binding, errorText)`.
+- `StreakDayLogPreviewCard(copy, from, to)`.
+- `StreakDayLogClock.todayAtSubmit(openToday, profileTimeZone, now)` and `streakDayLabel(day, language)` use canonical CalendarDay.
+- `StreakDayKind.classify(day, today)`, daysBetween and windowDays=7. Future days remain non-loggable; older days can save pages while receiving a non-counting server verdict.
+- `StreakDayLogValidation.validate(input, mode, current, total)` uses overflow-safe Long arithmetic and `maxTransportPage = 9_007_199_254_740_991`. Full model validation/submit supports the Swift64-bit range. The coordinated canonical progress DTO/service/LibraryStore path now usesLong throughout, including Home's DayLog submit callback. The unknown-total slider's explicitInt32 cap remains a separate source control limit, not a transport narrowing exception.
+- `StreakDayLogInFlight.run(id, work)` rejects a second same-book operation through the first suspension and releases admission in finally. Other books can run concurrently, matching actor reentrancy.
+
+The model owns selection, draft reset, phase and verdict. It computes readAt at confirmation using the injected clock, so profile midnight sends the explicitly selected past day. Model submit failures enter Failed with the same draft available for retry. Nullable accepted activityDayReason remains a legitimate Done(null), matching Swift; canonical Store service errors throw. Home owns its retained-native-session fence.
+
+Native adapters are narrow: Compose MutableState/observation, Long for Swift64-bit Int, MutableState input binding, native enabled modifiers, Instant/ZoneId for Foundation time, and the root's LocalDismiss/LocalBookclubTaskScope/LocalBookclubSheetDismissAllowed. The sheet sets dismissal allowance while Saving and keeps its action bar outside scrolling content. The unknown-total slider retains Swift's existing Int32.max control cap while the model/transport contract is64-bit. ActivityDayReason's Kotlin custom serializer represents Swift Decodable and maps future/malformed values to Unknown; fromWire represents the enum's Swift wire initializer.
+
+Verification inventory (pending execution): existing StreakDayLogTest validation/date-window tests now use canonical owners and full transport range. Two real UserBookService HTTP tests preserve readAt/precision/clientMutationId, today's date omission, decoded verdict and profile-local-date behavior. Seven new realmodel/in-flight owner tests cover selection/draft reset, today/past payloads, non-submission of invalid/future entries, profile midnight, held-save busy behavior, retry and nullable accepted verdict, lossless max-protocol-page submission, and admission release across suspension/success/failure. No test-only production seam was introduced. Old tests for a manufactured copy catalog and retired global action flag/key owner were removed; actual progress intent behavior belongs to LibraryStore, and the Library lane was asked to preserve that owning regression.
+
+The parent reported production and AndroidTest compilation green at the eighth integration checkpoint; final model-test execution and native DayLog proof remain separate gates. `/private/tmp/daylog-source-manifest.json` is the historical source-copy receipt, not a current authoritative source tree or runtime result.
+
+
+Calendar layout uses the source `BookclubSpace.tapTarget` (44) for day/blank cells and month controls; Retry reserves only the source minimum height. Native hit bounds remain 48dp without inflating layout: installed Compose1.12 `AbstractClickableNode.getExtendedTouchPadding` reads `LocalViewConfiguration.minimumTouchTargetSize`; `ViewConfiguration` supplies `DpSize(48,48)`. This replaces the old48dp visible layout and preserves native pointer admission. Larger font content can still grow the source minimum-height cells.

@@ -22,8 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
@@ -33,8 +32,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun SharedReadingWaitingCard(
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     allowsMotion: Boolean = true,
 ) {
     val transition = rememberInfiniteTransition(label = "shared-reading-waiting")
@@ -74,9 +72,9 @@ internal fun SharedReadingWaitingCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
             ) {
-                Text(copy.text("sharedReadingWaitingTitle", language), style = BookclubThemeValues.type.headlineSmall)
+                Text(copy.text("sharedReadingWaitingTitle"), style = BookclubThemeValues.type.headlineSmall)
                 Text(
-                    copy.text("sharedReadingWaitingBody", language),
+                    copy.text("sharedReadingWaitingBody"),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )

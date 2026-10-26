@@ -5,31 +5,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
-import com.bookclub.app.app.PastReadReviewsLoadState
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.Club
-import com.bookclub.app.core.product.clubs.ClubUser
-import com.bookclub.app.core.product.clubs.PastReadReview
 import com.bookclub.app.feature.sharedreading.*
-
-internal fun Club.displayName(copy: ProductCopy, language: ProductLanguage): String =
-    visibleName ?: copy.text("clubRestrictedFallback", language)
-
-internal fun clubNoBookCopyKey(bookCount: Int): String =
-    if (bookCount == 0) "clubNoBooksYet" else "clubNoBookYet"
-
-internal fun hasPendingPastReadReview(reviews: List<PastReadReview>): Boolean =
-    reviews.any(PastReadReview::pendingReview)
-
-internal fun isPastReadReviewsLoading(state: PastReadReviewsLoadState): Boolean =
-    state == PastReadReviewsLoadState.Loading || state == PastReadReviewsLoadState.Refreshing
-
-internal fun ClubUser.displayName(copy: ProductCopy, language: ProductLanguage): String =
-    visibleName ?: copy.text(
-        if (isRestricted) "clubMemberRestrictedFallback" else "clubMemberFallback",
-        language,
-    )
 
 @Composable
 internal fun shouldAnimateClubRuleChanges(): Boolean {

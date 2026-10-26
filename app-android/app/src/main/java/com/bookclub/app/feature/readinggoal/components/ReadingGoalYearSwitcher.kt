@@ -21,11 +21,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.core.copy.readingGoalNextYear
 import com.bookclub.app.core.copy.readingGoalPreviousYear
 import com.bookclub.app.core.copy.readingGoalYearAccessibility
-import com.bookclub.app.ui.LocalProductLanguage
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -36,11 +35,10 @@ internal fun ReadingGoalYearSwitcher(
     isCurrent: Boolean,
     canShowPrevious: Boolean,
     canShowNext: Boolean,
-    copy: ProductCopy,
+    copy: BookclubCopy,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val language = LocalProductLanguage.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
         IconButton(
             onClick = onPrevious,
@@ -49,7 +47,7 @@ internal fun ReadingGoalYearSwitcher(
                 contentColor = BookclubThemeValues.colors.onSurface,
                 disabledContentColor = BookclubThemeValues.colors.onSurface,
             ),
-            modifier = Modifier.size(BookclubSpace.minimumTouchTarget)
+            modifier = Modifier.size(BookclubSpace.tapTarget)
                 .alpha(if (canShowPrevious) 1f else 0.4f)
                 .testTag("reading-goal.year.previous"),
         ) {
@@ -60,7 +58,7 @@ internal fun ReadingGoalYearSwitcher(
             ) {
                 Icon(
                     Icons.AutoMirrored.Outlined.ArrowBackIos,
-                    contentDescription = copy.readingGoalPreviousYear(language),
+                    contentDescription = copy.readingGoalPreviousYear(),
                     modifier = Modifier.size(BookclubIconSize.small),
                     tint = BookclubThemeValues.colors.onSurface,
                 )
@@ -69,7 +67,7 @@ internal fun ReadingGoalYearSwitcher(
         Text(
             year.toString(),
             modifier = Modifier.weight(1f).semantics {
-                contentDescription = copy.readingGoalYearAccessibility(year, isCurrent, language)
+                contentDescription = copy.readingGoalYearAccessibility(year, isCurrent)
             }.testTag("reading-goal.year"),
             style = BookclubThemeValues.type.headlineSmall,
             color = BookclubThemeValues.colors.primary,
@@ -82,7 +80,7 @@ internal fun ReadingGoalYearSwitcher(
                 contentColor = BookclubThemeValues.colors.onSurface,
                 disabledContentColor = BookclubThemeValues.colors.onSurface,
             ),
-            modifier = Modifier.size(BookclubSpace.minimumTouchTarget)
+            modifier = Modifier.size(BookclubSpace.tapTarget)
                 .alpha(if (canShowNext) 1f else 0.4f)
                 .testTag("reading-goal.year.next"),
         ) {
@@ -93,7 +91,7 @@ internal fun ReadingGoalYearSwitcher(
             ) {
                 Icon(
                     Icons.AutoMirrored.Outlined.ArrowForwardIos,
-                    contentDescription = copy.readingGoalNextYear(language),
+                    contentDescription = copy.readingGoalNextYear(),
                     modifier = Modifier.size(BookclubIconSize.small),
                     tint = BookclubThemeValues.colors.onSurface,
                 )

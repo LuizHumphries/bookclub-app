@@ -13,8 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
@@ -32,11 +30,11 @@ internal fun PersonalBookProgressCard(
     isWorking: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
-    actions: BookclubActions,
+    onOpen: () -> Unit,
 ) {
     BookclubCard(
         enabled = !isWorking,
-        onClick = { actions.showSheet(ProductSheet.Page(entry.id)) },
+        onClick = onOpen,
         modifier = Modifier.testTag("reading.progress.open"),
         containerColor = BookclubThemeValues.colors.tertiaryTint10,
         contentPadding = BookclubSpace.cardPadding,

@@ -18,12 +18,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.sharedreading.models.SelectionGlyph
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubRadius
@@ -34,17 +35,17 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SharedReadingSelectionSheet(
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     isMutating: Boolean,
     onDismiss: () -> Unit,
     onBack: (() -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val currentIsMutating by rememberUpdatedState(isMutating)
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
-        confirmValueChange = { !isMutating },
+        confirmValueChange = { !currentIsMutating },
     )
     ModalBottomSheet(
         onDismissRequest = { if (!isMutating) onDismiss() },
@@ -52,12 +53,14 @@ internal fun SharedReadingSelectionSheet(
         containerColor = BookclubThemeValues.colors.surface,
         shape = RoundedCornerShape(topStart = BookclubRadius.input, topEnd = BookclubRadius.input),
     ) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+
         Column(Modifier.fillMaxHeight(BookclubSelection.sheetHeightFraction)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = BookclubSpace.containerMargin),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                val label = copy.text(if (onBack == null) "closeAction" else "backAction", language)
+                val label = copy.text(if (onBack == null) "closeAction" else "backAction")
                 Box(
                     modifier = Modifier.size(BookclubSpace.minimumTouchTarget)
                         .background(BookclubThemeValues.colors.surfaceContainerLowest, CircleShape)

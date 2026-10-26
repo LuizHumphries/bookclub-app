@@ -1,10 +1,5 @@
 package com.bookclub.app.feature.library.models
 
-import com.bookclub.app.core.product.library.LibraryCategoryOption
-import com.bookclub.app.core.product.library.LibraryDateFilter
-import com.bookclub.app.core.product.library.LibraryFilter
-import com.bookclub.app.core.product.library.LibraryGenreFilter
-import com.bookclub.app.core.product.library.LibrarySortOption
 import android.icu.lang.UCharacter
 import java.text.Normalizer
 import java.time.Instant

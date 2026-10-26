@@ -8,6 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
+import com.bookclub.app.ui.LocalBookclubTaskScope
+import kotlinx.coroutines.delay
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -67,8 +70,8 @@ class ReadingGoalEditorAndroidRuntimeTest {
             }
             val year = viewModel.readingGoalStore.currentYear
             await(viewModel, "initial reading goal") {
-                it.product.readingGoal.viewsByYear[year]?.targetBooks == 12 &&
-                    year !in it.product.readingGoal.loadingYears
+                viewModel.readingGoalStore.uiState.value.viewsByYear[year]?.targetBooks == 12 &&
+                    year !in viewModel.readingGoalStore.uiState.value.loadingYears
             }
 
             val copy = ProductCopy.load(context)
@@ -80,6 +83,7 @@ class ReadingGoalEditorAndroidRuntimeTest {
                         LocalProductCopy provides copy,
                         LocalProductLanguage provides ProductLanguage.EnglishUS,
                         LocalReadingGoalDismiss provides {},
+                        LocalBookclubTaskScope provides viewModel.viewModelScope,
                     ) {
                         Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                             BookclubTheme(darkTheme = false) {
@@ -90,8 +94,8 @@ class ReadingGoalEditorAndroidRuntimeTest {
                 }
             }
             await(viewModel, "rendered reading goal") {
-                it.product.readingGoal.viewsByYear[year]?.targetBooks == 12 &&
-                    year !in it.product.readingGoal.loadingYears
+                viewModel.readingGoalStore.uiState.value.viewsByYear[year]?.targetBooks == 12 &&
+                    year !in viewModel.readingGoalStore.uiState.value.loadingYears
             }
 
             val edit = awaitNode("reading-goal.edit")
@@ -112,8 +116,8 @@ class ReadingGoalEditorAndroidRuntimeTest {
             fixture.setReadingGoalTarget(15)
             instrumentation.runOnMainSync { viewModel.onAppResume(notificationPermissionGranted = false) }
             await(viewModel, "refreshed reading goal target") {
-                it.product.readingGoal.viewsByYear[year]?.targetBooks == 15 &&
-                    year !in it.product.readingGoal.loadingYears
+                viewModel.readingGoalStore.uiState.value.viewsByYear[year]?.targetBooks == 15 &&
+                    year !in viewModel.readingGoalStore.uiState.value.loadingYears
             }
             withTimeout(10_000) {
                 viewModel.readingGoalStore.uiState.first {
@@ -197,7 +201,10 @@ class ReadingGoalEditorAndroidRuntimeTest {
         description: String,
         predicate: (BookclubUiState) -> Boolean,
     ): BookclubUiState = try {
-        withTimeout(20_000) { viewModel.state.first(predicate) }
+        withTimeout(20_000) {
+            while (!predicate(viewModel.state.value)) delay(25)
+            viewModel.state.value
+        }
     } catch (error: TimeoutCancellationException) {
         throw AssertionError("$description timed out; state=${viewModel.state.value}", error)
     }

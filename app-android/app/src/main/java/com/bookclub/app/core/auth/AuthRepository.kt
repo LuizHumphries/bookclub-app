@@ -118,6 +118,10 @@ class AuthRepository(
     val sessionIsMemoryOnly: Boolean
         get() = (credentials as? ResilientCredentialStore)?.sessionIsMemoryOnly == true
 
+    internal fun expireSessionForAuthentication() {
+        credentials.delete(CredentialKey.SessionToken)
+    }
+
     suspend fun restoreSession(): AuthResult {
         if (credentials.read(CredentialKey.SessionToken).isNullOrBlank()) return AuthResult.SignedOut
         return when (val result = client.execute(OperationId.GET_SESSION)) {

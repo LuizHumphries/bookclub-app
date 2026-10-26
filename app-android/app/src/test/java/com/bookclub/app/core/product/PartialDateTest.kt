@@ -2,12 +2,15 @@ package com.bookclub.app.core.product
 
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.settings.ProgressHistorySort
+import com.bookclub.app.ui.ProgressHistoryLoadKey
+import com.bookclub.app.ui.ProgressHistoryPages
+import com.bookclub.app.feature.userbook.models.APIProgressEntry
+import com.bookclub.app.feature.userbook.models.APIProgressHistory
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -107,19 +110,10 @@ class PartialDateTest {
         assertEquals("read", ProgressHistorySort.Read.wireValue)
     }
 
-    @Test
-    fun progressIntentKeyChangesWithTheReadDateAndPrecision() {
-        val none = com.bookclub.app.app.readingProgressIntent("r", 10)
-        val month = com.bookclub.app.app.readingProgressIntent("r", 10, PartialDate.of(2026, 3, 1, DatePrecision.Month))
-        val day = com.bookclub.app.app.readingProgressIntent("r", 10, PartialDate.of(2026, 3, 1))
-        assertNotEquals(none, month)
-        assertNotEquals(month, day)
-    }
-
     private val recordKey = ProgressHistoryLoadKey("record-1", ProgressHistorySort.Recorded, "t1")
 
     private fun history(vararg pages: Int, more: Boolean = false) =
-        ProgressHistory(pages.map { ProgressEntry("p$it", it) }, more)
+        APIProgressHistory(pages.map { APIProgressEntry("p$it", it.toLong(), "", null, "day") }, more)
 
     @Test
     fun matchingResponsesReplaceOnResetAndAppendOnLoadMore() {
@@ -127,7 +121,7 @@ class PartialDateTest {
         assertEquals(2, first.nextPage)
         assertTrue(first.hasMore)
         val second = first.applying(history(3), 2, false, recordKey, recordKey)!!
-        assertEquals(listOf(1, 2, 3), second.entries.map { it.page })
+        assertEquals(listOf(1L, 2L, 3L), second.entries.map { it.page })
         assertFalse(second.hasMore)
     }
 
@@ -136,7 +130,7 @@ class PartialDateTest {
         val pages = ProgressHistoryPages().applying(history(1, 2, more = true), 1, true, recordKey, recordKey)!!
         val response = history(9)
         listOf(
-            recordKey.copy(recordId = "record-2"),
+            recordKey.copy(recordID = "record-2"),
             recordKey.copy(order = ProgressHistorySort.Read),
             recordKey.copy(token = "t2"),
         ).forEach { current ->

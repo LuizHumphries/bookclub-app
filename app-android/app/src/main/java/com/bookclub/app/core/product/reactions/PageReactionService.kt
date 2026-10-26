@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product.reactions
 
+import com.bookclub.app.feature.reactions.models.APIPageReaction
+
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiFailure
@@ -14,33 +16,33 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class PageReactionService(private val client: ApiClient) {
-    suspend fun listOwner(userBookId: String, pageLimit: Int = MAX_PAGES): List<APIUserBookPageReaction> =
+    suspend fun listOwner(userBookId: String, pageLimit: Int = MAX_PAGES): List<APIPageReaction> =
         listUserBookReactions(userBookId, pageLimit)
 
-    suspend fun listClub(clubId: String, clubBookId: String, pageLimit: Int = MAX_PAGES): List<APIClubBookPageReaction> =
+    suspend fun listClub(clubId: String, clubBookId: String, pageLimit: Int = MAX_PAGES): List<APIPageReaction> =
         listClubBookReactions(clubId, clubBookId, pageLimit)
 
     suspend fun listUserBookReactions(
         userBookId: String,
         pageLimit: Int = MAX_PAGES,
-    ): List<APIUserBookPageReaction> = allPages(
+    ): List<APIPageReaction> = allPages(
         operation = OperationId.LIST_USER_BOOK_REACTIONS,
         pathParameters = mapOf("userBookId" to userBookId),
         pageLimit = pageLimit,
-        itemIdentity = APIUserBookPageReaction::reactionId,
+        itemIdentity = APIPageReaction::reactionId,
     )
 
     suspend fun listUserBookPageReactions(
         userBookId: String,
-        bookPage: Int,
+        bookPage: Long,
         pageLimit: Int = MAX_PAGES,
-    ): List<APIUserBookPageReaction> {
+    ): List<APIPageReaction> {
         requirePage(bookPage)
         return allPages(
             operation = OperationId.LIST_USER_BOOK_PAGE_REACTIONS,
             pathParameters = mapOf("userBookId" to userBookId, "bookPage" to bookPage.toString()),
             pageLimit = pageLimit,
-            itemIdentity = APIUserBookPageReaction::reactionId,
+            itemIdentity = APIPageReaction::reactionId,
         )
     }
 
@@ -48,19 +50,19 @@ class PageReactionService(private val client: ApiClient) {
         clubId: String,
         clubBookId: String,
         pageLimit: Int = MAX_PAGES,
-    ): List<APIClubBookPageReaction> = allPages(
+    ): List<APIPageReaction> = allPages(
         operation = OperationId.LIST_CLUB_BOOK_REACTIONS,
         pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
         pageLimit = pageLimit,
-        itemIdentity = APIClubBookPageReaction::reactionId,
+        itemIdentity = APIPageReaction::reactionId,
     )
 
     suspend fun listClubBookPageReactions(
         clubId: String,
         clubBookId: String,
-        bookPage: Int,
+        bookPage: Long,
         pageLimit: Int = MAX_PAGES,
-    ): List<APIClubBookPageReaction> {
+    ): List<APIPageReaction> {
         requirePage(bookPage)
         return allPages(
             operation = OperationId.LIST_CLUB_BOOK_PAGE_REACTIONS,
@@ -70,19 +72,19 @@ class PageReactionService(private val client: ApiClient) {
                 "bookPage" to bookPage.toString(),
             ),
             pageLimit = pageLimit,
-            itemIdentity = APIClubBookPageReaction::reactionId,
+            itemIdentity = APIPageReaction::reactionId,
         )
     }
 
     suspend fun createOwner(
         userBookId: String,
-        bookPage: Int,
-        bookPageEnd: Int? = null,
+        bookPage: Long,
+        bookPageEnd: Long? = null,
         content: PageReactionContentInput,
         visibility: PageReactionVisibility,
         clubBookIds: List<String> = emptyList(),
         clientMutationId: String,
-    ): APIUserBookPageReaction = client.executeDecoded(
+    ): APIPageReaction = client.executeDecoded(
         operation = OperationId.CREATE_USER_BOOK_PAGE_REACTION,
         pathParameters = mapOf("userBookId" to userBookId, "bookPage" to requirePage(bookPage).toString()),
         jsonBody = createBody(content, bookPage, bookPageEnd, visibility, clubBookIds, clientMutationId),
@@ -90,26 +92,26 @@ class PageReactionService(private val client: ApiClient) {
 
     suspend fun createUserBookPageReaction(
         userBookId: String,
-        bookPage: Int,
+        bookPage: Long,
         content: PageReactionContentInput,
         visibility: PageReactionVisibility,
         clubBookIds: List<String> = emptyList(),
-        bookPageEnd: Int? = null,
+        bookPageEnd: Long? = null,
         clientMutationId: String,
-    ): APIUserBookPageReaction = createOwner(
+    ): APIPageReaction = createOwner(
         userBookId, bookPage, bookPageEnd, content, visibility, clubBookIds, clientMutationId,
     )
 
     suspend fun createClub(
         clubId: String,
         clubBookId: String,
-        bookPage: Int,
+        bookPage: Long,
         content: PageReactionContentInput,
-        bookPageEnd: Int? = null,
+        bookPageEnd: Long? = null,
         visibility: PageReactionVisibility = PageReactionVisibility.Club,
         clubBookIds: List<String>? = null,
         clientMutationId: String,
-    ): APIClubBookPageReaction {
+    ): APIPageReaction {
         val targets = if (visibility == PageReactionVisibility.Club && clubBookIds == null) {
             listOf(clubBookId)
         } else {
@@ -135,13 +137,13 @@ class PageReactionService(private val client: ApiClient) {
 
     suspend fun updateOwner(
         userBookId: String,
-        bookPage: Int,
+        bookPage: Long,
         reactionId: String,
         content: PageReactionContentInput? = null,
         visibility: PageReactionVisibility? = null,
         clubBookIds: List<String>? = null,
         clientMutationId: String,
-    ): APIUserBookPageReaction = client.executeDecoded(
+    ): APIPageReaction = client.executeDecoded(
         operation = OperationId.UPDATE_USER_BOOK_PAGE_REACTION,
         pathParameters = mapOf(
             "userBookId" to userBookId,
@@ -154,13 +156,13 @@ class PageReactionService(private val client: ApiClient) {
     suspend fun updateClub(
         clubId: String,
         clubBookId: String,
-        bookPage: Int,
+        bookPage: Long,
         reactionId: String,
         content: PageReactionContentInput? = null,
         visibility: PageReactionVisibility? = null,
         clubBookIds: List<String>? = null,
         clientMutationId: String,
-    ): APIClubBookPageReaction = client.executeDecoded(
+    ): APIPageReaction = client.executeDecoded(
         operation = OperationId.UPDATE_CLUB_BOOK_PAGE_REACTION,
         pathParameters = mapOf(
             "clubId" to clubId,
@@ -171,7 +173,7 @@ class PageReactionService(private val client: ApiClient) {
         jsonBody = updateBody(content, visibility, clubBookIds, clientMutationId),
     )
 
-    suspend fun deleteOwner(userBookId: String, bookPage: Int, reactionId: String, clientMutationId: String) {
+    suspend fun deleteOwner(userBookId: String, bookPage: Long, reactionId: String, clientMutationId: String) {
         client.executeEmpty(
             operation = OperationId.DELETE_USER_BOOK_PAGE_REACTION,
             pathParameters = mapOf(
@@ -183,7 +185,7 @@ class PageReactionService(private val client: ApiClient) {
         )
     }
 
-    suspend fun deleteClub(clubId: String, clubBookId: String, bookPage: Int, reactionId: String, clientMutationId: String) {
+    suspend fun deleteClub(clubId: String, clubBookId: String, bookPage: Long, reactionId: String, clientMutationId: String) {
         client.executeEmpty(
             operation = OperationId.DELETE_CLUB_BOOK_PAGE_REACTION,
             pathParameters = mapOf(
@@ -242,8 +244,8 @@ class PageReactionService(private val client: ApiClient) {
 
     private fun createBody(
         content: PageReactionContentInput,
-        bookPage: Int,
-        bookPageEnd: Int?,
+        bookPage: Long,
+        bookPageEnd: Long?,
         visibility: PageReactionVisibility,
         clubBookIds: List<String>,
         clientMutationId: String,
@@ -295,8 +297,8 @@ class PageReactionService(private val client: ApiClient) {
     }.toString()
 
     private fun validateInput(
-        bookPage: Int,
-        bookPageEnd: Int?,
+        bookPage: Long,
+        bookPageEnd: Long?,
         content: PageReactionContentInput,
         visibility: PageReactionVisibility,
         clubBookIds: List<String>,
@@ -335,7 +337,7 @@ class PageReactionService(private val client: ApiClient) {
         }
     }
 
-    private fun requirePage(page: Int): Int {
+    private fun requirePage(page: Long): Long {
         if (page <= 0) throw PageReactionValidationException("bookPage must be positive")
         return page
     }

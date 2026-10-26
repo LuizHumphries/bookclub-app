@@ -73,7 +73,7 @@ class BadgesStoreTests {
             response = response(badge("first"))
             acknowledge = { _, _ -> throw ApiCallException(ApiFailure.Transport(IOException("response lost"))) }
         }
-        val journal = AndroidPendingMutationJournal(credentials)
+        val journal = AndroidPendingMutationJournal(com.bookclub.app.core.auth.pendingmutations.CredentialStorePendingMutationDataStore(credentials))
         val first = BadgesStore(service, journal, "reader", scope = backgroundScope)
         launch { first.loadIfNeeded() }
         runCurrent()
@@ -91,7 +91,7 @@ class BadgesStoreTests {
         assertFalse(first.isAwardPresented)
 
         service.acknowledge = { id, _ -> BadgeSeenReceipt(id, SeenAt) }
-        val restarted = BadgesStore(service, AndroidPendingMutationJournal(credentials), "reader", scope = backgroundScope)
+        val restarted = BadgesStore(service, AndroidPendingMutationJournal(com.bookclub.app.core.auth.pendingmutations.CredentialStorePendingMutationDataStore(credentials)), "reader", scope = backgroundScope)
         launch { restarted.loadIfNeeded() }
         runCurrent()
         assertEquals(listOf(originalID, originalID, originalID), service.acknowledgements.map { it.second })

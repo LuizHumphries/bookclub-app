@@ -1,188 +1,85 @@
 package com.bookclub.app.feature.sharedreading.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoStories
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import com.bookclub.app.app.AppRoute
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.app.ProductSheet
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
-import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.feature.sharedreading.models.SharedReadingClubBooksPresentation
-import com.bookclub.app.feature.sharedreading.models.currentSharedReadingRound
-import com.bookclub.app.feature.sharedreading.models.openSharedReadingPoll
-import com.bookclub.app.feature.sharedreading.models.sharedReadingClubBooksPresentation
-import com.bookclub.app.feature.sharedreading.models.sharedReadingRoundNeedsParticipantSelection
-import com.bookclub.app.ui.components.BookclubButton
-import com.bookclub.app.ui.components.BookclubButtonSize
-import com.bookclub.app.ui.components.BookclubButtonVariant
-import com.bookclub.app.ui.components.BookclubNotice
+import com.bookclub.app.core.copy.BookclubCopy
+import com.bookclub.app.feature.clubs.models.*
+import com.bookclub.app.feature.clubs.books.bookRank
+import com.bookclub.app.feature.clubs.books.models.SharedReadingClubBooksPresentation
+import com.bookclub.app.feature.clubs.books.components.ClubBooksDrawer
+import com.bookclub.app.feature.clubs.books.components.ClubBookCollectionDrawerContent
+import com.bookclub.app.feature.clubs.services.contract.*
+import com.bookclub.app.feature.library.store.LibraryStore
+import com.bookclub.app.feature.sharedreading.models.*
+import com.bookclub.app.ui.*
+import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.theme.BookclubSpace
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SharedReadingClubBooks(
-    snapshot: ClubSnapshot,
-    rounds: List<SharedReadingRound>,
-    polls: List<SharedReadingPoll>,
-    hasLoaded: Boolean,
-    isLoading: Boolean,
-    error: String?,
-    canManage: Boolean,
-    canVote: Boolean,
-    isMutating: Boolean,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    actions: BookclubActions,
-    canAddBook: Boolean,
-    onAddBook: () -> Unit,
-    onChooseManual: () -> Unit,
-    onChooseRandom: () -> Unit,
-    onStartPoll: () -> Unit,
-    onOpenPendingParticipantSelection: (SharedReadingRound) -> Unit,
-) {
-    val currentRound = currentSharedReadingRound(rounds)
-    val openPoll = openSharedReadingPoll(polls)
-    val retainedBookIds = rounds.mapTo(mutableSetOf(), SharedReadingRound::clubBookId)
-    val eligibleBookCount = snapshot.books.count {
-        it.state == "available" && it.id !in retainedBookIds
+internal fun SharedReadingClubBooks(club: APIClub, books: List<APIClubBook>, readings: List<APIClubReading>,
+    rounds: List<APISharedReadingRound>, currentRound: APISharedReadingRound?, openPoll: APISharedReadingPoll?, store: LibraryStore,
+    copy: BookclubCopy, canManage: Boolean, canVote: Boolean, hasLoaded: Boolean, isLoading: Boolean, isSubmitting: Boolean,
+    errorMessage: String?, canAddBook: Boolean, onAddBook: () -> Unit, onOpenBook: (String) -> Unit,
+    onOpenPendingParticipantSelection: (APISharedReadingRound) -> Unit, onChooseManual: () -> Unit, onChooseRandom: () -> Unit,
+    onStartPoll: () -> Unit, onVote: (APISharedReadingPoll, String) -> Unit, onCancelPoll: (APISharedReadingPoll) -> Unit,
+    onRetry: () -> Unit, isShowingBookDrawer: MutableState<Boolean>) {
+    val navigate = LocalNavigation.current
+    val ordered = books.sortedBy(::bookRank)
+    val retained = rounds.mapTo(mutableSetOf(), APISharedReadingRound::clubBookId)
+    val eligible = books.filter { it.state == "available" && it.id !in retained }
+    val presentation = SharedReadingClubBooksPresentation.resolve(rounds, listOfNotNull(openPoll), canManage, hasLoaded, isLoading, errorMessage != null)
+    val pending = canVote && currentRound?.let { sharedReadingRoundNeedsParticipantSelection(it, club.viewerMembership?.id) } == true
+    var pendingOpenBookID by remember { mutableStateOf<String?>(null) }
+    var previousClubID by remember { mutableStateOf(club.id) }
+    LaunchedEffect(club.id) {
+        if (previousClubID != club.id) { previousClubID = club.id; isShowingBookDrawer.value = false; pendingOpenBookID = null }
     }
-    val presentation = sharedReadingClubBooksPresentation(
-        rounds = rounds,
-        polls = polls,
-        canManage = canManage,
-        hasLoaded = hasLoaded,
-        isLoading = isLoading,
-        hasError = error != null,
-    )
-
-    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        if (error != null && presentation != SharedReadingClubBooksPresentation.Unavailable) {
-            BookclubNotice(error, true)
+    LaunchedEffect(isShowingBookDrawer.value) {
+        if (!isShowingBookDrawer.value) {
+            withFrameNanos { }
+            pendingOpenBookID?.let { pendingOpenBookID = null; onOpenBook(it) }
         }
-
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+        if (errorMessage != null && presentation != SharedReadingClubBooksPresentation.Unavailable) BookclubNotice(errorMessage, true)
         when (presentation) {
-            SharedReadingClubBooksPresentation.Loading ->
-                SharedReadingBooksLoadingCard(copy.text("sharedReadingLoading", language))
-
+            SharedReadingClubBooksPresentation.Loading -> SharedReadingBooksLoadingCard(copy.text("sharedReadingLoading"))
             is SharedReadingClubBooksPresentation.Selected -> {
-                val round = currentRound?.takeIf { it.id == presentation.roundId }
-                if (round == null) {
-                    SharedReadingUnavailableState(error, copy, language) {
-                        actions.loadSharedReadingRounds(snapshot.club.id)
-                    }
-                } else {
-                    SharedReadingSelectedBookCard(
-                        snapshot = snapshot,
-                        round = round,
-                        copy = copy,
-                        language = language,
-                        onOpenDetails = {
-                            if (canVote &&
-                                sharedReadingRoundNeedsParticipantSelection(
-                                    round,
-                                    snapshot.club.viewerMembership?.id,
-                                )
-                            ) {
-                                onOpenPendingParticipantSelection(round)
-                            } else {
-                                actions.openDetail(AppRoute.ClubBook(snapshot.club.id, round.clubBookId))
-                            }
-                        },
-                        onViewBooks = {
-                            actions.showSheet(ProductSheet.ClubBooks(snapshot.club.id))
-                        },
-                    )
-                    if (canManage && round.state in setOf("active", "scheduled")) {
-                        BookclubButton(
-                            label = copy.text("sharedReadingManage", language),
-                            onClick = { actions.openDetail(AppRoute.SharedReading(snapshot.club.id)) },
-                            variant = BookclubButtonVariant.Ghost,
-                            size = BookclubButtonSize.Medium,
-                            leadingIcon = Icons.Outlined.AutoStories,
-                        )
-                    }
-                    openPoll?.let { poll ->
-                        SharedReadingPollCard(
-                            poll = poll,
-                            books = snapshot.books,
-                            canManage = canManage,
-                            canVote = canVote,
-                            isMutating = isMutating,
-                            copy = copy,
-                            language = language,
-                            onChooseManual = onChooseManual,
-                            onVote = { bookId ->
-                                actions.castSharedReadingPollVote(snapshot.club.id, poll.id, bookId)
-                            },
-                            onCancel = {
-                                actions.cancelSharedReadingPoll(snapshot.club.id, poll.id)
-                            },
-                        )
-                    }
+                val round = currentRound?.takeIf { it.id == presentation.roundID }
+                if (round == null) SharedReadingUnavailableState(errorMessage, copy, onRetry)
+                else {
+                    SharedReadingSelectedBookCard(round, books.firstOrNull { it.id == presentation.clubBookID }, ordered.size, copy, pending,
+                        onOpenBook, { onOpenPendingParticipantSelection(round) }, { isShowingBookDrawer.value = true })
+                    if (canManage && round.state in setOf(SharedReadingRoundState.Active, SharedReadingRoundState.Scheduled))
+                        BookclubButton(copy.text("sharedReadingManage"), { navigate(AppRoute.SharedReading(club.id)) },
+                            variant = BookclubButtonVariant.Ghost, size = BookclubButtonSize.Medium)
+                    openPoll?.let { SharedReadingPollCard(it, books, copy, canManage, canVote, isSubmitting, onChooseManual, onVote, onCancelPoll) }
                 }
             }
-
             is SharedReadingClubBooksPresentation.Voting -> {
-                val poll = openPoll?.takeIf { it.id == presentation.pollId }
-                if (poll == null) {
-                    SharedReadingUnavailableState(error, copy, language) {
-                        actions.loadSharedReadingRounds(snapshot.club.id)
-                    }
-                } else {
-                    SharedReadingPollCard(
-                        poll = poll,
-                        books = snapshot.books,
-                        canManage = canManage,
-                        canVote = canVote,
-                        isMutating = isMutating,
-                        copy = copy,
-                        language = language,
-                        onChooseManual = onChooseManual,
-                        onVote = { bookId ->
-                            actions.castSharedReadingPollVote(snapshot.club.id, poll.id, bookId)
-                        },
-                        onCancel = {
-                            actions.cancelSharedReadingPoll(snapshot.club.id, poll.id)
-                        },
-                    )
-                }
+                if (openPoll?.id == presentation.pollID) SharedReadingPollCard(openPoll, books, copy, canManage, canVote, isSubmitting, onChooseManual, onVote, onCancelPoll)
+                else SharedReadingUnavailableState(errorMessage, copy, onRetry)
             }
+            SharedReadingClubBooksPresentation.ManagerSelection -> {
+                if (eligible.isEmpty()) SharedReadingSelectBookCard(copy, canAddBook, isSubmitting, onAddBook)
+                else SharedReadingManagerSelectionCard(eligible.size, copy, isSubmitting, onChooseManual, onChooseRandom, onStartPoll)
+            }
+            SharedReadingClubBooksPresentation.MemberWaiting -> SharedReadingWaitingCard(copy)
+            SharedReadingClubBooksPresentation.Unavailable -> SharedReadingUnavailableState(errorMessage, copy, onRetry)
+        }
+    }
+    if (isShowingBookDrawer.value) ModalBottomSheet(onDismissRequest = { isShowingBookDrawer.value = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
 
-            SharedReadingClubBooksPresentation.ManagerSelection ->
-                if (eligibleBookCount == 0) {
-                    SharedReadingSelectBookCard(
-                        canAddBook = canAddBook,
-                        isMutating = isMutating,
-                        copy = copy,
-                        language = language,
-                        onAddBook = onAddBook,
-                    )
-                } else {
-                    SharedReadingManagerSelectionCard(
-                        eligibleBookCount = eligibleBookCount,
-                        isMutating = isMutating,
-                        copy = copy,
-                        language = language,
-                        onChooseManual = onChooseManual,
-                        onChooseRandom = onChooseRandom,
-                        onStartPoll = onStartPoll,
-                    )
-                }
-
-            SharedReadingClubBooksPresentation.MemberWaiting ->
-                SharedReadingWaitingCard(copy, language)
-
-            SharedReadingClubBooksPresentation.Unavailable ->
-                SharedReadingUnavailableState(error, copy, language) {
-                    actions.loadSharedReadingRounds(snapshot.club.id)
-                }
+        CompositionLocalProvider(LocalDismiss provides { isShowingBookDrawer.value = false }) {
+            ClubBooksDrawer(copy.text("clubBooksTitle"), copy.text("closeAction")) {
+                ClubBookCollectionDrawerContent(club, books, readings, store, copy, false,
+                    { pendingOpenBookID = it; isShowingBookDrawer.value = false }, {}, {})
+            }
         }
     }
 }

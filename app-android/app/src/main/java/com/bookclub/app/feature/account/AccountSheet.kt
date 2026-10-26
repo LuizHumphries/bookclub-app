@@ -15,6 +15,8 @@ import com.bookclub.app.ui.theme.BookclubSpace
 @Composable
 internal fun AccountSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+
         CompositionLocalProvider(LocalDismiss provides onDismiss) {
             Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
                 .padding(horizontal = BookclubSpace.containerMargin)

@@ -9,7 +9,6 @@ import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
-import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.ui.components.BookclubAppIconPicker
 import com.bookclub.app.ui.components.BookclubAppIconPickerItem
 import com.bookclub.app.ui.components.BookclubChip

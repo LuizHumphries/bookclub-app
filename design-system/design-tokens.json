@@ -233,6 +233,7 @@
       "badgeGridGap": 8,
       "badgeProgressStroke": 2,
       "badgeAwardMaxWidth": 420,
+      "safetyReportEditorMinimumHeight": 120,
       "badgeAwardRiseDistance": 144
     },
     "shape": {
@@ -295,6 +296,8 @@
       "badgeHapticThreshold": 24,
       "badgePerspective": 0.24,
       "badgeAwardInitialScale": 0.64,
+      "selectionSparkInitialScale": 0.2,
+      "badgeTurnEasing": [0.2, 0.8, 0.2, 1.0],
       "badgeAwardZoomOvershoot": 0.08,
       "badgeAwardSparklesDelay": 120,
       "pressScale": 0.98,

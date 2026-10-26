@@ -26,11 +26,11 @@ internal fun BadgesStore.startSeenAcknowledgement(item: BadgeDefinition) {
     val mutationID = if (journal != null && accountID.isNotEmpty()) {
         if (journal.isExpired(intent, accountID)) {
             UUID.randomUUID().toString().also {
-                journal.reconcileExpired(intent, accountID, it, System.currentTimeMillis())
+                journal.reconcileExpired(intent, accountID, it, java.time.Instant.now())
             }
         } else {
             (pendingSeenMutationIDs[id] ?: journal.mutationID(intent, accountID) ?: UUID.randomUUID().toString()).also {
-                journal.save(it, intent, accountID, System.currentTimeMillis())
+                journal.save(it, intent, accountID, java.time.Instant.now())
             }
         }
     } else pendingSeenMutationIDs[id] ?: UUID.randomUUID().toString()
@@ -55,7 +55,7 @@ internal fun BadgesStore.hydratePendingSeenMutationID(id: String) {
     if (id in pendingSeenMutationIDs || activeAccountID.isEmpty()) return
     pendingMutationJournal?.latest(seenIntent(id), activeAccountID)
         ?.takeIf { it.phase == PendingMutationPhase.Pending || it.phase == PendingMutationPhase.Retryable }
-        ?.let { pendingSeenMutationIDs[id] = it.mutationId }
+        ?.let { pendingSeenMutationIDs[id] = it.mutationID }
 }
 
 internal fun BadgesStore.markSeenIntent(

@@ -1,12 +1,14 @@
 package com.bookclub.app.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.MutableState
 import com.bookclub.app.AppSettings
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.core.auth.AuthService
 import com.bookclub.app.core.entitlements.models.AccountCapacityLimits
 import com.bookclub.app.ui.theme.BookclubToastCenter
 import kotlinx.coroutines.CoroutineScope
+import com.bookclub.app.feature.communitynotes.models.BookCommunityServices
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 
@@ -41,3 +43,8 @@ internal val LocalAccountCapacityLimits = staticCompositionLocalOf<AccountCapaci
 internal val LocalBookclubTaskScope = staticCompositionLocalOf<CoroutineScope> {
     error("Bookclub task scope was not provided")
 }
+
+/** Native equivalent of a child SwiftUI view disabling its sheet's interactive dismissal. */
+internal val LocalBookclubSheetDismissAllowed = staticCompositionLocalOf<MutableState<Boolean>?> { null }
+
+internal val LocalBookCommunityServices = staticCompositionLocalOf<BookCommunityServices?> { null }

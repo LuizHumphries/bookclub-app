@@ -1,68 +1,27 @@
 package com.bookclub.app.feature.sharedreading.components
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.clubs.models.APIClubBook
+import com.bookclub.app.feature.clubs.services.ClubReadingSelection
+import com.bookclub.app.feature.userbook.models.APIReadingRecord
+import com.bookclub.app.ui.*
+import com.bookclub.app.ui.theme.*
 
 @Composable
-internal fun SharedReadingParticipantSelectionSheet(
-    round: SharedReadingRound,
-    readingId: String,
-    books: List<ClubBook>,
-    library: List<LibraryBook>,
-    allowsReadingImport: Boolean,
-    deadlinePassed: Boolean,
-    isMutating: Boolean,
-    error: String?,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    onSelect: (String, String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    SharedReadingSelectionSheet(
-        copy = copy,
-        language = language,
-        isMutating = isMutating,
-        onDismiss = onDismiss,
-        footer = {
-            OutlinedButton(
-                onClick = onDismiss,
-                enabled = !isMutating,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(copy.text("cancelAction", language))
-            }
-        },
-    ) {
-        Text(
-            copy.text("sharedReadingParticipantTitle", language),
-            style = BookclubThemeValues.type.headlineMedium,
-        )
-        Text(
-            copy.text("sharedReadingParticipantBody", language),
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-        )
-        SharedReadingParticipantSelectionOptions(
-            round = round,
-            readingId = readingId,
-            books = books,
-            library = library,
-            allowsReadingImport = allowsReadingImport,
-            deadlinePassed = deadlinePassed,
-            isMutating = isMutating,
-            error = error,
-            copy = copy,
-            language = language,
-            onSelect = onSelect,
-            showPendingLabel = false,
-        )
+internal fun SharedReadingParticipantSelectionSheet(book: APIClubBook?, records: List<APIReadingRecord>, preferredRecordID: String?,
+    deadlinePassed: Boolean, isSubmitting: Boolean, errorMessage: String?, onSelect: suspend (ClubReadingSelection, String?) -> Boolean,
+    onSelectionSucceeded: (() -> Unit)? = null) {
+    val copy = LocalProductCopy.current.bookclubCopy(LocalAppSettings.current.language)
+    val dismiss = LocalDismiss.current
+    SharedReadingSelectionSheet(copy, isSubmitting, dismiss) {
+        book?.let { SharedReadingBookOption(it) }
+        Text(copy.text("sharedReadingParticipantTitle"), style = BookclubThemeValues.type.headlineMedium)
+        Text(copy.text("sharedReadingParticipantBody"), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
+        SharedReadingParticipantSelectionOptions(records, preferredRecordID, deadlinePassed, isSubmitting, errorMessage, copy, onSelect) {
+            onSelectionSucceeded?.invoke(); dismiss()
+        }
     }
 }

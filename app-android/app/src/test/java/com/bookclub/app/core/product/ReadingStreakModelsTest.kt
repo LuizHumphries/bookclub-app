@@ -1,9 +1,9 @@
 package com.bookclub.app.core.product
 
 import com.bookclub.app.feature.badges.models.BadgeFamily
-import com.bookclub.app.core.product.streak.FlameTier
-import com.bookclub.app.core.product.streak.ReadingCalendar
-import com.bookclub.app.core.product.streak.ReadingStats
+import com.bookclub.app.feature.streak.models.FlameTier
+import com.bookclub.app.feature.streak.models.ReadingCalendarResponse
+import com.bookclub.app.feature.streak.models.ReadingStreakStats
 import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -21,7 +21,7 @@ class ReadingStreakModelsTest {
             "future_tier" to FlameTier.None,
         )
         expected.forEach { (wire, tier) ->
-            val stats = json.decodeFromString<ReadingStats>(
+            val stats = json.decodeFromString<ReadingStreakStats>(
                 """{"timeZone":"UTC","asOfDate":"2026-10-07","currentStreak":7,"flameTier":"$wire"}""",
             )
             assertEquals(wire, tier, stats.flameTier)
@@ -30,13 +30,13 @@ class ReadingStreakModelsTest {
 
     @Test
     fun `calendar day counts books including moreCount`() {
-        val calendar = json.decodeFromString<ReadingCalendar>(
+        val calendar = json.decodeFromString<ReadingCalendarResponse>(
             """{"days":[{"date":"2026-10-06","books":[{"bookId":"b1","title":"One","coverUrl":"http://x/c.jpg"}],"moreCount":2,"pagesAdvanced":18}]}""",
         )
         val day = calendar.days.single()
         assertEquals(3, day.bookCount)
-        assertEquals(18, day.pagesAdvanced)
-        assertEquals("https://x/c.jpg", day.books.single().normalizedCoverUrl)
+        assertEquals(18L, day.pagesAdvanced)
+        assertEquals("http://x/c.jpg", day.books.single().coverUrl)
     }
 
     @Test
@@ -46,7 +46,7 @@ class ReadingStreakModelsTest {
             21 to BookclubReadingVolumeMarker.Few, 50 to BookclubReadingVolumeMarker.Few,
             51 to BookclubReadingVolumeMarker.Lots, 400 to BookclubReadingVolumeMarker.Lots,
         )
-        expected.forEach { (pages, marker) -> assertEquals(pages.toString(), marker, BookclubReadingVolumeMarker.forPages(pages)) }
+        expected.forEach { (pages, marker) -> assertEquals(pages.toString(), marker, BookclubReadingVolumeMarker.forPages(pages.toLong())) }
     }
 
     @Test

@@ -12,8 +12,8 @@ import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
 import com.bookclub.app.core.entitlements.services.EntitlementService
 import com.bookclub.app.feature.readinginsights.services.ReadingInsightsService
 import com.bookclub.app.feature.libraryimport.services.LibraryImportService
-import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.clubs.invitations.models.memberCount
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -30,7 +30,6 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import org.junit.Assert.*
 import org.junit.Test
-import com.bookclub.app.core.product.clubs.*
 
 internal const val CLUB_ID = "club-1"
 internal const val CLUB_BOOK_ID = "club-book-1"
@@ -61,6 +60,11 @@ internal class ReadingFixture(
     @Volatile private var readingGoalTarget: Int? = initialReadingGoalTarget
     @Volatile private var importedCompletionYear: Int? = null
     @Volatile private var failLibraryRefresh = false
+    @Volatile private var plannedYear: Int? = null
+    @Volatile private var plannedYearResponseGate: CountDownLatch? = null
+    @Volatile private var failPlannedYear = false
+    @Volatile var plannedYearResponseDelivered = false
+        private set
 
     val completeAttempts: Int
         get() = synchronized(lock) { calls.count { it.method == "POST" && it.path.endsWith("/complete") } }
@@ -89,9 +93,21 @@ internal class ReadingFixture(
         preferences = AppPreferences(context),
         appIconManager = AppIconManager(context),
         notificationRuntime = com.bookclub.app.feature.push.services.AndroidNotificationPermissionRuntime(context),
-    )
+    ).also { viewModel ->
+        // Match MainActivity: every accepted authenticated mutation reaches the session owner.
+        apiClient.onMutationSucceeded = viewModel::onAuthenticatedMutationSucceeded
+        apiClient.onSessionInvalidated = viewModel::invalidateSession
+    }
+
+    fun holdPlannedYearResponse(failing: Boolean = false) {
+        failPlannedYear = failing
+        plannedYearResponseGate = CountDownLatch(1)
+    }
+
+    fun releasePlannedYearResponse() { plannedYearResponseGate?.countDown() }
 
     fun close() {
+        releasePlannedYearResponse()
         credentials.delete(CredentialKey.SessionToken)
         httpClient.dispatcher.cancelAll()
         httpClient.dispatcher.executorService.shutdown()
@@ -141,6 +157,10 @@ internal class ReadingFixture(
                     responseBody = response.body,
                 )
             }
+        }
+        if (request.method == "PATCH" && request.url.encodedPath == "/v1/user-books/$USER_BOOK_ID") {
+            check(plannedYearResponseGate?.await(30, TimeUnit.SECONDS) != false) { "Held planned-year response timed out" }
+            plannedYearResponseDelivered = true
         }
         return Response.Builder()
             .request(request)
@@ -206,6 +226,13 @@ internal class ReadingFixture(
         method == "GET" && path == "/v1/clubs/$CLUB_ID/shared-reading-polls" -> json(
             """{"polls":[],"page":1,"limit":100,"hasNextPage":false}""",
         )
+        method == "PATCH" && path == "/v1/user-books/$USER_BOOK_ID" -> {
+            if (failPlannedYear) PlannedResponse(503, """{"code":"DATABASE_BAD_CONNECTION","message":"Planned year intentionally failed"}""")
+            else {
+                plannedYear = Json.parseToJsonElement(body).jsonObject["plannedYear"]?.jsonPrimitive?.content?.toIntOrNull()
+                json(userBookJson())
+            }
+        }
         method == "POST" && path == "/v1/user-books/$USER_BOOK_ID/reading-records" -> {
             recordCreated = true
             PlannedResponse(201, readingRecordJson())
@@ -237,7 +264,7 @@ internal class ReadingFixture(
 
     private fun clubIdentityJson(includeSummary: Boolean): String = buildString {
         append(
-            """{"id":"$CLUB_ID","name":"Shared Readers","state":"open","readingMode":"shared_reading","sharedReadingDurationDays":30,"lateJoinPolicy":"join_current","viewerMembership":${membershipJson()},"availableActions":["edit"]""",
+            """{"id":"$CLUB_ID","name":"Shared Readers","description":null,"avatarPreset":null,"closedAt":null,"allowsReadingImport":true,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","state":"open","readingMode":"shared_reading","sharedReadingDurationDays":30,"lateJoinPolicy":"join_current","viewerMembership":${membershipJson()},"availableActions":["edit_club","delete_club"]""",
         )
         if (includeSummary) {
             append(
@@ -253,7 +280,7 @@ internal class ReadingFixture(
         """{"memberships":[${membershipJson()}],"policy":{"maxMembershipsPerClub":5,"totalMemberships":1}}"""
 
     private fun membershipJson(): String =
-        """{"id":"membership-1","role":"owner","state":"active","user":{"id":"reader-1","name":"Test Reader"},"availableActions":["edit"]}"""
+        """{"id":"membership-1","role":"owner","state":"active","createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","user":{"id":"reader-1","name":"Test Reader"},"availableActions":["edit"]}"""
 
     private fun clubBooksJson(): String =
         """{"clubBooks":[{"id":"$CLUB_BOOK_ID","clubId":"$CLUB_ID","state":"available","book":${bookJson()}}],"policy":{"maxAvailableClubBooks":5,"availableClubBooks":1},"page":1,"limit":100,"hasNextPage":false}"""
@@ -265,13 +292,13 @@ internal class ReadingFixture(
         """[{"membershipId":"other-membership","user":{"id":"other-reader","name":"Other Reader"},"rating":4.0,"trackedPages":${currentPage.get()},"notesRestricted":false}]"""
 
     private fun sharedAnnotationsJson(): String =
-        """{"items":[{"annotationId":"annotation-1","author":{"membershipId":"other-membership","profile":{"userId":"other-reader","displayName":"Other Reader","image":null}},"text":"A shared note","reaction":null,"page":12,"totalPagesSnapshot":300,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"""
+        """{"items":[{"annotationId":"annotation-1","author":{"membershipId":"other-membership","profile":{"userId":"other-reader","displayName":"Other Reader","image":null}},"kind":"review","text":"A shared note","reaction":null,"page":12,"totalPagesSnapshot":300,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"""
 
     private fun roundsJson(): String =
-        """{"rounds":[{"id":"round-1","clubId":"$CLUB_ID","clubBookId":"$CLUB_BOOK_ID","state":"active","startsAt":"2026-09-01T00:00:00Z","deadlineAt":"2026-10-01T00:00:00Z","durationDays":30,"readings":[{"id":"club-reading-1","clubMembershipId":"membership-1","clubBookId":"$CLUB_BOOK_ID","lifecycle":"active","trackedPages":${currentPage.get()}}]}],"page":1,"limit":100,"hasNextPage":false}"""
+        """{"rounds":[{"id":"round-1","clubId":"$CLUB_ID","clubBookId":"$CLUB_BOOK_ID","state":"active","startsAt":"2026-09-01T00:00:00Z","deadlineAt":"2026-10-01T00:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","startedAt":"2026-09-01T00:00:00Z","finalizedAt":null,"readings":[{"id":"club-reading-1","clubMembershipId":"membership-1","clubBookId":"$CLUB_BOOK_ID","lifecycle":"active","trackedPages":${currentPage.get()}}]}],"page":1,"limit":100,"hasNextPage":false}"""
 
     private fun userBookJson(): String =
-        """{"id":"$USER_BOOK_ID","origin":"personal","rating":null,"notes":[],"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","book":${bookJson()}}"""
+        """{"id":"$USER_BOOK_ID","origin":"personal","plannedYear":${plannedYear?.toString() ?: "null"},"rating":null,"notes":[],"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","book":${bookJson()}}"""
 
     private fun readingRecordJson(
         status: String = "reading",

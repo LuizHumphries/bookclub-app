@@ -1,6 +1,7 @@
 package com.bookclub.app.app
 
 import com.bookclub.app.core.auth.pendingmutations.AndroidPendingMutationJournal
+import com.bookclub.app.core.auth.pendingmutations.CredentialStorePendingMutationDataStore
 import com.bookclub.app.core.auth.pendingmutations.PendingMutationAccountScope
 import com.bookclub.app.core.auth.pendingmutations.PendingMutationExpiredError
 import com.bookclub.app.core.auth.pendingmutations.PendingMutationFieldClassification
@@ -12,6 +13,7 @@ import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.security.CredentialStore
 import kotlinx.coroutines.CancellationException
+import java.time.Instant
 
 // Transitional source aliases for legacy mutation callers. Persistence and account scoping
 // live in core.auth.pendingmutations; these aliases do not define a second journal model.
@@ -36,7 +38,7 @@ class MutationIntentStore(
     accountScope: PendingMutationAccountScope? = null,
 ) {
     internal val pendingMutationJournal: PendingMutationJournal = journal ?: AndroidPendingMutationJournal(
-        credentialStore = credentialStore,
+        dataStore = credentialStore?.let(::CredentialStorePendingMutationDataStore),
         nowEpochMillis = nowEpochMillis,
         maxEntries = maxEntries,
     )
@@ -73,7 +75,7 @@ class MutationIntentStore(
             throw PendingMutationExpiredError(intent.operation, intent.target)
         }
         val mutationID = pendingMutationJournal.mutationID(intent, accountID) ?: idProvider()
-        pendingMutationJournal.save(mutationID, intent, accountID, nowEpochMillis())
+        pendingMutationJournal.save(mutationID, intent, accountID, Instant.ofEpochMilli(nowEpochMillis()))
         pendingIDs[intent.key] = mutationID
         return mutationID
     }
@@ -179,9 +181,9 @@ class MutationIntentStore(
 
     internal fun mark(recovery: PendingMutationRecovery, phase: PendingMutationPhase) {
         val accountID = pendingMutationAccountScope.accountID ?: return
-        if (recovery.accountId != accountID) return
+        if (recovery.accountID != accountID) return
         pendingMutationJournal.mark(
-            mutationID = recovery.mutationId,
+            mutationID = recovery.mutationID,
             intent = PendingMutationIntentDescriptor.safe(recovery.operation, recovery.target, recovery.payload),
             accountID = accountID,
             phase = phase,
@@ -199,7 +201,7 @@ class MutationIntentStore(
         val accountID = pendingMutationAccountScope.accountID
             ?: error("An account is required to reconcile a mutation")
         val mutationID = idProvider()
-        pendingMutationJournal.reconcileExpired(intent, accountID, mutationID, nowEpochMillis())
+        pendingMutationJournal.reconcileExpired(intent, accountID, mutationID, Instant.ofEpochMilli(nowEpochMillis()))
         pendingIDs[intent.key] = mutationID
         return mutationID
     }

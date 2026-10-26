@@ -1,12 +1,13 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
-import com.bookclub.app.core.product.sharedreading.SharedReadingPollOption
-import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.feature.sharedreading.models.SharedReadingClubBooksPresentation
-import com.bookclub.app.feature.sharedreading.models.sharedReadingClubBooksPresentation
+import com.bookclub.app.feature.clubs.services.contract.APISharedReadingPoll
+import com.bookclub.app.feature.clubs.services.contract.APISharedReadingPollOption
+import com.bookclub.app.feature.clubs.services.contract.APISharedReadingRound
+import com.bookclub.app.feature.clubs.books.models.SharedReadingClubBooksPresentation
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import com.bookclub.app.feature.clubs.services.contract.SharedReadingRoundState
+import com.bookclub.app.feature.clubs.services.contract.SharedReadingPollState
 
 class SharedReadingClubBooksPresentationTest {
     @Test
@@ -16,7 +17,7 @@ class SharedReadingClubBooksPresentationTest {
 
         assertEquals(
             SharedReadingClubBooksPresentation.Selected("round-active", "book-active"),
-            sharedReadingClubBooksPresentation(
+            SharedReadingClubBooksPresentation.resolve(
                 rounds = listOf(scheduled, active),
                 polls = listOf(poll()),
                 canManage = false,
@@ -31,7 +32,7 @@ class SharedReadingClubBooksPresentationTest {
     fun openPollAndEmptySelectionStatesRespectTheViewerRole() {
         assertEquals(
             SharedReadingClubBooksPresentation.Voting("poll-1"),
-            sharedReadingClubBooksPresentation(
+            SharedReadingClubBooksPresentation.resolve(
                 rounds = emptyList(),
                 polls = listOf(poll()),
                 canManage = false,
@@ -42,7 +43,7 @@ class SharedReadingClubBooksPresentationTest {
         )
         assertEquals(
             SharedReadingClubBooksPresentation.ManagerSelection,
-            sharedReadingClubBooksPresentation(
+            SharedReadingClubBooksPresentation.resolve(
                 rounds = emptyList(),
                 polls = emptyList(),
                 canManage = true,
@@ -53,7 +54,7 @@ class SharedReadingClubBooksPresentationTest {
         )
         assertEquals(
             SharedReadingClubBooksPresentation.MemberWaiting,
-            sharedReadingClubBooksPresentation(
+            SharedReadingClubBooksPresentation.resolve(
                 rounds = emptyList(),
                 polls = emptyList(),
                 canManage = false,
@@ -68,7 +69,7 @@ class SharedReadingClubBooksPresentationTest {
     fun unresolvedStateLoadsThenFailsClosed() {
         assertEquals(
             SharedReadingClubBooksPresentation.Loading,
-            sharedReadingClubBooksPresentation(
+            SharedReadingClubBooksPresentation.resolve(
                 rounds = emptyList(),
                 polls = emptyList(),
                 canManage = true,
@@ -79,7 +80,7 @@ class SharedReadingClubBooksPresentationTest {
         )
         assertEquals(
             SharedReadingClubBooksPresentation.Unavailable,
-            sharedReadingClubBooksPresentation(
+            SharedReadingClubBooksPresentation.resolve(
                 rounds = emptyList(),
                 polls = emptyList(),
                 canManage = true,
@@ -90,23 +91,23 @@ class SharedReadingClubBooksPresentationTest {
         )
     }
 
-    private fun round(id: String, bookId: String, state: String) = SharedReadingRound(
+    private fun round(id: String, bookId: String, state: String) = APISharedReadingRound(
         id = id,
         clubId = "club-1",
         clubBookId = bookId,
-        state = state,
+        state = SharedReadingRoundState(state),
         startsAt = "2026-09-01T18:00:00Z",
         deadlineAt = "2026-10-01T18:00:00Z",
-        durationDays = 30,
+        durationDays = 30, lateJoinPolicySnapshot = null, startedAt = null, finalizedAt = null, readings = emptyList(),
     )
 
-    private fun poll() = SharedReadingPoll(
+    private fun poll() = APISharedReadingPoll(
         id = "poll-1",
         clubId = "club-1",
-        state = "open",
+        state = SharedReadingPollState.Open, selectedClubBookId = null, closedAt = null,
         options = listOf(
-            SharedReadingPollOption("book-1", 1),
-            SharedReadingPollOption("book-2", 0),
+            APISharedReadingPollOption("book-1", 1),
+            APISharedReadingPollOption("book-2", 0),
         ),
         totalVotes = 1,
         viewerVoteClubBookId = "book-1",

@@ -2,6 +2,7 @@ package com.bookclub.app.ui
 
 import com.bookclub.app.R
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.streak.streakDayDescription
 import com.bookclub.app.feature.streak.streakMarkerDrawable
@@ -46,11 +47,11 @@ class HomeStreakReadingMarkerTest {
 
     @Test
     fun dayLabelStatesExactPagesWithSingularAndPlural() {
-        assertEquals("Oct 7, 2026, today, 1 page read", streakDayDescription("Oct 7, 2026", true, 1, copy, ProductLanguage.EnglishUS))
-        assertEquals("Oct 6, 2026, 18 pages read", streakDayDescription("Oct 6, 2026", false, 18, copy, ProductLanguage.EnglishUS))
-        assertEquals("6 de out. de 2026, 1 página lida", streakDayDescription("6 de out. de 2026", false, 1, copy, ProductLanguage.PortugueseBR))
-        assertEquals("6 de out. de 2026, 72 páginas lidas", streakDayDescription("6 de out. de 2026", false, 72, copy, ProductLanguage.PortugueseBR))
-        assertEquals("Oct 5, 2026", streakDayDescription("Oct 5, 2026", false, 0, copy, ProductLanguage.EnglishUS))
+        assertEquals("Oct 7, 2026, today, 1 page read", streakDayDescription("Oct 7, 2026", true, 1, copy.bookclubCopy(ProductLanguage.EnglishUS), ProductLanguage.EnglishUS))
+        assertEquals("Oct 6, 2026, 18 pages read", streakDayDescription("Oct 6, 2026", false, 18, copy.bookclubCopy(ProductLanguage.EnglishUS), ProductLanguage.EnglishUS))
+        assertEquals("6 de out. de 2026, 1 página lida", streakDayDescription("6 de out. de 2026", false, 1, copy.bookclubCopy(ProductLanguage.PortugueseBR), ProductLanguage.PortugueseBR))
+        assertEquals("6 de out. de 2026, 72 páginas lidas", streakDayDescription("6 de out. de 2026", false, 72, copy.bookclubCopy(ProductLanguage.PortugueseBR), ProductLanguage.PortugueseBR))
+        assertEquals("Oct 5, 2026", streakDayDescription("Oct 5, 2026", false, 0, copy.bookclubCopy(ProductLanguage.EnglishUS), ProductLanguage.EnglishUS))
     }
 
     @Test

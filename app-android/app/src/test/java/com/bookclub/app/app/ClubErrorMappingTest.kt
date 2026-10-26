@@ -3,24 +3,19 @@ package com.bookclub.app.app
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiErrorCode
 import com.bookclub.app.core.network.ApiFailure
-import com.bookclub.app.core.product.clubs.Club
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import com.bookclub.app.feature.clubs.books.models.*
+import com.bookclub.app.core.copy.*
 
 class ClubErrorMappingTest {
-    @Test
-    fun userClubLimitIsRecognizedForInvitationSheet() {
-        val error = ApiCallException(
-            ApiFailure.UnexpectedStatus(
-                status = 422,
-                code = ApiErrorCode("USER_CLUB_LIMIT_REACHED"),
-                serverMessage = "Club limit reached.",
-            )
-        )
-
-        assertEquals(true, isUserClubLimitReached(error))
-    }
-
+    private val copy = ProductCopy.forTesting(mapOf(
+        "clubBookFull" to ("clubBookFull" to "clubBookFull"),
+        "clubBookAddFailed" to ("clubBookAddFailed" to "clubBookAddFailed"),
+        "clubCreateFailed" to ("clubCreateFailed" to "clubCreateFailed"),
+        "clubLimitReachedNotice" to ("clubLimitReachedNotice" to "clubLimitReachedNotice"),
+        "apiErrorInternal" to ("apiErrorInternal" to "apiErrorInternal"),
+    )).bookclubCopy(ProductLanguage.EnglishUS)
     @Test
     fun userClubLimitUsesNeutralLimitCopy() {
         val error = ApiCallException(
@@ -31,11 +26,11 @@ class ClubErrorMappingTest {
             )
         )
 
-        assertEquals("clubLimitReachedNotice", clubErrorKey(error, "clubCreateFailed"))
+        assertEquals("clubLimitReachedNotice", clubCreateErrorMessage(error, copy))
     }
 
     @Test
-    fun unrelatedFailureKeepsRequestedFallback() {
+    fun internalFailureUsesItsSafeLocalizedMessage() {
         val error = ApiCallException(
             ApiFailure.UnexpectedStatus(
                 status = 500,
@@ -44,6 +39,6 @@ class ClubErrorMappingTest {
             )
         )
 
-        assertEquals("clubCreateFailed", clubErrorKey(error, "clubCreateFailed"))
+        assertEquals("apiErrorInternal", clubCreateErrorMessage(error, copy))
     }
 }

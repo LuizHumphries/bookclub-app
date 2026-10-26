@@ -11,31 +11,41 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun SharedReadingDurationControl(
     value: Int,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     showsPresets: Boolean = false,
     onValueChange: (Int) -> Unit,
 ) {
     val duration = value.coerceIn(1, 365)
     if (showsPresets) {
-        SharedReadingDurationPicker(duration, copy, language, onValueChange = onValueChange)
+        val latestDuration = rememberUpdatedState(duration)
+        val latestChange = rememberUpdatedState(onValueChange)
+        val binding = remember {
+            object : MutableState<Int> {
+                override var value get() = latestDuration.value; set(value) { latestChange.value(value) }
+                override fun component1() = value
+                override fun component2(): (Int) -> Unit = { value = it }
+            }
+        }
+        SharedReadingDurationPicker(binding, copy)
         return
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
         Text(
-            copy.text("sharedReadingDurationLabel", language),
+            copy.text("sharedReadingDurationLabel"),
             style = BookclubThemeValues.type.labelBold,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
@@ -54,7 +64,6 @@ internal fun SharedReadingDurationControl(
                     Icons.Outlined.Remove,
                     contentDescription = copy.text(
                         "sharedReadingDays",
-                        language,
                         parameters = mapOf("days" to previous.toString()),
                     ),
                 )
@@ -62,7 +71,6 @@ internal fun SharedReadingDurationControl(
             Text(
                 copy.text(
                     "sharedReadingDays",
-                    language,
                     parameters = mapOf("days" to duration.toString()),
                 ),
                 style = BookclubThemeValues.type.bodyMedium,
@@ -76,7 +84,6 @@ internal fun SharedReadingDurationControl(
                     Icons.Outlined.Add,
                     contentDescription = copy.text(
                         "sharedReadingDays",
-                        language,
                         parameters = mapOf("days" to next.toString()),
                     ),
                 )

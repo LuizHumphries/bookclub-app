@@ -1,58 +1,55 @@
-# Search parity manifest (iOS <-> Android)
+# Search parity manifest
 
-iOS book search lives in `app-ios/Bookclub/Features/Search/`; Android lives in
-`app-android/app/src/main/java/com/bookclub/app/feature/search/` with the same file-per-component names. Type names are unchanged from the
-pre-split `SearchView.swift` and `BookSearch.swift`. `CommunityNote` and `CommunityNotesPage` moved
-to `Features/CommunityNotes/Models/` because they belong to that feature. Types that were `private`
-are now internal because they live in their own files. Closure props end in `()`.
+iOS Search lives in `app-ios/Bookclub/Features/Search/`; Android lives in
+`app-android/app/src/main/java/com/bookclub/app/feature/search/`. The current Android host and
+detail views are `SearchView`, `BookSearchDetailRouteView`, and `BookSearchDetailView`, and its
+route model is `SearchViewModel`. This manifest records the current source inventory and the
+remaining public-input/source-slot differences explicitly; a passing file inventory is not proof
+that those differences satisfy strict feature parity.
 
-## Models, service and state
+## Current public inputs
 
-| Type | File |
-| --- | --- |
-| `BookSearchItem` (+ `init(book:)` extension), `BookSearchPage`, `CommunityRating`, `BookDescriptionFormatter` | `Models/<Type>.swift` |
-| `BookSearchService`, `AddUserBookRequest` | `Services/BookSearchService.swift` |
-| `SearchViewModel` | `Store/SearchViewModel.swift` (396 lines, kept whole) |
-
-## UI components
-
-| Type | File | Props |
+| Component | iOS | Android |
 | --- | --- | --- |
-| `SearchView` | `SearchView.swift` | `model` |
-| `BookSearchDetailRouteView` | `BookSearchDetailRouteView.swift` | `itemID`, `model` |
-| `BookSearchDetailView` | `BookSearchDetailView.swift` | `item`, `model`, `showsAddAction` |
-| `SearchResultRow` | `Components/SearchResultRow.swift` | `item`, `copy`, `isAdded`, `isAdding`, `isAddDisabled`, `destination`, `onAdd()` |
-| `SearchLoadingState` | `Components/SearchLoadingState.swift` | `label` |
-| `SearchDetailHeader` (new) | `Components/SearchDetailHeader.swift` | `item`, `copy`, `showsAddAction`, `onSelectAuthor()` |
-| `SearchDetailFact`, `SearchDetailLine` (new) | `Components/` | `title`, `value` |
-| `SearchDetailAddButton` (new) | `Components/SearchDetailAddButton.swift` | `copy`, `isAdded`, `isAdding`, `isDisabled`, `onAdd()` |
-| `AuthorBooksSheet`, `AuthorBooksRoute` | `Components/AuthorBooksSheet.swift` | `author`, `sourceModel` |
-| `SearchAuthorSelection`, `formattedRating` | `Components/` | `name` / `rating` |
+| `SearchView` | `model` | `model`, `onOpenDetail(itemID)` (native route callback) |
+| `BookSearchDetailRouteView` | `itemID`, `model` | `itemID`, `model`, `onBack` (native route callback) |
+| `BookSearchDetailView` | `item`, `model`, `showsAddAction` | `item`, `model`, `showsAddAction` |
+| `SearchResultRow` | `item`, `copy`, `isAdded`, `isAdding`, `isAddDisabled`, `destination`, `onAdd` | Same responsibilities, with product-copy/language supplied through Android composition locals |
+| Search detail leaves | `item`/`title`, `value`, `copy`, action closures | Corresponding item/label/value, copy and action inputs; some leaves still receive Android language explicitly |
+| `AuthorBooksSheet` | `author`, source model | `author`, source model; local sheet route state and secondary model |
 
-## iOS and Android differences noticed (not fixed)
+The route callback parameters bridge into native navigation and are candidates for the shared
+`LocalNavigation` environment. Product copy and language are currently resolved through Android
+composition locals, while iOS obtains `BookclubCopy` from SwiftUI environment. Any changed leaf
+that still takes `ProductCopy` plus `ProductLanguage` rather than the corresponding `BookclubCopy`
+contract is a public-input parity gap, not a required Compose difference.
 
-- Android screens take `(state, copy, actions)`; iOS views take `(model, ...)`. The Android
-  `SearchResultRow`, `SearchDetailHeader` and `SearchDetailAddButton` take the same value props as
-  iOS plus an explicit `language`, because `ProductCopy.text` needs it where `BookclubCopy` carries it.
-- Android `BookSearchDetailScreen` is a `ColumnScope` body (back header included) hosted by the
-  caller's page or the club picker's sheet column; iOS `BookSearchDetailView` owns its `BookclubPage`.
-  `BookSearchDetailRouteScreen` and `LibraryBookDetailScreen` own the page on Android.
-- `AuthorBooksSheet` owns a secondary `SearchViewModel`, so it is not a pure value view. That
-  keeps its search lifecycle unchanged.
-- The detail page shows community notes only when the row exists locally; the verification did not
-  exercise that branch because it triggers a network load.
+## Models, service, and state
+
+| Responsibility | iOS | Android |
+| --- | --- | --- |
+| Search result model | `Models/BookSearchItem.swift` | `models/BookSearchItem.kt` |
+| Result page | `Models/BookSearchPage.swift` | `models/BookSearchPage.kt` |
+| Service and add request | `Services/BookSearchService.swift` | `services/BookSearchService.kt` |
+| Search state | `Store/SearchViewModel.swift` | `store/SearchViewModel.kt` |
+
+`BookDescriptionFormatter.swift` is a separate iOS model helper; Android currently computes the
+same description from `BookSearchItem.readableDescription`. This is a source decomposition gap,
+not a framework requirement. iOS `CommunityRating.swift` is under Search Models, while Android
+currently imports `CommunityRating` from the Core Community Notes package; this is also a source
+slot mismatch to reconcile. `CommunityNote` and `CommunityNotesPage` belong to Community Notes on
+both platforms.
 
 ## Component pairing (iOS <-> Android)
 
-Machine-readable pairing checked by `scripts/architecture/check_component_parity.py`. Names are
-file stems. The library's details route (`LibraryBookDetailScreen`) is paired in `library.md`.
+Machine-readable file inventory checked by `scripts/architecture/check_component_parity.py`.
 
 ```parity
 ios: Features/Search
 android: feature/search
-SearchView <-> SearchScreen
-BookSearchDetailRouteView <-> BookSearchDetailRouteScreen
-BookSearchDetailView <-> BookSearchDetailScreen
+SearchView <-> SearchView
+BookSearchDetailRouteView <-> BookSearchDetailRouteView
+BookSearchDetailView <-> BookSearchDetailView
 SearchResultRow <-> SearchResultRow
 SearchLoadingState <-> SearchLoadingState
 SearchDetailHeader <-> SearchDetailHeader
@@ -60,9 +57,19 @@ SearchDetailFact <-> SearchDetailFact
 SearchDetailLine <-> SearchDetailLine
 SearchDetailAddButton <-> SearchDetailAddButton
 AuthorBooksSheet <-> AuthorBooksSheet
-SearchViewModel <-> SearchController
 BookSourceAttribution <-> BookSourceAttribution
-ios-only: SearchAuthorSelection - Identifiable wrapper SwiftUI needs for sheet(item:); Compose keys the sheet on ProductSheet.AuthorBooks
-ios-only: formattedRating - Android BookclubRatingBadge formats the rating itself
-android-only: SearchOwnership - iOS reads SearchViewModel.isAdded; Android derives it from library entries and addedIds
+BookSearchItem <-> BookSearchItem
+BookSearchPage <-> BookSearchPage
+BookSearchService <-> BookSearchService
+SearchViewModel <-> SearchViewModel
+ios-only: SearchAuthorSelection - SwiftUI Identifiable sheet-selection value; Android currently stores the selected author as nullable route-local state, which is a source/type-shape difference rather than a Compose requirement
+ios-only: formattedRating - iOS helper is in its own file; Android formats the value through the shared BookclubRatingBadge
+ios-only: BookDescriptionFormatter - iOS helper has a dedicated model file; Android currently computes the description in BookSearchItem, a source decomposition difference
+android-only: SearchOwnership - currently unreferenced helper file; not a platform adapter and should be removed or reconciled during the strict source cleanup
 ```
+
+## Verification status
+
+The inventory is paired at the current view, model, service, and state file level. The input and
+source-slot differences above remain explicit migration work; this manifest does not classify
+those differences as framework exceptions or claim runtime parity from the checker result.

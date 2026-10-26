@@ -1,7 +1,6 @@
 package com.bookclub.app.core.product.userbook
 
-import com.bookclub.app.feature.badges.models.*
-
+import com.bookclub.app.feature.userbook.models.APIReadingRecord
 import com.bookclub.app.feature.userbook.models.APIUserBook
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.OperationId
@@ -12,8 +11,8 @@ import com.bookclub.app.core.product.ProductPaging
 import com.bookclub.app.core.product.ProductRepository.Companion.MAX_PAGES
 import com.bookclub.app.core.product.ProductRepository.Companion.ProgressHistoryPageSize
 import com.bookclub.app.core.product.ProductRepository.Companion.mutationId
-import com.bookclub.app.core.product.ProgressHistory
-import com.bookclub.app.core.product.ReadingTransition
+import com.bookclub.app.feature.userbook.models.APIProgressHistory
+import com.bookclub.app.feature.userbook.models.ReadingTransition
 import com.bookclub.app.core.product.badges.*
 import com.bookclub.app.core.product.body
 import com.bookclub.app.core.product.catalog.*
@@ -22,7 +21,6 @@ import com.bookclub.app.core.product.mutationBody
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.safety.*
 import com.bookclub.app.core.product.sharedreading.*
-import com.bookclub.app.core.product.streak.*
 import com.bookclub.app.core.settings.ProgressHistorySort
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,10 +37,10 @@ internal class UserBookRepository(
         itemIdentity = APIUserBook::id,
     )
 
-    override suspend fun listReadingRecords(pageLimit: Int): List<ReadingRecord> = paging.allPages(
+    override suspend fun listReadingRecords(pageLimit: Int): List<APIReadingRecord> = paging.allPages(
         operation = OperationId.LIST_READING_RECORDS,
         pageLimit = pageLimit,
-        itemIdentity = ReadingRecord::id,
+        itemIdentity = APIReadingRecord::id,
     )
 
     override suspend fun getUserBook(id: String): APIUserBook = client.executeDecoded(
@@ -86,7 +84,7 @@ internal class UserBookRepository(
         jsonBody = mutationBody(mutationId),
     )
 
-    override suspend fun createReadingRecord(id: String, mutationId: String): ReadingRecord =
+    override suspend fun createReadingRecord(id: String, mutationId: String): APIReadingRecord =
         client.executeDecoded(
             OperationId.CREATE_READING_RECORD,
             pathParameters = mapOf("userBookId" to id),
@@ -98,19 +96,15 @@ internal class UserBookRepository(
 
     override suspend fun recordProgress(
         recordId: String,
-        page: Int,
+        page: Long,
         mutationId: String,
         readAt: PartialDate?,
-        // The reader's today for the future-date check; callers working in the profile time zone
-        // pass their own so the device-local default cannot reject a valid profile-local day.
-        today: java.time.LocalDate,
-    ): ReadingRecord = client.executeDecoded(
+    ): APIReadingRecord = client.executeDecoded(
         OperationId.RECORD_READING_PROGRESS,
         pathParameters = mapOf("readingRecordId" to recordId),
         jsonBody = buildJsonObject {
             put("page", page)
             readAt?.let {
-                require(it.isSelectable(today)) { "readAt cannot be in the future" }
                 put("readAt", it.wireValue)
                 put("readAtPrecision", it.precision.wireValue)
             }
@@ -123,7 +117,7 @@ internal class UserBookRepository(
         order: ProgressHistorySort,
         page: Int,
         limit: Int,
-    ): ProgressHistory = client.executeDecoded(
+    ): APIProgressHistory = client.executeDecoded(
         OperationId.GET_READING_RECORD,
         pathParameters = mapOf("readingRecordId" to recordId),
         queryParameters = listOf(
@@ -137,7 +131,7 @@ internal class UserBookRepository(
         recordId: String,
         transition: ReadingTransition,
         mutationId: String,
-    ): ReadingRecord = client.executeDecoded(
+    ): APIReadingRecord = client.executeDecoded(
         transition.operation,
         pathParameters = mapOf("readingRecordId" to recordId),
         jsonBody = mutationBody(mutationId),
@@ -153,7 +147,7 @@ internal class UserBookRepository(
     override suspend fun confirmImportedReadingRecord(
         readingRecordId: String,
         mutationId: String,
-    ): ReadingRecord = client.executeDecoded(
+    ): APIReadingRecord = client.executeDecoded(
         OperationId.CONFIRM_IMPORTED_READING_RECORD,
         pathParameters = mapOf("readingRecordId" to readingRecordId),
         jsonBody = mutationBody(mutationId),

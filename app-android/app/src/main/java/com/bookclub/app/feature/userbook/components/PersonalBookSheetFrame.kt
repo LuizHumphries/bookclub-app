@@ -47,6 +47,8 @@ internal fun PersonalBookSheetFrame(
         modifier = Modifier.testTag(tag),
         dragHandle = null,
     ) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+
         Box(
             modifier = (if (fillMaxHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                 .semantics { testTagsAsResourceId = true },

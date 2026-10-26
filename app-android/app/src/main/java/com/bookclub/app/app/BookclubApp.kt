@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalView
 import com.bookclub.app.AppSettings
 import com.bookclub.app.core.auth.AuthService
@@ -46,12 +49,21 @@ internal fun BookclubApp(
     entitlementStore: EntitlementStore,
     readingInsightsStore: ReadingInsightsStore,
     libraryImportStore: LibraryImportStore,
+    streakStore: com.bookclub.app.feature.streak.store.StreakStore,
+    libraryStore: com.bookclub.app.feature.library.store.LibraryStore,
+    clubService: com.bookclub.app.feature.clubs.services.ClubService,
+    bookSearchService: com.bookclub.app.feature.search.services.BookSearchService,
+    searchModel: com.bookclub.app.feature.search.store.SearchViewModel,
+    invitationCoordinator: com.bookclub.app.app.links.AppLinkCoordinator,
+    navigation: com.bookclub.app.app.navigation.AppShellNavigationState,
+    bookCommunityServices: com.bookclub.app.feature.communitynotes.models.BookCommunityServices,
     accountModel: AccountTabViewModel,
     pushSettingsModel: PushSettingsModel,
     appSettings: AppSettings,
     authService: AuthService,
     taskScope: kotlinx.coroutines.CoroutineScope,
-    badgesStore: BadgesStore? = null,
+    routeStates: NativeRouteStateRegistry,
+    badgesStore: BadgesStore,
     sessionIsMemoryOnly: Boolean = false,
     onSignOut: suspend () -> Unit,
     legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
@@ -60,17 +72,34 @@ internal fun BookclubApp(
     val toastScope = rememberCoroutineScope()
     val toasts = remember(nativeView, toastScope) { BookclubToastCenter(BookclubAccessibilityAnnouncer(nativeView), toastScope) }
     val entitlementState by entitlementStore.state.collectAsState()
+    val libraryState by libraryStore.state.collectAsState()
+    val currentState by rememberUpdatedState(state)
+    val expectedRoute = navigation.path.lastOrNull()
+    val expectedTab = navigation.selectedTab
+    val expectedSession = authService.sessionGeneration
+    val routeOwner = if (state.session is SessionState.Authenticated) routeStates.owner(expectedTab, expectedRoute) else null
+    SideEffect {
+        if (state.session is SessionState.Authenticated) {
+            // Animated navigation retains outgoing entry state until its transition completes.
+        } else routeStates.clear()
+    }
     val isExternalAuthRoute = state.authRoute is AppRoute.VerifyEmail ||
         state.authRoute is AppRoute.ResetPassword
     CompositionLocalProvider(
         LocalProductCopy provides copy,
+        LocalNativeSheetPresentations provides remember { NativeSheetPresentations() },
+        LocalBookCommunityServices provides bookCommunityServices,
         LocalProductLanguage provides state.language,
         LocalAppSettings provides appSettings,
         LocalAuthService provides authService,
         LocalBookclubToasts provides toasts,
         LocalNavigation provides actions.openDetail,
-        LocalDismiss provides actions.closeDetail,
+        LocalDismiss provides {
+            if (authService.sessionGeneration == expectedSession &&
+                navigation.path.lastOrNull() === expectedRoute && navigation.selectedTab == expectedTab) actions.closeDetail()
+        },
         LocalBookclubTaskScope provides taskScope,
+        LocalBookclubRouteStateOwner provides routeOwner,
         LocalAccountCapacityLimits provides entitlementState.snapshot?.account?.limits,
     ) {
         Box(
@@ -85,8 +114,8 @@ internal fun BookclubApp(
                     AgeConfirmationScreen(state, copy, actions)
                 state.session is SessionState.Authenticated && state.age.age == null ->
                     AgeLoadFailedScreen(state, copy, actions)
-                state.session is SessionState.Authenticated -> SignedInApp(
-                    state = state,
+                state.session is SessionState.Authenticated -> key(authService.sessionGeneration) { SignedInApp(
+                    state = state.copy(selectedTab = navigation.selectedTab, detailRoute = navigation.path.lastOrNull(), detailBackStack = navigation.path.dropLast(1)),
                     user = state.session.user,
                     copy = copy,
                     actions = actions,
@@ -94,16 +123,20 @@ internal fun BookclubApp(
                     entitlementStore = entitlementStore,
                     readingInsightsStore = readingInsightsStore,
                     libraryImportStore = libraryImportStore,
+                    streakStore = streakStore,
+                    routeStates = routeStates,
+                    libraryStore = libraryStore, clubService = clubService, bookSearchService = bookSearchService,
+                    searchModel = searchModel, invitationCoordinator = invitationCoordinator, navigation = navigation,
                     accountModel = accountModel,
                     pushSettingsModel = pushSettingsModel,
                     badgesStore = badgesStore,
                     sessionIsMemoryOnly = sessionIsMemoryOnly,
                     onSignOut = onSignOut,
                     legalAccess = legalAccess,
-                )
+                ) }
                 else -> SignedOutFlow(state, copy, actions, legalAccess)
             }
-            state.product.mutationReconciliation?.let {
+            if (libraryState.mutationReconciliationRequired) {
                 AlertDialog(
                     onDismissRequest = actions.dismissMutationReconciliation,
                     title = { Text(copy.text("mutationReconciliationTitle", state.language)) },

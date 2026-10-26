@@ -1,11 +1,12 @@
 package com.bookclub.app.feature.library
 
+import com.bookclub.app.feature.library.models.*
 import com.bookclub.app.core.product.ProductRepositoryTestBase
-import com.bookclub.app.core.product.library.LibraryDateFilter
-import com.bookclub.app.core.product.library.LibraryGenreFilter
+import com.bookclub.app.feature.library.models.LibraryDateFilter
+import com.bookclub.app.feature.library.models.LibraryGenreFilter
 import com.bookclub.app.feature.library.models.LibraryPlannedYearFilter
 import com.bookclub.app.feature.library.models.LibraryQuery
-import com.bookclub.app.core.product.library.LibrarySortOption
+import com.bookclub.app.feature.library.models.LibrarySortOption
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull

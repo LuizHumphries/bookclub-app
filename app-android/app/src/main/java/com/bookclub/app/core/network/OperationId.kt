@@ -159,3 +159,15 @@ enum class OperationId(
     LIST_LIBRARY_IMPORT_ROWS("listLibraryImportRows", HttpMethod.GET, "/v1/imports/{id}/rows", setOf(200)),
     RESOLVE_LIBRARY_IMPORT_ROW("resolveLibraryImportRow", HttpMethod.PATCH, "/v1/imports/{id}/rows/{rowId}", setOf(200)),
 }
+
+/** Native generated-operation metadata used by the shell's accepted-mutation refresh hooks. */
+internal val OperationId.affectsStreak: Boolean
+    get() = method != HttpMethod.GET &&
+        (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records") ||
+            (pathTemplate.startsWith("/v1/clubs/") &&
+                (pathTemplate.endsWith("/past-reads") || pathTemplate.contains("/past-read-reviews"))))
+
+internal val OperationId.affectsBadges: Boolean
+    get() = method != HttpMethod.GET &&
+        (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records") ||
+            pathTemplate.startsWith("/v1/clubs") || pathTemplate.startsWith("/v1/club-invitations"))

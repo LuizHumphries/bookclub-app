@@ -6,6 +6,8 @@ import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.clubs.vault.models.safetyReportSubmissionMessage
 
 class SafetyReportErrorTest {
     private val copy = ProductCopy.forTesting(
@@ -38,7 +40,7 @@ class SafetyReportErrorTest {
                     serverMessage = "internal server wording",
                 )
             )
-            assertEquals(message, safetyReportErrorMessage(error, ProductLanguage.EnglishUS, copy))
+            assertEquals(message, safetyReportSubmissionMessage(error, copy.bookclubCopy(ProductLanguage.EnglishUS)))
         }
     }
 
@@ -47,7 +49,7 @@ class SafetyReportErrorTest {
         val error = ApiCallException(ApiFailure.UnexpectedBody("createSafetyReport", 200))
         assertEquals(
             "failed pt",
-            safetyReportErrorMessage(error, ProductLanguage.PortugueseBR, copy),
+            safetyReportSubmissionMessage(error, copy.bookclubCopy(ProductLanguage.PortugueseBR)),
         )
     }
 }

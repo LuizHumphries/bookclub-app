@@ -40,17 +40,17 @@ import com.bookclub.app.app.LocalPerkScreenDismiss
 import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
-import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.feature.account.AccountTabView
 import com.bookclub.app.feature.account.AccountTabViewModel
 import com.bookclub.app.feature.push.state.PushSettingsModel
 import com.bookclub.app.feature.badges.state.BadgesStore
-import com.bookclub.app.feature.badges.BadgeAwardDialog
-import com.bookclub.app.feature.badges.BadgesScreen
+import com.bookclub.app.feature.badges.views.BadgeAwardModal
+import com.bookclub.app.feature.badges.views.BadgesView
 import com.bookclub.app.feature.readinggoal.views.ReadingGoalView
 import com.bookclub.app.feature.readinggoal.views.LocalReadingGoalDismiss
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
@@ -60,32 +60,41 @@ import com.bookclub.app.feature.readinginsights.views.AdvancedStatsView
 import com.bookclub.app.feature.readinginsights.views.RetrospectivaView
 import com.bookclub.app.feature.libraryimport.store.LibraryImportStore
 import com.bookclub.app.feature.libraryimport.views.LibraryImportView
-import com.bookclub.app.feature.clubs.create.CreateClubScreen
-import com.bookclub.app.feature.clubs.create.EnterClubScreen
-import com.bookclub.app.feature.clubs.detail.ClubDetailScreen
-import com.bookclub.app.feature.clubs.invitations.ClubInvitationsScreen
+import com.bookclub.app.feature.clubs.create.CreateClubView
+import com.bookclub.app.feature.clubs.create.EnterClubView
+import com.bookclub.app.feature.clubs.detail.ClubDetailView
+import com.bookclub.app.feature.clubs.invitations.ClubInvitationsView
 import com.bookclub.app.feature.clubs.list.ClubsView
-import com.bookclub.app.feature.clubs.members.ClubMembersScreen
-import com.bookclub.app.feature.clubs.ownership.OwnershipTransferScreen
-import com.bookclub.app.feature.clubs.sheets.ClubConfirmationDialog
-import com.bookclub.app.feature.clubs.sheets.ClubSheet
-import com.bookclub.app.feature.clubs.vault.ClubVaultScreen
+import com.bookclub.app.feature.clubs.members.ClubMembersView
+import com.bookclub.app.feature.clubs.vault.ClubVaultView
 import com.bookclub.app.feature.home.HomeView
-import com.bookclub.app.feature.library.LibraryBookDetailScreen
+import com.bookclub.app.feature.search.BookSearchDetailView
+import com.bookclub.app.feature.search.models.BookSearchItem
+import com.bookclub.app.ui.components.BookclubDetailScaffold
 import com.bookclub.app.feature.library.LibraryView
-import com.bookclub.app.feature.reactions.ReactionsScreen
+import com.bookclub.app.feature.reactions.ReactionsView
 import com.bookclub.app.feature.search.AuthorBooksSheet
-import com.bookclub.app.feature.search.BookSearchDetailRouteScreen
-import com.bookclub.app.feature.search.SearchScreen
-import com.bookclub.app.feature.sharedreading.SharedReadingScreen
+import com.bookclub.app.feature.search.BookSearchDetailRouteView
+import com.bookclub.app.feature.search.SearchView
+import com.bookclub.app.feature.sharedreading.SharedReadingView
 import com.bookclub.app.feature.userbook.UserBookView
 import com.bookclub.app.feature.userbook.models.finishStatsFor
-import com.bookclub.app.feature.userbook.sheets.BookSheet
 import com.bookclub.app.feature.whatsnew.WhatIsNewModalScreen
 import com.bookclub.app.ui.components.BookclubFinishCelebration
 import com.bookclub.app.ui.components.BookclubTabBar
 import com.bookclub.app.ui.components.BookclubTabItem
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.app.links.*
+import com.bookclub.app.app.navigation.AppShellNavigationState
+import com.bookclub.app.feature.library.store.*
+import com.bookclub.app.feature.clubs.services.*
+import com.bookclub.app.feature.search.services.BookSearchService
+import com.bookclub.app.feature.search.store.SearchViewModel
+import com.bookclub.app.ui.*
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,20 +107,54 @@ internal fun SignedInApp(
     entitlementStore: EntitlementStore,
     readingInsightsStore: ReadingInsightsStore,
     libraryImportStore: LibraryImportStore,
+    streakStore: com.bookclub.app.feature.streak.store.StreakStore,
+    routeStates: NativeRouteStateRegistry,
+    libraryStore: LibraryStore,
+    clubService: ClubService,
+    bookSearchService: BookSearchService,
+    searchModel: SearchViewModel,
+    invitationCoordinator: AppLinkCoordinator,
+    navigation: AppShellNavigationState,
     accountModel: AccountTabViewModel,
     pushSettingsModel: PushSettingsModel,
-    badgesStore: BadgesStore? = null,
+    badgesStore: BadgesStore,
     sessionIsMemoryOnly: Boolean = false,
     onSignOut: suspend () -> Unit,
     legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val language = state.language
+    val badgeState by badgesStore.snapshots.collectAsState()
     val entitlementState by entitlementStore.state.collectAsState()
     val entitlementSnapshot = entitlementState.snapshot
-    val finishStats = state.product.finishCelebrationBookId
-        ?.let { bookId -> state.product.library.entries.firstOrNull { it.id == bookId } }
-        ?.let(::finishStatsFor)
+    val libraryState by libraryStore.state.collectAsState()
+    val auth = LocalAuthService.current
     val toasts = com.bookclub.app.ui.LocalBookclubToasts.current
+    var awardPresentationReady by remember { mutableStateOf(false) }
+    val lifecycleState by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val sceneIsActive = lifecycleState == androidx.lifecycle.Lifecycle.State.RESUMED
+    com.bookclub.app.app.components.BadgeAwardPresentationProbe(
+        isWaiting = sceneIsActive && badgeState.isAwardPresented && !awardPresentationReady,
+        onReady = { awardPresentationReady = true })
+    @Composable fun HomeContent() {
+        val isCurrentRoute = LocalBookclubRouteIsCurrent.current
+        HomeView(userName = user.displayName, store = libraryStore, namespace = com.bookclub.app.ui.components.LocalBookclubZoomScope.current, onNavigate = { if (isCurrentRoute()) navigation.navigate(it) },
+            onOpenBook = { if (isCurrentRoute()) navigation.open(it) }, onReopenClub = { clubID, mutationID ->
+                val expectedAccount = auth.currentUser?.id
+                val expectedSession = auth.sessionGeneration
+                fun ensureSession() {
+                    if (auth.currentUser?.id != expectedAccount || auth.sessionGeneration != expectedSession)
+                        throw kotlinx.coroutines.CancellationException()
+                }
+                val updated = clubService.reopenClub(clubID, mutationID)
+                ensureSession()
+                libraryStore.updateClubProjection(updated)
+                libraryStore.reload()
+                ensureSession()
+                toasts.show(copy.text("clubReopenSuccess", language))
+            }, badges = badgesStore, onOpenBadges = { if (isCurrentRoute()) navigation.path = listOf(AppRoute.Badges()) },
+            streak = streakStore, readingGoal = readingGoalStore,
+            onOpenReadingGoal = { if (isCurrentRoute()) actions.openDetail(AppRoute.ReadingGoal) })
+    }
     val tabs = listOf(
         BookclubTabItem(AppTab.Home, copy.text("tabHome", language), Icons.Outlined.Home, Icons.Filled.Home),
         BookclubTabItem(
@@ -131,18 +174,7 @@ internal fun SignedInApp(
     )
 
     LaunchedEffect(Unit) { actions.loadProduct(false) }
-    LaunchedEffect(state.product.toast) {
-        state.product.toast?.let {
-            toasts.show(it)
-            actions.clearToast()
-        }
-    }
-    BackHandler(enabled = state.product.finishCelebrationBookId != null) {
-        actions.dismissFinishCelebration()
-    }
-    BackHandler(
-        enabled = state.detailRoute != null && state.product.finishCelebrationBookId == null,
-    ) { actions.closeDetail() }
+    BackHandler(enabled = state.detailRoute != null) { actions.closeDetail() }
 
     LaunchedEffect(
         state.detailRoute,
@@ -174,45 +206,56 @@ internal fun SignedInApp(
         bottomBar = { BookclubTabBar(tabs, state.selectedTab, actions.selectTab) },
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
-            when (val route = state.detailRoute) {
-                null -> when (state.selectedTab) {
-                    AppTab.Home -> HomeView(state, user, copy, actions, readingGoalStore = readingGoalStore)
-                    AppTab.Library -> LibraryView(
-                        state,
-                        copy,
-                        actions,
+            NativeNavigationTransition(navigation.selectedTab, navigation.path, routeStates, actions.closeDetail) { tab, route ->
+            val isCurrentRoute = LocalBookclubRouteIsCurrent.current
+            when (route) {
+                null -> when (tab) {
+                    AppTab.Home -> HomeContent()
+                    AppTab.Library -> LibraryView(store = libraryStore, namespace = com.bookclub.app.ui.components.LocalBookclubZoomScope.current, filter = navigation.libraryFilter,
+                        isFilterRequested = navigation.isLibraryFilterRequested, onNavigate = { if (isCurrentRoute()) navigation.navigate(it) },
+                        onOpenBook = { if (isCurrentRoute()) navigation.open(it) }, plannedYearBase = streakStore.today.year,
                         canOpenStats = entitlementSnapshot?.perks?.advancedStats == true,
-                    )
-                    AppTab.Clubs -> ClubsView(state, copy, actions)
-                    AppTab.Search -> SearchScreen(state, copy, actions)
+                        onOpenStats = { if (isCurrentRoute()) actions.openDetail(AppRoute.AdvancedStats) })
+                    AppTab.Clubs -> ClubsView(libraryStore, invitationCoordinator,
+                        onRequiresAuthentication = { invitationCoordinator.preserveInvitationForAuthentication(); auth.expireSessionForAuthentication() },
+                        onEntered = { club -> if (isCurrentRoute()) { navigation.allowClubInvitation(club.id); navigation.navigate(com.bookclub.app.feature.home.HomeRoute.Club(club.id)) } })
+                    AppTab.Search -> SearchView(searchModel, onOpenDetail = { if (isCurrentRoute()) actions.openDetail(AppRoute.SearchBookDetail(it)) })
                     AppTab.Account -> AccountTabView(
                         user = user, sessionIsMemoryOnly = sessionIsMemoryOnly, onSignOut = onSignOut,
                         model = accountModel, pushSettingsModel = pushSettingsModel, badges = badgesStore,
-                        onOpenBadges = { actions.openDetail(AppRoute.Badges()) },
+                        onOpenBadges = { if (isCurrentRoute()) actions.openDetail(AppRoute.Badges()) },
                         legalAccess = legalAccess,
                         canOpenRetrospectiva = readingInsightsStore.canOpenRetrospectiva,
                         canImportLibrary = entitlementSnapshot?.perks?.libraryImport == true,
-                        onOpenRetrospectiva = { actions.openDetail(AppRoute.Retrospectiva) },
-                        onOpenLibraryImport = { actions.openDetail(AppRoute.LibraryImport) },
+                        onOpenRetrospectiva = { if (isCurrentRoute()) actions.openDetail(AppRoute.Retrospectiva) },
+                        onOpenLibraryImport = { if (isCurrentRoute()) actions.openDetail(AppRoute.LibraryImport) },
                     )
                 }
-                is AppRoute.PersonalBook -> UserBookView(route.userBookId, state, copy, actions)
-                is AppRoute.Reactions -> ReactionsScreen(route.route, state, copy, actions)
-                is AppRoute.SearchBookDetail -> BookSearchDetailRouteScreen(route.searchBookId, state, copy, actions)
-                is AppRoute.BookDetails -> LibraryBookDetailScreen(route.userBookId, state, copy, actions)
-                AppRoute.CreateClub -> CreateClubScreen(state, copy, actions)
-                is AppRoute.Club -> ClubDetailScreen(route.clubId, state, copy, actions)
-                is AppRoute.SharedReading -> SharedReadingScreen(route.clubId, state, copy, actions)
-                is AppRoute.ClubBook -> ClubVaultScreen(route.clubId, route.clubBookId, state, copy, actions)
-                is AppRoute.ClubMembers -> ClubMembersScreen(route.clubId, state, copy, actions)
-                is AppRoute.ClubInvitations -> ClubInvitationsScreen(route.clubId, state, copy, actions)
-                is AppRoute.ClubOwnershipTransfer -> OwnershipTransferScreen(route.clubId, state, copy, actions)
-                is AppRoute.EnterClub -> EnterClubScreen(route.invitationToken, state, copy, actions)
-                is AppRoute.Badges -> BadgesScreen(state, copy, actions)
+                is AppRoute.PersonalBook -> UserBookView(route.userBookId, libraryStore, namespace = com.bookclub.app.ui.components.LocalBookclubZoomScope.current, plannedYearBase = streakStore.today.year)
+                is AppRoute.Reactions -> ReactionsView(route.route, libraryStore, clubService, viewerName = user.displayName, viewerPreset = user.avatarPreset)
+                is AppRoute.SearchBookDetail -> BookSearchDetailRouteView(route.searchBookId, searchModel, actions.closeDetail)
+                is AppRoute.BookDetails -> {
+                    libraryStore.book(route.userBookId)?.let { entry ->
+                        BookclubDetailScaffold(copy.text("searchDetailsTitle", language), copy.text("backAction", language), actions.closeDetail) {
+                            BookSearchDetailView(BookSearchItem(entry.book), searchModel)
+                        }
+                    }
+                }
+                AppRoute.CreateClub -> CreateClubView(libraryStore, onCreated = { if (isCurrentRoute()) navigation.navigate(com.bookclub.app.feature.home.HomeRoute.Club(it)) })
+                is AppRoute.Club -> ClubDetailView(route.clubId, libraryStore, clubService, bookSearchService,
+                    onOpenClubBook = { if (isCurrentRoute()) actions.openDetail(AppRoute.ClubBook(route.clubId, it)) },
+                    onOpenMembers = { if (isCurrentRoute()) actions.openDetail(AppRoute.ClubMembers(route.clubId)) },
+                    onDeparted = { navigation.markClubDeparted(route.clubId) })
+                is AppRoute.SharedReading -> SharedReadingView(route.clubId, clubService.snapshot(route.clubId)?.club, clubService.snapshot(route.clubId)?.books.orEmpty(), libraryStore, clubService)
+                is AppRoute.ClubBook -> ClubVaultView(route.clubId, route.clubBookId, libraryStore, clubService, bookSearchService)
+                is AppRoute.ClubMembers -> ClubMembersView(route.clubId, clubService, onDeparted = { libraryStore.removeClub(route.clubId); navigation.markClubDeparted(route.clubId) }, onMemberCountChanged = { libraryStore.updateClubMemberCount(route.clubId, it) })
+                is AppRoute.ClubInvitations -> ClubInvitationsView(route.clubId, clubService, onClubUpdated = { libraryStore.applyUpdatedClub(it) })
+                is AppRoute.EnterClub -> EnterClubView(libraryStore, initialToken = route.invitationToken, invitationCoordinator = invitationCoordinator, onEntered = { if (isCurrentRoute()) navigation.navigate(com.bookclub.app.feature.home.HomeRoute.Club(it.id)) })
+                is AppRoute.Badges -> BadgesView(badgesStore)
                 AppRoute.ReadingGoal -> CompositionLocalProvider(LocalReadingGoalDismiss provides actions.closeDetail) {
                     ReadingGoalView(
                         store = readingGoalStore,
-                        onOpenBook = { bookId -> actions.openDetail(AppRoute.PersonalBook(bookId)) },
+                        onOpenBook = { bookId -> if (isCurrentRoute()) actions.openDetail(AppRoute.PersonalBook(bookId)) },
                     )
                 }
                 AppRoute.AdvancedStats -> CompositionLocalProvider(LocalPerkScreenDismiss provides actions.closeDetail) {
@@ -224,78 +267,14 @@ internal fun SignedInApp(
                 AppRoute.LibraryImport -> CompositionLocalProvider(LocalPerkScreenDismiss provides actions.closeDetail) {
                     LibraryImportView(libraryImportStore)
                 }
-                else -> HomeView(state, user, copy, actions, readingGoalStore = readingGoalStore)
+                else -> HomeContent()
             }
-            if (state.product.finishCelebrationBookId != null) {
-                BookclubFinishCelebration(
-                    title = copy.text("bookCelebrationTitle", language),
-                    body = copy.text("bookCelebrationBody", language),
-                    doneLabel = copy.text("bookCelebrationDone", language),
-                    onDismiss = actions.dismissFinishCelebration,
-                    stats = finishStats,
-                    pagesLabel = copy.text("bookCompletionPages", language),
-                    daysLabel = copy.text("bookCompletionDays", language),
-                    streakLabel = copy.text("bookCompletionStreak", language),
-                )
             }
         }
     }
 
-    state.product.sheet?.let { sheet ->
-        val isClubConfirmation = sheet is ProductSheet.ClubDelete ||
-            sheet is ProductSheet.ClubMemberConfirm ||
-            sheet is ProductSheet.InvitationRevoke
-        if (isClubConfirmation) {
-            ClubConfirmationDialog(sheet, state, copy, actions)
-        } else {
-            // ProductSheet is the presentation identity. Recreating this subtree when it
-            // changes prevents a replacement sheet from inheriting the previous sheet's
-            // expanded/partial state and stale skipPartiallyExpanded policy.
-            val issuedInvite = (sheet as? ProductSheet.ClubInvite)?.let {
-                state.product.clubs.issuedInvitations[it.clubId]
-            }
-            val blocksDismissal = when (sheet) {
-                is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
-                ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
-                is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
-                else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
-                    state.product.clubs.bookPickerAddingId != null
-            }
-            ProductSheetHost(
-                sheet = sheet,
-                blocksDismissal = blocksDismissal,
-                issuedInviteId = issuedInvite?.invitation?.id,
-                onDismissRequest = {
-                    if (!blocksDismissal) {
-                        if (sheet == ProductSheet.EnterClub) {
-                            actions.dismissInvitationSheet(state.product.clubs.invitationIntentId)
-                        } else {
-                            actions.dismissSheet()
-                        }
-                    }
-                },
-            ) {
-                when (sheet) {
-                    is ProductSheet.Page,
-                        is ProductSheet.DeleteReading,
-                    is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
-                    is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
-                    else -> ClubSheet(
-                        sheet,
-                        state,
-                        copy,
-                        actions,
-                        entitlementSnapshot?.account?.limits,
-                    )
-                }
-            }
-        }
-    }
-
-    val awards = state.product.badges.awardQueue
-    val canPresentAward = state.product.sheet == null &&
-        state.product.finishCelebrationBookId == null &&
-        state.product.badges.selectedId == null
+    val awards = badgeState.awardQueue
+    val canPresentAward = awardPresentationReady && sceneIsActive
 
     // Dismissal is a two-phase state transition: the award worker acknowledges the
     // complete visible batch, then the UI advances it only after the native Dialog has
@@ -307,11 +286,35 @@ internal fun SignedInApp(
     var changelogStep by remember { mutableStateOf(0) }
     LaunchedEffect(user.id) { changelogStep = 0 }
     val changelog = pushSettingsModel
-    val canPresentChangelog = changelog.changelogPresentationPending &&
-        state.product.sheet == null &&
-        state.product.mutationReconciliation == null &&
-        state.product.finishCelebrationBookId == null &&
-        !state.product.badges.isAwardPresented
+    val canPresentChangelog = com.bookclub.app.feature.whatsnew.state.ChangelogPresentationGate(
+        sceneIsActive, changelog.changelogPresentationPending, badgeState.isAwardPresented,
+        awardPresentationReady, libraryState.mutationReconciliationRequired,
+        invitationCoordinator.shouldPresentRootInvitation).canPresent && LocalNativeSheetPresentations.current?.isPresenting != true
+    val intent = invitationCoordinator.pendingInvitation
+    if (intent != null && invitationCoordinator.shouldPresentRootInvitation && !canPresentChangelog &&
+        !badgeState.isAwardPresented && !libraryState.mutationReconciliationRequired) {
+        key(intent.id) {
+            val invitationAccountID = auth.currentUser?.id
+            val invitationSession = auth.sessionGeneration
+            val dismissalAllowed = remember { mutableStateOf(true) }
+            val latestIntent by rememberUpdatedState(invitationCoordinator.pendingInvitationIntentID)
+            val dismiss = {
+                if (latestIntent == intent.id && dismissalAllowed.value)
+                    invitationCoordinator.handleInvitationSheetDismiss(intent.id)
+                Unit
+            }
+            ModalBottomSheet(onDismissRequest = dismiss,
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false,
+                    confirmValueChange = { dismissalAllowed.value && !invitationCoordinator.isAccepting })) {
+                CompositionLocalProvider(LocalDismiss provides dismiss, LocalBookclubSheetDismissAllowed provides dismissalAllowed) {
+                    EnterClubView(libraryStore, initialToken = intent.token, expectedIntentID = intent.id,
+                        invitationCoordinator = invitationCoordinator, onCancelled = dismiss,
+                        onRequiresAuthentication = { invitationCoordinator.preserveInvitationForAuthentication(); auth.expireSessionForAuthentication() },
+                        onEntered = { club -> if (auth.currentUser?.id == invitationAccountID && auth.sessionGeneration == invitationSession) { navigation.allowClubInvitation(club.id); navigation.navigate(com.bookclub.app.feature.home.HomeRoute.Club(club.id)) } })
+                }
+            }
+        }
+    }
     BackHandler(enabled = canPresentChangelog) { }
 
     if (canPresentChangelog) {
@@ -342,7 +345,7 @@ internal fun SignedInApp(
         }
     }
     LaunchedEffect(
-        state.product.badges.isAwardPresented,
+        badgeState.isAwardPresented,
         canPresentAward,
         dismissalRequested,
         dismissalBatchIDs,
@@ -350,8 +353,8 @@ internal fun SignedInApp(
         if (
             dismissalRequested &&
             dismissalBatchIDs.isNotEmpty() &&
-            !state.product.badges.isAwardPresented &&
-            canPresentAward
+            !badgeState.isAwardPresented &&
+            sceneIsActive
         ) {
             actions.advanceBadgeAward()
             dismissalRequested = false
@@ -363,21 +366,19 @@ internal fun SignedInApp(
         }
     }
 
-    if (canPresentAward && awards.isNotEmpty() && state.product.badges.isAwardPresented) {
-        BadgeAwardDialog(
+    if (canPresentAward && awards.isNotEmpty() && badgeState.isAwardPresented) {
+        BadgeAwardModal(
             items = awards,
-            familyProgress = { item ->
-                state.product.badges.families.firstOrNull { it.family == item.family }
-            },
-            copy = copy,
-            language = language,
-            onPageShown = actions.badgeAwardDidAppear,
+            copy = copy.bookclubCopy(language),
+            onPageAppeared = actions.badgeAwardDidAppear,
             onDone = { batchIDs ->
+                awardPresentationReady = false
                 dismissalBatchIDs = batchIDs
                 dismissalRequested = true
                 actions.dismissBadgeAwardBatch(batchIDs)
             },
             onViewAll = { batchIDs ->
+                awardPresentationReady = false
                 dismissalBatchIDs = batchIDs
                 viewAllAfterDismiss = true
                 dismissalRequested = true

@@ -1,5 +1,9 @@
 package com.bookclub.app.core.product.clubs
 
+import com.bookclub.app.feature.clubs.models.ClubBookPolicy
+
+import com.bookclub.app.feature.clubs.models.ClubMembershipPolicy
+
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
 
 data class ClubSnapshot(

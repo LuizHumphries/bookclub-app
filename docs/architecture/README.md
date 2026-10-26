@@ -80,19 +80,31 @@ both platforms.
 - **Component**: one visual unit. Takes values and closures, owns no network or session state, and
   has a `Preview`. If it appears in two features it moves to the design system.
 - **State holder**: owns the feature's mutable state, in-flight jobs, and request generations. On
-  Android this is a `*Controller` that `SessionViewModel` delegates to; on iOS an `@Observable` or
-  `ObservableObject` model. One per feature, never one for the app.
+  Android the matching `*Model` or `*Store` owns Compose state or a StateFlow observation snapshot;
+  on iOS an `@Observable` or `ObservableObject` model owns the corresponding values. Names,
+  responsibilities and public inputs follow the iOS source.
 - **Feature models**: types only this feature needs.
 
 ## State ownership
 
 - One state holder per feature. A holder reads and writes only its own slice of state; cross-feature
   effects go through the shell (a callback or an event), not by reaching into another holder.
-- `SessionViewModel` (Android) is a thin session facade: auth lifecycle, the combined
-  `BookclubUiState` flow, routing, and delegation. New feature logic is never added to it.
-- `ReadingGoalStore` owns goal requests and state on both platforms. Android projects its state slice
-  through `BookclubUiState` for the existing Compose session flow; iOS publishes it through
-  `@Observable`. This is state transport, not a different feature owner.
+- `SessionViewModel` (Android) composes the session services and feature owners. `BookclubUiState`
+  carries the remaining authentication/age gate, settings and derived shell metadata; it contains no
+  Library, Clubs, Reading Goal, Streak or Badge state projection. Signed-in feature views receive
+  their actual typed stores/models and feature callbacks. The older Auth/age host inputs remain
+  outside this Library/Account/Clubs migration and are not evidence of whole-repository parity.
+- `ReadingGoalStore` owns goal requests and state on both platforms. Android exposes its own
+  `uiState` StateFlow; iOS publishes the corresponding values through Observation. The shell reads
+  those owners directly rather than copying their state into a whole-app reducer.
+- Compose navigation uses per-entry `ViewModelStore` retention for SwiftUI's retained `@State`,
+  plus a `SaveableStateHolder` for scroll/other saveable view state. A popped entry is cleared only
+  after its exit animation; account epoch replacement clears all entries. `NativeNavigationTransition`
+  and `BookclubZoomTransition` map NavigationStack/Namespace zoom to Compose shared bounds.
+  Their runtime validation must be recorded separately from component inventory.
+- Button-triggered work that must survive a dismissed sheet or covered screen uses the native
+  session task scope corresponding to Swift's unstructured Task, with account/session fences.
+  Composition scopes remain appropriate for view-bound animation and refresh lifetimes.
 - Network and persistence live in repositories/services in Core, not in views or composables.
 
 ## Composition rules (React-style screens)
@@ -150,5 +162,6 @@ Agents and skills: `.claude/agents/feature-splitter.md` does a split, `.claude/a
 reviews one, and `.claude/skills/feature-structure/SKILL.md` is the short rule card.
 
 Core Entitlements owns effective capability flags and API limit snapshots; it is session scoped.
-The Phase 2.12 iOS-first components are recorded with explicit pending Android pairs in their
-manifests; pending is never an assertion of parity or a native-only exception.
+Feature manifests distinguish actual source pairs, unfinished boundaries and stack-required
+adapters. A passing inventory proves file pairing only; inputs, behavior, layout, accessibility,
+state lifetimes and native journeys need separate evidence.

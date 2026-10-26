@@ -40,9 +40,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.ProgressEntry
-import com.bookclub.app.core.product.ProgressHistoryLoadKey
-import com.bookclub.app.core.product.ProgressHistoryPages
+import com.bookclub.app.feature.userbook.models.APIProgressEntry
+import com.bookclub.app.feature.userbook.models.APIProgressHistory
+import com.bookclub.app.feature.library.store.LibraryStore
+import com.bookclub.app.feature.library.store.progressHistory
 import com.bookclub.app.core.product.locale
 import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.ui.components.BookclubButton
@@ -59,9 +60,37 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import com.bookclub.app.app.BookclubActions
 
 private enum class HistoryPhase { Loading, Loaded, Failed }
+
+/** Request identity for the app-level history section's paged read. */
+internal data class ProgressHistoryLoadKey(
+    val recordID: String,
+    val order: ProgressHistorySort,
+    val token: String,
+)
+
+/** Local paging state owned beside the matching app-level progress-history section. */
+internal data class ProgressHistoryPages(
+    val entries: List<APIProgressEntry> = emptyList(),
+    val hasMore: Boolean = false,
+    val nextPage: Int = 1,
+) {
+    fun applying(
+        result: APIProgressHistory,
+        page: Int,
+        reset: Boolean,
+        requestKey: ProgressHistoryLoadKey,
+        currentKey: ProgressHistoryLoadKey,
+    ): ProgressHistoryPages? {
+        if (requestKey != currentKey) return null
+        return ProgressHistoryPages(
+            entries = if (reset) result.progressEntries else entries + result.progressEntries,
+            hasMore = result.hasMoreProgress,
+            nextPage = page + 1,
+        )
+    }
+}
 
 /**
  * The pages recorded on the current reading. The API orders them; this view only asks
@@ -73,9 +102,9 @@ private enum class HistoryPhase { Loading, Loaded, Failed }
 fun ProgressHistorySection(
     recordId: String,
     refreshToken: String,
+    store: LibraryStore,
     copy: ProductCopy,
     language: ProductLanguage,
-    actions: BookclubActions,
 ) {
     val currentKey = ProgressHistoryLoadKey(recordId, ProgressHistorySort.Recorded, refreshToken)
     val latestKey by rememberUpdatedState(currentKey)
@@ -89,7 +118,7 @@ fun ProgressHistorySection(
         val page = if (reset) 1 else pages.nextPage
         phase = HistoryPhase.Loading
         try {
-            val result = actions.loadProgressHistory(requestKey.recordId, requestKey.order, page)
+            val result = store.progressHistory(requestKey.recordID, requestKey.order, page)
             pages.applying(result, page, reset, requestKey, latestKey)?.let {
                 pages = it
                 phase = HistoryPhase.Loaded
@@ -200,7 +229,7 @@ fun ProgressHistorySection(
 }
 
 @Composable
-private fun ProgressHistoryRow(entry: ProgressEntry, copy: ProductCopy, language: ProductLanguage) {
+private fun ProgressHistoryRow(entry: APIProgressEntry, copy: ProductCopy, language: ProductLanguage) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

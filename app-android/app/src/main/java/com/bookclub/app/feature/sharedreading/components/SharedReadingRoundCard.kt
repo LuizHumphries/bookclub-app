@@ -1,27 +1,26 @@
 package com.bookclub.app.feature.sharedreading.components
 
+import com.bookclub.app.feature.clubs.services.contract.SharedReadingRoundState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun SharedReadingRoundCard(
-    state: String,
+    state: SharedReadingRoundState,
     title: String,
     deadlineText: String,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     content: @Composable () -> Unit,
 ) {
     BookclubCard {
         Text(
             when (state) {
-                "active" -> copy.text("sharedReadingNow", language)
-                "scheduled" -> copy.text("sharedReadingStartsSoon", language)
-                else -> copy.text("sharedReadingStateUnavailable", language)
+                SharedReadingRoundState.Active -> copy.text("sharedReadingNow")
+                SharedReadingRoundState.Scheduled -> copy.text("sharedReadingStartsSoon")
+                else -> copy.text("sharedReadingStateUnavailable")
             },
             color = BookclubThemeValues.colors.primary,
         )

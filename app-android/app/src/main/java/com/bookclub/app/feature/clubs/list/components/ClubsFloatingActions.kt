@@ -15,7 +15,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.BookclubCopy
-import com.bookclub.app.feature.sharedreading.*
+import com.bookclub.app.ui.LocalNavigation
+import com.bookclub.app.app.AppRoute
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -34,13 +35,12 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
  */
 @Composable
 internal fun ClubsFloatingActions(
-    modifier: Modifier,
     copy: BookclubCopy,
-    fontScale: Float,
+    dynamicTypeSize: Float,
     onEnterClub: () -> Unit,
-    onCreateClub: () -> Unit,
 ) {
-    val stacked = fontScale >= BookclubLayout.accessibilityStackFontScale
+    val navigate = LocalNavigation.current
+    val stacked = dynamicTypeSize >= BookclubLayout.accessibilityStackFontScale
     val enterClub = @Composable {
         BookclubButton(
             label = copy.text("clubEnterAction"),
@@ -57,7 +57,7 @@ internal fun ClubsFloatingActions(
     }
     val createClub = @Composable {
         BookclubFloatingActionButton(
-            onClick = onCreateClub,
+            onClick = { navigate(AppRoute.CreateClub) },
             modifier = Modifier.testTag("club.create.open"),
             size = BookclubSpace.floatingActionProminent,
             containerColor = BookclubThemeValues.colors.primary,
@@ -72,7 +72,7 @@ internal fun ClubsFloatingActions(
     }
     if (stacked) {
         Column(
-            modifier = modifier,
+            modifier = Modifier,
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
@@ -81,7 +81,7 @@ internal fun ClubsFloatingActions(
         }
     } else {
         Row(
-            modifier = modifier,
+            modifier = Modifier,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {

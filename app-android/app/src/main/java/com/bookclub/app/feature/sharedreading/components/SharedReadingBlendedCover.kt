@@ -15,14 +15,14 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.feature.clubs.models.APIClubBook
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSelectedBook
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun SharedReadingBlendedCover(book: ClubBook?, modifier: Modifier = Modifier) {
+internal fun SharedReadingBlendedCover(book: APIClubBook?, modifier: Modifier = Modifier) {
     val surface = BookclubThemeValues.colors.surfaceContainerLowest
     BoxWithConstraints(modifier.clipToBounds().clearAndSetSemantics {}) {
         val coverWidth = maxWidth * BookclubSelectedBook.coverWidthFraction
@@ -54,7 +54,7 @@ internal fun SharedReadingBlendedCover(book: ClubBook?, modifier: Modifier = Mod
             } else {
                 BookclubCover(
                     title = book.book.title,
-                    imageReference = book.book.normalizedCoverUrl,
+                    imageReference = book.book.coverURL,
                     modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true),
                     width = coverWidth,
                     showsChrome = false,

@@ -1,7 +1,7 @@
 package com.bookclub.app.feature.search.models
 
 import android.text.Html
-import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.feature.userbook.models.APIBook
 import com.bookclub.app.core.product.communitynotes.CommunityRating
 import java.net.URI
 import java.text.Normalizer
@@ -104,7 +104,7 @@ data class BookSearchItem(
         .lowercase(Locale.ROOT)
         .filter(Char::isLetterOrDigit)
 
-    constructor(book: CatalogBook) : this(
+    constructor(book: APIBook) : this(
         bookID = book.id,
         source = Source.fromWire(book.source),
         externalId = book.externalId,
@@ -114,7 +114,7 @@ data class BookSearchItem(
         pageCount = book.pageCount.takeIf { it > 0 },
         publisher = book.publisher,
         coverImageUrl = book.coverImageUrl,
-        averageRating = book.averageRatingValue?.let(::Rating),
+        averageRating = book.averageRating,
         ratingsCount = book.ratingsCount,
         description = book.description,
         publishedDate = book.publishedDate,

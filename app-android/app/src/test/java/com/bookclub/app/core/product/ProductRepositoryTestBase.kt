@@ -2,8 +2,9 @@ package com.bookclub.app.core.product
 
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.product.clubs.*
-import com.bookclub.app.core.product.library.*
+import com.bookclub.app.feature.library.models.*
 import com.bookclub.app.core.product.safety.*
+import com.bookclub.app.feature.clubs.services.contract.*
 import com.bookclub.app.core.product.sharedreading.*
 import com.bookclub.app.core.product.userbook.*
 import com.bookclub.app.core.security.InMemoryCredentialStore

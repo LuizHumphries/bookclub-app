@@ -3,82 +3,90 @@ package com.bookclub.app.feature.userbook.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.app.ProductSheet
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.library.models.LibraryBook
+import androidx.compose.ui.draw.alpha
 import com.bookclub.app.feature.userbook.models.BookMenuAction
-import com.bookclub.app.feature.userbook.models.bookMenuIcon
-import com.bookclub.app.feature.userbook.models.bookMenuLabel
-import com.bookclub.app.feature.userbook.models.bookMenuShowsRemoveSeparator
+import com.bookclub.app.feature.userbook.models.PersonalBookMenuItem
 import com.bookclub.app.ui.components.BookclubDropdownMenuItem
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
-/** The overflow action trailing the back header; swaps to a spinner while a mutation runs. */
+/** The ellipsis menu: status moves followed by Remove. */
 @Composable
 internal fun PersonalBookMenu(
-    entry: LibraryBook,
-    menuActions: List<BookMenuAction>,
+    items: List<PersonalBookMenuItem>,
     isWorking: Boolean,
-    expanded: Boolean,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    actions: BookclubActions,
-    onExpandedChange: (Boolean) -> Unit,
-    onCorrect: () -> Unit,
+    moreLabel: String,
+    removeLabel: String,
+    onAction: (BookMenuAction) -> Unit,
+    onRemove: () -> Unit,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     Box {
+        BookclubIconButton(
+            icon = Icons.Outlined.MoreHoriz,
+            contentDescription = moreLabel,
+            onClick = { expanded = true },
+            enabled = !isWorking,
+            modifier = Modifier.alpha(if (isWorking) 0f else 1f),
+        )
         if (isWorking) {
             CircularProgressIndicator(
                 Modifier.size(BookclubIconSize.extraLarge),
                 color = BookclubThemeValues.colors.primary,
             )
-        } else {
-            BookclubIconButton(
-                icon = Icons.Outlined.MoreHoriz,
-                contentDescription = copy.text("bookMoreActions", language),
-                onClick = { onExpandedChange(true) },
-            )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
-            menuActions.forEach { action ->
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            items.forEach { item ->
                 BookclubDropdownMenuItem(
-                    label = bookMenuLabel(action, copy, language),
-                    icon = bookMenuIcon(action),
+                    label = item.label,
+                    icon = menuIcon(item.symbol),
+                    enabled = !isWorking,
                     onClick = {
-                        onExpandedChange(false)
-                        when (action) {
-                            BookMenuAction.ReadAgain,
-                            BookMenuAction.StartAgain -> actions.startOrResumeReading(entry.id)
-                            BookMenuAction.DidNotFinish -> onCorrect()
-                            is BookMenuAction.Move -> actions.transitionReading(entry.id, action.transition)
-                        }
+                        expanded = false
+                        onAction(item.action)
                     },
                 )
             }
-            if (bookMenuShowsRemoveSeparator(menuActions)) {
-                HorizontalDivider()
-            }
+            HorizontalDivider()
             BookclubDropdownMenuItem(
-                label = copy.text("bookRemove", language),
+                label = removeLabel,
                 icon = Icons.Outlined.Delete,
                 destructive = true,
+                enabled = !isWorking,
                 onClick = {
-                    onExpandedChange(false)
-                    actions.showSheet(ProductSheet.RemoveBook(entry.id))
+                    expanded = false
+                    onRemove()
                 },
             )
         }
     }
+}
+
+private fun menuIcon(symbol: String) = when (symbol) {
+    "checkmark" -> Icons.Outlined.CheckCircle
+    "pause" -> Icons.Outlined.Pause
+    "play" -> Icons.Outlined.PlayArrow
+    "xmark" -> Icons.Outlined.StopCircle
+    "book.closed" -> Icons.Outlined.Book
+    "arrow.counterclockwise" -> Icons.Outlined.Replay
+    else -> Icons.Outlined.Replay
 }
