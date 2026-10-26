@@ -18,5 +18,4 @@ internal interface AccountHost {
     )
     fun installAuthenticatedUser(user: AuthUser)
 
-    fun onAccountDeleted(accountID: String)
 }

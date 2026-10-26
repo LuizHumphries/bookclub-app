@@ -20,8 +20,6 @@ import com.bookclub.app.core.settings.EngagementSettings
 internal class BadgesRepository(
     private val client: ApiClient,
 ) : BadgesApi {
-    override suspend fun getBadges(): BadgesResponse = client.executeDecoded(OperationId.GET_BADGES)
-
     override suspend fun getReadingStats(): ReadingStats = client.executeDecoded(OperationId.GET_READING_STATS)
 
     /** Days with activity in [from, to] (inclusive, at most 62 days), in the reader's timezone. */
@@ -55,10 +53,4 @@ internal class BadgesRepository(
         }.toString(),
     )
 
-    override suspend fun markBadgeSeen(badgeId: String, mutationId: String): BadgeSeenReceipt =
-        client.executeDecoded(
-            operation = OperationId.MARK_BADGE_SEEN,
-            pathParameters = mapOf("badgeId" to badgeId),
-            jsonBody = mutationBody(mutationId),
-        )
 }

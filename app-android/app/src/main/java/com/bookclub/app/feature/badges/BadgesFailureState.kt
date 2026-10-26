@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable

@@ -144,6 +144,7 @@ class StreakMonthPagingAndroidRuntimeTest {
                 copy = ProductCopy.load(context),
                 preferences = AppPreferences(context),
                 appIconManager = AppIconManager(context),
+        notificationRuntime = com.bookclub.app.feature.push.services.AndroidNotificationPermissionRuntime(context),
             )
             store.put("streak-paging-test", vm)
         }

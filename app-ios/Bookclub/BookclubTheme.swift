@@ -4300,11 +4300,16 @@ final class BookclubToastCenter {
         let current = generation
 
         Task {
-            try? await Task.sleep(for: .seconds(2.2))
+            try? await Task.sleep(for: .milliseconds(BookclubToastMetric.durationMilliseconds))
             guard current == generation else { return }
             self.message = nil
         }
     }
+}
+
+enum BookclubToastMetric {
+    static let iconSize: CGFloat = 16
+    static let durationMilliseconds = 2_200
 }
 
 struct BookclubToast: View {
@@ -4314,7 +4319,7 @@ struct BookclubToast: View {
     var body: some View {
         HStack(spacing: BookclubSpace.stackSm) {
             Image(systemName: isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: BookclubToastMetric.iconSize, weight: .semibold))
                 .foregroundStyle(isError ? BookclubColor.error : BookclubColor.tertiary)
 
             Text(message)

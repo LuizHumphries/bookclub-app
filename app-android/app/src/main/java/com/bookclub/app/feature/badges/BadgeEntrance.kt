@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -19,8 +21,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.bookclub.app.core.product.badges.BadgeDefinition
-import com.bookclub.app.core.product.badges.BadgeFamilyProgress
+import com.bookclub.app.feature.badges.models.BadgeDefinition
+import com.bookclub.app.feature.badges.models.BadgeFamilyProgress
 import com.bookclub.app.ui.theme.BookclubBadgeMetric
 import com.bookclub.app.ui.theme.BookclubMotion
 import kotlinx.coroutines.coroutineScope

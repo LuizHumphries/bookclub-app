@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -33,8 +35,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.badges.BadgeDefinition
-import com.bookclub.app.core.product.badges.BadgeFamilyProgress
+import com.bookclub.app.feature.badges.models.BadgeDefinition
+import com.bookclub.app.feature.badges.models.BadgeFamilyProgress
 import com.bookclub.app.ui.theme.BookclubBadgeMetric
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion

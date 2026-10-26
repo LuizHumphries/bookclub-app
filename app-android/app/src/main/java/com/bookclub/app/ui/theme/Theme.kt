@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -30,6 +33,11 @@ import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
+import java.lang.ref.WeakReference
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Immutable
 data class BookclubPalette(
@@ -1253,4 +1261,49 @@ object BookclubPerksMetric {
     val shareWidth = 320.dp
     val shareHeight = 400.dp
     const val shareScale = 3
+}
+
+fun interface AccessibilityAnnouncing {
+    fun announce(message: String)
+}
+
+/** The weak native View binding does not retain a destroyed Activity. */
+class BookclubAccessibilityAnnouncer(view: android.view.View) : AccessibilityAnnouncing {
+    private val target = WeakReference(view)
+
+    @Suppress("DEPRECATION")
+    override fun announce(message: String) {
+        target.get()?.announceForAccessibility(message)
+    }
+}
+
+/** One result replaces the previous one and produces one accessibility announcement. */
+class BookclubToastCenter(
+    private val announcer: AccessibilityAnnouncing,
+    private val scope: CoroutineScope,
+) {
+    var message: String? by mutableStateOf(null)
+        private set
+    var isError by mutableStateOf(false)
+        private set
+    private var generation = 0L
+    private var dismissal: Job? = null
+
+    fun show(message: String, isError: Boolean = false) {
+        this.message = message
+        this.isError = isError
+        announcer.announce(message)
+        val current = ++generation
+        dismissal?.cancel()
+        dismissal = scope.launch {
+            delay(BookclubToastMetric.durationMilliseconds)
+            if (current == generation) this@BookclubToastCenter.message = null
+        }
+    }
+
+}
+
+object BookclubToastMetric {
+    val iconSize = 16.dp
+    const val durationMilliseconds = 2_200L
 }

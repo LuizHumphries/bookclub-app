@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product.clubs
 
+import com.bookclub.app.feature.badges.models.*
+
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ProductRepository.Companion.mutationId
 import com.bookclub.app.core.product.badges.*

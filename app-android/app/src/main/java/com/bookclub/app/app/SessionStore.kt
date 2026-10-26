@@ -26,7 +26,7 @@ internal class SessionStore(
 
     var changelogPresentationState = ChangelogPresentationState()
 
-    private val readingTimeZoneSynchronizer = readingTimeZoneSynchronizer ?: ReadingTimeZoneSynchronizer(
+    val readingTimeZoneSynchronizer = readingTimeZoneSynchronizer ?: ReadingTimeZoneSynchronizer(
         productRepository = productRepository,
         lastReportedTimeZone = preferences::lastReportedReadingTimeZone,
         saveReportedTimeZone = preferences::setLastReportedReadingTimeZone,
@@ -47,11 +47,4 @@ internal class SessionStore(
             sessionGeneration == generation
     }
 
-    fun updateAccountState(transform: (AccountUiState) -> AccountUiState) {
-        mutableState.update { current ->
-            current.copy(
-                product = current.product.copy(account = transform(current.product.account))
-            )
-        }
-    }
 }

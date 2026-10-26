@@ -5,7 +5,7 @@ import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.core.copy.ProductCopy
 import kotlinx.coroutines.Job
 
-/** Composition root for the account and auth controllers; no controller calls another one. */
+/** Composition root for the remaining signed-out authentication flows. */
 internal class AccountControllers(
     store: SessionStore,
     repository: AuthRepository,
@@ -14,7 +14,6 @@ internal class AccountControllers(
 ) {
     val authMessages = AuthMessages(copy)
     val authForm = AuthFormWriter(store)
-    val profile = AccountController(store, repository, copy, authMessages, host)
     val verification = AccountVerificationController(store, repository, copy, authMessages, authForm)
     val auth = AuthController(store, repository, copy, authMessages, authForm, host)
 

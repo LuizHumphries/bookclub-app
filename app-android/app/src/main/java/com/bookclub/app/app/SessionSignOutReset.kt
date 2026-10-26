@@ -3,7 +3,7 @@ package com.bookclub.app.app
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.bookclub.app.feature.account.AccountControllers
-import com.bookclub.app.feature.badges.BadgesController
+import com.bookclub.app.feature.badges.state.BadgesStore
 import com.bookclub.app.feature.clubs.state.ClubBooksControllers
 import com.bookclub.app.feature.clubs.state.ClubsControllers
 import com.bookclub.app.feature.clubs.state.InvitationsController
@@ -25,7 +25,7 @@ import kotlinx.coroutines.Job
  */
 internal class SessionSignOutReset(
     private val account: AccountControllers,
-    private val badges: BadgesController,
+    private val badges: BadgesStore,
     private val productSync: ProductSyncController,
     private val search: SearchController,
     private val streak: StreakController,
@@ -68,7 +68,7 @@ internal class SessionSignOutReset(
     fun reset() {
         resendCooldownJob?.cancel()
         resendCooldownJob = null
-        badges.resetForSignOut()
+        badges.clearForSessionLoss()
         productHasLoaded = false
         productLoadGeneration += 1L
         searchGeneration += 1L

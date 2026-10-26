@@ -9,6 +9,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.bookclub.app.core.auth.AuthFailure
+import com.bookclub.app.core.auth.AuthService
+import com.bookclub.app.core.auth.AuthSessionSnapshot
 import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.core.auth.AuthResult
 import com.bookclub.app.core.auth.AuthUser
@@ -48,9 +50,17 @@ import com.bookclub.app.feature.age.AgeSignalProviding
 import com.bookclub.app.feature.age.NoAgeSignalProvider
 import com.bookclub.app.feature.age.state.AgeController
 import com.bookclub.app.feature.age.state.AgeHost
-import com.bookclub.app.feature.account.AccountExportController
+import com.bookclub.app.feature.account.AccountTabViewModel
 import com.bookclub.app.feature.account.AccountHost
-import com.bookclub.app.feature.badges.BadgesController
+import com.bookclub.app.AppSettings
+import com.bookclub.app.feature.badges.state.BadgesStore
+import com.bookclub.app.feature.badges.services.BadgeService
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.bookclub.app.feature.clubs.state.ClubBooksControllers
 import com.bookclub.app.feature.clubs.state.ClubBooksHost
 import com.bookclub.app.feature.clubs.state.ClubMembersController
@@ -68,7 +78,9 @@ import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.push.models.PushDestination
 import com.bookclub.app.feature.push.services.PushInstallationSynchronizer
-import com.bookclub.app.feature.push.state.PushController
+import com.bookclub.app.feature.push.state.PushSettingsModel
+import com.bookclub.app.feature.push.services.NotificationPermissionRuntime
+import com.bookclub.app.core.settings.EngagementSettingsService
 import com.bookclub.app.feature.reactions.state.PageReactionsControllers
 import com.bookclub.app.feature.reactions.state.ReactionsController
 import com.bookclub.app.feature.search.SearchController
@@ -99,16 +111,17 @@ class SessionViewModel(
     private val mutationIntents: MutationIntentStore = MutationIntentStore(),
     private val pushTokenSynchronizer: PushInstallationSynchronizer? = null,
     ageSignalProvider: AgeSignalProviding = NoAgeSignalProvider,
+    notificationRuntime: NotificationPermissionRuntime,
 ) : ViewModel() {
-    private val initialPreferences = preferences.load()
+    internal val taskScope: kotlinx.coroutines.CoroutineScope get() = viewModelScope
+    internal val appSettings = AppSettings(preferences, appIconManager)
     private val mutableState = MutableStateFlow(
         BookclubUiState(
-            language = initialPreferences.language,
-            appearance = initialPreferences.appearance,
+            language = appSettings.language,
+            appearance = appSettings.theme,
             appIcon = appIconManager.current(),
         )
     )
-    val state: StateFlow<BookclubUiState> = mutableState.asStateFlow()
 
     private val store = SessionStore(mutableState, viewModelScope, productRepository, preferences)
 
@@ -130,7 +143,21 @@ class SessionViewModel(
         override fun invalidateCachedClubPageReactionFeeds(reactionId: String?) =
             reactions.invalidateCachedClubPageReactionFeeds(reactionId)
     }
-    private val badges = BadgesController(store, productRepository, copy, mutationIntents)
+    private val badges = BadgesStore(
+        service = BadgeService(repository.apiClient),
+        pendingMutationJournal = mutationIntents.pendingMutationJournal,
+        pendingMutationAccountScope = mutationIntents.pendingMutationAccountScope,
+        scope = viewModelScope,
+    )
+    internal val badgesStore: BadgesStore get() = badges
+    val state: StateFlow<BookclubUiState> = combine(mutableState, badges.snapshots) { current, snapshot ->
+        current.copy(product = current.product.copy(badges = BadgesUiState(
+            items = snapshot.items, families = snapshot.families, state = snapshot.state,
+            selectedId = snapshot.selectedID,
+            errorMessage = snapshot.error?.let { copy.text("badgesFailedBody", current.language) },
+            awardQueue = snapshot.awardQueue, isAwardPresented = snapshot.isAwardPresented,
+        )))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, mutableState.value)
     private val streak = StreakController(store, productRepository)
     private val readingGoal = ReadingGoalStore(store, readingGoalService)
     internal val readingGoalStore: ReadingGoalStore get() = readingGoal
@@ -163,7 +190,15 @@ class SessionViewModel(
     )
     internal val libraryImportStore: LibraryImportStore get() = libraryImport
     private val communityNotes = CommunityNotesController(store, productRepository)
-    private val push = PushController(store, productRepository, copy, pushTokenSynchronizer)
+    internal val authService: AuthService = AuthService(repository,
+        session = { (mutableState.value.session as? SessionState.Authenticated)?.let { AuthSessionSnapshot(it.user, store.sessionGeneration) } },
+        onUserUpdated = { authSession.installAuthenticatedUser(it) },
+        onSignedOut = { authSession.applyAuthResult(AuthResult.SignedOut) },
+        onAccountDeleted = { libraryImport.removeRecoveryID(it) })
+    internal val accountTabViewModel: AccountTabViewModel = AccountTabViewModel(authService, copy = copy, scope = viewModelScope)
+    internal val pushSettingsModel: PushSettingsModel = PushSettingsModel(authService, pushTokenSynchronizer,
+        EngagementSettingsService(authService.apiClient), store.readingTimeZoneSynchronizer,
+        notificationRuntime, copy, viewModelScope)
     private val search = SearchController(
         store,
         productRepository,
@@ -193,10 +228,8 @@ class SessionViewModel(
         override fun installAuthenticatedUser(user: AuthUser): Unit =
             authSession.installAuthenticatedUser(user)
 
-        override fun onAccountDeleted(accountID: String) = libraryImport.removeRecoveryID(accountID)
     }
     private val account: AccountControllers = AccountControllers(store, repository, copy, accountHost)
-    private val accountExport = AccountExportController(store, productRepository)
     private val libraryHost = object : LibraryHost {
         override fun onAuthenticatedMutationSucceeded(operation: OperationId): Unit =
             this@SessionViewModel.onAuthenticatedMutationSucceeded(operation)
@@ -451,7 +484,7 @@ class SessionViewModel(
         override val invitationAuthenticationHandoffs: MutableSet<String>
             get() = this@SessionViewModel.invitationAuthenticationHandoffs
     }
-    private val navigation = NavigationController(store, productRepository, copy, mutationIntents, navigationHost)
+    private val navigation = NavigationController(store, productRepository, copy, mutationIntents, badges, navigationHost)
     private val safetyReport = SafetyReportController(store, productRepository, copy, navigationHost)
     private val appLinkHost = object : AppLinkHost {
         override fun confirmEmail(token: String) = this@SessionViewModel.confirmEmail(token)
@@ -560,6 +593,9 @@ class SessionViewModel(
         override fun clearPendingCompletionCorrections() = this@SessionViewModel.pendingCompletionCorrections.clear()
 
         override fun invalidateSessionScopedCaches() {
+            badges.clearForSessionLoss()
+            accountTabViewModel.clearForSessionLoss()
+            pushSettingsModel.clearForSessionLoss()
             streakMonthCache.invalidate()
             pastReadReviewLoadGenerations.clear()
             communityNotesGenerations.clear()
@@ -622,6 +658,16 @@ class SessionViewModel(
     private val invitationAuthenticationHandoffs: MutableSet<String> get() = appLinkState.invitationAuthenticationHandoffs
 
     init {
+        viewModelScope.launch {
+            mutableState.map { Triple(it.session, store.sessionGeneration, repository.sessionIsMemoryOnly) }
+                .distinctUntilChanged()
+                .collect { authService.sessionDidChange() }
+        }
+        viewModelScope.launch {
+            snapshotFlow { Triple(appSettings.language, appSettings.theme, appSettings.icon) }.collect { preferences ->
+                mutableState.update { it.copy(language = preferences.first, appearance = preferences.second, appIcon = preferences.third) }
+            }
+        }
         mutationIntents.onExpired = { intent ->
             requestMutationReconciliation(intent)
         }
@@ -673,8 +719,8 @@ class SessionViewModel(
     }
 
     fun setLanguage(language: ProductLanguage) {
-        preferences.setLanguage(language)
-        mutableState.update { it.copy(language = language) }
+        appSettings.setLanguage(language)
+        mutableState.update { it.copy(language = appSettings.language) }
     }
 
     suspend fun loadProgressHistory(
@@ -684,13 +730,12 @@ class SessionViewModel(
     ): ProgressHistory = userBookControllers.reading.loadProgressHistory(recordId, order, page)
 
     fun setAppearance(appearance: BookclubAppearance) {
-        preferences.setAppearance(appearance)
-        mutableState.update { it.copy(appearance = appearance) }
+        appSettings.theme = appearance
+        mutableState.update { it.copy(appearance = appSettings.theme) }
     }
 
     fun setAppIcon(icon: BookclubAppIcon) {
-        appIconManager.set(icon)
-        mutableState.update { it.copy(appIcon = appIconManager.current()) }
+        viewModelScope.launch { appSettings.setIcon(icon) }
     }
 
     fun openDetail(route: AppRoute): Unit = navigation.openDetail(route)
@@ -712,15 +757,19 @@ class SessionViewModel(
 
     fun closeDetail() = navigation.closeDetail()
 
-    fun loadBadges(force: Boolean = false): Unit = badges.loadBadges(force)
+    fun loadBadges(force: Boolean = false) {
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        badges.bindPendingMutationAccount(accountID)
+        viewModelScope.launch { if (force) badges.refresh() else badges.loadIfNeeded() }
+    }
 
-    fun dismissBadgeAward() = badges.dismissBadgeAward()
+    fun dismissBadgeAward() = badges.dismissAwardPresentation()
 
-    fun dismissBadgeAward(ids: List<String>?) = badges.dismissBadgeAward(ids)
+    fun dismissBadgeAward(ids: List<String>?) = badges.dismissAwardPresentation(ids)
 
-    fun advanceBadgeAward() = badges.advanceBadgeAward()
+    fun advanceBadgeAward() = badges.advanceAwardQueue()
 
-    fun badgeAwardDidAppear(id: String) = badges.badgeAwardDidAppear(id)
+    fun badgeAwardDidAppear(id: String) = badges.awardDidAppear(id)
 
     fun onAuthenticatedMutationSucceeded(operation: OperationId): Unit = productSync.onAuthenticatedMutationSucceeded(operation)
 
@@ -775,10 +824,10 @@ class SessionViewModel(
     internal fun refreshStreakIfIdle(forceTimeZoneRefresh: Boolean = false) =
         streak.refreshStreakIfIdle(forceTimeZoneRefresh)
 
-    fun selectBadge(id: String) = navigation.selectBadge(id)
+    fun selectBadge(id: String) = badges.select(id)
 
     fun closeBadgesDetail() {
-        mutableState.update { current -> current.copy(product = current.product.copy(badges = current.product.badges.copy(selectedId = null))) }
+        badges.clearSelection()
     }
 
     fun showSheet(sheet: ProductSheet): Unit = navigation.showSheet(sheet)
@@ -836,38 +885,7 @@ class SessionViewModel(
 
     fun setLibraryGrid(showsGrid: Boolean) = library.setLibraryGrid(showsGrid)
 
-    fun startNameEdit() = account.profile.startNameEdit()
-
-    fun updateDraftName(value: String) = account.profile.updateDraftName(value)
-
-    fun saveName() = account.profile.saveName()
-
-
-    fun startAvatarEdit() = account.profile.startAvatarEdit()
-
-    fun saveAvatarPreset(preset: String?) = account.profile.saveAvatarPreset(preset)
-
-    fun sendVerificationEmail() = account.verification.sendVerificationEmail()
-
     fun resendEmailVerification() = account.verification.resendEmailVerification()
-
-    fun startPasswordChange() = account.profile.startPasswordChange()
-
-    fun sendAccountPasswordReset() = account.profile.sendAccountPasswordReset()
-
-    fun startDeleteAccount() = account.profile.startDeleteAccount()
-
-    fun updateDeletePassword(value: String) = account.profile.updateDeletePassword(value)
-
-    fun toggleDeletePasswordVisibility() = account.profile.toggleDeletePasswordVisibility()
-
-    fun confirmDeleteAccount() = account.profile.confirmDeleteAccount()
-
-    fun loadAccountExportStatus() = accountExport.load()
-
-    fun refreshAccountExportStatus() = accountExport.refresh()
-
-    fun requestAccountExport(format: String) = accountExport.request(format)
 
     fun updateBookPage(
         userBookId: String,
@@ -1174,13 +1192,7 @@ class SessionViewModel(
 
     /** Refreshes notification permission and the daily FID registration on foreground. */
     fun onAppResume(notificationPermissionGranted: Boolean) {
-        mutableState.update { current ->
-            current.copy(product = current.product.copy(account = current.product.account.copy(
-                notificationsPermissionGranted = notificationPermissionGranted,
-                notificationsAvailable = pushTokenSynchronizer?.isConfigured == true,
-            )))
-        }
-        synchronizePush(notificationPermissionGranted)
+        viewModelScope.launch { pushSettingsModel.synchronizeIfPossible() }
         loadEngagementSettings(force = true)
         viewModelScope.launch {
             val entitlementsRefresh = launch { entitlements.refresh(force = true) }
@@ -1205,33 +1217,17 @@ class SessionViewModel(
         }
     }
 
-    fun enableNotifications(notificationPermissionGranted: Boolean) = push.enableNotifications(notificationPermissionGranted)
-
-    fun disableNotifications() = push.disableNotifications()
-
-    fun setStreakReminder(enabled: Boolean) = push.setStreakReminder(enabled)
-
-    fun setNewClubBookNotifications(enabled: Boolean) = push.setNewClubBookNotifications(enabled)
-
-    fun setMilestoneNotifications(enabled: Boolean) = push.setMilestoneNotifications(enabled)
-
-    fun setStreakReminderHour(hour: Int) = push.setStreakReminderHour(hour)
-
-    private fun synchronizePush(permissionGranted: Boolean) = push.synchronizePush(permissionGranted)
-
-    private fun pushSessionBinding(accountID: String, generation: Long) = push.pushSessionBinding(accountID, generation)
-
-    private fun isCurrentPushSession(accountID: String, generation: Long) = push.isCurrentPushSession(accountID, generation)
-
-    private fun loadEngagementSettings(force: Boolean = false) = push.loadEngagementSettings(force)
-
-    private fun updateEngagementSettings(settings: com.bookclub.app.core.settings.EngagementSettings) = push.updateEngagementSettings(settings)
-
-    fun acknowledgeChangelog() = push.acknowledgeChangelog()
-
+    private fun synchronizePush(permissionGranted: Boolean) { viewModelScope.launch { pushSettingsModel.synchronizeIfPossible() } }
+    private fun pushSessionBinding(accountID: String, generation: Long) = com.bookclub.app.feature.push.models.PushSessionBinding(accountID, generation) { pushSettingsModel.sessionMatches(accountID, generation) }
+    private fun isCurrentPushSession(accountID: String, generation: Long) = pushSettingsModel.sessionMatches(accountID, generation)
+    private fun loadEngagementSettings(force: Boolean = false) { viewModelScope.launch { pushSettingsModel.load(itLanguage()) } }
     private fun itLanguage(): ProductLanguage = store.itLanguage()
-
-    fun signOut() = authSession.signOut()
+    suspend fun signOutAccount() {
+        authSession.prepareSignOut()
+        try { accountTabViewModel.signOut(itLanguage(), pushSettingsModel::disableBeforeSignOut) }
+        finally { pushSettingsModel.finishSignOutAttempt() }
+    }
+    fun signOut() { viewModelScope.launch { signOutAccount() } }
 
     fun retryAgeLoad() = age.loadAge()
 
@@ -1255,7 +1251,6 @@ class SessionViewModel(
 
     private fun openPasswordReset(token: String) = account.auth.openPasswordReset(token)
 
-    private fun updateAccountState(transform: (AccountUiState) -> AccountUiState) = store.updateAccountState(transform)
 
     private fun joinLibrary(
         userBooks: List<APIUserBook>,
@@ -1330,6 +1325,7 @@ class SessionViewModel(
             private val mutationIntents: MutationIntentStore,
         private val pushTokenSynchronizer: PushInstallationSynchronizer? = null,
         private val ageSignalProvider: AgeSignalProviding = NoAgeSignalProvider,
+        private val notificationRuntime: NotificationPermissionRuntime,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -1347,6 +1343,7 @@ class SessionViewModel(
                 mutationIntents,
                 pushTokenSynchronizer,
                 ageSignalProvider,
+                notificationRuntime,
             ) as T
         }
     }

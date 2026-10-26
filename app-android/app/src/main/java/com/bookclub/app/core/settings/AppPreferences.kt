@@ -24,6 +24,9 @@ data class PreferenceSnapshot(
 class AppPreferences(context: Context) {
     private val preferences = context.getSharedPreferences(Name, Context.MODE_PRIVATE)
 
+    fun chosenLanguage(): ProductLanguage? = preferences.getString(LanguageKey, null)
+        ?.let { raw -> ProductLanguage.entries.firstOrNull { it.tag == raw } }
+
     fun load(): PreferenceSnapshot {
         val defaultLanguage = ProductLanguage.fromLocale(Locale.getDefault())
         val language = preferences.getString(LanguageKey, null)

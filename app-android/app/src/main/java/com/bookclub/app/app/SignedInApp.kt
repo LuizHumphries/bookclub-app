@@ -1,5 +1,7 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.ui.theme.BookclubSpace
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -18,8 +20,6 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +46,9 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.product.userbook.AnnotationKind
 import com.bookclub.app.feature.account.AccountTabView
-import com.bookclub.app.feature.account.AccountSheet
+import com.bookclub.app.feature.account.AccountTabViewModel
+import com.bookclub.app.feature.push.state.PushSettingsModel
+import com.bookclub.app.feature.badges.state.BadgesStore
 import com.bookclub.app.feature.badges.BadgeAwardDialog
 import com.bookclub.app.feature.badges.BadgesScreen
 import com.bookclub.app.feature.readinggoal.views.ReadingGoalView
@@ -96,6 +98,11 @@ internal fun SignedInApp(
     entitlementStore: EntitlementStore,
     readingInsightsStore: ReadingInsightsStore,
     libraryImportStore: LibraryImportStore,
+    accountModel: AccountTabViewModel,
+    pushSettingsModel: PushSettingsModel,
+    badgesStore: BadgesStore? = null,
+    sessionIsMemoryOnly: Boolean = false,
+    onSignOut: suspend () -> Unit,
     legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val language = state.language
@@ -104,7 +111,7 @@ internal fun SignedInApp(
     val finishStats = state.product.finishCelebrationBookId
         ?.let { bookId -> state.product.library.entries.firstOrNull { it.id == bookId } }
         ?.let(::finishStatsFor)
-    val snackbar = remember { SnackbarHostState() }
+    val toasts = com.bookclub.app.ui.LocalBookclubToasts.current
     val tabs = listOf(
         BookclubTabItem(AppTab.Home, copy.text("tabHome", language), Icons.Outlined.Home, Icons.Filled.Home),
         BookclubTabItem(
@@ -126,7 +133,7 @@ internal fun SignedInApp(
     LaunchedEffect(Unit) { actions.loadProduct(false) }
     LaunchedEffect(state.product.toast) {
         state.product.toast?.let {
-            snackbar.showSnackbar(it)
+            toasts.show(it)
             actions.clearToast()
         }
     }
@@ -157,7 +164,13 @@ internal fun SignedInApp(
     Scaffold(
         modifier = Modifier.testTag("shell"),
         containerColor = BookclubThemeValues.colors.surface,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            toasts.message?.let { message ->
+                Box(Modifier.padding(horizontal = BookclubSpace.containerMargin, vertical = BookclubSpace.stackMd)) {
+                    com.bookclub.app.ui.components.BookclubToast(message, toasts.isError)
+                }
+            }
+        },
         bottomBar = { BookclubTabBar(tabs, state.selectedTab, actions.selectTab) },
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
@@ -173,13 +186,14 @@ internal fun SignedInApp(
                     AppTab.Clubs -> ClubsView(state, copy, actions)
                     AppTab.Search -> SearchScreen(state, copy, actions)
                     AppTab.Account -> AccountTabView(
-                        state,
-                        user,
-                        copy,
-                        actions,
+                        user = user, sessionIsMemoryOnly = sessionIsMemoryOnly, onSignOut = onSignOut,
+                        model = accountModel, pushSettingsModel = pushSettingsModel, badges = badgesStore,
+                        onOpenBadges = { actions.openDetail(AppRoute.Badges()) },
+                        legalAccess = legalAccess,
                         canOpenRetrospectiva = readingInsightsStore.canOpenRetrospectiva,
                         canImportLibrary = entitlementSnapshot?.perks?.libraryImport == true,
-                        legalAccess = legalAccess,
+                        onOpenRetrospectiva = { actions.openDetail(AppRoute.Retrospectiva) },
+                        onOpenLibraryImport = { actions.openDetail(AppRoute.LibraryImport) },
                     )
                 }
                 is AppRoute.PersonalBook -> UserBookView(route.userBookId, state, copy, actions)
@@ -241,12 +255,6 @@ internal fun SignedInApp(
                 state.product.clubs.issuedInvitations[it.clubId]
             }
             val blocksDismissal = when (sheet) {
-                ProductSheet.EditName,
-                ProductSheet.EditAvatar -> state.product.account.isUpdatingProfile
-                ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
-                ProductSheet.DeleteAccount -> state.product.account.isDeleting
-                is ProductSheet.Page,
-                is ProductSheet.DeleteReading,
                 is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
                 ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
                 is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
@@ -268,10 +276,6 @@ internal fun SignedInApp(
                 },
             ) {
                 when (sheet) {
-                    ProductSheet.EditName,
-                    ProductSheet.EditAvatar,
-                    ProductSheet.ChangePassword,
-                    ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
                     is ProductSheet.Page,
                         is ProductSheet.DeleteReading,
                     is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
@@ -302,8 +306,8 @@ internal fun SignedInApp(
     var dismissalBatchIDs by remember { mutableStateOf<List<String>>(emptyList()) }
     var changelogStep by remember { mutableStateOf(0) }
     LaunchedEffect(user.id) { changelogStep = 0 }
-    val changelog = state.product.account
-    val canPresentChangelog = changelog.isChangelogDialogPresented &&
+    val changelog = pushSettingsModel
+    val canPresentChangelog = changelog.changelogPresentationPending &&
         state.product.sheet == null &&
         state.product.mutationReconciliation == null &&
         state.product.finishCelebrationBookId == null &&
@@ -330,9 +334,9 @@ internal fun SignedInApp(
                     language = language,
                     step = changelogStep,
                     isAcknowledging = changelog.isChangelogAcknowledging,
-                    errorMessage = changelog.changelogAcknowledgementError,
+                    errorMessage = changelog.changelogErrorMessage,
                     onStepChanged = { next -> changelogStep = next.coerceIn(0, 5) },
-                    onAcknowledge = actions.acknowledgeChangelog,
+                    onAcknowledge = { pushSettingsModel.acknowledgeChangelog(language) },
                 )
             }
         }

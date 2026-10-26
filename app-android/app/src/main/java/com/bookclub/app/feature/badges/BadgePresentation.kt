@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.HourglassBottom
@@ -10,9 +12,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.badges.BadgeDefinition
-import com.bookclub.app.core.product.badges.BadgeFamily
-import com.bookclub.app.core.product.badges.BadgeFamilyProgress
+import com.bookclub.app.feature.badges.models.BadgeDefinition
+import com.bookclub.app.feature.badges.models.BadgeFamily
+import com.bookclub.app.feature.badges.models.BadgeFamilyProgress
 import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Instant
@@ -20,31 +22,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-
-internal enum class BadgeDisplayState {
-    Earned,
-    InProgress,
-    Locked,
-}
-
-internal fun BadgeDefinition.displayState(familyProgress: BadgeFamilyProgress?): BadgeDisplayState {
-    if (earnedAt != null) return BadgeDisplayState.Earned
-    val current = familyProgress?.current
-    val thresholdValue = threshold
-    return if (
-        family.wireValue in setOf("library_milestones", "reading_milestones", "streak_milestones") &&
-        familyProgress?.family == family &&
-        current != null && current > 0L &&
-        familyProgress.nextBadgeId == id &&
-        familyProgress.nextThreshold != null &&
-        thresholdValue != null && thresholdValue == familyProgress.nextThreshold &&
-        current < thresholdValue
-    ) {
-        BadgeDisplayState.InProgress
-    } else {
-        BadgeDisplayState.Locked
-    }
-}
 
 /** Saturation and opacity for a badge's art by state; shared by raster and vector medallions (iOS `coinArt`). */
 internal fun badgeArtTreatment(state: BadgeDisplayState): Pair<Float, Float> = when (state) {

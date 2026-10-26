@@ -17,6 +17,7 @@ internal class NavigationController(
     private val productRepository: ProductRepository,
     private val copy: ProductCopy,
     private val mutationIntents: MutationIntentStore,
+    private val badges: com.bookclub.app.feature.badges.state.BadgesStore,
     host: NavigationHost,
 ) : NavigationHost by host {
     private val mutableState = store.mutableState
@@ -55,6 +56,7 @@ internal class NavigationController(
     }
 
     fun openDetail(route: AppRoute) {
+        badges.clearSelection()
         val target = route.clubIdOrNull()
         val rejected = target != null && target in mutableState.value.product.clubs.departedClubIds
         if (!rejected && route !is AppRoute.ClubInvitations) discardSettingsReturn()
@@ -93,11 +95,6 @@ internal class NavigationController(
                 selectedTab = selectedTab,
                 detailRoute = route,
                 detailBackStack = history,
-                product = current.product.copy(
-                    badges = current.product.badges.copy(
-                        selectedId = null,
-                    )
-                ),
             )
         }
         when (route) {
@@ -133,6 +130,7 @@ internal class NavigationController(
     }
 
     fun closeDetail() {
+        badges.clearSelection()
         if (mutableState.value.detailRoute == AppRoute.CreateClub) {
             mutationIntents.abandon(clubCreateIntent())
         }
@@ -145,22 +143,12 @@ internal class NavigationController(
             settingsReturnClubId = null
             popped.copy(
                 product = popped.product.copy(
-                    badges = popped.product.badges.copy(selectedId = null),
                     sheet = reopenSettingsFor?.let { ProductSheet.ClubSettings(it) } ?: popped.product.sheet,
                 ),
             )
         }
     }
 
-    fun selectBadge(id: String) {
-        mutableState.update { current ->
-            val badges = current.product.badges
-            if (badges.items.none { it.id == id }) current
-            else current.copy(product = current.product.copy(badges = badges.copy(
-                selectedId = if (badges.selectedId == id) null else id,
-            )))
-        }
-    }
 
     fun showSheet(sheet: ProductSheet) {
         val presentedSheet = mutableState.value.product.sheet
@@ -297,29 +285,9 @@ internal class NavigationController(
                 )
                 else -> clubs
             }
-            val account = when (sheet) {
-                ProductSheet.EditName -> current.product.account.copy(
-                    isEditingName = false,
-                    draftName = "",
-                    profileError = null,
-                )
-                ProductSheet.EditAvatar -> current.product.account.copy(profileError = null)
-                ProductSheet.ChangePassword -> current.product.account.copy(
-                    isChangingPassword = false,
-                    resetMessage = null,
-                    resetFailed = false,
-                )
-                ProductSheet.DeleteAccount -> current.product.account.copy(
-                    isConfirmingDelete = false,
-                    deletePassword = "",
-                    deleteError = null,
-                )
-                else -> current.product.account
-            }
             val previous = current.product.sheetBackStack.lastOrNull()
             current.copy(
                 product = current.product.copy(
-                    account = account,
                     clubs = clubs,
                     sheet = previous,
                     sheetBackStack = if (previous == null) emptyList()

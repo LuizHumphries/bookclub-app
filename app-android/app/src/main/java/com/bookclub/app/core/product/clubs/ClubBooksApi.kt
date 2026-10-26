@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product.clubs
 
+import com.bookclub.app.feature.badges.models.*
+
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.ProductRepository.Companion.MAX_PAGES

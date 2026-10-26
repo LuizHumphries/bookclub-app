@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.bookclub.app.app.SessionViewModel
+import com.bookclub.app.feature.push.services.AndroidNotificationPermissionRuntime
 import com.bookclub.app.feature.age.ForegroundActivityHolder
 import com.bookclub.app.feature.age.PlayAgeSignalsProvider
 import com.bookclub.app.core.legal.LegalAccessConfiguration
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     private var timeZoneReceiverRegistered = false
+    private var unbindNotificationPermission: (() -> Unit)? = null
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
@@ -46,6 +48,7 @@ class MainActivity : ComponentActivity() {
             // Permission acceptance/denial is the lifecycle boundary for the existing
             // account-scoped synchronizer. The first-launch prompt itself never grants
             // server consent.
+            (sessionViewModel.pushSettingsModel.runtime as? AndroidNotificationPermissionRuntime)?.completeRequest(notificationsPermissionGranted())
             sessionViewModel.onAppResume(notificationsPermissionGranted())
         }
     }
@@ -70,8 +73,12 @@ class MainActivity : ComponentActivity() {
                 mutationIntents = dependencies.mutationIntentStore,
                 pushTokenSynchronizer = dependencies.pushTokenSynchronizer,
                 ageSignalProvider = PlayAgeSignalsProvider(applicationContext),
+                notificationRuntime = AndroidNotificationPermissionRuntime(applicationContext),
             ),
         )[SessionViewModel::class.java]
+        unbindNotificationPermission = (sessionViewModel.pushSettingsModel.runtime as? AndroidNotificationPermissionRuntime)?.bindRequest {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NotificationPermissionRequestCode)
+        }
         dependencies.apiClient.onSessionInvalidated = { requestToken ->
             sessionViewModel.invalidateSession(requestToken)
         }
@@ -93,6 +100,14 @@ class MainActivity : ComponentActivity() {
                     entitlementStore = sessionViewModel.entitlementStore,
                     readingInsightsStore = sessionViewModel.readingInsightsStore,
                     libraryImportStore = sessionViewModel.libraryImportStore,
+                    accountModel = sessionViewModel.accountTabViewModel,
+                    appSettings = sessionViewModel.appSettings,
+                    authService = sessionViewModel.authService,
+                    taskScope = sessionViewModel.taskScope,
+                    badgesStore = sessionViewModel.badgesStore,
+                    pushSettingsModel = sessionViewModel.pushSettingsModel,
+                    sessionIsMemoryOnly = sessionViewModel.authService.sessionIsMemoryOnly,
+                    onSignOut = sessionViewModel::signOutAccount,
                 )
             }
         }
@@ -137,14 +152,19 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        unbindNotificationPermission?.invoke()
+        unbindNotificationPermission = null
+        super.onDestroy()
+    }
+
     private fun requestFirstLaunchNotificationPermission(): Boolean {
-        val dependencies = (application as BookclubApplication).dependencies
         return when (
             firstLaunchNotificationPermissionAction(
                 apiLevel = Build.VERSION.SDK_INT,
                 postNotificationsPermissionGranted = postNotificationsPermissionGranted(),
-                promptAttempted = dependencies.preferences.notificationPermissionPromptV1Attempted(),
-                claimPrompt = dependencies.preferences::claimNotificationPermissionPromptV1,
+                promptAttempted = sessionViewModel.appSettings.notificationPermissionPromptV1Attempted,
+                claimPrompt = sessionViewModel.appSettings::claimNotificationPermissionPromptV1,
                 requestPermission = { requestPermissions(
                     arrayOf(Manifest.permission.POST_NOTIFICATIONS),
                     NotificationPermissionRequestCode,

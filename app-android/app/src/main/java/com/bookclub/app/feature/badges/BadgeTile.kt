@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -12,8 +14,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.badges.BadgeDefinition
-import com.bookclub.app.core.product.badges.BadgeFamilyProgress
+import com.bookclub.app.feature.badges.models.BadgeDefinition
+import com.bookclub.app.feature.badges.models.BadgeFamilyProgress
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubBadgeMetric
 import com.bookclub.app.ui.theme.BookclubSpace

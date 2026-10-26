@@ -6,7 +6,7 @@ Account settings consumed by multiple features live in iOS `Bookclub/Core/Settin
 | Type | iOS | Android |
 | --- | --- | --- |
 | `EngagementSettings` | `Core/Settings/EngagementSettings.swift` | `core/settings/EngagementSettings.kt` |
-| `EngagementSettingsService` | `Core/Settings/EngagementSettingsService.swift` | Methods on `core/product/badges/BadgesApi` |
+| `EngagementSettingsService` | `Core/Settings/EngagementSettingsService.swift` | `core/settings/EngagementSettingsService.kt` |
 | `ReadingTimeZoneSynchronizer` | `Core/Settings/ReadingTimeZoneSynchronizer.swift` | `core/settings/ReadingTimeZoneSynchronizer.kt` |
 
 Reading timezone is an account-wide setting used to bucket timestamps for streaks and other
@@ -31,8 +31,17 @@ ios: Core/Settings
 android: core/settings
 EngagementSettings <-> EngagementSettings
 ReadingTimeZoneSynchronizer <-> ReadingTimeZoneSynchronizer
-ios-only: EngagementSettingsService - Android exposes these operations on BadgesApi and implements them in BadgesRepository
-ios-only: EngagementSettingsRequest - Android constructs the PATCH payload in BadgesRepository
+EngagementSettingsService <-> EngagementSettingsService
+ios-only: EngagementSettingsRequest - Android constructs the typed-service PATCH payload inline
 android-only: AppIconManager - platform launcher icon selection
 android-only: AppPreferences - Android account-scoped and local preferences
 ```
+
+PushSettingsModel uses the paired EngagementSettingsService for notification/changelog updates.
+The existing ReadingTimeZoneSynchronizer is shared with reading operations, retaining its original
+ProductRepository adapter and cache; this migration does not create a second timezone authority.
+
+The root `AppSettings` counterpart owns language, appearance, launcher icon and the device's
+one-time notification-prompt claim. Account reads that typed object through `LocalAppSettings`,
+the Compose equivalent of SwiftUI's environment. Preference serialization and launcher component
+activation remain Android adapters; their stored keys are retained for installed readers.

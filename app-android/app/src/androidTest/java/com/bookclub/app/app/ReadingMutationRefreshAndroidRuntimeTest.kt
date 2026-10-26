@@ -218,6 +218,13 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                                 entitlementStore = viewModel.entitlementStore,
                                 readingInsightsStore = viewModel.readingInsightsStore,
                                 libraryImportStore = viewModel.libraryImportStore,
+                                accountModel = viewModel.accountTabViewModel,
+                                pushSettingsModel = viewModel.pushSettingsModel,
+                                appSettings = viewModel.appSettings,
+                                authService = viewModel.authService,
+                                taskScope = viewModel.taskScope,
+                                badgesStore = viewModel.badgesStore,
+                                onSignOut = viewModel::signOutAccount,
                             )
                         }
                     }

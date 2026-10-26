@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+
 import com.bookclub.app.R
 
 internal val badgeArtworkResourceIDs = mapOf(

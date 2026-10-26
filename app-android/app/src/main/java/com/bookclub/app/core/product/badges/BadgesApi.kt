@@ -7,8 +7,6 @@ import com.bookclub.app.core.product.streak.*
 import com.bookclub.app.core.settings.EngagementSettings
 
 interface BadgesApi {
-    suspend fun getBadges(): BadgesResponse
-
     suspend fun getReadingStats(): ReadingStats
 
     /** Days with activity in [from, to] (inclusive, at most 62 days), in the reader's timezone. */
@@ -26,5 +24,4 @@ interface BadgesApi {
         mutationId: String = mutationId(),
     ): EngagementSettings
 
-    suspend fun markBadgeSeen(badgeId: String, mutationId: String): BadgeSeenReceipt
 }

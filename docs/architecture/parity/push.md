@@ -36,8 +36,9 @@ wiring edits. Folder slots match iOS (`models/`, `services/`, `state/`). Renames
 `InstallationIdProvider` -> `PushInstallationIDProviding`, `FirebaseInstallationIdProvider` ->
 `FirebasePushInstallationIDProvider`. `PushDestination`, `PushSessionBinding` and the ID-provider
 interface were split into their own files (one type per file). Tests moved to
-`src/test/.../feature/push/{models,services}`. The Android `PushController` (iOS `PushSettingsModel`) carries notification preferences, consent
-and changelog-acknowledge logic. The account-settings contract is shared across features and lives
+`src/test/.../feature/push/{models,services}`. The Android `PushSettingsModel` owns notification preference state, consent synchronization
+and changelog acknowledgement; it reads the typed AuthService session and receives the shared
+ReadingTimeZoneSynchronizer. It does not read or write global AccountUiState. The account-settings contract is shared across features and lives
 in iOS `Core/Settings` and Android `core/settings`.
 There is no push UI on either platform.
 
@@ -50,7 +51,7 @@ notification-settings snapshot cannot restore an older account timezone.
 - iOS `PushInstallationSynchronizer` is split into `+Synchronize/+Remove/+Journal/+OperationGate`
   extensions; Android keeps it in one file (429 lines).
 - iOS `PushSettingsModel` is split into `+Load/+Changelog/+Preferences/+Updates`; Android
-  `PushController` stays one file.
+  `PushSettingsModel` currently keeps those same method groups on its Kotlin state owner; there is no delegating PushController or global account-state copy.
 - iOS request/error models (`PushInstallationRequest`, errors) and the
   `PushCredentialStore` family have no Android file: Android builds the JSON inline in the
   synchronizer and uses `core/security` `CredentialStore`.
@@ -66,13 +67,23 @@ file stems.
 ios: Features/Push
 android: feature/push
 PushNotificationCoordinator <-> BookclubMessagingService
-PushSettingsModel <-> PushController
+PushSettingsModel <-> PushSettingsModel
 PushPayload <-> PushPayload
 PushDestination <-> PushDestination
 PushSyncResult <-> PushSyncResult
 PushInstallationSynchronizer <-> PushInstallationSynchronizer
+NotificationPermissionRuntime <-> NotificationPermissionRuntime
 PushInstallationIDProviding <-> PushInstallationIDProviding
 FirebasePushInstallationIDProvider <-> FirebasePushInstallationIDProvider
 ios-only: BookclubAppDelegate - UIKit delegate hook for APNs registration; Android registers BookclubMessagingService through the manifest
+android-only: AndroidNotificationPermissionRuntime - Activity POST_NOTIFICATIONS request/result bridge; iOS uses its notification coordinator
 android-only: PushSessionBinding - Android passes the session identity to the synchronizer as a value; iOS reads it from the session gate
 ```
+
+`disableBeforeSignOut` closes a feature-owned fence before awaiting installation deletion. UI
+mutations and foreground/mapping callbacks observe that fence; `finishSignOutAttempt` reopens it
+after an account signout returns. Account/session replacement clears pending feature work. Native
+permission results are captured locally and published only after checking the account/session so a
+late permission answer cannot update a replacement account. Permission status is separate from
+installation consent; Android requests only POST_NOTIFICATIONS and existing FID registration
+remains inside PushInstallationSynchronizer.

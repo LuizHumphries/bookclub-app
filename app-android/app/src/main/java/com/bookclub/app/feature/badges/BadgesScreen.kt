@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -20,7 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
-import com.bookclub.app.app.BadgesLoadState
+import com.bookclub.app.feature.badges.state.BadgesLoadState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.app.BookclubActions

@@ -1,18 +1,20 @@
 # Account (Android)
 
-Package `com.bookclub.app.feature.account`; verbatim move of `AccountScreen.kt` and `LegalAccess.kt` (verify_split: 0 removed, 0 added), one composable per file.
+The account feature mirrors `Features/Account` on iOS. `AccountTabView` receives the same typed inputs in the same order; it does not receive `BookclubUiState` or `BookclubActions`. Its components live under `feature/account/components`, matching the Swift `Components` slot.
 
-| Composable | File |
+| Owner | Responsibility |
 | --- | --- |
-| `AccountScreen` | `AccountScreen.kt` (state owner, about 270 lines) |
-| `AccountDataExportGroup` | `AccountDataExportGroup.kt` (verified recipient, format picker, server status and cooldown) |
-| `AccountExportController` | `AccountExportController.kt` (session-bound status restore and single request lifecycle) |
-| `AccountExportApi`, `AccountExportRepository` | `core/product/accountexport/AccountExportApi.kt` (strict authenticated transport) |
-| `IdentityHeader` (+ private `IdentityDetails`), `VerificationBadge` | same-named files (iOS names) |
-| `ProfileGroup`, `SecurityGroup`, `PreferencesGroup`, `ChoiceRow` | same-named files |
-| `NotificationsGroup`, `NotificationCategoryRow` | same-named files |
-| `AccountSheet` | Host that dispatches to `EditNameSheet`, `ChangePasswordSheet`, `DeleteAccountSheet` (same-named files) |
-| `LegalGroup`, `LegalAccessLinks`, `LegalLink` | same-named files |
-| `openExternalDestination` | `ExternalDestination.kt` |
+| `AccountTabViewModel` | Profile/name/avatar requests, signed-in verification and confirmation state, password-reset mail, deletion, sign-out, and export recovery |
+| `AccountExportService` / `AccountExportServicing` | Strict authenticated export GET/POST; format and mutation ID only, no editable delivery recipient |
+| `core/auth/AuthService` | Typed access to the shell's existing `AuthRepository` and authoritative user/session generation; accepted-user, signed-out, and captured-account-deletion callbacks |
+| `feature/push/state/PushSettingsModel` | Notification preferences, load/mutation/session lifetimes, changelog acknowledgement and sign-out fence |
+| `core/settings/EngagementSettingsService` | Typed preferences/timezone/changelog transport; protection defaults remain server-owned |
+| `AccountTabView` | Identity, profile, perks, security, optional notification/protection groups, preferences, legal, export, danger; account sheets and entry load |
+| `components/AccountAvatarSheet` | Optimistic draft selection, failed-save rollback, accepted-save toast and dismissal |
+| `AccountSheet` | Compose native modal/dismiss/scroll/IME adapter, with no account state or action routing |
 
-No behavior, copy, layout or accessibility change. The Literary page backdrop parity assertion now reads `feature/account/AccountScreen.kt`.
+`SessionViewModel` constructs the account/push owners and supplies the existing session callbacks. It does not mirror their fields into a global account state. Every authenticated session transition clears those feature lifetimes; accepted profile updates keep the same session generation. The same reading-timezone synchronizer serves reading and push opt-in; notification permission is supplied by the native runtime, and registration/consent durability remains in `PushInstallationSynchronizer`.
+
+The old `AccountController`, `AccountExportController`, `PushController`, `AccountUiState`, and delegated `core/product/accountexport` transport are removed. The signed-out `AuthController`, `AccountVerificationController`, `AuthFormWriter`, and composition root still use the existing auth shell; that is a separate remaining ownership migration, not a platform requirement or an account-host parity exception.
+
+Boundary proof is owned by `AccountTabViewModelTests`, `AccountExportServiceTests`, and `PushSettingsModelTests`. Existing transport, reading-timezone, and push-registration tests retain their distinct contracts. Native sheets, Activity permission delivery, and the shared shell still require integration compilation and device flows; a model unit pass does not establish those boundaries.

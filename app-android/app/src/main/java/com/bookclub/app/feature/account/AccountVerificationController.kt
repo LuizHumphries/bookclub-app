@@ -26,26 +26,8 @@ internal class AccountVerificationController(
 ) {
     private val mutableState = store.mutableState
     private val viewModelScope = store.scope
-    private val updateAccountState = store::updateAccountState
 
     internal var resendCooldownJob: Job? = null
-
-    fun sendVerificationEmail() {
-        updateAccountState { it.copy(isSendingVerification = true, verificationMessage = null) }
-        viewModelScope.launch {
-            val result = repository.requestEmailVerification()
-            updateAccountState {
-                it.copy(
-                    isSendingVerification = false,
-                    verificationMessage = if (result is ApiResult.Success) {
-                        copy.text("verifyEmailSent", mutableState.value.language)
-                    } else {
-                        authMessages.apiMessage((result as ApiResult.Failure).failure, mutableState.value.language)
-                    },
-                )
-            }
-        }
-    }
 
     /** Resends the signed-out verification email without exposing an account lookup. */
     fun resendEmailVerification() {

@@ -73,7 +73,12 @@ BadgeAwardSparkles <-> BadgeAwardSparkles
 BadgeAssetCatalog <-> BadgeAssetCatalog
 BadgesLoadingState <-> BadgesLoadingState
 BadgesFailureState <-> BadgesFailureState
-BadgesStore <-> BadgesController
+BadgesStore <-> BadgesStore
+BadgesLoadState <-> BadgesLoadState
+BadgesStore+Publishing <-> BadgesStore+Publishing
+BadgesStore+Seen <-> BadgesStore+Seen
+BadgeService <-> BadgeService
+BadgeModels <-> BadgeModels
 BadgeDisplayState+Presentation <-> BadgePresentation
 BadgeDecorativePreview <-> BadgeDecorativePreview
 ios-only: BadgesEmptyState - Android renders the empty collection inside BadgeCollection
@@ -81,3 +86,11 @@ ios-only: BadgesSessionLostState - Android routes session loss through the shell
 android-only: BadgeAwardCarouselCard - Android hosts the paged award carousel in a card; iOS pages inside BadgeAwardModal
 android-only: BadgeMedallionArt - Android draws the medallion art and shine in a leaf; iOS draws them inline in BadgeMedallion
 ```
+
+The session-owned Android `BadgesStore` now owns collection reads, queue presentation,
+seen acknowledgements, retry identities and account/session fences directly. It uses the same
+account-scoped pending-mutation journal as Library. The former `BadgesController` is removed.
+Its `Snapshot`/read-only `StateFlow` is the native observation adapter; the legacy shell's badges
+value is derived from that flow and has no independent command or loading owner. Android retains
+the ViewModel across authentication boundaries, so binding another account resets the projection
+and advances the response generation; iOS constructs a new session-owned store.

@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product.reactions
 
+import com.bookclub.app.feature.badges.models.*
+
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.product.ProductRepository.Companion.MAX_PAGES
 import com.bookclub.app.core.product.ProductRepository.Companion.mutationId

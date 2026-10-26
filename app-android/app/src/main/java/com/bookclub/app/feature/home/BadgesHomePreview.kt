@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.app.AppRoute
-import com.bookclub.app.app.BadgesLoadState
+import com.bookclub.app.feature.badges.state.BadgesLoadState
 import com.bookclub.app.app.BadgesUiState
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy

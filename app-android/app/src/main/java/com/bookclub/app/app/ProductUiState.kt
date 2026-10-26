@@ -1,12 +1,13 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.feature.badges.state.BadgesLoadState
+
 import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
 import com.bookclub.app.core.product.clubs.ClubInvitation
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.clubs.ClubSummary
-import com.bookclub.app.core.product.badges.BadgeDefinition
-import com.bookclub.app.core.settings.EngagementSettings
+import com.bookclub.app.feature.badges.models.BadgeDefinition
 import com.bookclub.app.core.product.clubs.IssuedClubInvitation
 import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
@@ -21,47 +22,22 @@ import com.bookclub.app.core.product.safety.SafetyReportReceipt
 import com.bookclub.app.core.product.safety.SafetyReportReason
 import com.bookclub.app.core.product.safety.SafetyReportTarget
 import com.bookclub.app.core.product.userbook.AnnotationKind
-import com.bookclub.app.core.product.badges.BadgeFamilyProgress
+import com.bookclub.app.feature.badges.models.BadgeFamilyProgress
 import com.bookclub.app.core.product.streak.ReadingCalendarDay
 import com.bookclub.app.core.product.streak.ReadingStats
 import com.bookclub.app.feature.readinggoal.models.ReadingGoalSnapshot
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalUiState
 
-enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
 
 enum class PastReadReviewsLoadState { Idle, Loading, Loaded, Refreshing, Failed }
 
-/** Tracks badge awards already presented during the current authenticated session. */
-internal class BadgeAwardTracker {
-    private val presentedIds = mutableSetOf<String>()
-
-    fun unseenAwards(items: List<BadgeDefinition>): List<BadgeDefinition> = items
-        .distinctBy(BadgeDefinition::id)
-        .filter { it.earnedAt != null && it.seenAt == null && it.id !in presentedIds }
-
-    fun markPresented(id: String): Boolean {
-        return presentedIds.add(id)
-    }
-
-    fun isPresented(id: String): Boolean = id in presentedIds
-
-    fun presentedIds(items: List<BadgeDefinition>): Set<String> = items
-        .map(BadgeDefinition::id)
-        .filter(presentedIds::contains)
-        .toSet()
-
-    fun clear() {
-        presentedIds.clear()
-    }
-}
-
 data class BadgesUiState(
-    val items: List<com.bookclub.app.core.product.badges.BadgeDefinition> = emptyList(),
-    val families: List<com.bookclub.app.core.product.badges.BadgeFamilyProgress> = emptyList(),
+    val items: List<com.bookclub.app.feature.badges.models.BadgeDefinition> = emptyList(),
+    val families: List<com.bookclub.app.feature.badges.models.BadgeFamilyProgress> = emptyList(),
     val state: BadgesLoadState = BadgesLoadState.Idle,
     val selectedId: String? = null,
     val errorMessage: String? = null,
-    val awardQueue: List<com.bookclub.app.core.product.badges.BadgeDefinition> = emptyList(),
+    val awardQueue: List<com.bookclub.app.feature.badges.models.BadgeDefinition> = emptyList(),
     val isAwardPresented: Boolean = false,
 )
 
@@ -97,47 +73,6 @@ data class StreakUiState(
     val today: java.time.LocalDate
         get() = stats?.asOfDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
             ?: java.time.LocalDate.now()
-}
-
-data class AccountUiState(
-    val message: String? = null,
-    val messageIsError: Boolean = false,
-    val isEditingName: Boolean = false,
-    val draftName: String = "",
-    val isUpdatingProfile: Boolean = false,
-    val profileError: String? = null,
-    val isSendingVerification: Boolean = false,
-    val verificationMessage: String? = null,
-    val isChangingPassword: Boolean = false,
-    val isSendingResetLink: Boolean = false,
-    val resetMessage: String? = null,
-    val resetFailed: Boolean = false,
-    val isConfirmingDelete: Boolean = false,
-    val deletePassword: String = "",
-    val deletePasswordVisible: Boolean = false,
-    val isDeleting: Boolean = false,
-    val deleteError: String? = null,
-    val sessionIsMemoryOnly: Boolean = false,
-    val accountExportRequest: com.bookclub.app.core.product.accountexport.AccountExportRequest? = null,
-    val isLoadingAccountExport: Boolean = false,
-    val isRequestingAccountExport: Boolean = false,
-    val accountExportNeedsStatusRefresh: Boolean = true,
-    val accountExportError: AccountExportError? = null,
-    val engagementSettings: EngagementSettings? = null,
-    val isLoadingEngagementSettings: Boolean = false,
-    val isUpdatingEngagementSettings: Boolean = false,
-    val notificationsEnabled: Boolean = false,
-    val notificationsPermissionGranted: Boolean = true,
-    val notificationsAvailable: Boolean = true,
-    val notificationError: String? = null,
-    val isChangelogDialogPresented: Boolean = false,
-    val changelogAcknowledgementError: String? = null,
-    val isChangelogAcknowledging: Boolean = false,
-)
-
-enum class AccountExportError {
-    StatusUnavailable,
-    RequestFailed,
 }
 
 data class LibraryUiState(
@@ -310,10 +245,6 @@ data class ClubsUiState(
 
 sealed interface ProductSheet {
     data class Page(val userBookId: String) : ProductSheet
-    data object EditName : ProductSheet
-    data object EditAvatar : ProductSheet
-    data object ChangePassword : ProductSheet
-    data object DeleteAccount : ProductSheet
     data object ClubLimit : ProductSheet
     data object EnterClub : ProductSheet
     data class AuthorBooks(val author: String) : ProductSheet
@@ -353,7 +284,6 @@ sealed interface ProductSheet {
 }
 
 data class ProductUiState(
-    val account: AccountUiState = AccountUiState(),
     val library: LibraryUiState = LibraryUiState(),
     val search: SearchUiState = SearchUiState(),
     /** Keyed by book id, shared by the search detail and the personal book screen. */

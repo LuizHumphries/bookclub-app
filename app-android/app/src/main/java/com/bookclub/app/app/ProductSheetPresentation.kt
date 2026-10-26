@@ -8,9 +8,6 @@ import com.bookclub.app.app.ProductSheet
  */
 internal val ProductSheet.opensExpanded: Boolean
     get() = when (this) {
-        ProductSheet.EditName,
-        ProductSheet.EditAvatar,
-        ProductSheet.ChangePassword,
         ProductSheet.ClubLimit,
         ProductSheet.EnterClub,
         is ProductSheet.ClubInvite,
@@ -22,7 +19,6 @@ internal val ProductSheet.opensExpanded: Boolean
         is ProductSheet.DeleteReading,
         is ProductSheet.RemoveBook -> false
 
-        ProductSheet.DeleteAccount,
         is ProductSheet.Page,
         is ProductSheet.AuthorBooks,
         ProductSheet.ClubRulesInfo,

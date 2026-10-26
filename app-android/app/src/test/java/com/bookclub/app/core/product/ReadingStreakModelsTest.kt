@@ -1,6 +1,6 @@
 package com.bookclub.app.core.product
 
-import com.bookclub.app.core.product.badges.BadgeFamily
+import com.bookclub.app.feature.badges.models.BadgeFamily
 import com.bookclub.app.core.product.streak.FlameTier
 import com.bookclub.app.core.product.streak.ReadingCalendar
 import com.bookclub.app.core.product.streak.ReadingStats

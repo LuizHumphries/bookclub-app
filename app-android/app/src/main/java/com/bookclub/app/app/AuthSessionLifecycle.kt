@@ -1,5 +1,7 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.feature.badges.state.BadgesLoadState
+
 import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.core.auth.AuthResult
 import com.bookclub.app.core.auth.AuthUser
@@ -39,30 +41,13 @@ internal class AuthSessionLifecycle(
         viewModelScope.launch { applyAuthResult(repository.restoreSession()) }
     }
 
-    fun signOut() {
-        if (mutableState.value.form.isSubmitting) return
+    fun prepareSignOut() {
         pendingInvitationToken = null
         queuedInvitationToken = null
         pendingPush = null
         invitationAuthenticationHandoffs.clear()
         clearPendingCompletionCorrections()
         mutationIntents.clear()
-        setSubmitting(true)
-        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
-        val capturedSessionGeneration = sessionGeneration
-        viewModelScope.launch {
-            accountID?.let {
-                pushTokenSynchronizer?.disable(it, pushSessionBinding(it, capturedSessionGeneration))
-            }
-            if (accountID != null && !isCurrentPushSession(accountID, capturedSessionGeneration)) {
-                return@launch
-            }
-            val result = repository.signOut()
-            if (accountID != null && !isCurrentPushSession(accountID, capturedSessionGeneration)) {
-                return@launch
-            }
-            applyAuthResult(result)
-        }
     }
 
     /**
@@ -118,17 +103,6 @@ internal class AuthSessionLifecycle(
                     age = AgeUiState(age = result.age),
                     reactions = ReactionsUiState(),
                     product = current.product.copy(
-                        account = current.product.account.copy(
-                            sessionIsMemoryOnly = repository.sessionIsMemoryOnly,
-                            engagementSettings = null,
-                            isLoadingEngagementSettings = false,
-                            isUpdatingEngagementSettings = false,
-                            isChangelogDialogPresented = false,
-                            changelogAcknowledgementError = null,
-                            isChangelogAcknowledging = false,
-                            notificationsEnabled = false,
-                            notificationError = null,
-                        ),
                         library = current.product.library.copy(isInitialLoad = !productHasLoaded),
                         communityNotes = emptyMap(),
                         clubs = current.product.clubs.copy(settingsDraft = null),
@@ -169,7 +143,7 @@ internal class AuthSessionLifecycle(
             loadEntitlements(force = true)
             loadUnlockedRetrospectivaYears()
             loadEngagementSettings()
-            synchronizePush(mutableState.value.product.account.notificationsPermissionGranted)
+            synchronizePush(false)
             pendingInvitationToken?.let(::openInvitation)
             pendingInvitationToken = null
             pendingPush?.let(::openPush)
