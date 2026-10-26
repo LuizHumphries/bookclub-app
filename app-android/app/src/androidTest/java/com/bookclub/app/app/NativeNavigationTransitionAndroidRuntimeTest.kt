@@ -153,7 +153,9 @@ class NativeNavigationTransitionAndroidRuntimeTest {
             }
             compose.onNode(hasText(copy.text("clubInviteJoinAction", language)) and hasClickAction()).performClick()
             compose.waitUntil(10_000) { vm.shellNavigation.path == listOf(AppRoute.Club(CLUB_ID)) }
-            compose.onNodeWithText(copy.text("clubJoinedToast", language, parameters = mapOf("clubName" to "Shared Readers")))
+            compose.onNode(hasText(copy.text("clubInviteJoinAction", language)) and hasClickAction()).assertDoesNotExist()
+            compose.onNodeWithText(copy.text("clubJoinedToast", language, parameters = mapOf("clubName" to "Shared Readers")),
+                useUnmergedTree = true)
                 .assertIsDisplayed()
             assertEquals(1, fixture.requestCount("POST", "/v1/club-invitations/$token/accept"))
             assertNull(vm.invitationCoordinator.pendingInvitation)

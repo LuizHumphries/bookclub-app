@@ -126,6 +126,10 @@ internal fun SignedInApp(
     val badgeState by badgesStore.snapshots.collectAsState()
     val entitlementState by entitlementStore.state.collectAsState()
     val entitlementSnapshot = entitlementState.snapshot
+    val insightsState by readingInsightsStore.state.collectAsState()
+    val canOpenRetrospectiva = remember(
+        readingInsightsStore, entitlementSnapshot?.perks?.retrospectiva, insightsState.unlockedYears,
+    ) { readingInsightsStore.canOpenRetrospectiva }
     val libraryState by libraryStore.state.collectAsState()
     val searchState by searchModel.state.collectAsState()
     val auth = LocalAuthService.current
@@ -189,12 +193,12 @@ internal fun SignedInApp(
         entitlementSnapshot?.perks?.advancedStats,
         entitlementSnapshot?.perks?.retrospectiva,
         entitlementSnapshot?.perks?.libraryImport,
-        readingInsightsStore.canOpenRetrospectiva,
+        canOpenRetrospectiva,
     ) {
         navigation.path = navigation.path.filterNot { route ->
             when (route) {
                 AppRoute.AdvancedStats -> entitlementSnapshot?.perks?.advancedStats != true
-                AppRoute.Retrospectiva -> !readingInsightsStore.canOpenRetrospectiva
+                AppRoute.Retrospectiva -> !canOpenRetrospectiva
                 AppRoute.LibraryImport -> entitlementSnapshot?.perks?.libraryImport != true
                 else -> false
             }
@@ -233,7 +237,7 @@ internal fun SignedInApp(
                         model = accountModel, pushSettingsModel = pushSettingsModel, badges = badgesStore,
                         onOpenBadges = { if (isCurrentRoute()) actions.openDetail(AppRoute.Badges()) },
                         legalAccess = legalAccess,
-                        canOpenRetrospectiva = readingInsightsStore.canOpenRetrospectiva,
+                        canOpenRetrospectiva = canOpenRetrospectiva,
                         canImportLibrary = entitlementSnapshot?.perks?.libraryImport == true,
                         onOpenRetrospectiva = { if (isCurrentRoute()) actions.openDetail(AppRoute.Retrospectiva) },
                         onOpenLibraryImport = { if (isCurrentRoute()) actions.openDetail(AppRoute.LibraryImport) },
