@@ -1,22 +1,11 @@
-# Navigation and sheets controller (Android)
+# Native navigation and session adapters
 
-`SessionViewModel` delegates `navigate`, `openDetail`, `closeDetail`, `selectBadge`, `showSheet`, the sheet dismissals, `closeAllSheets`, `abandonMutationForSheet`, `clearAcceptedClubFeedback` and the settings-return club id to `app/NavigationController`. `reportSafetyConcern`, `submitSafetyReport` and `clearSafetyReportError` live in `app/SafetyReportController` (host: `SafetyReportHost`, which `NavigationHost` extends so the ViewModel reuses one host object).
+The current iOS AppShellNavigationState and AppShellView navigation concerns define signed-in navigation behavior. Android `app/navigation/AppShellNavigationState.kt` owns the selected tab, Library filter/requested state and route path. Feature views receive their source-shaped callbacks and models; they do not receive the former whole-app state/actions interface.
 
-- Moved verbatim with the same private member names. The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
-- Loads that belong to other features (badges, club, shared reading, invitations, reactions, hydrate), the queued-invitation presenter, book-picker abandonment, the auth-screen generation, password-reset flag, search jobs and generations, the club book search gate and the invitation handoff set reach the controller through `NavigationHost`.
-- `showSheet`, `openDetail`, `closeAllSheets` delegates, the `authorSearchJob` and `settingsReturnClubId` properties gained explicit types to break Kotlin type-inference cycles. No behavior effect.
-- verify_split against `HEAD` (`--ignore-visibility`): 1 removed (the retyped `authorSearchJob` property); added lines are only constructor, delegate and wiring declarations.
+`app/NavigationController.kt` now adapts auth-form navigation and shell push/pop. It clears badge selection for detail pushes/pops, deduplicates the current destination and delegates personal-book opening to the canonical shell navigation state. The old generic sheet host, SafetyReportController/Host, NavigationHost and SessionSignOutReset are no longer live owners. Feature sheets, reports and request work belong to the corresponding feature models/components.
 
-## Session lifecycle and links (Android)
+`NativeNavigationTransition.kt` and `NativeRouteStateRegistry.kt` supply native navigation-entry identity, saveable state, ViewModelStore retention and shared-bound transitions. Their live route predicate fences callbacks from an outgoing view even before that view is disposed. Retaining a view's state across a push does not authorize an old callback to redirect a newer route.
 
-`SessionViewModel` also delegates the session lifecycle to types in `app/`. Bodies moved verbatim; the ViewModel keeps one-line delegates and the `AccountHost` wiring.
+`AuthSessionLifecycle` adapts Android session restoration, confirmed loss and authenticated startup through `AuthSessionHost`; Streak precedes Goal at startup. A failed sign-out does not unbind the active mutation account. The typed `app/links/AppLinkCoordinator` concern files mirror iOS invitation identity, acceptance and authentication handoff responsibilities. `NativeAppLinkAdapter` translates Android Intent input to that coordinator and native push routing. Tokens remain in memory or protected credential storage, never ordinary preferences or logs.
 
-| Type | Owns |
-| --- | --- |
-| `AuthSessionLifecycle` | `restoreSession`, `signOut`, `invalidateSession`, `applyAuthResult`, `installAuthenticatedUser`; reaches feature loads and resets through `AuthSessionHost` |
-| `SessionSignOutReset` | the per-feature cancel and generation-clear block that ran on `AuthResult.SignedOut` (composition-root collaborator, not a controller) |
-| `AppLinkCoordinator` | `handleIntent`, `openInvitation`, `presentQueuedInvitationIfPossible`, `openPush`; reaches account and navigation through `AppLinkHost` |
-| `AppLinkState` | pending push, pending and queued invitation tokens, authentication hand-offs (plain shared state) |
-| `PushController.acknowledgeChangelog` | moved next to the other engagement and changelog logic |
-
-Reordering note: on sign-out the feature reset now runs as one block before the queued-token, hand-off and mutation-intent clears; those are synchronous and unobservable between each other.
+See [the app-shell lifecycle contract](appshell-android.md) for Search handoff, invitation feedback, badge dismissal, full-path perk pruning and refresh ownership. These are current behavior contracts; the earlier verbatim-split verification numbers described historical global controllers and are not validation of this migration.

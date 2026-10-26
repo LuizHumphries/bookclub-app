@@ -65,3 +65,8 @@ android-only: BadgePresentation - native immutable catalog/date/art-treatment fo
 ```
 
 The collection counter clears its child text semantics and supplies the source's one earned/total label. Home's feature button supplies its full source accessibility label as content description with a preserved native button action, rather than as an action hint. The collection-summary counter/spinner align on the first-text-baseline equivalent; native TalkBack/focus/motion proof remains part of the final UI gate.
+
+
+## Shell dismissal callbacks
+
+Award View all replaces the native path with the single Badges destination after the visible batch exits, matching AppShellView.dismissBadgeAward. Back returns to the source tab root rather than the old book/Club route. The native dismissal worker observes resumed state explicitly: a retained exit task that finishes while the Activity is paused must advance the queue and honor View all after resume. Existing account/session callback fences and the exact presented-ID batch remain in place. Native full-BookclubApp tests cover both callbacks through actual server badge/seen responses and the Activity lifecycle; execution and controlled regression proof are pending the final artifact.

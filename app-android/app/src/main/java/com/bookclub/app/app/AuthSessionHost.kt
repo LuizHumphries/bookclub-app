@@ -9,9 +9,8 @@ internal interface AuthSessionHost {
 
     fun loadBadges(force: Boolean = false)
 
-    fun loadStreak()
-
-    fun loadReadingGoal(force: Boolean = false)
+    /** Refresh streak first so the goal uses the profile's authoritative reading date. */
+    fun loadReadingState()
 
     fun loadEntitlements(force: Boolean = false)
 

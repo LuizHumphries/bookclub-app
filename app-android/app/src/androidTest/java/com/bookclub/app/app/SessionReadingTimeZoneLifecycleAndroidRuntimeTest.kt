@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bookclub.app.feature.library.store.book
+import java.time.LocalDate
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -24,6 +25,67 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SessionReadingTimeZoneLifecycleAndroidRuntimeTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test
+    fun initialReadingGoalWaitsForProfileStreakAndUsesItsAsOfYear() = runBlocking {
+        val deviceYear = LocalDate.now().year
+        val profileYear = deviceYear - 1
+        val fixture = ReadingFixture(
+            instrumentation.targetContext,
+            existingRecord = true,
+            failCompletion = false,
+            initialReadingGoalTarget = 12,
+            includeReadingGoalResponses = true,
+            readingStatsAsOfDate = "$profileYear-10-08",
+        )
+        fixture.holdReadingStatsResponse()
+        val owner = ViewModelStore()
+        lateinit var vm: SessionViewModel
+        instrumentation.runOnMainSync {
+            vm = fixture.newViewModel()
+            owner.put("session-initial-reading-order", vm)
+        }
+        try {
+            withTimeout(20_000) {
+                while (vm.state.value.session !is SessionState.Authenticated ||
+                    vm.libraryStore.book(USER_BOOK_ID) == null
+                ) delay(20)
+            }
+            assertTrue(
+                "Authenticated startup should reach and hold the profile stats request",
+                withContext(Dispatchers.IO) { fixture.awaitReadingStatsRequestStarted() },
+            )
+
+            instrumentation.waitForIdleSync()
+            assertEquals(deviceYear, vm.streakStore.today.year)
+            assertTrue(vm.readingGoalStore.loadingYears.isEmpty())
+            assertTrue(vm.readingGoalStore.viewsByYear.isEmpty())
+            assertEquals(0, fixture.requestCount("GET", "/v1/reading-goals/$profileYear"))
+            assertEquals(0, fixture.requestCount("GET", "/v1/reading-goals/$deviceYear"))
+
+            fixture.releaseReadingStatsResponse()
+            withTimeout(20_000) {
+                while (vm.streakStore.today.year != profileYear ||
+                    profileYear !in vm.readingGoalStore.viewsByYear ||
+                    vm.readingGoalStore.loadingYears.isNotEmpty()
+                ) delay(20)
+            }
+            instrumentation.waitForIdleSync()
+
+            assertEquals(profileYear, vm.streakStore.today.year)
+            assertEquals(1, fixture.requestCount("GET", "/v1/reading-goals/$profileYear"))
+            assertEquals(0, fixture.requestCount("GET", "/v1/reading-goals/$deviceYear"))
+            assertTrue(vm.readingGoalStore.loadingYears.isEmpty())
+            assertTrue(
+                fixture.requestIndex("GET", "/v1/reading-stats") <
+                    fixture.requestIndex("GET", "/v1/reading-goals/$profileYear"),
+            )
+        } finally {
+            fixture.releaseReadingStatsResponse()
+            instrumentation.runOnMainSync { owner.clear() }
+            fixture.close()
+        }
+    }
 
     @Test
     fun appResumeKeepsFailedTimeZoneRecoverableAndRetriesTheOrderedStores() = runBlocking {

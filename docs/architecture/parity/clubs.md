@@ -362,3 +362,8 @@ The canonical `Books/Models/SharedReadingClubBooksPresentation` / `books/models/
 Canonical tracked-page response paths (`APIClubListSummaryResponse.ViewerReading`, `APIClubReading`, `APIClubBookShared`, `APIClubLeaderboardEntry`) and ClubReading target/reader pages use KotlinLong for Swift64-bitInt. Review page/total-page metadata, leaderboard sums and Vault viewer-page inputs preserve that same width; pagination/capacity/count fields retain their separate boundedInt contracts. Actual ApiClient HTTP coverage exercises3,000,000,000 through summary→product, readings, merged shared Review and leaderboard responses; execution belongs to the final integrated gate. The retired Core Streak transport types/methods have no remaining production or test callers.
 
 The remaining source44 slots in Invitations loading, Member action icon, Settings Invitations link, book search status/action, book collection tabs and Rules info icon now use `tapTarget` rather than the former48 layout reservation. Clickable controls retain Compose's48dp expanded hit bounds; noninteractive skeleton/icon geometry has no touch-target reason to diverge.
+
+
+## Root invitation acceptance feedback
+
+The authenticated root invitation-sheet callback emits the same clubJoinedToast as the source before allowing the accepted Club route and navigating. The existing account/session and invitation-identity fences remain authoritative. The manual Clubs-sheet callback continues to own its own toast, avoiding a duplicate for that path. A full rendered-root regression stages an actual native invitation Intent, accepts through the real coordinator/service/HTTP path and checks the toast and resulting Club destination; final artifact execution remains pending.

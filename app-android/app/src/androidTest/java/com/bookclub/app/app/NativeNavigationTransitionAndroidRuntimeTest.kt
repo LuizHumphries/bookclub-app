@@ -1,5 +1,7 @@
 package com.bookclub.app.app
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -9,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.Lifecycle
 import com.bookclub.app.bookclubActions
 import com.bookclub.app.MainActivity
 import com.bookclub.app.core.copy.ProductCopy
@@ -17,7 +20,10 @@ import com.bookclub.app.core.copy.plannedYearAction
 import com.bookclub.app.core.copy.plannedYearFailed
 import com.bookclub.app.core.copy.plannedYearOption
 import com.bookclub.app.feature.library.store.book
+import com.bookclub.app.feature.clubs.services.reopenClub
+import com.bookclub.app.feature.clubs.services.club
 import com.bookclub.app.ui.theme.BookclubTheme
+import kotlinx.coroutines.launch
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -128,7 +134,8 @@ class NativeNavigationTransitionAndroidRuntimeTest {
                 vm.shellNavigation.selectedTab == AppTab.Search &&
                 vm.shellNavigation.path.lastOrNull() == AppRoute.PersonalBook(userBookID)
         }
-        compose.onNodeWithText(title).assertIsDisplayed()
+        compose.onNodeWithTag("book.details.open").assertIsDisplayed()
+        compose.onNode(hasText(title) and hasAnySibling(hasTestTag("book.details.open"))).assertIsDisplayed()
         assertEquals(expectedAddCount, fixture.requestCount("POST", "/v1/user-books"))
     }
 
@@ -137,6 +144,146 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         compose.onNodeWithContentDescription(copy.text("librarySortLabel", language)).performClick()
         compose.onNodeWithText(copy.text("librarySortTitleZA", language)).performClick()
     }
+    @Test fun rootInvitationAcceptanceShowsItsToastAndOpensTheAcceptedClub() {
+        withRootApp(AppTab.Search) { fixture, vm ->
+            val token = "root-invitation-fixture-token-0001"
+            fixture.respond("POST", "/v1/club-invitations/$token/accept", body = clubResponse(fixture, vm))
+            compose.runOnUiThread {
+                vm.handleIntent(Intent(Intent.ACTION_VIEW, Uri.parse("bookclub://invite?token=$token")))
+            }
+            compose.onNode(hasText(copy.text("clubInviteJoinAction", language)) and hasClickAction()).performClick()
+            compose.waitUntil(10_000) { vm.shellNavigation.path == listOf(AppRoute.Club(CLUB_ID)) }
+            compose.onNodeWithText(copy.text("clubJoinedToast", language, parameters = mapOf("clubName" to "Shared Readers")))
+                .assertIsDisplayed()
+            assertEquals(1, fixture.requestCount("POST", "/v1/club-invitations/$token/accept"))
+            assertNull(vm.invitationCoordinator.pendingInvitation)
+        }
+    }
+
+    @Test fun awardViewAllReplacesTheBookPathAndBackReturnsToItsTab() {
+        withLibrary { fixture, vm ->
+            openBookAndWaitForExit(vm)
+            showAward(fixture, vm)
+            compose.onNode(hasText(copy.text("badgeAwardViewAll", language)) and hasClickAction()).performClick()
+            compose.waitUntil(10_000) { vm.shellNavigation.path.lastOrNull() is AppRoute.Badges }
+            assertEquals(listOf(AppRoute.Badges()), vm.shellNavigation.path)
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithTag("tab.library.content").assertIsDisplayed()
+            assertTrue(vm.shellNavigation.path.isEmpty())
+            assertEquals(1, fixture.requestCount("POST", "/v1/badges/first_book_added/seen"))
+        }
+    }
+
+    @Test fun awardDismissalCompletingWhilePausedAdvancesOnResume() {
+        withLibrary { fixture, vm ->
+            showAward(fixture, vm)
+            val click = compose.onNode(hasText(copy.text("badgeAwardViewAll", language)) and hasClickAction())
+                .fetchSemanticsNode().config[SemanticsActions.OnClick].action
+                ?: error("The actual award action must be clickable")
+            compose.runOnUiThread { assertTrue(click()) }
+            compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+            try {
+                assertTrue("The real exit must still be pending when the Activity pauses", vm.badgesStore.isAwardPresented)
+                compose.waitUntil(10_000) { !vm.badgesStore.isAwardPresented }
+                assertEquals("The exit callback completed while the Activity was paused", Lifecycle.State.STARTED,
+                    compose.activity.lifecycle.currentState)
+            } finally {
+                compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+            }
+            compose.waitUntil(10_000) {
+                vm.badgesStore.awardQueue.isEmpty() && vm.shellNavigation.path == listOf(AppRoute.Badges())
+            }
+            assertEquals(1, fixture.requestCount("POST", "/v1/badges/first_book_added/seen"))
+        }
+    }
+
+    @Test fun perkRevocationPrunesBuriedRoutesButRetainsAnUnlockedRetrospectiva() {
+        withRootApp(AppTab.Library, configure = { fixture ->
+            fixture.respond("GET", "/v1/entitlements", body = perksResponse(true))
+            fixture.respond("GET", "/v1/retrospectiva/years", body = """{"years":[2025]}""")
+        }) { fixture, vm ->
+            compose.waitUntil(10_000) {
+                vm.entitlementStore.snapshot?.perks?.advancedStats == true && vm.readingInsightsStore.canOpenRetrospectiva
+            }
+            compose.runOnUiThread {
+                vm.openDetail(AppRoute.AdvancedStats)
+                vm.openDetail(AppRoute.Retrospectiva)
+                vm.openDetail(AppRoute.LibraryImport)
+                vm.openDetail(AppRoute.Badges())
+            }
+            compose.waitForIdle()
+            assertEquals(4, vm.shellNavigation.path.size)
+            fixture.respond("GET", "/v1/entitlements", body = perksResponse(false))
+            compose.runOnUiThread { vm.loadEntitlements(force = true) }
+            compose.waitUntil(10_000) { vm.entitlementStore.snapshot?.perks?.advancedStats == false }
+            compose.waitForIdle()
+            assertEquals(listOf(AppRoute.Retrospectiva, AppRoute.Badges()), vm.shellNavigation.path)
+            assertTrue(vm.readingInsightsStore.canOpenRetrospectiva)
+            fixture.respond("GET", "/v1/retrospectiva/years", body = """{"years":[]}""")
+            compose.runOnUiThread { vm.loadUnlockedRetrospectivaYears() }
+            compose.waitUntil(10_000) { !vm.readingInsightsStore.canOpenRetrospectiva }
+            compose.waitForIdle()
+            assertEquals(listOf(AppRoute.Badges()), vm.shellNavigation.path)
+        }
+    }
+
+    @Test fun clubOnlyMutationRefreshesStreakForTheMountedHomeRootOnly() {
+        withRootApp(AppTab.Library, includeReadingGoalResponses = true) { fixture, vm ->
+            compose.waitUntil(10_000) { vm.streakStore.isVisibleMonthLoaded }
+            val club = clubResponse(fixture, vm)
+            fixture.respond("POST", "/v1/clubs/$CLUB_ID/reopen", body = club)
+            val libraryStatsReads = fixture.requestCount("GET", "/v1/reading-stats")
+            val goalPath = "/v1/reading-goals/${vm.streakStore.today.year}"
+            val libraryGoalReads = fixture.requestCount("GET", goalPath)
+            lateinit var first: kotlinx.coroutines.Job
+            compose.runOnUiThread { first = vm.taskScope.launch { vm.clubService.reopenClub(CLUB_ID, "library-reopen-fixture") } }
+            compose.waitUntil(10_000) {
+                first.isCompleted && fixture.requestCount("GET", goalPath) > libraryGoalReads && vm.readingGoalStore.loadingYears.isEmpty()
+            }
+            compose.waitForIdle()
+            assertFalse(first.isCancelled)
+            assertEquals("A badge-only Club command has no Home observer on Library", libraryStatsReads,
+                fixture.requestCount("GET", "/v1/reading-stats"))
+            compose.runOnUiThread { vm.selectTab(AppTab.Home) }
+            compose.waitUntil(10_000) {
+                fixture.requestCount("GET", "/v1/reading-stats") > libraryStatsReads && vm.streakStore.isVisibleMonthLoaded
+            }
+            compose.waitForIdle()
+            val homeStatsReads = fixture.requestCount("GET", "/v1/reading-stats")
+            val secondClub = "club-2"
+            fixture.respond("POST", "/v1/clubs/$secondClub/reopen", body = club.replace(CLUB_ID, secondClub))
+            lateinit var second: kotlinx.coroutines.Job
+            compose.runOnUiThread { second = vm.taskScope.launch { vm.clubService.reopenClub(secondClub, "home-reopen-fixture") } }
+            compose.waitUntil(10_000) {
+                second.isCompleted && fixture.requestCount("GET", "/v1/reading-stats") > homeStatsReads
+            }
+            assertFalse(second.isCancelled)
+            assertEquals(1, fixture.requestCount("POST", "/v1/clubs/$CLUB_ID/reopen"))
+            assertEquals(1, fixture.requestCount("POST", "/v1/clubs/$secondClub/reopen"))
+        }
+    }
+
+    private fun clubResponse(fixture: ReadingFixture, vm: SessionViewModel): String {
+        lateinit var request: kotlinx.coroutines.Job
+        compose.runOnUiThread { request = vm.taskScope.launch { vm.clubService.club(CLUB_ID) } }
+        compose.waitUntil(10_000) { request.isCompleted }
+        assertFalse("The full Club fixture must pass its real strict transport decoder", request.isCancelled)
+        return requireNotNull(fixture.lastResponseBody("GET", "/v1/clubs/$CLUB_ID"))
+    }
+
+    private fun showAward(fixture: ReadingFixture, vm: SessionViewModel) {
+        fixture.respond("GET", "/v1/badges", body = """{"items":[{"id":"first_book_added","family":"first_events","title":"First book added","description":"Add your first book to your library.","threshold":null,"earnedAt":"2026-10-08T12:00:00Z","seenAt":null}],"families":[]}""")
+        fixture.respond("POST", "/v1/badges/first_book_added/seen", body = """{"id":"first_book_added","seenAt":"2026-10-08T12:01:00Z"}""")
+        compose.runOnUiThread { vm.loadBadges(force = true) }
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasText(copy.text("badgeAwardViewAll", language)) and hasClickAction())
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(hasText(copy.text("badgeAwardViewAll", language)) and hasClickAction()).assertIsDisplayed()
+    }
+
+    private fun perksResponse(enabled: Boolean) = """{"perks":{"advancedStats":$enabled,"retrospectiva":$enabled,"libraryImport":$enabled},"account":{"limits":{"maxOpenOwnedClubs":7,"maxTotalMemberships":11}},"clubs":[]}"""
+
     private fun chooseYear(year: Int) {
         book().performScrollTo().performTouchInput { longClick() }
         compose.onNodeWithText(copy.plannedYearAction(language)).performClick()
@@ -157,6 +304,8 @@ class NativeNavigationTransitionAndroidRuntimeTest {
     private fun withRootApp(
         initialTab: AppTab,
         includeSearchAddResponses: Boolean = false,
+        includeReadingGoalResponses: Boolean = false,
+        configure: (ReadingFixture) -> Unit = {},
         block: (ReadingFixture, SessionViewModel) -> Unit,
     ) {
         val fixture = ReadingFixture(
@@ -164,9 +313,11 @@ class NativeNavigationTransitionAndroidRuntimeTest {
             existingRecord = false,
             failCompletion = false,
             includeSearchAddResponses = includeSearchAddResponses,
+            includeReadingGoalResponses = includeReadingGoalResponses,
         )
         val owner = ViewModelStore()
         lateinit var vm: SessionViewModel
+        configure(fixture)
         compose.runOnUiThread {
             vm = fixture.newViewModel()
             owner.put("navigation-runtime", vm)
@@ -196,7 +347,7 @@ class NativeNavigationTransitionAndroidRuntimeTest {
             when (initialTab) {
                 AppTab.Library -> compose.onNodeWithTag("tab.library.content").assertIsDisplayed()
                 AppTab.Search -> compose.onNodeWithTag("tab.search.content").assertIsDisplayed()
-                else -> error("Unsupported runtime test tab: $initialTab")
+                else -> compose.onNodeWithTag("shell").assertIsDisplayed()
             }
             block(fixture, vm)
         } finally {

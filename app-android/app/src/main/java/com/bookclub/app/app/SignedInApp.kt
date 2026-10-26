@@ -185,20 +185,20 @@ internal fun SignedInApp(
     BackHandler(enabled = state.detailRoute != null) { actions.closeDetail() }
 
     LaunchedEffect(
-        state.detailRoute,
+        navigation.path,
         entitlementSnapshot?.perks?.advancedStats,
         entitlementSnapshot?.perks?.retrospectiva,
         entitlementSnapshot?.perks?.libraryImport,
         readingInsightsStore.canOpenRetrospectiva,
     ) {
-        val route = state.detailRoute
-        val noLongerAvailable = when (route) {
-            AppRoute.AdvancedStats -> entitlementSnapshot?.perks?.advancedStats != true
-            AppRoute.Retrospectiva -> !readingInsightsStore.canOpenRetrospectiva
-            AppRoute.LibraryImport -> entitlementSnapshot?.perks?.libraryImport != true
-            else -> false
+        navigation.path = navigation.path.filterNot { route ->
+            when (route) {
+                AppRoute.AdvancedStats -> entitlementSnapshot?.perks?.advancedStats != true
+                AppRoute.Retrospectiva -> !readingInsightsStore.canOpenRetrospectiva
+                AppRoute.LibraryImport -> entitlementSnapshot?.perks?.libraryImport != true
+                else -> false
+            }
         }
-        if (noLongerAvailable) actions.closeDetail()
     }
 
     Scaffold(
@@ -318,7 +318,11 @@ internal fun SignedInApp(
                     EnterClubView(libraryStore, initialToken = intent.token, expectedIntentID = intent.id,
                         invitationCoordinator = invitationCoordinator, onCancelled = dismiss,
                         onRequiresAuthentication = { invitationCoordinator.preserveInvitationForAuthentication(); auth.expireSessionForAuthentication() },
-                        onEntered = { club -> if (auth.currentUser?.id == invitationAccountID && auth.sessionGeneration == invitationSession) { navigation.allowClubInvitation(club.id); navigation.navigate(com.bookclub.app.feature.home.HomeRoute.Club(club.id)) } })
+                        onEntered = { club -> if (auth.currentUser?.id == invitationAccountID && auth.sessionGeneration == invitationSession) {
+                            toasts.show(copy.text("clubJoinedToast", language, parameters = mapOf("clubName" to club.name)))
+                            navigation.allowClubInvitation(club.id)
+                            navigation.navigate(com.bookclub.app.feature.home.HomeRoute.Club(club.id))
+                        } })
                 }
             }
         }
@@ -357,6 +361,7 @@ internal fun SignedInApp(
         canPresentAward,
         dismissalRequested,
         dismissalBatchIDs,
+        sceneIsActive,
     ) {
         if (
             dismissalRequested &&
@@ -369,7 +374,7 @@ internal fun SignedInApp(
             dismissalBatchIDs = emptyList()
             if (viewAllAfterDismiss) {
                 viewAllAfterDismiss = false
-                actions.openDetail(AppRoute.Badges())
+                navigation.path = listOf(AppRoute.Badges())
             }
         }
     }

@@ -163,3 +163,8 @@ Notice/retry pairs use the same inner `stackSm` spacing on both clients. Retrosp
 label/title blocks and explicit page controls center vertically like SwiftUI's `HStack` defaults.
 Shared cards render the same explicit shadow color/radius/y tokens rather than an elevation
 approximation. The paired Stats flow asserts the localized date field before applying its range.
+
+
+## Shell capability observers
+
+The native shell filters every unavailable perk destination from the complete path when capabilities or unlocked-year availability changes, matching AppShellPerksLifecycle. It preserves unrelated destinations and retains Retrospectiva whenever an unlocked year still permits access after lapse; it removes that route only when canOpenRetrospectiva becomes false. This is one policy across visible and buried entries, rather than a delayed pop after returning to an invalid screen. The full rendered-root regression uses actual entitlement/year HTTP refreshes; final artifact execution remains pending.

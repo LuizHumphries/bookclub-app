@@ -176,8 +176,7 @@ class SessionViewModel(
     private val authSessionHost = object : AuthSessionHost {
         override fun loadProduct(force: Boolean) = this@SessionViewModel.loadProduct(force)
         override fun loadBadges(force: Boolean) = this@SessionViewModel.loadBadges(force)
-        override fun loadStreak() = this@SessionViewModel.loadStreak()
-        override fun loadReadingGoal(force: Boolean) = this@SessionViewModel.loadReadingGoal(force)
+        override fun loadReadingState() = this@SessionViewModel.loadAuthenticatedReadingState()
         override fun loadEntitlements(force: Boolean) = this@SessionViewModel.loadEntitlements(force)
         override fun loadUnlockedRetrospectivaYears() = this@SessionViewModel.loadUnlockedRetrospectivaYears()
         override fun clearPerkStores() = this@SessionViewModel.clearPerkStores()
@@ -269,7 +268,7 @@ class SessionViewModel(
         if (currentAccountID() == null) return
         if (operation.pathTemplate.startsWith("/v1/clubs") || operation == OperationId.ACCEPT_CLUB_INVITATION) loadEntitlements(force = true)
         if (operation.affectsBadges) { loadBadges(force = true); refreshReadingGoal() }
-        if (operation.affectsStreak) loadStreak()
+        if (operation.affectsStreak || (operation.affectsBadges && shellNavigation.selectedTab == AppTab.Home)) loadStreak()
     }
     private suspend fun refreshLibraryAfterImport(): Boolean {
         val scopeID = currentSessionScope() ?: return false
@@ -326,6 +325,14 @@ class SessionViewModel(
 
 
     fun loadStreak() { viewModelScope.launch { streak.refresh() } }
+
+
+    private fun loadAuthenticatedReadingState() {
+        viewModelScope.launch {
+            streak.refresh()
+            readingGoal.refresh()
+        }
+    }
 
 
     fun loadReadingGoal(force: Boolean = false) {

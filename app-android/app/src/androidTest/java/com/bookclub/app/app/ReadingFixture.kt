@@ -55,9 +55,11 @@ internal class ReadingFixture(
     private val failSignOut: Boolean = false,
     failReadingTimeZone: Boolean = false,
     private val includeSearchAddResponses: Boolean = false,
+    private val readingStatsAsOfDate: String = "2026-10-08",
 ) : Interceptor {
     private val lock = Any()
     private val calls = mutableListOf<RecordedCall>()
+    private val responseOverrides = mutableMapOf<Pair<String, String>, PlannedResponse>()
     private val currentPage = AtomicInteger(if (existingRecord) 11 else 0)
     private var recordCreated = existingRecord
     @Volatile private var readingGoalTarget: Int? = initialReadingGoalTarget
@@ -67,6 +69,8 @@ internal class ReadingFixture(
     @Volatile private var plannedYear: Int? = null
     @Volatile private var plannedYearResponseGate: CountDownLatch? = null
     @Volatile private var failPlannedYear = false
+    @Volatile private var readingStatsResponseGate: CountDownLatch? = null
+    @Volatile private var readingStatsRequestStarted: CountDownLatch? = null
     @Volatile var plannedYearResponseDelivered = false
         private set
 
@@ -110,8 +114,22 @@ internal class ReadingFixture(
 
     fun releasePlannedYearResponse() { plannedYearResponseGate?.countDown() }
 
+    fun holdReadingStatsResponse() {
+        synchronized(lock) {
+            check(readingStatsResponseGate == null) { "Reading stats response is already held" }
+            readingStatsResponseGate = CountDownLatch(1)
+            readingStatsRequestStarted = CountDownLatch(1)
+        }
+    }
+
+    fun awaitReadingStatsRequestStarted(timeout: Long = 5, unit: TimeUnit = TimeUnit.SECONDS): Boolean =
+        readingStatsRequestStarted?.await(timeout, unit) ?: false
+
+    fun releaseReadingStatsResponse() { readingStatsResponseGate?.countDown() }
+
     fun close() {
         releasePlannedYearResponse()
+        releaseReadingStatsResponse()
         credentials.delete(CredentialKey.SessionToken)
         httpClient.dispatcher.cancelAll()
         httpClient.dispatcher.executorService.shutdown()
@@ -147,6 +165,10 @@ internal class ReadingFixture(
 
     fun setReadingTimeZoneFailure(failed: Boolean) { readingTimeZoneFailed = failed }
 
+    fun respond(method: String, path: String, code: Int = 200, body: String) = synchronized(lock) {
+        responseOverrides[method to path] = PlannedResponse(code, body)
+    }
+
     fun requestIndex(method: String, path: String, successfulOnly: Boolean = false): Int = synchronized(lock) {
         calls.indexOfFirst { it.method == method && it.path == path && (!successfulOnly || it.responseCode in 200..299) }
     }
@@ -159,7 +181,8 @@ internal class ReadingFixture(
         val request = chain.request()
         val body = requestBody(request)
         val planned = synchronized(lock) {
-            plan(request.method, request.url.encodedPath, body).also { response ->
+            (responseOverrides[request.method to request.url.encodedPath]
+                ?: plan(request.method, request.url.encodedPath, body)).also { response ->
                 calls += RecordedCall(
                     method = request.method,
                     path = request.url.encodedPath,
@@ -167,6 +190,13 @@ internal class ReadingFixture(
                     responseBody = response.body,
                     responseCode = response.code,
                 )
+            }
+        }
+        if (request.method == "GET" && request.url.encodedPath == "/v1/reading-stats") {
+            val gate = readingStatsResponseGate
+            if (gate != null) {
+                readingStatsRequestStarted?.countDown()
+                check(gate.await(30, TimeUnit.SECONDS)) { "Held reading stats response timed out" }
             }
         }
         if (request.method == "PATCH" && request.url.encodedPath == "/v1/user-books/$USER_BOOK_ID") {
@@ -215,7 +245,7 @@ internal class ReadingFixture(
         method == "PATCH" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
         method == "GET" && includeReadingGoalResponses && path == "/v1/reading-calendar" -> json("""{"days":[]}""")
         method == "GET" && includeReadingGoalResponses && path == "/v1/reading-stats" -> json(
-            """{"timeZone":"UTC","asOfDate":"2026-10-08","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}""",
+            """{"timeZone":"UTC","asOfDate":"$readingStatsAsOfDate","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}""",
         )
         method == "GET" && includeReadingGoalResponses && path.startsWith("/v1/reading-goals/") -> {
             val year = path.substringAfterLast('/').toInt()

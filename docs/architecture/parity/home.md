@@ -54,3 +54,8 @@ ReadingCard <-> ReadingCard
 ReadingStats <-> ReadingStats
 android-only: HomeFormatting - native catalog-backed number formatting equivalent to BookclubCopy
 ```
+
+
+## Authenticated-shell event wiring
+
+The central native accepted-mutation observer preserves the source Home subscription: a badge-affecting Club-only command refreshes Streak while the canonical selected tab is Home, including a book/Club pushed above that Home root. It does not add that Home-only refresh while Library or another tab is selected. Existing reading-mutation Streak refresh behavior remains independent. This is a native retained-route adapter for HomeView's NotificationCenter subscription, with no synthesized activity or awards. Initial authenticated loading awaits Streak before Goal so the first year request uses the server's account-local date; foreground and device-zone refresh await the failure-owning Push settings load, then Streak and Goal, while capability/year requests stay parallel. Native Root/held-stats regressions are authored; final artifact execution remains a separate gate.
