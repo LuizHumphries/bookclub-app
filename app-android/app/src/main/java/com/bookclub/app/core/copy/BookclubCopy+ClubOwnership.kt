@@ -3,6 +3,9 @@ package com.bookclub.app.core.copy
 import com.bookclub.app.feature.clubs.lifecycle.ownershiptransfer.models.OwnershipTransferFailure
 import com.bookclub.app.feature.clubs.services.contract.OwnershipTransferRejectionReason
 
+internal fun BookclubCopy.clubLeaderboardRank(rank: Int): String =
+    text("clubLeaderboardRank", parameters = mapOf("rank" to rank.toString()))
+
 internal fun BookclubCopy.clubTransferRole(role: String) = text("clubTransferRole", when (role) { "owner" -> 1; "admin" -> 2; "member" -> 3; else -> 4 })
 internal fun BookclubCopy.clubTransferState(state: String) = text("clubTransferState", when (state) { "active" -> 1; "blocked" -> 2; else -> 3 })
 internal fun BookclubCopy.clubTransferEligibility(eligible: Boolean?) = text("clubTransferEligibility", when (eligible) { true -> 1; false -> 2; null -> 3 })

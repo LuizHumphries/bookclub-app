@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.bookclub.app.R
 import com.bookclub.app.core.copy.BookclubCopy
+import com.bookclub.app.core.copy.clubLeaderboardRank
 import com.bookclub.app.feature.clubs.models.APIClubMembership
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.theme.BookclubLayout
@@ -77,7 +78,7 @@ internal fun ClubCompetitionRow(
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
         ) {
             ClubAvatarSlot(rank, name, membership?.user?.id ?: membership?.id.orEmpty(), membership?.user?.avatarPreset.takeUnless { membership?.user?.isRestricted == true },
-                copy.text("clubCompetitionRank", parameters = mapOf("rank" to rank.toString())), highlightsLeader)
+                copy.clubLeaderboardRank(rank), highlightsLeader)
             Text(
                 name,
                 modifier = Modifier.weight(1f),

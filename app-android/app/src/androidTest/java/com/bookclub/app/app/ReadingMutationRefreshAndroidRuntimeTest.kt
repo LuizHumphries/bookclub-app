@@ -160,6 +160,7 @@ class ReadingMutationRefreshAndroidRuntimeTest {
             assertEquals(0, fixture.requestCount("DELETE", "/v1/clubs/$CLUB_ID"))
             tap("explicit Settings Cancel", { it.text?.toString() == copy.cancelAction })
             await("Settings dismissed") { !presented.value }
+            awaitNodeAbsent("dismissed Settings field") { it.viewIdResourceName == "club.settings.name" }
             runOnMain { presented.value = true }
             awaitNode("reopened original name", { it.viewIdResourceName == "club.settings.name" && it.text?.toString() == club.name }).recycle()
             assertEquals(0, fixture.requestCount("PATCH", "/v1/clubs/$CLUB_ID"))
@@ -230,6 +231,18 @@ class ReadingMutationRefreshAndroidRuntimeTest {
             root?.recycle(); SystemClock.sleep(100)
         }
         throw AssertionError("Timed out waiting for native $description")
+    }
+    private fun awaitNodeAbsent(description: String, predicate: (AccessibilityNodeInfo) -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.waitForIdleSync(); instrumentation.uiAutomation.clearCache()
+            val root = instrumentation.uiAutomation.rootInActiveWindow
+            if (root == null) { SystemClock.sleep(100); continue }
+            val node = try { find(root, predicate) } finally { root.recycle() }
+            if (node == null) return
+            node.recycle(); SystemClock.sleep(100)
+        }
+        throw AssertionError("Timed out waiting for native $description to disappear")
     }
     private fun find(node: AccessibilityNodeInfo, predicate: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         if (node.isVisibleToUser && predicate(node)) return AccessibilityNodeInfo.obtain(node)

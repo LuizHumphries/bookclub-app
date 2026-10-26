@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.ui.LocalNavigation
 import com.bookclub.app.core.copy.BookclubCopy
+import com.bookclub.app.core.copy.clubReactionsTitle
 import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.userbook.*
@@ -30,7 +31,7 @@ internal fun ClubVaultReactionsLink(
 ) {
     val navigate = LocalNavigation.current
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        BookclubSectionTitle(copy.text("clubReactionsTitle"))
+        BookclubSectionTitle(copy.clubReactionsTitle)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
