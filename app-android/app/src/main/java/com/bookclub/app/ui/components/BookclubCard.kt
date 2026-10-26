@@ -22,6 +22,7 @@ import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.bookclubShadow
 
 @Composable
 fun BookclubCard(
@@ -53,14 +54,12 @@ fun BookclubCard(
         else -> Modifier
     }
     Surface(
-        modifier = modifier.fillMaxWidth().then(interactionModifier),
+        modifier = modifier.fillMaxWidth()
+            .bookclubShadow(if (onClick == null && pressInteractionSource == null) restingShadow else null, shape)
+            .then(interactionModifier),
         shape = shape,
         color = containerColor.compositeOver(BookclubThemeValues.colors.surface),
-        shadowElevation = if (onClick == null && pressInteractionSource == null) {
-            restingShadow?.elevation ?: 0.dp
-        } else {
-            0.dp
-        },
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),

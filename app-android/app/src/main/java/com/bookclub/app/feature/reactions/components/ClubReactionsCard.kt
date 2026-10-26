@@ -16,7 +16,6 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -26,6 +25,7 @@ import com.bookclub.app.ui.theme.BookclubClubReactionCardColor
 import com.bookclub.app.ui.theme.BookclubClubReactionCardMetric
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadows
+import com.bookclub.app.ui.theme.bookclubShadow
 
 /** Decorative Club-reaction artwork with a localized capsule label; the containing surface owns navigation. */
 @Composable
@@ -50,13 +50,7 @@ internal fun ClubReactionsCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = BookclubClubReactionCardMetric.minimumHeight)
-            .graphicsLayer {
-                shadowElevation = cardShadow.elevation.toPx()
-                ambientShadowColor = cardShadow.color
-                spotShadowColor = cardShadow.color
-                shape = cardShape
-                clip = false
-            }
+            .bookclubShadow(cardShadow, cardShape)
             .clip(cardShape)
             .background(BookclubClubReactionCardColor.fallback),
     ) {
@@ -99,8 +93,7 @@ internal fun ClubReactionsCard(
             label = label,
             opacity = labelOpacity,
             shape = labelShape,
-            shadowElevation = labelShadow.elevation,
-            shadowColor = labelShadow.color,
+            shadow = labelShadow,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(

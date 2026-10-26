@@ -28,3 +28,8 @@ appId: ${APP_ID}
       - scrollUntilVisible:
           element:
             id: ${TARGET}
+          timeout: 60000
+          visibilityPercentage: 100
+          # The auth artwork never becomes idle; bound settling between swipes
+          # while allowing slow hierarchy dumps to recheck full target visibility.
+          waitToSettleTimeoutMs: 500

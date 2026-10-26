@@ -84,17 +84,13 @@ internal fun LibraryImportView(store: LibraryImportStore) {
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     store.setVisible(true)
-                    scope.launch { store.restore(); store.refresh() }
+                    scope.launch { store.restore() }
                 }
                 Lifecycle.Event.ON_STOP -> store.setVisible(false)
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            store.setVisible(true)
-            scope.launch { store.restore() }
-        }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             store.setVisible(false)
@@ -197,7 +193,13 @@ internal fun LibraryImportView(store: LibraryImportStore) {
             isResolving = state.workingRowID != null,
             copy = resolvedCopy,
             onSearch = { query -> scope.launch { store.searchEditions(query) } },
-            onSelect = { item -> scope.launch { store.updateRow(row, item); resolving = null } },
+            onSelect = { item ->
+                scope.launch {
+                    store.updateRow(row, item)
+                    store.clearSearch()
+                    resolving = null
+                }
+            },
             onCancel = { resolving = null; store.clearSearch() },
         )
     }

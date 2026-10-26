@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +36,7 @@ import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.bookclubShadow
 
 @Composable
 internal fun PageReactionNumberField(
@@ -57,12 +57,7 @@ internal fun PageReactionNumberField(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                shadowElevation = cardShadow.elevation.toPx()
-                ambientShadowColor = cardShadow.color
-                spotShadowColor = cardShadow.color
-                shape = cardShape
-            }
+            .bookclubShadow(cardShadow, cardShape)
             .clip(cardShape)
             .background(accent.fill)
             .padding(BookclubSpace.s2),

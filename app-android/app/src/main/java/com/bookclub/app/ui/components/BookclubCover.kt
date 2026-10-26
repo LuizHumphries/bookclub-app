@@ -28,6 +28,7 @@ import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.bookclubShadow
 
 @Composable
 fun BookclubCover(
@@ -61,11 +62,11 @@ fun BookclubCover(
     }
     Surface(
         modifier = slotModifier.aspectRatio(BookclubCoverMetric.widthToHeightRatio)
+            .bookclubShadow(if (showsChrome && onClick == null) restingShadow else null, shape)
             .then(interactionModifier),
         shape = if (showsChrome) shape else androidx.compose.ui.graphics.RectangleShape,
         color = accent.fill,
         border = if (showsChrome) BorderStroke(0.5.dp, BookclubThemeValues.colors.onSurfaceTint10) else null,
-        shadowElevation = if (showsChrome && onClick == null) restingShadow.elevation else BookclubSpace.zero,
     ) {
         val bitmap = rememberBookclubBitmap(imageReference)
         if (bitmap != null) {

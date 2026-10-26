@@ -109,6 +109,51 @@ import XCTest
         await store.refresh()
         XCTAssertEqual(attempts, 2, "A reconciled unchanged snapshot does not repeatedly reload the library")
     }
+    func testMissingOwnerJobClearsPagingAndRejectsLateRowsAndSearch() async throws {
+        let service = ImportFixture()
+        var heldSearch: CheckedContinuation<[BookSearchItem], Error>?
+        let store = makeStore(service, search: { _ in
+            try await withCheckedThrowingContinuation { heldSearch = $0 }
+        })
+        await store.refresh(id: "job")
+        let oldRow = try XCTUnwrap(store.rows.first)
+        XCTAssertTrue(store.hasNextPage)
+        service.holdRows = true
+        let rows = Task { await store.loadRows(reset: false) }
+        await wait { service.heldRows != nil }
+        let search = Task { await store.searchEditions("old title") }
+        await wait { heldSearch != nil }
+        service.holdGet = true
+        let refresh = Task { await store.refresh() }
+        await wait { service.heldGet != nil }
+        service.heldGet?.resume(throwing: APIClientError.http(status: 404, code: .init(rawValue: "NOT_FOUND"), message: "missing"))
+        service.heldGet = nil
+        await refresh.value
+        XCTAssertNil(store.snapshot)
+        XCTAssertTrue(store.rows.isEmpty)
+        XCTAssertFalse(store.hasNextPage)
+        XCTAssertFalse(store.isLoadingRows)
+        XCTAssertFalse(store.rowsFailed)
+        XCTAssertFalse(store.canRetryUpload)
+        XCTAssertTrue(store.results.isEmpty)
+        XCTAssertFalse(store.isSearching)
+        XCTAssertFalse(store.searchFailed)
+        service.heldRows?.resume(returning: .init(items: [oldRow], page: 2, limit: 20, hasNextPage: true))
+        service.heldRows = nil
+        heldSearch?.resume(throwing: URLError(.notConnectedToInternet))
+        heldSearch = nil
+        await rows.value; await search.value
+        XCTAssertTrue(store.rows.isEmpty)
+        XCTAssertFalse(store.hasNextPage)
+        XCTAssertFalse(store.isLoadingRows)
+        XCTAssertFalse(store.searchFailed)
+        XCTAssertFalse(store.isSearching)
+        // A removed recovery ID must not silently restore the missing job.
+        let gets = service.gets
+        service.holdGet = false
+        await store.restore()
+        XCTAssertEqual(service.gets, gets)
+    }
     func testVisibleProcessingPollsAndBackgroundCancelsFurtherRequests() async throws {
         let service = ImportFixture(); let store = makeStore(service)
         service.value = .init(id: "job", source: "goodreads", status: "processing", totalRows: 3, processedRows: 1,
@@ -127,12 +172,12 @@ import XCTest
         while !condition(), ContinuousClock.now < deadline { await Task.yield() }
         XCTAssertTrue(condition())
     }
-    private func makeStore(_ service: ImportFixture, session: @escaping () -> String? = { "a:1" }, onChanged: @escaping () async -> Bool = { true }) -> LibraryImportStore {
+    private func makeStore(_ service: ImportFixture, session: @escaping () -> String? = { "a:1" }, onChanged: @escaping () async -> Bool = { true }, search: @escaping (String) async throws -> [BookSearchItem] = { _ in [] }) -> LibraryImportStore {
         let name = "LibraryImportStoreTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!; defaults.removePersistentDomain(forName: name)
         addTeardownBlock { defaults.removePersistentDomain(forName: name) }
         return .init(service: service, session: session, accountID: { "a" }, defaults: defaults,
-                     search: { _ in [] }, onLibraryChanged: onChanged)
+                     search: search, onLibraryChanged: onChanged)
     }
     private func file(_ bytes: Data) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".csv")
@@ -144,6 +189,7 @@ import XCTest
     var uploads: [Data] = []; var failUpload = false; var onUpload: () -> Void = {}; var requestedPages: [Int] = []
     var holdUpload = false; var heldUpload: CheckedContinuation<LibraryImportSnapshot, Error>?
     var holdGet = false; var heldGet: CheckedContinuation<LibraryImportSnapshot, Error>?
+    var holdRows = false; var heldRows: CheckedContinuation<LibraryImportRowsPage, Error>?
     var failRows = false; var updates = 0; var gets = 0
     lazy var value = snapshot(imported: 1, unmatched: 2)
     func snapshot(imported: Int, unmatched: Int, id: String = "job") -> LibraryImportSnapshot {
@@ -165,6 +211,7 @@ import XCTest
     func rows(id: String, page: Int) async throws -> LibraryImportRowsPage {
         requestedPages.append(page)
         if failRows { throw URLError(.notConnectedToInternet) }
+        if holdRows { return try await withCheckedThrowingContinuation { heldRows = $0 } }
         return .init(items: [.init(id: "row\(page)", rowNumber: page, title: "Synthetic", author: "Reader",
             isbn13: nil, isbn10: nil, rating: 0, shelf: "read", reason: "no_match")], page: page, limit: 20, hasNextPage: page == 1)
     }

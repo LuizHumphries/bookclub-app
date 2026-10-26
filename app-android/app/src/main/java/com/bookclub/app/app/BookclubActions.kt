@@ -8,6 +8,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.userbook.models.ReviewSaveResult
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.library.LibraryFilter
+import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.reactions.PageReactionAudienceUpdateRequest
 import com.bookclub.app.core.product.reactions.PageReactionCreateRequest
@@ -127,6 +128,7 @@ data class BookclubActions(
     val showStreakMonth: (Int) -> Unit = {},
     val retryStreak: () -> Unit = {},
     val setBookPlannedYear: (String, Int?) -> Unit = { _, _ -> },
+    val setPlannedYear: suspend (Int?, String) -> LibraryBook? = { _, _ -> null },
     val logStreakDay: (String, Int, com.bookclub.app.core.product.PartialDate?, (Result<com.bookclub.app.core.product.streak.ActivityDayReason?>) -> Unit) -> Unit = { _, _, _, _ -> },
     val setStreakReminderHour: (Int) -> Unit = {},
     val acknowledgeChangelog: () -> Unit = {},

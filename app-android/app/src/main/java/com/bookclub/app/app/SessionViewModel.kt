@@ -761,11 +761,11 @@ class SessionViewModel(
     private suspend fun refreshLibraryAfterImport(): Boolean {
         val scopeID = currentSessionScope() ?: return false
         val refreshed = productSync.reloadLibraryForImport(scopeID, ::currentSessionScope)
-        if (!refreshed || currentSessionScope() != scopeID) return false
+        if (currentSessionScope() != scopeID) return false
         readingGoal.refresh()
         if (readingInsights.uiState.stats != null) readingInsights.refreshStats()
         if (readingInsights.uiState.retrospectiva != null) readingInsights.openRetrospectiva()
-        return currentSessionScope() == scopeID
+        return refreshed && currentSessionScope() == scopeID
     }
 
     fun retryStreak() = streak.retryStreak()
@@ -895,6 +895,9 @@ class SessionViewModel(
     fun setBookRating(userBookId: String, rating: Double?) = userBookControllers.userBook.setBookRating(userBookId, rating)
 
     fun setBookPlannedYear(userBookId: String, year: Int?) = userBookControllers.userBook.setBookPlannedYear(userBookId, year)
+
+    suspend fun setPlannedYear(year: Int?, forID: String): LibraryBook? =
+        userBookControllers.userBook.setPlannedYear(year, forID)
 
     fun updateBookNoteAudience(
         userBookId: String,

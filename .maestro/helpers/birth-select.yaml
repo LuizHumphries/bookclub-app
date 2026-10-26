@@ -25,7 +25,17 @@ appId: ${APP_ID}
       - tapOn: "June"
       - tapOn:
           id: ${PREFIX}.birth-year
-      - scrollUntilVisible:
-          element: "2000"
-          direction: DOWN
+      # The native popup spans 52%-71% of this emulator's width. Keep the
+      # gesture inside it; a swipe outside dismisses it. Popup items expose
+      # their year text, while Compose test IDs are absent in this window.
+      - repeat:
+          times: 6
+          while:
+            notVisible: "2000"
+          commands:
+            - swipe:
+                start: "60%,80%"
+                end: "60%,40%"
+                duration: 700
+      - assertVisible: "2000"
       - tapOn: "2000"

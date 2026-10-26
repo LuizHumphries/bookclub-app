@@ -24,5 +24,15 @@ appId: ${APP_ID}
             TARGET: auth.create-account.confirm-password
       - tapOn:
           id: auth.create-account.confirm-password
-      - eraseText: 60
+          waitToSettleTimeoutMs: 500
+      - runFlow:
+          when:
+            true: ${Number(ERASE_COUNT) === 5}
+          commands:
+            - eraseText: 5
+      - runFlow:
+          when:
+            true: ${Number(ERASE_COUNT) === 18}
+          commands:
+            - eraseText: 18
       - inputText: ${VALUE}

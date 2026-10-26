@@ -54,17 +54,31 @@ tags:
     visible:
       text: "A Field Guide to Wonder"
     timeout: 10000
+- longPressOn:
+    text: "A Field Guide to Wonder"
+- tapOn:
+    text: "Read in.*|Ler em.*"
+- runScript: ../scripts/maestro/fixture-fail-planned-year.js
+- tapOn:
+    text: "Read in [0-9]{4}.*|Ler em [0-9]{4}.*|[0-9]{4}.*"
+    index: 0
+- assertVisible:
+    text: "We couldn't save the planned year. Try again.|Não foi possível salvar o ano planejado. Tente de novo."
+- tapOn:
+    text: "Done|Concluído"
+- longPressOn:
+    text: "A Field Guide to Wonder"
+- tapOn:
+    text: "Read in.*|Ler em.*"
+- tapOn:
+    text: "Read in [0-9]{4}.*|Ler em [0-9]{4}.*|[0-9]{4}.*"
+    index: 0
 - tapOn:
     text: "A Field Guide to Wonder"
 - scrollUntilVisible:
     element:
       id: book.planned-year
     centerElement: true
-- tapOn:
-    id: book.planned-year
-- tapOn:
-    text: "Read in [0-9]{4}.*|Ler em [0-9]{4}.*|[0-9]{4}.*"
-    index: 0
 - assertVisible:
     id: book.planned-year
 - tapOn:

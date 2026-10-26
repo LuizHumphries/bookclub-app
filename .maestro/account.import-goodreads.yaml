@@ -46,6 +46,12 @@ tags:
 - extendedWaitUntil:
     visible: "Review unmatched books|Revise os livros não encontrados"
     timeout: 15000
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Review unmatched books|Revise os livros não encontrados"
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: library-import.row.00000000-0000-4000-8000-0000000000a1.resolve

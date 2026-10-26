@@ -34,8 +34,8 @@ The same names are used on both platforms so a slice can be compared file agains
 | Account | `Features/Account` | `feature.account` | profile, name/photo, settings, language, appearance, app icon, delete account |
 | Home | `Features/Home` | `feature.home` | home tab, cards, greeting |
 | ReadingGoal | `Features/ReadingGoal` | `feature.readinggoal` | yearly goal, progress and pace, finished and planned book lists |
-| ReadingInsights | `Features/ReadingInsights` | `feature.readinginsights` (pending 2.13) | advanced aggregates, unlocked annual stories and local share |
-| LibraryImport | `Features/LibraryImport` | `feature.libraryimport` (pending 2.13) | Goodreads picker, progress, unmatched resolution |
+| ReadingInsights | `Features/ReadingInsights` | `feature.readinginsights` | advanced aggregates, unlocked annual stories and local share |
+| LibraryImport | `Features/LibraryImport` | `feature.libraryimport` | Goodreads picker, progress, unmatched resolution |
 | Streak | `Features/Streak` | `feature.streak` | streak, calendar, day log |
 | Library | `Features/Library` | `feature.library` | library tab, filters, grid/list, add book |
 | UserBook | `Features/UserBook` | `feature.userbook` | personal book screen, reading progress, ratings, notes, reviews |

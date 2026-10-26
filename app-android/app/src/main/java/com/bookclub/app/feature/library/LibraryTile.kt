@@ -32,6 +32,7 @@ import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.bookclubShadow
 
 @Composable
 internal fun LibraryTile(
@@ -54,10 +55,9 @@ internal fun LibraryTile(
         modifier = modifier,
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().bookclubShadow(restingShadow, shape),
             shape = shape,
             color = BookclubThemeValues.colors.surfaceContainerLowest,
-            shadowElevation = restingShadow.elevation,
         ) {
             Column(
                 Modifier.padding(BookclubLibraryCardMetric.cardInset),

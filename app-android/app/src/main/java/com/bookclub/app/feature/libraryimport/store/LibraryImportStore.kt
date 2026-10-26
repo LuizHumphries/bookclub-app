@@ -96,8 +96,8 @@ internal class LibraryImportStore(
                 resolver.openInputStream(uri)?.use { input ->
                     val output = ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
-                    while (output.size() <= MaximumFileBytes) {
-                        val remaining = MaximumFileBytes + 1 - output.size()
+                    while (output.size() <= maximumFileBytes) {
+                        val remaining = maximumFileBytes + 1 - output.size()
                         if (remaining <= 0) break
                         val read = input.read(buffer, 0, minOf(buffer.size, remaining))
                         if (read < 0) break
@@ -117,7 +117,7 @@ internal class LibraryImportStore(
         }
         if (picker?.id != attempt || session() != captured.sessionID) return
         picker = null
-        if (data.size > MaximumFileBytes) {
+        if (data.size > maximumFileBytes) {
             selectedBytes = null
             updateState { it.copy(error = "file_size") }
             return
@@ -203,7 +203,9 @@ internal class LibraryImportStore(
             if (error.statusCode() == 404) {
                 preferences.removeLibraryImportID(account)
                 rowsGeneration += 1L
-                updateState { it.copy(snapshot = null, rows = emptyList(), hasNextPage = false) }
+                nextPage = 1
+                clearSearch()
+                updateState { it.copy(snapshot = null, rows = emptyList(), hasNextPage = false, isLoadingRows = false, rowsFailed = false) }
             }
             handlePerk(error)
         } finally {
@@ -315,7 +317,7 @@ internal class LibraryImportStore(
         mutableState.value = LibraryImportUiState()
     }
 
-    fun removeRecoveryID(account: String) = preferences.removeLibraryImportID(account)
+    fun removeRecoveryID(accountID: String) = preferences.removeLibraryImportID(accountID)
 
     private suspend fun accept(value: LibraryImportSnapshot, account: String, scopeID: String, token: Long) {
         if (!isCurrent(scopeID, token)) return
@@ -387,7 +389,7 @@ internal class LibraryImportStore(
         ((this as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.status
 
     companion object {
-        const val MaximumFileBytes = 4 * 1024 * 1024
+        const val maximumFileBytes = 4 * 1024 * 1024
         const val PollingIntervalMillis = 2_000L
     }
 }

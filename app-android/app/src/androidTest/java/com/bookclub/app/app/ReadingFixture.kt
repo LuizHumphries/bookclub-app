@@ -40,6 +40,7 @@ internal const val EXTERNAL_BOOK_ID = "google-book-1"
 internal const val RECORD_ID = "reading-record-1"
 internal const val SHARED_KEY = "$CLUB_ID:$CLUB_BOOK_ID"
 internal const val EXPECTED_PAGE = 42
+internal const val LIBRARY_IMPORT_ID = "00000000-0000-4000-8000-000000000071"
 internal const val PAST_READ_REVIEWS_PATH = "/v1/clubs/$CLUB_ID/past-read-reviews"
 internal const val EMPTY_PAST_READ_REVIEWS_RESPONSE =
     """{"page":1,"limit":100,"hasNextPage":false,"reviews":[]}"""
@@ -51,12 +52,15 @@ internal class ReadingFixture(
     private val failClubRefreshAfterMutation: Boolean = false,
     initialReadingGoalTarget: Int? = null,
     private val includeReadingGoalResponses: Boolean = false,
+    private val includeLibraryImportResponses: Boolean = false,
 ) : Interceptor {
     private val lock = Any()
     private val calls = mutableListOf<RecordedCall>()
     private val currentPage = AtomicInteger(if (existingRecord) 11 else 0)
     private var recordCreated = existingRecord
     @Volatile private var readingGoalTarget: Int? = initialReadingGoalTarget
+    @Volatile private var importedCompletionYear: Int? = null
+    @Volatile private var failLibraryRefresh = false
 
     val completeAttempts: Int
         get() = synchronized(lock) { calls.count { it.method == "POST" && it.path.endsWith("/complete") } }
@@ -115,6 +119,15 @@ internal class ReadingFixture(
         readingGoalTarget = target
     }
 
+    fun completeLibraryImport(year: Int) {
+        check(includeLibraryImportResponses)
+        importedCompletionYear = year
+    }
+
+    fun setLibraryRefreshFailure(failed: Boolean) {
+        failLibraryRefresh = failed
+    }
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val body = requestBody(request)
@@ -150,10 +163,21 @@ internal class ReadingFixture(
         method == "GET" && includeReadingGoalResponses && path.startsWith("/v1/reading-goals/") -> {
             val year = path.substringAfterLast('/').toInt()
             val target = readingGoalTarget?.toString() ?: "null"
+            val finishedCount = if (importedCompletionYear == year) 1 else 0
+            val finished = if (finishedCount == 1) {
+                """[{"readingRecordId":"$RECORD_ID","userBookId":"$USER_BOOK_ID","bookId":"$BOOK_ID","title":"The Shared Book","coverImageUrl":null}]"""
+            } else "[]"
             json(
-                """{"year":$year,"targetBooks":$target,"finishedCount":0,"pace":null,"reachedAt":null,"plannedAndFinished":0,"finishedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}""",
+                """{"year":$year,"targetBooks":$target,"finishedCount":$finishedCount,"pace":null,"reachedAt":null,"plannedAndFinished":0,"finishedBooks":{"items":$finished,"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}""",
             )
         }
+        method == "GET" && includeLibraryImportResponses && path == "/v1/imports/$LIBRARY_IMPORT_ID" -> json(
+            """{"id":"$LIBRARY_IMPORT_ID","source":"goodreads","status":"completed","totalRows":1,"processedRows":1,"importedRows":1,"skippedRows":0,"unmatchedRows":0,"failureCode":null,"createdAt":"2026-10-25T00:00:00Z","completedAt":"2026-10-25T00:01:00Z"}""",
+        )
+        method == "GET" && path == "/v1/user-books" && failLibraryRefresh -> PlannedResponse(
+            503,
+            """{"code":"DATABASE_BAD_CONNECTION","message":"Library refresh intentionally failed"}""",
+        )
         method == "GET" && path == "/v1/user-books" -> json(
             """{"items":[${userBookJson()}],"page":1,"limit":100,"hasNextPage":false}""",
         )
