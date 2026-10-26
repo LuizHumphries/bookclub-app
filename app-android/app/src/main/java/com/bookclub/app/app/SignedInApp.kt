@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.bookclub.app.app.AppRoute
+import com.bookclub.app.app.LocalPerkScreenDismiss
 import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
@@ -43,18 +45,24 @@ import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.product.userbook.AnnotationKind
-import com.bookclub.app.feature.account.AccountScreen
+import com.bookclub.app.feature.account.AccountTabView
 import com.bookclub.app.feature.account.AccountSheet
 import com.bookclub.app.feature.badges.BadgeAwardDialog
 import com.bookclub.app.feature.badges.BadgesScreen
 import com.bookclub.app.feature.readinggoal.views.ReadingGoalView
 import com.bookclub.app.feature.readinggoal.views.LocalReadingGoalDismiss
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
+import com.bookclub.app.core.entitlements.store.EntitlementStore
+import com.bookclub.app.feature.readinginsights.store.ReadingInsightsStore
+import com.bookclub.app.feature.readinginsights.views.AdvancedStatsView
+import com.bookclub.app.feature.readinginsights.views.RetrospectivaView
+import com.bookclub.app.feature.libraryimport.store.LibraryImportStore
+import com.bookclub.app.feature.libraryimport.views.LibraryImportView
 import com.bookclub.app.feature.clubs.create.CreateClubScreen
 import com.bookclub.app.feature.clubs.create.EnterClubScreen
 import com.bookclub.app.feature.clubs.detail.ClubDetailScreen
 import com.bookclub.app.feature.clubs.invitations.ClubInvitationsScreen
-import com.bookclub.app.feature.clubs.list.ClubsScreen
+import com.bookclub.app.feature.clubs.list.ClubsView
 import com.bookclub.app.feature.clubs.members.ClubMembersScreen
 import com.bookclub.app.feature.clubs.ownership.OwnershipTransferScreen
 import com.bookclub.app.feature.clubs.sheets.ClubConfirmationDialog
@@ -85,9 +93,14 @@ internal fun SignedInApp(
     copy: ProductCopy,
     actions: BookclubActions,
     readingGoalStore: ReadingGoalStore,
+    entitlementStore: EntitlementStore,
+    readingInsightsStore: ReadingInsightsStore,
+    libraryImportStore: LibraryImportStore,
     legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val language = state.language
+    val entitlementState by entitlementStore.state.collectAsState()
+    val entitlementSnapshot = entitlementState.snapshot
     val finishStats = state.product.finishCelebrationBookId
         ?.let { bookId -> state.product.library.entries.firstOrNull { it.id == bookId } }
         ?.let(::finishStatsFor)
@@ -124,6 +137,23 @@ internal fun SignedInApp(
         enabled = state.detailRoute != null && state.product.finishCelebrationBookId == null,
     ) { actions.closeDetail() }
 
+    LaunchedEffect(
+        state.detailRoute,
+        entitlementSnapshot?.perks?.advancedStats,
+        entitlementSnapshot?.perks?.retrospectiva,
+        entitlementSnapshot?.perks?.libraryImport,
+        readingInsightsStore.canOpenRetrospectiva,
+    ) {
+        val route = state.detailRoute
+        val noLongerAvailable = when (route) {
+            AppRoute.AdvancedStats -> entitlementSnapshot?.perks?.advancedStats != true
+            AppRoute.Retrospectiva -> !readingInsightsStore.canOpenRetrospectiva
+            AppRoute.LibraryImport -> entitlementSnapshot?.perks?.libraryImport != true
+            else -> false
+        }
+        if (noLongerAvailable) actions.closeDetail()
+    }
+
     Scaffold(
         modifier = Modifier.testTag("shell"),
         containerColor = BookclubThemeValues.colors.surface,
@@ -134,10 +164,23 @@ internal fun SignedInApp(
             when (val route = state.detailRoute) {
                 null -> when (state.selectedTab) {
                     AppTab.Home -> HomeView(state, user, copy, actions, readingGoalStore = readingGoalStore)
-                    AppTab.Library -> LibraryView(state, copy, actions)
-                    AppTab.Clubs -> ClubsScreen(state, copy, actions)
+                    AppTab.Library -> LibraryView(
+                        state,
+                        copy,
+                        actions,
+                        canOpenStats = entitlementSnapshot?.perks?.advancedStats == true,
+                    )
+                    AppTab.Clubs -> ClubsView(state, copy, actions)
                     AppTab.Search -> SearchScreen(state, copy, actions)
-                    AppTab.Account -> AccountScreen(state, user, copy, actions, legalAccess)
+                    AppTab.Account -> AccountTabView(
+                        state,
+                        user,
+                        copy,
+                        actions,
+                        canOpenRetrospectiva = readingInsightsStore.canOpenRetrospectiva,
+                        canImportLibrary = entitlementSnapshot?.perks?.libraryImport == true,
+                        legalAccess = legalAccess,
+                    )
                 }
                 is AppRoute.PersonalBook -> UserBookView(route.userBookId, state, copy, actions)
                 is AppRoute.Reactions -> ReactionsScreen(route.route, state, copy, actions)
@@ -157,6 +200,15 @@ internal fun SignedInApp(
                         store = readingGoalStore,
                         onOpenBook = { bookId -> actions.openDetail(AppRoute.PersonalBook(bookId)) },
                     )
+                }
+                AppRoute.AdvancedStats -> CompositionLocalProvider(LocalPerkScreenDismiss provides actions.closeDetail) {
+                    AdvancedStatsView(readingInsightsStore)
+                }
+                AppRoute.Retrospectiva -> CompositionLocalProvider(LocalPerkScreenDismiss provides actions.closeDetail) {
+                    RetrospectivaView(readingInsightsStore, user.name)
+                }
+                AppRoute.LibraryImport -> CompositionLocalProvider(LocalPerkScreenDismiss provides actions.closeDetail) {
+                    LibraryImportView(libraryImportStore)
                 }
                 else -> HomeView(state, user, copy, actions, readingGoalStore = readingGoalStore)
             }
@@ -224,7 +276,13 @@ internal fun SignedInApp(
                         is ProductSheet.DeleteReading,
                     is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
                     is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
-                    else -> ClubSheet(sheet, state, copy, actions)
+                    else -> ClubSheet(
+                        sheet,
+                        state,
+                        copy,
+                        actions,
+                        entitlementSnapshot?.account?.limits,
+                    )
                 }
             }
         }

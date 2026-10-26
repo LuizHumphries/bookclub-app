@@ -12,11 +12,14 @@ import org.junit.Test
 
 class ApiErrorCopyTest {
     @Test
-    fun everyContractApiErrorCodeHasBilingualLocalizedCopy() {
+    fun everyGenericApiErrorCodeHasBilingualLocalizedCopy() {
         val copy = loadFixtureCopy()
         val fallback = "fallback"
+        // These are feature-owned signals whose screens/stores choose their own copy/state;
+        // they do not pass through the generic API error presenter.
+        val featureHandledCodes = setOf("IMPORT_ROW_PROCESSING", "PERK_REQUIRED", "RETROSPECTIVA_LOCKED")
 
-        ApiErrorCode.knownValues.forEach { code ->
+        ApiErrorCode.knownValues.filterNot(featureHandledCodes::contains).forEach { code ->
             val english = copy.apiErrorMessage(code, ProductLanguage.EnglishUS, fallback)
             val portuguese = copy.apiErrorMessage(code, ProductLanguage.PortugueseBR, fallback)
 

@@ -40,10 +40,6 @@ internal class InvitationsController(
             updateClubsState { it.copy(invitationError = copy.text("clubEnterFailed", mutableState.value.language)) }
             return
         }
-        if (isClubMembershipLimitReachedForFreeTier(currentState.product.library.clubs)) {
-            showSheet(ProductSheet.ClubLimit)
-            return
-        }
         val intent = invitationAcceptIntent(token)
         val mutationId = beginInvitationMutation(
             mutationId = { mutationIdOrNull(intent) },

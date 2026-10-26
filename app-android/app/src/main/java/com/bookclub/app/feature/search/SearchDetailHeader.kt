@@ -15,7 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubCoverMetric
@@ -25,7 +25,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 /** Cover, title, subtitle and the author links at the top of the book details page. */
 @Composable
 internal fun SearchDetailHeader(
-    item: SearchBook,
+    item: BookSearchItem,
     copy: ProductCopy,
     language: ProductLanguage,
     showsAddAction: Boolean,
@@ -34,7 +34,7 @@ internal fun SearchDetailHeader(
     Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
         BookclubCover(
             item.title,
-            item.normalizedCoverUrl,
+            item.coverURL?.toString(),
             width = BookclubCoverMetric.largeWidth,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {

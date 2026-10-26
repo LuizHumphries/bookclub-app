@@ -5,7 +5,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.ProductRepository
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.core.product.changelog.*
 import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.library.*
@@ -222,7 +222,7 @@ internal class ClubReadingsController(
                     } == true
                     val externalId = clubBook?.book?.externalId
                     if (!alreadyOwned && !externalId.isNullOrBlank() &&
-                        SearchBook.Source.isProvider(clubBook.book.source)
+                        BookSearchItem.Source.isProvider(clubBook.book.source)
                     ) {
                         val personalIntent = userBookAddIntent(externalId)
                         val personalMutationId = mutationIntents.idFor(personalIntent)

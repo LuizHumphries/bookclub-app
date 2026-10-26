@@ -6,7 +6,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.ProductRepository
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.core.product.changelog.*
 import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.library.*
@@ -82,7 +82,7 @@ internal class LibraryController(
      * Shared-reading membership is a separate server decision exposed by the round screen.
      */
     fun addClubBookToLibrary(source: String, externalId: String) {
-        if (!SearchBook.Source.isProvider(source)) return
+        if (!BookSearchItem.Source.isProvider(source)) return
         val normalizedExternalId = externalId.trim()
         if (normalizedExternalId.isEmpty()) return
         val library = mutableState.value.product.library

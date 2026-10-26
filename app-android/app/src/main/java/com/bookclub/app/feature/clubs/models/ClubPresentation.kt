@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import com.bookclub.app.app.PastReadReviewsLoadState
-import com.bookclub.app.app.isClubCreationLimitReachedForFreeTier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.Club
@@ -25,10 +24,6 @@ internal fun hasPendingPastReadReview(reviews: List<PastReadReview>): Boolean =
 
 internal fun isPastReadReviewsLoading(state: PastReadReviewsLoadState): Boolean =
     state == PastReadReviewsLoadState.Loading || state == PastReadReviewsLoadState.Refreshing
-
-/** The Clubs-tab create action is gated from the complete list already loaded: open owned Clubs and total Memberships. */
-internal fun isClubCreationBlockedByFreeLimit(clubs: List<Club>): Boolean =
-    isClubCreationLimitReachedForFreeTier(clubs)
 
 internal fun ClubUser.displayName(copy: ProductCopy, language: ProductLanguage): String =
     visibleName ?: copy.text(

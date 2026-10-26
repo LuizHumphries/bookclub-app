@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import com.bookclub.app.ui.theme.BookclubLayout
@@ -21,13 +24,15 @@ fun BookclubSkeletonLine(
     style: TextStyle,
     modifier: Modifier = Modifier,
     width: Dp? = null,
+    label: String? = null,
 ) {
     val density = LocalDensity.current
     val lineHeight = with(density) { style.lineHeight.toDp() }
     val inkHeight = with(density) { style.fontSize.toDp() } * BookclubLayout.skeletonInkHeightFraction
     Box(
         modifier = modifier.then(if (width == null) Modifier.fillMaxWidth() else Modifier.width(width))
-            .height(lineHeight),
+            .height(lineHeight)
+            .then(if (label == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = label }),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(

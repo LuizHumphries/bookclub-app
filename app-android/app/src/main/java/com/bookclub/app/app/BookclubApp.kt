@@ -18,6 +18,9 @@ import com.bookclub.app.feature.age.AgeConfirmationScreen
 import com.bookclub.app.feature.age.AgeLoadFailedScreen
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
+import com.bookclub.app.core.entitlements.store.EntitlementStore
+import com.bookclub.app.feature.readinginsights.store.ReadingInsightsStore
+import com.bookclub.app.feature.libraryimport.store.LibraryImportStore
 import com.bookclub.app.ui.LocalProductCopy
 import com.bookclub.app.ui.LocalProductLanguage
 
@@ -27,6 +30,9 @@ internal fun BookclubApp(
     copy: ProductCopy,
     actions: BookclubActions,
     readingGoalStore: ReadingGoalStore,
+    entitlementStore: EntitlementStore,
+    readingInsightsStore: ReadingInsightsStore,
+    libraryImportStore: LibraryImportStore,
     legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val isExternalAuthRoute = state.authRoute is AppRoute.VerifyEmail ||
@@ -53,6 +59,9 @@ internal fun BookclubApp(
                     copy = copy,
                     actions = actions,
                     readingGoalStore = readingGoalStore,
+                    entitlementStore = entitlementStore,
+                    readingInsightsStore = readingInsightsStore,
+                    libraryImportStore = libraryImportStore,
                     legalAccess = legalAccess,
                 )
                 else -> SignedOutFlow(state, copy, actions, legalAccess)

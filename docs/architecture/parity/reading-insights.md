@@ -1,47 +1,48 @@
-# ReadingInsights parity contract (iOS authoritative, Phase 2.12)
+# ReadingInsights parity contract (iOS authoritative, Phase 2.13)
 
-Android implementation is **pending Phase 2.13**. Every shared file below must have the same
-stem, component/type, public input names, responsibilities and folder slot. Services/stores
-use native concurrency; leaves receive values and callbacks. No visual-only acceptance.
+Every shared file below has the same stem, component/type, public input names, responsibilities
+and folder slot. Services/stores use native concurrency; leaves receive values and callbacks.
+No visual-only acceptance.
 
 | iOS source | Required Android source | Status |
 | --- | --- | --- |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsGoalsSection.swift` | `feature/readinginsights/components/AdvancedStatsGoalsSection.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsMonthlySection.swift` | `feature/readinginsights/components/AdvancedStatsMonthlySection.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsRangeSheet.swift` | `feature/readinginsights/components/AdvancedStatsRangeSheet.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsRatingsSection.swift` | `feature/readinginsights/components/AdvancedStatsRatingsSection.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsSummaryCard.swift` | `feature/readinginsights/components/AdvancedStatsSummaryCard.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/ReadingInsightRankSection.swift` | `feature/readinginsights/components/ReadingInsightRankSection.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaShareCard.swift` | `feature/readinginsights/components/RetrospectivaShareCard.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaShareSection.swift` | `feature/readinginsights/components/RetrospectivaShareSection.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaShareSheet.swift` | Native Android system share `ACTION_SEND` adapter | iOS-only UIKit adapter |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaStoryPage.swift` | `feature/readinginsights/components/RetrospectivaStoryPage.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaYearPicker.swift` | `feature/readinginsights/components/RetrospectivaYearPicker.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Models/ReadingInsightsSnapshot.swift` | `feature/readinginsights/models/ReadingInsightsSnapshot.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Services/ReadingInsightsService.swift` | `feature/readinginsights/services/ReadingInsightsService.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Store/ReadingInsightsStore.swift` | `feature/readinginsights/store/ReadingInsightsStore.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Views/AdvancedStatsView.swift` | `feature/readinginsights/views/AdvancedStatsView.kt` | pending |
-| `app-ios/Bookclub/Features/ReadingInsights/Views/RetrospectivaView.swift` | `feature/readinginsights/views/RetrospectivaView.kt` | pending |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsGoalsSection.swift` | `feature/readinginsights/components/AdvancedStatsGoalsSection.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsMonthlySection.swift` | `feature/readinginsights/components/AdvancedStatsMonthlySection.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsRangeSheet.swift` | `feature/readinginsights/components/AdvancedStatsRangeSheet.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsRatingsSection.swift` | `feature/readinginsights/components/AdvancedStatsRatingsSection.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsSummaryCard.swift` | `feature/readinginsights/components/AdvancedStatsSummaryCard.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/ReadingInsightRankSection.swift` | `feature/readinginsights/components/ReadingInsightRankSection.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaShareCard.swift` | `feature/readinginsights/components/RetrospectivaShareCard.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaShareSection.swift` | `feature/readinginsights/components/RetrospectivaShareSection.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaShareSheet.swift` | Android `ACTION_SEND` / Sharesheet adapter | platform adapter |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaStoryPage.swift` | `feature/readinginsights/components/RetrospectivaStoryPage.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaYearPicker.swift` | `feature/readinginsights/components/RetrospectivaYearPicker.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Models/ReadingInsightsSnapshot.swift` | `feature/readinginsights/models/ReadingInsightsSnapshot.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Services/ReadingInsightsService.swift` | `feature/readinginsights/services/ReadingInsightsService.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Store/ReadingInsightsStore.swift` | `feature/readinginsights/store/ReadingInsightsStore.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Views/AdvancedStatsView.swift` | `feature/readinginsights/views/AdvancedStatsView.kt` | paired |
+| `app-ios/Bookclub/Features/ReadingInsights/Views/RetrospectivaView.swift` | `feature/readinginsights/views/RetrospectivaView.kt` | paired |
 
 ```parity
 ios: Features/ReadingInsights
 android: feature/readinginsights
-pending: AdvancedStatsGoalsSection <-> AdvancedStatsGoalsSection - Phase 2.13 Android implementation pending
-pending: AdvancedStatsMonthlySection <-> AdvancedStatsMonthlySection - Phase 2.13 Android implementation pending
-pending: AdvancedStatsRangeSheet <-> AdvancedStatsRangeSheet - Phase 2.13 Android implementation pending
-pending: AdvancedStatsRatingsSection <-> AdvancedStatsRatingsSection - Phase 2.13 Android implementation pending
-pending: AdvancedStatsSummaryCard <-> AdvancedStatsSummaryCard - Phase 2.13 Android implementation pending
-pending: ReadingInsightRankSection <-> ReadingInsightRankSection - Phase 2.13 Android implementation pending
-pending: RetrospectivaShareCard <-> RetrospectivaShareCard - Phase 2.13 Android implementation pending
-pending: RetrospectivaShareSection <-> RetrospectivaShareSection - Phase 2.13 Android implementation pending
-ios-only: RetrospectivaShareSheet - UIKit UIActivityViewController; Android uses the system ACTION_SEND sheet
-pending: RetrospectivaStoryPage <-> RetrospectivaStoryPage - Phase 2.13 Android implementation pending
-pending: RetrospectivaYearPicker <-> RetrospectivaYearPicker - Phase 2.13 Android implementation pending
-pending: ReadingInsightsSnapshot <-> ReadingInsightsSnapshot - Phase 2.13 Android implementation pending
-pending: ReadingInsightsService <-> ReadingInsightsService - Phase 2.13 Android implementation pending
-pending: ReadingInsightsStore <-> ReadingInsightsStore - Phase 2.13 Android implementation pending
-pending: AdvancedStatsView <-> AdvancedStatsView - Phase 2.13 Android implementation pending
-pending: RetrospectivaView <-> RetrospectivaView - Phase 2.13 Android implementation pending
+AdvancedStatsGoalsSection <-> AdvancedStatsGoalsSection
+AdvancedStatsMonthlySection <-> AdvancedStatsMonthlySection
+AdvancedStatsRangeSheet <-> AdvancedStatsRangeSheet
+AdvancedStatsRatingsSection <-> AdvancedStatsRatingsSection
+AdvancedStatsSummaryCard <-> AdvancedStatsSummaryCard
+ReadingInsightRankSection <-> ReadingInsightRankSection
+RetrospectivaShareCard <-> RetrospectivaShareCard
+RetrospectivaShareSection <-> RetrospectivaShareSection
+RetrospectivaStoryPage <-> RetrospectivaStoryPage
+RetrospectivaYearPicker <-> RetrospectivaYearPicker
+ReadingInsightsSnapshot <-> ReadingInsightsSnapshot
+ReadingInsightsService <-> ReadingInsightsService
+ReadingInsightsStore <-> ReadingInsightsStore
+AdvancedStatsView <-> AdvancedStatsView
+RetrospectivaView <-> RetrospectivaView
+ios-only: RetrospectivaShareSheet - UIKit UIActivityViewController; Android launches the system ACTION_SEND chooser
+android-only: RetrospectivaShareRenderer - Compose card rasterization, temporary PNG/FileProvider URI and Android intent adapter
 ```
 
 ## Public component inputs (exact names and order)
@@ -113,19 +114,37 @@ ungated unlocked years even after lapse; members may intentionally choose 2000 t
 account-local current year. Server owns locks; only explicitly opened year GET may unlock.
 Share section follows the story. One 320×400 logical canvas is used for preview/export at 3×
 (960×1200 PNG). Identity omitted by default; optional actual nonempty AuthUser.name only.
-No email/handle fallback. UIKit sheet is the only share adapter difference. Temp export removed
-on dismissal/session exit. Android must match this exported identity-off card exactly.
+No email/handle fallback. UIKit and ACTION_SEND are native share adapters; Android uses a private
+FileProvider URI with a narrow read grant and delayed temp-file cleanup for recipient access; iOS
+cleans its temporary file on sheet dismissal or view disappearance.
 The identity-off variant retains `stackLg` (40) outer spacing. An included nonempty name uses
 `stackSm` (12) outer spacing so the actual name and final brand fit in the same fixed canvas;
 the same nonempty-name predicate chooses the spacing and renders the name. Android mirrors
-this variant after the iOS-first fix; public inputs, text roles, order and canvas stay unchanged.
-The optional genre summary is one line and included name summary is at most two lines, with
-native tail ellipsis. Both receive the actual full source text; no alternate identity is invented.
+this iOS-first variant; public inputs, text roles, order and canvas stay unchanged. The optional
+genre summary is one line and included name summary is at most two lines, with native tail ellipsis.
+Both receive the actual full source text; no alternate identity is invented. The card content and
+export dimensions match exactly.
 
 Validated identity-off reference: `_phase2-evidence/ios-perks/retrospectiva-identity-off-ios.png`
 (outside Git worktree), 960×1200 pixels, en-US/dark, year2025, totals13/4200, Fiction. SHA-256:
 `033ef71c5e1a1059568d81a31f6b2f090a44a58bbbe16a9468897bdc9c100b88`.
-The preview/export canvas uses fixed large text size and the current color scheme equally.
+The preview/export canvas uses fixed large text size and the current color scheme equally. Android
+uses ComposeView rasterization and a native FileProvider; iOS uses SwiftUI ImageRenderer and the
+UIKit activity sheet. Android’s intrinsic stack measurement preserves SwiftUI’s fixed-canvas
+overflow behavior instead of clamping full content inside its padded viewport. Android registers
+the shared Plus Jakarta Sans 400/500/700 variable-font weights with explicit `wght` axis values so
+Compose renders the shared type roles at their declared weights.
+
+Store lifecycle tests pair
+`app-ios/BookclubTests/ReadingInsightsTests/ReadingInsightsStoreTests.swift` with
+`app-android/app/src/test/java/com/bookclub/app/feature/readinginsights/ReadingInsightsStoreTests.kt`.
+The Android-specific
+`app-android/app/src/androidTest/java/com/bookclub/app/feature/readinginsights/ShareFileProviderAndroidRuntimeTest.kt`
+checks the production send intent's read grant from a separate local app UID.
+
+SwiftUI `LabeledContent` rows map to the shared Android `InsightValue` row. It exposes one
+merged accessibility value in label-then-value order using the same localized label/value text,
+while leaving the two visible text styles and layout unchanged.
 
 Final identity contract supersedes preparation-only field/tag proposals: the actual switch is
 `retrospectiva.share.include-identity`, labeled by `retrospectivaShareIncludeIdentity`. It uses

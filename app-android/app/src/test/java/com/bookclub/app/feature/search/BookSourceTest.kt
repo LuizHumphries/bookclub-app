@@ -2,7 +2,7 @@ package com.bookclub.app.feature.search
 
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,15 +11,15 @@ import org.junit.Test
 
 class BookSourceTest {
     private fun book(source: String, externalId: String? = "x1") =
-        SearchBook(source = source, externalId = externalId, title = "T")
+        BookSearchItem(source = BookSearchItem.Source.fromWire(source), externalId = externalId, title = "T")
 
     @Test
     fun sourceDecodesProvidersAndKeepsUnknownValues() {
-        assertEquals(SearchBook.Source.GoogleBooks, book("google_books").bookSource)
-        assertEquals(SearchBook.Source.OpenLibrary, book("open_library").bookSource)
-        assertEquals(SearchBook.Source.Manual, book("manual").bookSource)
-        assertEquals(SearchBook.Source.Unknown("future"), book("future").bookSource)
-        assertEquals("future", book("future").bookSource.rawValue)
+        assertEquals(BookSearchItem.Source.GoogleBooks, book("google_books").source)
+        assertEquals(BookSearchItem.Source.OpenLibrary, book("open_library").source)
+        assertEquals(BookSearchItem.Source.Manual, book("manual").source)
+        assertEquals(BookSearchItem.Source.Unknown("future"), book("future").source)
+        assertEquals("future", book("future").source.rawValue)
     }
 
     @Test
@@ -34,17 +34,17 @@ class BookSourceTest {
     @Test
     fun wireValuesRoundTripAndOnlyProvidersCount() {
         listOf("google_books", "open_library", "manual").forEach {
-            assertEquals(it, SearchBook.Source.fromWire(it).rawValue)
+            assertEquals(it, BookSearchItem.Source.fromWire(it).rawValue)
         }
-        assertTrue(SearchBook.Source.isProvider("open_library"))
-        assertFalse(SearchBook.Source.isProvider("manual"))
+        assertTrue(BookSearchItem.Source.isProvider("open_library"))
+        assertFalse(BookSearchItem.Source.isProvider("manual"))
     }
 
     @Test
     fun attributionListHasOneLinePerProviderPresentInOrderOfFirstAppearance() {
         val items = listOf(book("open_library"), book("google_books"), book("open_library"), book("manual"))
         assertEquals(
-            listOf(SearchBook.Source.OpenLibrary, SearchBook.Source.GoogleBooks),
+            listOf(BookSearchItem.Source.OpenLibrary, BookSearchItem.Source.GoogleBooks),
             bookSourceAttributionSources(items),
         )
     }
@@ -57,11 +57,11 @@ class BookSourceTest {
                 "bookSourceAttributionOpenLibrary" to ("Data: Open Library" to "Dados: Open Library"),
             ),
         )
-        val google = requireNotNull(bookSourceAttributionKey(SearchBook.Source.GoogleBooks))
-        val openLibrary = requireNotNull(bookSourceAttributionKey(SearchBook.Source.OpenLibrary))
+        val google = requireNotNull(bookSourceAttributionKey(BookSearchItem.Source.GoogleBooks))
+        val openLibrary = requireNotNull(bookSourceAttributionKey(BookSearchItem.Source.OpenLibrary))
         assertEquals("Dados: Google Books", copy.text(google, ProductLanguage.PortugueseBR))
         assertEquals("Data: Open Library", copy.text(openLibrary, ProductLanguage.EnglishUS))
-        assertNull(bookSourceAttributionKey(SearchBook.Source.Manual))
-        assertNull(bookSourceAttributionKey(SearchBook.Source.Unknown("future")))
+        assertNull(bookSourceAttributionKey(BookSearchItem.Source.Manual))
+        assertNull(bookSourceAttributionKey(BookSearchItem.Source.Unknown("future")))
     }
 }

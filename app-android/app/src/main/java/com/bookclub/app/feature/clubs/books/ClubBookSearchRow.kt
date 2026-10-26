@@ -28,7 +28,7 @@ import com.bookclub.app.app.item
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.clubs.ClubSnapshot
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -45,7 +45,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClubBookSearchRow(
-    item: SearchBook,
+    item: BookSearchItem,
     snapshot: ClubSnapshot?,
     canAdd: Boolean,
     addingPastRead: Boolean,
@@ -58,14 +58,14 @@ internal fun ClubBookSearchRow(
     onSelectPastRead: () -> Unit,
 ) {
     val existing = snapshot?.books?.any {
-        it.book.source == item.source &&
-            (it.book.id == item.bookId ||
+        it.book.source == item.source.rawValue &&
+            (it.book.id == item.bookID ||
                 (!item.externalId.isNullOrBlank() && item.externalId == it.book.externalId))
     } == true
     val adding = state.product.clubs.bookPickerAddingId == item.id
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubCoverMetric.mediumWidth)
+            BookclubCover(item.title, item.coverURL?.toString(), width = BookclubCoverMetric.mediumWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(item.title, style = BookclubThemeValues.type.headlineSmall)
                 Text(

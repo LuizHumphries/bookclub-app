@@ -13,6 +13,12 @@ import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.feature.readinggoal.services.ReadingGoalFetching
 import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
+import com.bookclub.app.core.entitlements.services.EntitlementFetching
+import com.bookclub.app.core.entitlements.services.EntitlementService
+import com.bookclub.app.feature.readinginsights.services.ReadingInsightsFetching
+import com.bookclub.app.feature.readinginsights.services.ReadingInsightsService
+import com.bookclub.app.feature.libraryimport.services.LibraryImportService
+import com.bookclub.app.feature.libraryimport.services.LibraryImportServing
 import okhttp3.OkHttpClient
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
@@ -21,6 +27,9 @@ data class BookclubDependencies(
     val authRepository: AuthRepository,
     val productRepository: ProductRepository,
     val readingGoalService: ReadingGoalFetching,
+    val entitlementService: EntitlementFetching,
+    val readingInsightsService: ReadingInsightsFetching,
+    val libraryImportService: LibraryImportServing,
     val copy: ProductCopy,
     val pushTokenSynchronizer: PushInstallationSynchronizer,
     val preferences: AppPreferences,
@@ -46,6 +55,9 @@ class BookclubApplication : Application() {
             authRepository = AuthRepository(apiClient, credentials),
             productRepository = ProductRepository(apiClient),
             readingGoalService = ReadingGoalService(apiClient),
+            entitlementService = EntitlementService(apiClient),
+            readingInsightsService = ReadingInsightsService(apiClient),
+            libraryImportService = LibraryImportService(apiClient),
             copy = ProductCopy.load(this),
             pushTokenSynchronizer = PushInstallationSynchronizer(
                 credentials = credentials,

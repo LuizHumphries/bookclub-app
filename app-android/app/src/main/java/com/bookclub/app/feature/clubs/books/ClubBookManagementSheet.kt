@@ -10,7 +10,7 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.item
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.ClubBookMutation
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.sheets.CancelSheet
 import com.bookclub.app.feature.clubs.sheets.ClubMutationNotice
@@ -144,7 +144,7 @@ internal fun ClubBookManagementSheet(
 /** Read-only details for a book in the club picker; adding stays on the picker card. */
 @Composable
 internal fun ClubBookDetailsPane(
-    item: SearchBook,
+    item: BookSearchItem,
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,

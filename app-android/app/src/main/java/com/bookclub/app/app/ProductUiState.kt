@@ -12,7 +12,7 @@ import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.core.product.clubs.OwnershipTransferPreview
 import com.bookclub.app.core.product.clubs.PastReadReview
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.core.product.clubs.SharedClubBookEntry
 import com.bookclub.app.core.product.sharedreading.SharedReadingPoll
 import com.bookclub.app.core.product.sharedreading.SharedReadingRound
@@ -28,23 +28,6 @@ import com.bookclub.app.feature.readinggoal.models.ReadingGoalSnapshot
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalUiState
 
 enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
-
-/** Free capacity policy: two Open owned Clubs and two total Memberships per user (server stays authoritative). */
-internal const val FREE_OPEN_OWNED_CLUB_LIMIT = 2
-internal const val FREE_TOTAL_MEMBERSHIP_LIMIT = 2
-
-/** Open Clubs the reader owns; Closed Clubs do not consume the owned-Club limit. */
-internal fun openOwnedClubCount(clubs: List<com.bookclub.app.core.product.clubs.Club>): Int = clubs.count {
-    it.isOpen && it.viewerMembership?.role == "owner" && it.viewerMembership.state == "active"
-}
-
-/** Joining a Club (invitation) consumes a Membership: gated on the total Memberships the reader holds. */
-internal fun isClubMembershipLimitReachedForFreeTier(clubs: List<com.bookclub.app.core.product.clubs.Club>): Boolean =
-    clubs.size >= FREE_TOTAL_MEMBERSHIP_LIMIT
-
-/** Creating a Club consumes an owned seat and a Membership: blocked by either limit. */
-internal fun isClubCreationLimitReachedForFreeTier(clubs: List<com.bookclub.app.core.product.clubs.Club>): Boolean =
-    openOwnedClubCount(clubs) >= FREE_OPEN_OWNED_CLUB_LIMIT || isClubMembershipLimitReachedForFreeTier(clubs)
 
 enum class PastReadReviewsLoadState { Idle, Loading, Loaded, Refreshing, Failed }
 
@@ -204,7 +187,7 @@ data class ClubSettingsDraft(
 
 data class AuthorBooksUiState(
     val author: String = "",
-    val results: List<SearchBook> = emptyList(),
+    val results: List<BookSearchItem> = emptyList(),
     val page: Int = 1,
     val hasNextPage: Boolean = false,
     val isSearching: Boolean = false,
@@ -245,7 +228,7 @@ enum class CommunityNotesPhase { Idle, Loading, Loaded, Failed, NotFound }
 data class SearchUiState(
     val term: String = "",
     val submittedTerm: String = "",
-    val results: List<SearchBook> = emptyList(),
+    val results: List<BookSearchItem> = emptyList(),
     val page: Int = 1,
     val hasNextPage: Boolean = false,
     val isSearching: Boolean = false,
@@ -286,7 +269,7 @@ data class ClubsUiState(
     val isCreating: Boolean = false,
     val createError: String? = null,
     val bookPickerTerm: String = "",
-    val bookPickerResults: List<SearchBook> = emptyList(),
+    val bookPickerResults: List<BookSearchItem> = emptyList(),
     val bookPickerIsSearching: Boolean = false,
     val bookPickerHasSearched: Boolean = false,
     val bookPickerAddingId: String? = null,

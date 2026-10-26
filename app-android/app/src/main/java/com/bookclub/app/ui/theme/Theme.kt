@@ -1017,9 +1017,21 @@ private val FrauncesHeadlineLarge = fraunces(FontWeight.ExtraBold, opticalSize =
 private val FrauncesHeadlineMedium = fraunces(FontWeight.Bold, opticalSize = 24)
 private val FrauncesHeadlineSmall = fraunces(FontWeight.Bold, opticalSize = 20)
 private val PlusJakartaSans = FontFamily(
-    Font(R.font.plus_jakarta_sans_variable, FontWeight.Normal),
-    Font(R.font.plus_jakarta_sans_variable, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans_variable, FontWeight.Bold),
+    Font(
+        resId = R.font.plus_jakarta_sans_variable,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Normal.weight)),
+    ),
+    Font(
+        resId = R.font.plus_jakarta_sans_variable,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Medium.weight)),
+    ),
+    Font(
+        resId = R.font.plus_jakarta_sans_variable,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Bold.weight)),
+    ),
 )
 private val PlusJakartaSansStrong = FontFamily(
     Font(
@@ -1098,7 +1110,7 @@ private val Type = BookclubType(
         lineHeight = 24.sp,
     ),
     labelBold = TextStyle(
-        fontFamily = PlusJakartaSans,
+        fontFamily = PlusJakartaSansStrong,
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -1220,7 +1232,7 @@ object BookclubReadingGoalRingMetric {
     val strokeCompact = 6.dp
 }
 
-// Canonical iOS ReadingInsights viewport/export metrics (port pending Phase 2.13).
+// ReadingInsights viewport/export metrics paired with BookclubPerksMetric in iOS.
 object BookclubPerksMetric {
     val storyHeight = 440.dp
     val shareWidth = 320.dp

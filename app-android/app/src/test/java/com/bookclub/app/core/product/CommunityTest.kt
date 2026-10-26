@@ -2,7 +2,7 @@ package com.bookclub.app.core.product
 
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.product.catalog.CatalogBook
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.core.product.clubs.SharedClubBookAnnotation
 import com.bookclub.app.core.product.communitynotes.CommunityNote
 import com.bookclub.app.core.product.communitynotes.CommunityRating
@@ -62,7 +62,7 @@ class CommunityTest {
     @Test
     fun booksAndSearchResultsReadAnAbsentRatingAsNull() {
         val book = json.decodeFromString<CatalogBook>("""{"id":"book-1","title":"T"}""")
-        val withRating = json.decodeFromString<SearchBook>(
+        val withRating = json.decodeFromString<BookSearchItem>(
             """{"title":"T","communityRating":{"average":3.5,"count":2},"existsLocally":true}""",
         )
 

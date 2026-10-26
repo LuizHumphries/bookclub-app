@@ -45,7 +45,7 @@ internal class ClubBooksController(
         }
         val item = mutableState.value.product.clubs.bookPickerResults.firstOrNull { it.id == searchBookId }
         val externalId = item?.externalId ?: return
-        val source = item.source
+        val source = item.source.rawValue
         val intent = clubBookCreateIntent(clubId, source, externalId)
         val mutationId = mutationIdOrNull(intent) ?: return
         val mutationGeneration = ++pickerFence.bookPickerMutationGeneration

@@ -20,6 +20,7 @@ internal interface ProductSyncHost {
     fun hydrateUserBook(userBookId: String, allowWhenNotVisible: Boolean = false)
     fun loadStreak(month: java.time.LocalDate? = null)
     fun refreshReadingGoal()
+    fun refreshEntitlementsAfterAcceptedMutation()
     fun markAbsentCorrectionDeletions()
     fun removeClubLocally(clubId: String)
     val streakMonthCache: StreakMonthCache

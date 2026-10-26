@@ -21,7 +21,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.product.clubs.ClubSnapshot
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.clubs.PastReadImportDraft
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.clubs.sheets.ClubDialogAction
 import com.bookclub.app.feature.clubs.sheets.ClubSheetColumn
@@ -36,7 +36,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun ClubPastReadSetupPane(
     clubId: String,
-    item: SearchBook,
+    item: BookSearchItem,
     snapshot: ClubSnapshot?,
     state: BookclubUiState,
     copy: ProductCopy,

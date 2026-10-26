@@ -25,6 +25,9 @@ sealed interface AppRoute {
     data object Account : AppRoute
     data class Badges(val selectedId: String? = null, val expanded: Boolean = false) : AppRoute
     data object ReadingGoal : AppRoute
+    data object AdvancedStats : AppRoute
+    data object Retrospectiva : AppRoute
+    data object LibraryImport : AppRoute
 
     data class PersonalBook(val userBookId: String) : AppRoute
     data class Reactions(val route: com.bookclub.app.core.product.reactions.ReactionsRoute) : AppRoute

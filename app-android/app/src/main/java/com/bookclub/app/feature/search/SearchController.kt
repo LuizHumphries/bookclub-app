@@ -14,7 +14,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.ProductRepository
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.userbook.models.APIUserBook
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -210,7 +210,7 @@ internal class SearchController(
         viewModelScope.launch {
             sessionRunCatching {
                 productRepository.addUserBook(
-                    source = item.source,
+                    source = item.source.rawValue,
                     externalId = externalId,
                     mutationId = mutationId,
                 )
@@ -381,9 +381,9 @@ internal class SearchController(
         }
     }
 
-    private fun isSearchBookOwned(item: SearchBook): Boolean = mutableState.value.product.library.entries.any { entry ->
-        item.source == entry.book.source &&
-            (item.bookId?.let { it == entry.book.id } == true ||
+    private fun isSearchBookOwned(item: BookSearchItem): Boolean = mutableState.value.product.library.entries.any { entry ->
+        item.source.rawValue == entry.book.source &&
+            (item.bookID?.let { it == entry.book.id } == true ||
                 (!item.externalId.isNullOrBlank() && item.externalId == entry.book.externalId))
     }
 }

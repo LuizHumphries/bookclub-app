@@ -72,7 +72,7 @@ composition root; their iOS counterpart is `AccountViewModel` in `Features/Auth/
 ```parity
 ios: Features/Account
 android: feature/account
-AccountTabView <-> AccountScreen
+AccountTabView <-> AccountTabView
 IdentityHeader <-> IdentityHeader
 VerificationBadge <-> VerificationBadge
 ProfileGroup <-> ProfileGroup
@@ -101,7 +101,7 @@ android-only: AccountVerificationController - Android email verification control
 android-only: AuthController - Android sign-in and sign-up controller; iOS counterpart is AccountViewModel (Features/Auth/State)
 android-only: AuthFormWriter - Android auth form state writer; iOS AccountViewModel mutates its own fields
 android-only: AuthMessages - Android auth error copy mapping; iOS maps messages inside AccountViewModel+SignIn
-pending: AccountPerksGroup <-> AccountPerksGroup - Phase 2.13 Android port pending; same folder slot and public inputs required
+AccountPerksGroup <-> AccountPerksGroup
 ```
 
 The data-export group follows Legal and precedes the final Account/danger group on
@@ -127,4 +127,6 @@ Phase 2.12 authoritative `Components/AccountPerksGroup.swift` inputs, in order:
 Profile/before Security, with Retrospectiva then Goodreads import rows and one divider only
 when both are visible. Empty group/header omitted. Exact tags: `account.retrospectiva.open`,
 `account.import-goodreads.open`; copy: `accountPerksSectionTitle`, `retrospectivaTitle`,
-`libraryImportTitle`. Standard BookclubSettingsGroup/Row components; Android port pending 2.13.
+`libraryImportTitle`. Standard BookclubSettingsGroup/Row components on both platforms. Android
+uses native Compose settings-group and row adapters while preserving shared inputs, order,
+empty-state behavior, test tags, and copy keys.

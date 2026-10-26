@@ -1,29 +1,29 @@
-# LibraryImport parity contract (iOS authoritative, Phase 2.12)
+# LibraryImport parity contract (iOS authoritative, Phase 2.13)
 
-Android implementation is **pending Phase 2.13**. Every shared file below must have the same
-stem, component/type, public input names, responsibilities and folder slot. Services/stores
-use native concurrency; leaves receive values and callbacks. No visual-only acceptance.
+Every shared file below has the same stem, component/type, public input names, responsibilities
+and folder slot. Services/stores use native concurrency; leaves receive values and callbacks.
+No visual-only acceptance.
 
 | iOS source | Required Android source | Status |
 | --- | --- | --- |
-| `app-ios/Bookclub/Features/LibraryImport/Components/LibraryImportBookResolver.swift` | `feature/libraryimport/components/LibraryImportBookResolver.kt` | pending |
-| `app-ios/Bookclub/Features/LibraryImport/Components/LibraryImportProgressCard.swift` | `feature/libraryimport/components/LibraryImportProgressCard.kt` | pending |
-| `app-ios/Bookclub/Features/LibraryImport/Components/LibraryImportReviewRow.swift` | `feature/libraryimport/components/LibraryImportReviewRow.kt` | pending |
-| `app-ios/Bookclub/Features/LibraryImport/Models/LibraryImportSnapshot.swift` | `feature/libraryimport/models/LibraryImportSnapshot.kt` | pending |
-| `app-ios/Bookclub/Features/LibraryImport/Services/LibraryImportService.swift` | `feature/libraryimport/services/LibraryImportService.kt` | pending |
-| `app-ios/Bookclub/Features/LibraryImport/Store/LibraryImportStore.swift` | `feature/libraryimport/store/LibraryImportStore.kt` | pending |
-| `app-ios/Bookclub/Features/LibraryImport/Views/LibraryImportView.swift` | `feature/libraryimport/views/LibraryImportView.kt` | pending |
+| `app-ios/Bookclub/Features/LibraryImport/Components/LibraryImportBookResolver.swift` | `feature/libraryimport/components/LibraryImportBookResolver.kt` | paired |
+| `app-ios/Bookclub/Features/LibraryImport/Components/LibraryImportProgressCard.swift` | `feature/libraryimport/components/LibraryImportProgressCard.kt` | paired |
+| `app-ios/Bookclub/Features/LibraryImport/Components/LibraryImportReviewRow.swift` | `feature/libraryimport/components/LibraryImportReviewRow.kt` | paired |
+| `app-ios/Bookclub/Features/LibraryImport/Models/LibraryImportSnapshot.swift` | `feature/libraryimport/models/LibraryImportSnapshot.kt` | paired |
+| `app-ios/Bookclub/Features/LibraryImport/Services/LibraryImportService.swift` | `feature/libraryimport/services/LibraryImportService.kt` | paired |
+| `app-ios/Bookclub/Features/LibraryImport/Store/LibraryImportStore.swift` | `feature/libraryimport/store/LibraryImportStore.kt` | paired |
+| `app-ios/Bookclub/Features/LibraryImport/Views/LibraryImportView.swift` | `feature/libraryimport/views/LibraryImportView.kt` | paired |
 
 ```parity
 ios: Features/LibraryImport
 android: feature/libraryimport
-pending: LibraryImportBookResolver <-> LibraryImportBookResolver - Phase 2.13 Android implementation pending
-pending: LibraryImportProgressCard <-> LibraryImportProgressCard - Phase 2.13 Android implementation pending
-pending: LibraryImportReviewRow <-> LibraryImportReviewRow - Phase 2.13 Android implementation pending
-pending: LibraryImportSnapshot <-> LibraryImportSnapshot - Phase 2.13 Android implementation pending
-pending: LibraryImportService <-> LibraryImportService - Phase 2.13 Android implementation pending
-pending: LibraryImportStore <-> LibraryImportStore - Phase 2.13 Android implementation pending
-pending: LibraryImportView <-> LibraryImportView - Phase 2.13 Android implementation pending
+LibraryImportBookResolver <-> LibraryImportBookResolver
+LibraryImportProgressCard <-> LibraryImportProgressCard
+LibraryImportReviewRow <-> LibraryImportReviewRow
+LibraryImportSnapshot <-> LibraryImportSnapshot
+LibraryImportService <-> LibraryImportService
+LibraryImportStore <-> LibraryImportStore
+LibraryImportView <-> LibraryImportView
 ```
 
 ## Public component inputs (exact names and order)
@@ -83,3 +83,14 @@ resolver field `.resolver.query` and result button `.resolver.result.<id>`. Nati
 standard localized toolbar action. Avoid a SwiftUI container ID that masks descendant actions.
 DTO names are `LibraryImportSnapshot`, `LibraryImportRow`, `LibraryImportRowsPage`,
 `LibraryImportRowAction`. Use `libraryImportTitle` for the Account action; no unused alias key.
+
+The native document providers expose different URI and security-scope lifetimes. Android reads one
+selected `content://` URI through `ContentResolver`, bounds the read at 4 MiB + 1, and does not
+persist URI permissions or the source file. iOS opens and releases its security-scoped URL. The
+filename, selected bytes, attempts, upload/resolve behavior, and visible states remain paired.
+The native chooser adapters are `UIDocumentPickerViewController` on iOS and
+`ActivityResultContracts.OpenDocument` on Android. Store tests pair
+`app-ios/BookclubTests/LibraryImportTests/LibraryImportStoreTests.swift` with
+`app-android/app/src/test/java/com/bookclub/app/feature/libraryimport/LibraryImportStoreTests.kt`.
+Android-only runtime tests cover its HTTP 429 same-byte retry boundary in
+`app-android/app/src/androidTest/java/com/bookclub/app/feature/libraryimport/LibraryImportRateLimitAndroidRuntimeTest.kt`.

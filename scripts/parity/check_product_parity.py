@@ -753,7 +753,7 @@ def check_design_tokens() -> None:
     if android_club_detail.count("backdrop = PageBackdrop.ClubDetail") < 2:
         fail("Android Club detail loading and content states must render ClubDetail PageBackdrop")
     android_account = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/account/AccountScreen.kt"
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/account/AccountTabView.kt"
     ).read_text(encoding="utf-8")
     if "BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Literary)" not in android_account:
         fail("Android Account must retain the Literary PageBackdrop")

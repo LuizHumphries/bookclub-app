@@ -267,8 +267,21 @@ internal class ProductSyncController(
 
     internal var productLoadGeneration = 0L
 
+    suspend fun reloadLibraryForImport(scopeID: String, currentScope: () -> String?): Boolean {
+        if (currentScope() != scopeID) return false
+        loadProduct(force = true)
+        val requestedGeneration = productLoadGeneration
+        productLoadJob?.join()
+        val current = mutableState.value.product.library
+        return currentScope() == scopeID && productLoadGeneration == requestedGeneration &&
+            !current.isLoading && !current.libraryLoadFailed
+    }
+
     fun onAuthenticatedMutationSucceeded(operation: OperationId) {
         if (mutableState.value.session !is SessionState.Authenticated) return
+        if (operation.pathTemplate.startsWith("/v1/clubs") || operation == OperationId.ACCEPT_CLUB_INVITATION) {
+            refreshEntitlementsAfterAcceptedMutation()
+        }
         if (operation.affectsBadges) loadBadges(force = true)
         if (operation.affectsBadges) refreshReadingGoal()
         if (operation.affectsStreak) {

@@ -39,19 +39,35 @@ class CopyCatalogTest {
             .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
 
         assertEquals(
-            "More books, soon",
+            "Future-book capacity reached",
             entries.getValue("clubBookLimitTitle").jsonObject.getValue("enUS").jsonPrimitive.content,
         )
         assertEquals(
-            "Mais livros, em breve",
+            "Limite de livros futuros atingido",
             entries.getValue("clubBookLimitTitle").jsonObject.getValue("ptBR").jsonPrimitive.content,
         )
-        assertTrue(entries.getValue("clubBookLimitBody").jsonObject.getValue("enUS").jsonPrimitive.content.contains("up to 4"))
-        assertTrue(entries.getValue("clubBookLimitBody").jsonObject.getValue("enUS").jsonPrimitive.content.contains("already finished"))
-        assertTrue(entries.getValue("clubBookLimitBody").jsonObject.getValue("ptBR").jsonPrimitive.content.contains("4 livros"))
-        assertTrue(entries.getValue("clubBookLimitBody").jsonObject.getValue("ptBR").jsonPrimitive.content.contains("já terminou"))
-        assertTrue(entries.getValue("clubBookLimitTiming").jsonObject.getValue("enUS").jsonPrimitive.content.contains("Finish the current reading"))
-        assertTrue(entries.getValue("clubBookLimitTiming").jsonObject.getValue("ptBR").jsonPrimitive.content.contains("Termine a leitura atual"))
+        val noSlotBody = entries.getValue("clubBookLimitBody.1").jsonObject
+        assertEquals(
+            "The club has no available future-book slot right now.",
+            noSlotBody.getValue("enUS").jsonPrimitive.content,
+        )
+        assertEquals(
+            "O clube não tem vaga para outro livro futuro agora.",
+            noSlotBody.getValue("ptBR").jsonPrimitive.content,
+        )
+        val apiLimitBody = entries.getValue("clubBookLimitBody.2").jsonObject
+        assertTrue(apiLimitBody.getValue("enUS").jsonPrimitive.content.contains("{maxAvailableClubBooks}"))
+        assertTrue(apiLimitBody.getValue("enUS").jsonPrimitive.content.contains("Finished books do not occupy"))
+        assertTrue(apiLimitBody.getValue("ptBR").jsonPrimitive.content.contains("{maxAvailableClubBooks}"))
+        assertTrue(apiLimitBody.getValue("ptBR").jsonPrimitive.content.contains("Livros concluídos não ocupam"))
+        assertEquals(
+            "Finish, archive or remove an available book to make room, then refresh.",
+            entries.getValue("clubBookLimitTiming").jsonObject.getValue("enUS").jsonPrimitive.content,
+        )
+        assertEquals(
+            "Conclua, arquive ou remova um livro disponível para abrir espaço e atualize.",
+            entries.getValue("clubBookLimitTiming").jsonObject.getValue("ptBR").jsonPrimitive.content,
+        )
         assertEquals(
             "This club is full. Archive a book before adding another.",
             entries.getValue("clubBookFull").jsonObject.getValue("enUS").jsonPrimitive.content,

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.product.catalog.SearchBook
+import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.search.BookSearchDetailScreen
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubNotice
@@ -34,28 +34,7 @@ fun LibraryBookDetailScreen(
         backdrop = PageBackdrop.None,
     ) {
         BookSearchDetailScreen(
-            SearchBook(
-                bookId = book.id,
-                source = book.source,
-                externalId = book.externalId,
-                title = book.title,
-                subtitle = book.subtitle,
-                authors = book.authors,
-                pageCount = book.pageCount.takeIf { it > 0 },
-                publisher = book.publisher,
-                coverImageUrl = book.coverImageUrl,
-                averageRating = book.averageRating,
-                ratingsCount = book.ratingsCount,
-                description = book.description,
-                publishedDate = book.publishedDate,
-                mainCategory = book.mainCategory,
-                categories = book.categories,
-                language = book.language,
-                isbn10 = book.isbn10,
-                isbn13 = book.isbn13,
-                communityRating = book.communityRating,
-                existsLocally = true,
-            ),
+            BookSearchItem(book),
             state,
             copy,
             actions,

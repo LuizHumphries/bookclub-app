@@ -17,4 +17,6 @@ internal interface AccountHost {
         signedOutForm: AuthFormState = AuthFormState(),
     )
     fun installAuthenticatedUser(user: AuthUser)
+
+    fun onAccountDeleted(accountID: String)
 }

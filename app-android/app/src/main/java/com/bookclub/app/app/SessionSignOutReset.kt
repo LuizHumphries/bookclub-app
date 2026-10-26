@@ -12,6 +12,9 @@ import com.bookclub.app.feature.search.SearchController
 import com.bookclub.app.feature.sharedreading.state.SharedReadingController
 import com.bookclub.app.feature.streak.StreakController
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
+import com.bookclub.app.core.entitlements.store.EntitlementStore
+import com.bookclub.app.feature.readinginsights.store.ReadingInsightsStore
+import com.bookclub.app.feature.libraryimport.store.LibraryImportStore
 import com.bookclub.app.feature.userbook.state.UserBookControllers
 import kotlinx.coroutines.Job
 
@@ -27,6 +30,9 @@ internal class SessionSignOutReset(
     private val search: SearchController,
     private val streak: StreakController,
     private val readingGoal: ReadingGoalStore,
+    private val entitlements: EntitlementStore,
+    private val readingInsights: ReadingInsightsStore,
+    private val libraryImport: LibraryImportStore,
     private val reactions: ReactionsController,
     private val clubs: ClubsControllers,
     private val clubBooks: ClubBooksControllers,
@@ -79,6 +85,9 @@ internal class SessionSignOutReset(
         productLoadJob?.cancel()
         streakLoadJob?.cancel()
         readingGoal.clearForSessionLoss()
+        entitlements.clearForSessionLoss()
+        readingInsights.clearForSessionLoss()
+        libraryImport.clearForSessionLoss()
         searchJob?.cancel()
         authorSearchJob?.cancel()
         clubBookSearchJob?.cancel()
