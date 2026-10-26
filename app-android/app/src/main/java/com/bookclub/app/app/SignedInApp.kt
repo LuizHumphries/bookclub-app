@@ -206,7 +206,7 @@ internal fun SignedInApp(
         bottomBar = { BookclubTabBar(tabs, state.selectedTab, actions.selectTab) },
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
-            NativeNavigationTransition(navigation.selectedTab, navigation.path, routeStates, actions.closeDetail) { tab, route ->
+            NativeNavigationTransition(navigation, routeStates, actions.closeDetail) { tab, route ->
             val isCurrentRoute = LocalBookclubRouteIsCurrent.current
             when (route) {
                 null -> when (tab) {

@@ -14,10 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import com.bookclub.app.app.navigation.AppShellNavigationState
 import com.bookclub.app.ui.LocalAuthService
 import com.bookclub.app.ui.LocalBookclubRouteIsCurrent
 import com.bookclub.app.ui.LocalBookclubRouteStateOwner
@@ -32,15 +31,14 @@ private data class NativeNavigationEntry(val tab: AppTab, val route: AppRoute?, 
 /** Compose's navigation-entry and shared-bounds adapters for SwiftUI NavigationStack/zoom. */
 @Composable
 internal fun NativeNavigationTransition(
-    tab: AppTab,
-    path: List<AppRoute>,
+    navigation: AppShellNavigationState,
     routeStates: NativeRouteStateRegistry,
     onBack: () -> Unit,
     content: @Composable (AppTab, AppRoute?) -> Unit,
 ) {
+    val tab = navigation.selectedTab
+    val path = navigation.path
     val route = path.lastOrNull()
-    val latestRoute by rememberUpdatedState(route)
-    val latestTab by rememberUpdatedState(tab)
     val navigate = LocalNavigation.current
     val entry = NativeNavigationEntry(tab, route, routeStates.screenID(tab, route))
     val transition = updateTransition(entry, label = "bookclub.navigation")
@@ -60,14 +58,14 @@ internal fun NativeNavigationTransition(
                 CompositionLocalProvider(
                     LocalBookclubRouteStateOwner provides routeStates.owner(screen.tab, screen.route),
                     LocalBookclubRouteIsCurrent provides {
-                        auth.sessionGeneration == session && screen.route === latestRoute && screen.tab == latestTab
+                        auth.sessionGeneration == session && screen.route === navigation.path.lastOrNull() && screen.tab == navigation.selectedTab
                     },
                     LocalBookclubZoomScope provides BookclubZoomScope(sharedScope, visibilityScope, (screen.route as? AppRoute.PersonalBook)?.userBookId),
                     LocalDismiss provides {
-                        if (auth.sessionGeneration == session && screen.route === latestRoute && screen.tab == latestTab) onBack()
+                        if (auth.sessionGeneration == session && screen.route === navigation.path.lastOrNull() && screen.tab == navigation.selectedTab) onBack()
                     },
                     LocalNavigation provides { destination ->
-                        if (auth.sessionGeneration == session && screen.route === latestRoute && screen.tab == latestTab) navigate(destination)
+                        if (auth.sessionGeneration == session && screen.route === navigation.path.lastOrNull() && screen.tab == navigation.selectedTab) navigate(destination)
                     },
                 ) {
                     val destination = (screen.route as? AppRoute.PersonalBook)?.userBookId

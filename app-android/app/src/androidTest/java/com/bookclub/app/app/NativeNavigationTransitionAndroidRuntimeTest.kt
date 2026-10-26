@@ -66,22 +66,16 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         }
     }
 
-    @Test fun outgoingLibraryClickCannotRedirectTheNewRouteDuringAnimation() {
+    @Test fun attachedLibraryCallbackCannotRedirectAfterNavigationStateHasChanged() {
         withLibrary { _, vm ->
             val oldClick = book().fetchSemanticsNode().config[SemanticsActions.OnClick].action
             assertNotNull(oldClick)
-            compose.mainClock.autoAdvance = false
-            try {
-                compose.runOnIdle { vm.openDetail(AppRoute.PersonalBook(USER_BOOK_ID)) }
-                compose.mainClock.advanceTimeByFrame()
-                compose.runOnIdle { vm.openDetail(AppRoute.BookDetails(USER_BOOK_ID)) }
-                compose.mainClock.advanceTimeByFrame()
-                compose.runOnIdle {
-                    oldClick!!.invoke()
-                    assertEquals(AppRoute.BookDetails(USER_BOOK_ID), vm.shellNavigation.path.last())
-                }
-            } finally {
-                compose.mainClock.autoAdvance = true
+            // This is the real still-attached click node: change the owner before the next frame,
+            // then invoke its actual callback. A rendered-state snapshot is already stale here.
+            compose.runOnIdle {
+                vm.openDetail(AppRoute.BookDetails(USER_BOOK_ID))
+                oldClick!!.invoke()
+                assertEquals(AppRoute.BookDetails(USER_BOOK_ID), vm.shellNavigation.path.last())
             }
         }
     }
