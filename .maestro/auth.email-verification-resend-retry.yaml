@@ -31,8 +31,22 @@ tags:
     visible:
       id: auth.create-account.terms-acceptance
     timeout: 10000
-- tapOn:
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance
+          point: "95%,50%"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: auth.create-account.terms-acceptance
+- assertVisible:
     id: auth.create-account.terms-acceptance
+    checked: true
 - runFlow:
     file: helpers/ios-reveal-passwords.yaml
 - tapOn:
@@ -46,11 +60,13 @@ tags:
     env:
       TARGET: auth.create-account.password
       VALUE: "fixture-password-123"
+      ERASE_COUNT: "0"
 - runFlow:
     file: helpers/type-confirm.yaml
     env:
       TARGET: auth.create-account.confirm-password
       VALUE: "fixture-password-123"
+      ERASE_COUNT: "0"
 - pressKey: Enter
 - extendedWaitUntil:
     visible:

@@ -88,6 +88,20 @@ tags:
     id: auth.create-account.terms-acceptance
     checked: true
 - runFlow:
+    when:
+      platform: Android
+    commands:
+      # The tagged submit wrapper can extend behind the IME while its Button
+      # child is clipped. Dismiss only an actually visible native keyboard.
+      - runFlow:
+          when:
+            visible:
+              id: android:id/input_method_nav_back
+          commands:
+            - tapOn:
+                id: android:id/input_method_nav_back
+                waitToSettleTimeoutMs: 500
+- runFlow:
     file: helpers/signup-submit.yaml
 # 409: the acceptance is cleared while the revised policy is still loading.
 - runFlow:
