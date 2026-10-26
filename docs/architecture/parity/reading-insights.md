@@ -150,3 +150,16 @@ Final identity contract supersedes preparation-only field/tag proposals: the act
 `retrospectiva.share.include-identity`, labeled by `retrospectivaShareIncludeIdentity`. It uses
 an actual nonempty trimmed AuthUser.name only. No editable identity field or extra identity-label
 copy key exists. Name is absent from preview/export until explicit opt-in.
+
+## Follow-up parity repairs
+
+Android range drafts initialize once per sheet presentation, matching iOS `@State`; a new server
+range cannot replace an unsaved selection. Visible start/end values and accessibility state use
+the selected app locale; ISO dates remain the transport representation. The native sheet title
+is centered with the existing inline-title type role. Calendar popover/dialog mechanics remain
+platform adapters, not permission to display unlocalized dates.
+
+Notice/retry pairs use the same inner `stackSm` spacing on both clients. Retrospectiva book
+label/title blocks and explicit page controls center vertically like SwiftUI's `HStack` defaults.
+Shared cards render the same explicit shadow color/radius/y tokens rather than an elevation
+approximation. The paired Stats flow asserts the localized date field before applying its range.

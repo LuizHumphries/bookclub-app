@@ -160,6 +160,66 @@ class LibraryImportStoreTests : ProductRepositoryTestBase() {
     }
 
     @Test
+    fun missingOwnerJobClearsPagingAndRejectsLateRowsAndSearch() = runBlocking {
+        val heldRows = CompletableDeferred<LibraryImportRowsPage>()
+        val rowsStarted = CompletableDeferred<Unit>()
+        val heldSearch = CompletableDeferred<List<BookSearchItem>>()
+        val searchStarted = CompletableDeferred<Unit>()
+        val statusStarted = CompletableDeferred<Unit>()
+        val missingStatus = CompletableDeferred<LibraryImportSnapshot>()
+        val service = ImportFixture()
+        val fixture = createStore(service, search = {
+            searchStarted.complete(Unit)
+            heldSearch.await()
+        })
+        try {
+            fixture.store.refresh("job-1")
+            val oldRow = fixture.store.uiState.rows.first()
+            assertTrue(fixture.store.uiState.hasNextPage)
+            service.onRows = {
+                rowsStarted.complete(Unit)
+                heldRows.await()
+            }
+            val rows = async { fixture.store.loadRows(reset = false) }
+            withTimeout(2_000) { rowsStarted.await() }
+            val search = async { fixture.store.searchEditions("old title") }
+            withTimeout(2_000) { searchStarted.await() }
+            service.onGet = {
+                statusStarted.complete(Unit)
+                missingStatus.await()
+            }
+            val refresh = async { fixture.store.refresh() }
+            withTimeout(2_000) { statusStarted.await() }
+            missingStatus.completeExceptionally(ApiCallException(ApiFailure.UnexpectedStatus(404, null, "missing")))
+            refresh.await()
+            val missing = fixture.store.uiState
+            assertNull(missing.snapshot)
+            assertTrue(missing.rows.isEmpty())
+            assertFalse(missing.hasNextPage)
+            assertFalse(missing.isLoadingRows)
+            assertFalse(missing.rowsFailed)
+            assertFalse(missing.canRetryUpload)
+            assertTrue(missing.results.isEmpty())
+            assertFalse(missing.isSearching)
+            assertFalse(missing.searchFailed)
+            assertNull(fixture.preferences.lastLibraryImportID("a"))
+            heldRows.complete(LibraryImportRowsPage(listOf(oldRow), 2, 20, true))
+            heldSearch.completeExceptionally(IllegalStateException("old search failed"))
+            rows.await(); search.await()
+            assertTrue(fixture.store.uiState.rows.isEmpty())
+            assertFalse(fixture.store.uiState.hasNextPage)
+            assertFalse(fixture.store.uiState.isLoadingRows)
+            assertFalse(fixture.store.uiState.searchFailed)
+            assertFalse(fixture.store.uiState.isSearching)
+        } finally {
+            heldRows.cancel()
+            heldSearch.cancel()
+            missingStatus.cancel()
+            fixture.scope.cancel()
+        }
+    }
+
+    @Test
     fun resolverSearchOnlyPublishesAddableProviderResults() = runBlocking {
         val fixture = createStore(
             ImportFixture(),
@@ -245,6 +305,7 @@ class LibraryImportStoreTests : ProductRepositoryTestBase() {
         var nextSnapshot = snapshot("job-1", imported = 1, unmatched = 2)
         var failRows = false
         var onGet: suspend () -> LibraryImportSnapshot = { nextSnapshot }
+        var onRows: (suspend () -> LibraryImportRowsPage)? = null
         private var pageOneReads = 0
 
         override suspend fun upload(data: ByteArray): LibraryImportSnapshot = nextSnapshot
@@ -255,6 +316,7 @@ class LibraryImportStoreTests : ProductRepositoryTestBase() {
         override suspend fun rows(id: String, page: Int): LibraryImportRowsPage {
             requestedPages += page
             if (failRows) throw IllegalStateException("rows unavailable")
+            onRows?.let { return it() }
             val row = if (page == 2) "row-2" else {
                 if (pageOneReads++ == 0) "row-1" else "row-2"
             }

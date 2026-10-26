@@ -10,6 +10,10 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -514,6 +518,7 @@ object BookclubSpace {
     val clubMarkLarge = 72.dp
     val chipHeight = 36.dp
     val badgeHeight = 28.dp
+    val tapTarget = 44.dp
     val minimumTouchTarget = 48.dp
     val actionMenuWidth = 208.dp
     val tabBarHeight = 76.dp
@@ -1191,37 +1196,47 @@ fun BookclubTheme(
 }
 
 @Immutable
-data class BookclubShadow(val color: Color, val elevation: Dp)
+data class BookclubShadow(val color: Color, val radius: Dp, val y: Dp)
+
+internal fun BookclubShadow.toComposeShadow() = Shadow(
+    radius = radius,
+    color = color,
+    offset = DpOffset(0.dp, y),
+)
+
+internal fun Modifier.bookclubShadow(shadow: BookclubShadow?, shape: Shape): Modifier =
+    if (shadow == null) this else dropShadow(shape, shadow.toComposeShadow())
 
 object BookclubShadows {
     @Composable
-    fun level1() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.08f), 10.dp)
+    fun level1() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.08f), 15.dp, 10.dp)
 
     @Composable
-    fun level2() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.12f), 14.dp)
+    fun level2() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.12f), 20.dp, 14.dp)
 
     @Composable
-    fun level3() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.16f), 20.dp)
+    fun level3() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.16f), 28.dp, 20.dp)
 
     /** The lighter, tighter shadow used while an interactive element is pressed. */
     @Composable
-    fun press() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.10f), 4.dp)
+    fun press() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.10f), 6.dp, 4.dp)
 
     /** The stronger ambient shadow reserved for the Hype action. */
     @Composable
-    fun cta() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.32f), 12.dp)
+    fun cta() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.32f), 14.dp, 12.dp)
 
     /** Neutral, compact shadow reserved for the Club reactions art card. */
     fun clubReactionCard() = BookclubShadow(
         BookclubClubReactionCardColor.overlay.copy(alpha = BookclubClubReactionCardColor.cardShadowOpacity),
-        // Compose exposes native elevation rather than a CSS blur radius/offset pair.
         BookclubClubReactionCardMetric.cardShadowBlur / 2f,
+        6.dp,
     )
 
     /** The same neutral ink, with the capsule's tighter shadow blur. */
     fun clubReactionLabel() = BookclubShadow(
         BookclubClubReactionCardColor.overlay.copy(alpha = BookclubClubReactionCardColor.labelShadowOpacity),
         BookclubClubReactionCardMetric.labelShadowBlur / 2f,
+        4.dp,
     )
 }
 /** `components.readingGoalRing` — Home and reading-goal progress ring geometry. */

@@ -22,6 +22,7 @@ import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.bookclubShadow
 
 @Composable
 fun BookclubEmptyState(
@@ -51,10 +52,9 @@ fun BookclubEmptyState(
         is BookclubEmptyStateTone.Accent -> resolvedTone.value.ink
     }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().bookclubShadow(BookclubShadows.level1(), RoundedCornerShape(BookclubRadius.card)),
         shape = RoundedCornerShape(BookclubRadius.card),
         color = colors.surfaceContainerLowest,
-        shadowElevation = BookclubShadows.level1().elevation,
     ) {
         Box {
         if (sideArt != null) {

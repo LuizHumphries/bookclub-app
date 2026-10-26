@@ -15,33 +15,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import com.bookclub.app.ui.theme.BookclubClubReactionCardColor
 import com.bookclub.app.ui.theme.BookclubClubReactionCardMetric
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.BookclubShadow
+import com.bookclub.app.ui.theme.bookclubShadow
 
 @Composable
 internal fun StaticClubReactionLabel(
     label: String,
     opacity: Float,
     shape: RoundedCornerShape,
-    shadowElevation: androidx.compose.ui.unit.Dp,
-    shadowColor: androidx.compose.ui.graphics.Color,
+    shadow: BookclubShadow,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
-            .graphicsLayer {
-                this.shadowElevation = shadowElevation.toPx()
-                ambientShadowColor = shadowColor
-                spotShadowColor = shadowColor
-                this.shape = shape
-                clip = false
-            }
+            .bookclubShadow(shadow, shape)
             .background(
                 BookclubClubReactionCardColor.labelFill.copy(alpha = opacity),
                 shape,

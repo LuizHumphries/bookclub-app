@@ -154,7 +154,7 @@ earned medallions retain the shared highlight and locked medallions remain grays
   and presents a weighted, non-scrolling -10, -5, -1, +1, +5, +10 jump row with a 7dp gap and
   48dp targets. Negative controls use semantic error red and positive controls use semantic
   tertiary mint; values remain clamped to the page snapshot and disabled while saving.
-  Compose cards composite translucent fills over the page surface before elevation, so shadows
+  Compose cards composite translucent fills over the page surface before applying their shadow, so shadows
   cannot show through their interiors.
 - Form labels use `labelBold`, 8dp to their control, and 24dp between groups. Empty validation rows
   occupy no space; single-line fields may grow with font scaling. Club create/settings share the
@@ -218,8 +218,8 @@ earned medallions retain the shared highlight and locked medallions remain grays
   one accessible clickable surface; the containing vault resolves the typed route and the card adds
   no card-specific request. Compose uses the same 30% crop with its focal point at 0.30, decorative image semantics, and neutral
   overlays. High-contrast text on Android 16+ makes the capsule opaque, and the label grows rather
-  than clipping at larger text sizes. Native elevation approximates the shared CSS blur; Android
-  supplies its own shadow offset. The personal-book Reactions section uses this exact card with the
+  than clipping at larger text sizes. Explicit shape shadows use the same color, radius and vertical offset as iOS; native
+  elevation is not used as a blur/offset approximation. The personal-book Reactions section uses this exact card with the
   localized `reactionsSeeAll` label and a separate `reactionsAdd` action that opens the shared composer.
   The Reactions destination uses `PageBackdrop.Reactions`, a compact content-driven header, stable
   scope/utility controls, and a read-only `Shared` privacy row while browsing Club reactions.
@@ -421,7 +421,16 @@ with a leading "Select" row meaning no value, so no age is ever preselected. The
 
 Phase 2.12 pre-registers `BookclubPerksMetric` in both runtime mirrors from
 `components.readingInsights`: 440 story viewport, 320×400 logical share card, 3× export
-(960×1200). Perks UI implementation remains pending Phase 2.13. Use native pager/year/date
+(960×1200). Phase 2.13 implements the paired perks UI. Native pager/year/date
 controls and system ACTION_SEND/file-picker adapters while preserving exact iOS component
 inputs, page/state order, layout, copy and test tags. Identity is off by default; comparison
 uses the external iOS PNG documented in the reading-insights parity manifest.
+
+## Explicit shadow mapping
+
+`BookclubShadow` has the same `color`, `radius` and `y` fields as Swift. Compose's `dropShadow`
+and native `DropShadowPainter` implement those values directly; Surface elevation is zero where
+this shadow is applied. The cached native painter uses Android's BlurMaskFilter path, supported
+below API31. Press indication keeps its scale and semantics, drawing the selected resting/press
+shadow once. Library's combined-click menu requests scale-only indication, matching iOS
+`BookclubPressStyle`; the row/tile content remains the sole resting-shadow owner.

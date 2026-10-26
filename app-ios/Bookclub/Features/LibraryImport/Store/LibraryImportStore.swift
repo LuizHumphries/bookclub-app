@@ -119,6 +119,8 @@ final class LibraryImportStore {
             self.error = "status"
             if case APIClientError.http(let status, _, _) = error, status == 404, let account = accountID() {
                 defaults.removeObject(forKey: persistenceKey(account)); snapshot = nil; rows = []
+                rowsGeneration += 1; nextPage = 1; hasNextPage = false; isLoadingRows = false; rowsFailed = false
+                clearSearch()
             }
             await handlePerk(error)
         }

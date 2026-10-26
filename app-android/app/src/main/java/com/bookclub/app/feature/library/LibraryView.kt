@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,6 +30,7 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.library.components.LibraryStatsAction
 import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.core.copy.plannedYearFailed
 import com.bookclub.app.core.product.library.LibraryFilter
 import com.bookclub.app.feature.library.models.LibraryQuery
 import com.bookclub.app.app.BookclubActions
@@ -42,6 +46,8 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun LibraryView(
@@ -54,6 +60,19 @@ fun LibraryView(
     val language = state.language
     var query by remember { mutableStateOf(LibraryQuery()) }
     var isDateRangePickerPresented by remember { mutableStateOf(false) }
+    var failedPlannedYearBookId by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val onSetPlannedYear: (String, Int?) -> Unit = { id, year ->
+        scope.launch {
+            try {
+                actions.setPlannedYear(year, id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                failedPlannedYearBookId = id
+            }
+        }
+    }
     val categoryOptions = remember(library.entries, language) {
         libraryCategoryOptions(library.entries, copy, language)
     }
@@ -154,7 +173,7 @@ fun LibraryView(
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     rowEntries.forEach { entry ->
-                                        LibraryTile(entry, copy, language, Modifier.weight(1f), state.product.streak.today.year, actions.setBookPlannedYear) {
+                                        LibraryTile(entry, copy, language, Modifier.weight(1f), state.product.streak.today.year, onSetPlannedYear) {
                                             actions.openDetail(AppRoute.PersonalBook(entry.id))
                                         }
                                     }
@@ -165,13 +184,31 @@ fun LibraryView(
                             }
                         }
                     } else {
-                        LibraryList(entries, copy, language, state.product.streak.today.year, actions.setBookPlannedYear) { id ->
+                        LibraryList(entries, copy, language, state.product.streak.today.year, onSetPlannedYear) { id ->
                             actions.openDetail(AppRoute.PersonalBook(id))
                         }
                     }
                 }
             }
         }
+    }
+
+    failedPlannedYearBookId?.let { id ->
+        val dismissAlert = {
+            if (state.product.library.operationErrors[id] == copy.plannedYearFailed(language)) {
+                actions.clearBookOperationError(id)
+            }
+            failedPlannedYearBookId = null
+        }
+        AlertDialog(
+            onDismissRequest = dismissAlert,
+            title = { Text(copy.plannedYearFailed(language)) },
+            confirmButton = {
+                TextButton(onClick = dismissAlert) {
+                    Text(copy.text("doneAction", language))
+                }
+            },
+        )
     }
 }
 

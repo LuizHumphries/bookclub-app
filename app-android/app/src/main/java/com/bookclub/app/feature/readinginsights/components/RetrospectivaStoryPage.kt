@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -126,7 +127,10 @@ internal fun RetrospectivaStoryPage(
 @Composable
 private fun RetrospectivaBook(label: String, book: ReadingInsightBook?) {
     if (book == null) return
-    Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2)) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         BookclubCover(
             title = book.title,
             imageReference = book.coverImageUrl,

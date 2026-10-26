@@ -1,6 +1,7 @@
 package com.bookclub.app.feature.readinggoal.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
@@ -25,6 +26,7 @@ import com.bookclub.app.core.copy.readingGoalNextYear
 import com.bookclub.app.core.copy.readingGoalPreviousYear
 import com.bookclub.app.core.copy.readingGoalYearAccessibility
 import com.bookclub.app.ui.LocalProductLanguage
+import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.BookclubSpace
 
@@ -49,14 +51,20 @@ internal fun ReadingGoalYearSwitcher(
             ),
             modifier = Modifier.size(BookclubSpace.minimumTouchTarget)
                 .alpha(if (canShowPrevious) 1f else 0.4f)
-                .background(BookclubThemeValues.colors.primaryFixed, CircleShape)
                 .testTag("reading-goal.year.previous"),
         ) {
-            Icon(
-                Icons.AutoMirrored.Outlined.ArrowBackIos,
-                contentDescription = copy.readingGoalPreviousYear(language),
-                tint = BookclubThemeValues.colors.onSurface,
-            )
+            Box(
+                modifier = Modifier.size(BookclubSpace.tapTarget)
+                    .background(BookclubThemeValues.colors.primaryFixed, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowBackIos,
+                    contentDescription = copy.readingGoalPreviousYear(language),
+                    modifier = Modifier.size(BookclubIconSize.small),
+                    tint = BookclubThemeValues.colors.onSurface,
+                )
+            }
         }
         Text(
             year.toString(),
@@ -76,14 +84,20 @@ internal fun ReadingGoalYearSwitcher(
             ),
             modifier = Modifier.size(BookclubSpace.minimumTouchTarget)
                 .alpha(if (canShowNext) 1f else 0.4f)
-                .background(BookclubThemeValues.colors.primaryFixed, CircleShape)
                 .testTag("reading-goal.year.next"),
         ) {
-            Icon(
-                Icons.AutoMirrored.Outlined.ArrowForwardIos,
-                contentDescription = copy.readingGoalNextYear(language),
-                tint = BookclubThemeValues.colors.onSurface,
-            )
+            Box(
+                modifier = Modifier.size(BookclubSpace.tapTarget)
+                    .background(BookclubThemeValues.colors.primaryFixed, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowForwardIos,
+                    contentDescription = copy.readingGoalNextYear(language),
+                    modifier = Modifier.size(BookclubIconSize.small),
+                    tint = BookclubThemeValues.colors.onSurface,
+                )
+            }
         }
     }
 }

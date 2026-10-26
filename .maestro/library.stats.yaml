@@ -35,6 +35,7 @@ tags:
     id: advanced-stats.range.open
 - assertVisible:
     id: advanced-stats.range.apply
+- assertVisible: ".*(Jan|jan).*2026.*"
 - tapOn:
     id: advanced-stats.range.apply
 - assertVisible:

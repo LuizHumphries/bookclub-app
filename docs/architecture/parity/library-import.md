@@ -93,4 +93,33 @@ The native chooser adapters are `UIDocumentPickerViewController` on iOS and
 `app-ios/BookclubTests/LibraryImportTests/LibraryImportStoreTests.swift` with
 `app-android/app/src/test/java/com/bookclub/app/feature/libraryimport/LibraryImportStoreTests.kt`.
 Android-only runtime tests cover its HTTP 429 same-byte retry boundary in
-`app-android/app/src/androidTest/java/com/bookclub/app/feature/libraryimport/LibraryImportRateLimitAndroidRuntimeTest.kt`.
+`app-android/app/src/androidTest/java/com/bookclub/app/feature/libraryimport/LibraryImportRateLimitAndroidRuntimeTest.kt` and one restore per
+entry/resume through the actual screen and host lifecycle in
+`app-android/app/src/androidTest/java/com/bookclub/app/feature/libraryimport/LibraryImportViewLifecycleAndroidRuntimeTest.kt`.
+
+### Native screen lifecycle mapping
+
+iOS performs one restore from `.task`, refreshes on a later active `scenePhase`, and stops polling
+and cancels a pending picker attempt on disappearance. Android observes the host `Lifecycle` from
+`DisposableEffect`: `LifecycleRegistry` catches a newly added observer up to the current started
+state and dispatches `ON_START`, so the observer is the single entry/resume owner for `restore()`;
+there is no separate `currentState` replay. `restore()` uses one status read for an in-memory
+snapshot or account-scoped saved ID. `ON_STOP` and effect disposal both stop visibility/polling;
+disposal removes the observer and cancels the pending attempt. The installed AndroidX Lifecycle
+2.10.0 implementation was inspected: `addObserver` advances an observer from `INITIALIZED` via
+`Event.upFrom` until it reaches the registry's target state. This is the platform lifecycle adapter,
+not a divergence in polling or restore behavior. Resolver dismissal clears search results and
+invalidates an in-flight search on both Cancel and successful selection, matching iOS sheet
+`onDismiss` behavior.
+
+Owner-job 404 removes the account recovery ID and clears rows, paging/loading/failure state and
+resolver search on both platforms. Row/search request generations prevent responses for that
+removed job from republishing. Paired store regressions hold both responses across the 404.
+
+After a committed imported-row count, goal and already-loaded insight refreshes run independently
+of Library reload success, within the accepted session. Returning the Library result still keeps
+reconciliation retryable when the Library read fails. The Android native session-owner regression
+checks actual returned goal data plus recovery on an unchanged import count.
+
+Resolver selection-driven dismissal clears search just like iOS sheet `onDismiss`. The shared
+native import flow backgrounds and warm-resumes (`stopApp: false`) before resolving/skipping.

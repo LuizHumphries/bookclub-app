@@ -1,6 +1,7 @@
 package com.bookclub.app.feature.readinginsights.views
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -109,7 +111,10 @@ internal fun RetrospectivaView(store: ReadingInsightsStore, shareIdentity: Strin
                     state = pager,
                     modifier = Modifier.fillMaxWidth().height(BookclubPerksMetric.storyHeight).testTag("retrospectiva.story"),
                 ) { index -> RetrospectivaStoryPage(pages[index], snapshot, copy) }
-                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     BookclubButton(
                         copy.retrospectivaPreviousPage,
                         onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
@@ -195,15 +200,17 @@ private fun RetrospectivaRetry(
     scope: kotlinx.coroutines.CoroutineScope,
     locked: Boolean,
 ) {
-    BookclubNotice(
-        if (locked) copy.retrospectivaNotAvailable else copy.retrospectivaLoadFailed,
-        isError = false,
-    )
-    BookclubButton(
-        copy.retryAction,
-        { scope.launch { store.refreshUnlockedYears(); store.openRetrospectiva() } },
-        variant = BookclubButtonVariant.Tonal,
-        size = BookclubButtonSize.Medium,
-        modifier = Modifier.testTag("retrospectiva.retry"),
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+        BookclubNotice(
+            if (locked) copy.retrospectivaNotAvailable else copy.retrospectivaLoadFailed,
+            isError = false,
+        )
+        BookclubButton(
+            copy.retryAction,
+            { scope.launch { store.refreshUnlockedYears(); store.openRetrospectiva() } },
+            variant = BookclubButtonVariant.Tonal,
+            size = BookclubButtonSize.Medium,
+            modifier = Modifier.testTag("retrospectiva.retry"),
+        )
+    }
 }

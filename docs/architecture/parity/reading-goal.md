@@ -58,15 +58,16 @@ lifecycle contract remains in the paired store test files above.
 
 Android supplies app-wide `copy`, `language`, and the editor dismiss action through Compose
 `CompositionLocal`s; SwiftUI reads the corresponding environment values. These are stack-native
-environment adapters. Android `coverURL` is `String?`; iOS uses `URL?`. The year stepper uses the
-existing platform hit-area tokens (iOS `BookclubSpace.tapTarget` at 44pt and Android
-`BookclubSpace.minimumTouchTarget` at 48dp); the ring geometry is identical. All other copy, tags,
-ordering, enabled states, and observable behavior match. The summary card uses the same button
+environment adapters. Android `coverURL` is `String?`; iOS uses `URL?`. The year stepper keeps
+iOS's 44pt painted circle and 14pt SF symbol. Android uses a 48dp transparent `IconButton` hit
+target for accessibility, with an inset 44dp painted circle and 14dp Material icon. The ring
+geometry is identical. All other copy, tags, ordering, enabled states, and observable behavior
+match. The summary card uses the same button
 variant and size (`tonal`/`md` and `Tonal`/`Medium`), resolving to each platform's `labelBold`
-style at 14/20 and weight 700. Its card uses the shared level-1 shadow token (8% primary/cobalt;
-10pt vertical offset and 15pt radius on iOS, 10dp native elevation on Android). SwiftUI applies the
-colored shadow directly; Compose `Surface` renders native elevation, so shadow color and feather
-vary by renderer even though the source token values match.
+style at 14/20 and weight 700. Its card uses the shared level-1 shadow token on both platforms: 8% primary/cobalt,
+15pt/dp radius and 10pt/dp vertical offset. Compose renders the explicit shape shadow with
+`dropShadow`/`DropShadowPainter`, rather than substituting native elevation. Static and pressed
+shadows share the same color/radius/y model and token values; only native rasterization differs.
 
 ## Planned-year parity
 
@@ -139,3 +140,12 @@ ReadingGoalSnapshot <-> ReadingGoalSnapshot
 ReadingGoalService <-> ReadingGoalService
 ReadingGoalStore <-> ReadingGoalStore
 ```
+
+The Library context menu preserves iOS's `Read in…` parent row, calendar glyph, collapsible
+submenu header, ascending current-year through +10 choices, selected-year accessibility state,
+and separated destructive clear action. Android uses its native popup dismissal for the system
+Back key; iOS has no equivalent hardware Back action. The shared flow exercises the same visible
+parent/year route on both platforms, including one failed write, the local error alert and an
+explicit retry. The awaited `setPlannedYear(year, forID)` returns the applied `LibraryBook?` and
+throws failures; Library catches them locally just like Swift. The pre-existing personal-book
+event adapter preserves its inline error and Saved-toast behavior.

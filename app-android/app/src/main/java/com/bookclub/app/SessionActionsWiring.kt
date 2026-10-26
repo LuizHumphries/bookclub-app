@@ -86,6 +86,7 @@ private fun BookclubActions.withLibraryActions(vm: SessionViewModel): BookclubAc
         transitionReading = vm::transitionReading,
         setBookRating = vm::setBookRating,
         setBookPlannedYear = vm::setBookPlannedYear,
+        setPlannedYear = vm::setPlannedYear,
         loadUserBookAnnotations = vm::loadUserBookAnnotations,
         loadCommunityNotes = vm::loadCommunityNotes,
         loadCommunityNotesPage = vm::loadCommunityNotesPage,

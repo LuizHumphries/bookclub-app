@@ -39,6 +39,8 @@ import com.bookclub.app.feature.readinginsights.models.ReadingInsightsRange
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,11 +51,12 @@ internal fun AdvancedStatsRangeSheet(
     onApply: (ReadingInsightsRange) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var from by remember(range.from) { mutableStateOf(parseDate(range.from)) }
-    var to by remember(range.to) { mutableStateOf(parseDate(range.to)) }
+    var from by remember { mutableStateOf(parseDate(range.from)) }
+    var to by remember { mutableStateOf(parseDate(range.to)) }
     var pickingStart by remember { mutableStateOf<Boolean?>(null) }
     val valid = from <= to
     val locale = if (copy.language.tag == "pt-BR") Locale.forLanguageTag("pt-BR") else Locale.US
+    val displayFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
 
     ModalBottomSheet(
         onDismissRequest = onCancel,
@@ -64,16 +67,23 @@ internal fun AdvancedStatsRangeSheet(
             modifier = Modifier.fillMaxWidth().padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
-            Text(copy.advancedStatsRangeTitle)
+            Text(
+                copy.advancedStatsRangeTitle,
+                style = BookclubThemeValues.type.labelBold,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
             DatePickerRow(
                 label = copy.advancedStatsRangeStart,
                 date = from,
+                displayFormat = displayFormat,
                 tag = "advanced-stats.range.start",
                 onClick = { pickingStart = true },
             )
             DatePickerRow(
                 label = copy.advancedStatsRangeEnd,
                 date = to,
+                displayFormat = displayFormat,
                 tag = "advanced-stats.range.end",
                 onClick = { pickingStart = false },
             )
@@ -118,19 +128,20 @@ internal fun AdvancedStatsRangeSheet(
 }
 
 @Composable
-private fun DatePickerRow(label: String, date: LocalDate, tag: String, onClick: () -> Unit) {
+private fun DatePickerRow(label: String, date: LocalDate, displayFormat: DateTimeFormatter, tag: String, onClick: () -> Unit) {
+    val displayDate = date.format(displayFormat)
     Row(
         modifier = Modifier.fillMaxWidth()
             .heightIn(min = BookclubSpace.minimumTouchTarget)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { stateDescription = date.toString() }
+            .semantics { stateDescription = displayDate }
             .testTag(tag)
             .padding(horizontal = BookclubSpace.s2),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = BookclubThemeValues.type.bodyMedium)
-        Text(date.toString(), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.primary)
+        Text(displayDate, style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.primary)
     }
 }
 

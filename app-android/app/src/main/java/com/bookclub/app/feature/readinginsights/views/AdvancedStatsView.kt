@@ -1,6 +1,7 @@
 package com.bookclub.app.feature.readinginsights.views
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -83,9 +84,11 @@ internal fun AdvancedStatsView(store: ReadingInsightsStore) {
                 },
             )
             if (state.statsFailed) {
-                BookclubNotice(copy.advancedStatsLoadFailed, isError = true)
-                BookclubButton(copy.retryAction, { scope.launch { store.refreshStats() } },
-                    modifier = Modifier.testTag("advanced-stats.retry"), size = BookclubButtonSize.Medium)
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                    BookclubNotice(copy.advancedStatsLoadFailed, isError = true)
+                    BookclubButton(copy.retryAction, { scope.launch { store.refreshStats() } },
+                        modifier = Modifier.testTag("advanced-stats.retry"), size = BookclubButtonSize.Medium)
+                }
             }
             AdvancedStatsSummaryCard(stats, copy)
             AdvancedStatsMonthlySection(stats.monthly, copy)
@@ -94,9 +97,11 @@ internal fun AdvancedStatsView(store: ReadingInsightsStore) {
             AdvancedStatsRatingsSection(stats.ratingDistribution, copy)
             AdvancedStatsGoalsSection(stats.goalHistory, copy)
         } else if (state.statsFailed) {
-            BookclubNotice(copy.advancedStatsLoadFailed, isError = true)
-            BookclubButton(copy.retryAction, { scope.launch { store.refreshStats() } },
-                modifier = Modifier.testTag("advanced-stats.retry"), size = BookclubButtonSize.Medium)
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                BookclubNotice(copy.advancedStatsLoadFailed, isError = true)
+                BookclubButton(copy.retryAction, { scope.launch { store.refreshStats() } },
+                    modifier = Modifier.testTag("advanced-stats.retry"), size = BookclubButtonSize.Medium)
+            }
         } else {
             BookclubSkeletonLine(BookclubThemeValues.type.headlineSmall, label = copy.advancedStatsLoading)
         }
