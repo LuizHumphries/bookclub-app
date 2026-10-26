@@ -7,6 +7,6 @@ data class CommunityNotesPage(
     val page: Int,
     val limit: Int,
     val hasNextPage: Boolean,
-    val total: Int? = null,
+    val total: Long? = null,
     val items: List<CommunityNote>,
 )

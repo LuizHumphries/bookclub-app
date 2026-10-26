@@ -1,5 +1,7 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.testsupport.MainDispatcherRule
+import org.junit.Rule
 import com.bookclub.app.core.auth.*
 import com.bookclub.app.core.copy.*
 import com.bookclub.app.core.network.ApiClient
@@ -23,6 +25,7 @@ import org.junit.Test
 
 /** The real Detail review owner, not the removed global loading/pending predicates. */
 class PastReadReviewFlowTest {
+    @get:Rule val mainDispatcherRule = MainDispatcherRule()
     @Test fun pendingNoticeAndLoadingFollowTheRealRequestAndAcceptedDecision(): Unit = runBlocking {
         val initialStarted = CountDownLatch(1)
         val releaseInitial = CountDownLatch(1)

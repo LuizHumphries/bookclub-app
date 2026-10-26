@@ -4,18 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.copy.bookclubCopy
@@ -23,10 +13,9 @@ import com.bookclub.app.feature.clubs.detail.models.ClubSnapshot
 import com.bookclub.app.feature.clubs.models.APIClubBookAnnotation
 import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
 import com.bookclub.app.feature.clubs.services.ClubService
-import com.bookclub.app.feature.clubs.services.contract.SafetyReportTarget
-import com.bookclub.app.feature.clubs.vault.SafetyReportSheet
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.feature.reactions.components.ReactionsDialogs
+import com.bookclub.app.feature.reactions.components.ReactionsReportSheets
 import com.bookclub.app.feature.reactions.components.reactionsControlsItem
 import com.bookclub.app.feature.reactions.components.reactionsErrorItems
 import com.bookclub.app.feature.reactions.components.reactionsFeedItems
@@ -43,7 +32,6 @@ import com.bookclub.app.feature.reactions.state.savePageReaction
 import com.bookclub.app.feature.reactions.state.deletePageReaction
 import com.bookclub.app.feature.reactions.state.hidePageReactionFromClub
 import com.bookclub.app.feature.reactions.state.updatePageReactionAudience
-import com.bookclub.app.ui.LocalBookclubSheetDismissAllowed
 import com.bookclub.app.ui.LocalBookclubToasts
 import com.bookclub.app.ui.LocalDismiss
 import com.bookclub.app.ui.LocalAppSettings
@@ -294,39 +282,5 @@ fun ReactionsView(
         onExactPageChange = { exactPage = it },
     )
 
-    model.pageReactionReportTarget?.let { target ->
-        ReactionsSafetyReportSheet(
-            target = target,
-            service = service,
-            dismiss = model::clearPageReactionReport,
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReactionsSafetyReportSheet(
-    target: SafetyReportTarget,
-    service: ClubService,
-    dismiss: () -> Unit,
-) {
-    val dismissAllowed = remember { mutableStateOf(true) }
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { dismissAllowed.value },
-    )
-    ModalBottomSheet(
-        onDismissRequest = { if (dismissAllowed.value) dismiss() },
-        sheetState = sheetState,
-        modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("safety-report.sheet"),
-    ) {
-        com.bookclub.app.ui.NativeSheetPresentationEffect()
-
-        CompositionLocalProvider(
-            LocalDismiss provides dismiss,
-            LocalBookclubSheetDismissAllowed provides dismissAllowed,
-        ) {
-            SafetyReportSheet(target, service.contractService)
-        }
-    }
+    ReactionsReportSheets(model)
 }

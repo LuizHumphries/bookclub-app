@@ -68,7 +68,7 @@ internal fun CommunityNotesInlineContent(
                 EmptyText(copy)
             } else {
                 model.notes.take(inlineCount).forEach { note ->
-                    CommunityNoteRow(note, copy, onOpenReview = onOpenReview, onReport = onReport)
+                    CommunityNoteRow(note, copy = copy, onOpenReview = onOpenReview, onReport = onReport)
                 }
                 if (model.notes.size > inlineCount || model.hasNextPage || (model.total ?: 0) > inlineCount) {
                     CommunityNotesSeeMoreButton(copy, onSeeMore)

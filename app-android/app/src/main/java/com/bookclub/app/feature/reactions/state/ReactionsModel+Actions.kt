@@ -264,12 +264,14 @@ internal suspend fun ReactionsModel.loadOwnerPageReactions(force: Boolean) {
     val session = captureSession() ?: return
     isLoadingOwnerPageReactions = true
     try {
-        pageReactions = libraryStore.listPageReactions(ownerID).distinctBy { it.reactionId }
-        if (isCurrent(session) && generation == ownerLoadGeneration) {
-            ownerPageReactionsLoaded = true
-            pageReactionsLoadFailed = false
-            ownerError = null
-        }
+        val loadedPageReactions = libraryStore.listPageReactions(ownerID)
+            .distinctBy { it.reactionId }
+        if (!isCurrent(session) || generation != ownerLoadGeneration || route.userBookId != ownerID) return
+
+        pageReactions = loadedPageReactions
+        ownerPageReactionsLoaded = true
+        pageReactionsLoadFailed = false
+        ownerError = null
     } catch (error: CancellationException) {
         throw error
     } catch (error: Throwable) {

@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.clubs.services
 
+import com.bookclub.app.testsupport.MainDispatcherRule
+import org.junit.Rule
 import com.bookclub.app.core.network.*
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
@@ -17,6 +19,7 @@ import org.junit.Test
 
 /** The actual API client configuration is part of the required-nullable contract. */
 class ClubServiceTests {
+    @get:Rule val mainDispatcherRule = MainDispatcherRule()
     private lateinit var server: MockWebServer
     private lateinit var service: ClubService
     @Before fun setUp() {

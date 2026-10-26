@@ -56,7 +56,7 @@ tags:
     text: "(Bookclub rating 4.5 out of 5 from 1 voter|Avaliação do Bookclub 4,5 de 5 com 1 voto)"
 - assertVisible:
     text: "(Bookclub rating 3.5 out of 5 from 12 voters|Avaliação do Bookclub 3,5 de 5 com 12 votos)"
-# The detail shows the rating and the anonymous, paginated reader notes.
+# The detail shows the rating and one anonymous Review preview.
 - tapOn:
     text: "Community Reads"
 - assertVisible:
@@ -69,17 +69,20 @@ tags:
       id: community-notes
 - assertVisible:
     text: "The ending changed how I read the first chapter."
-- scrollUntilVisible:
-    element:
-      text: "(This note isn't available.|Esta anotação não está disponível.)"
 - assertVisible:
     text: "(Report|Denunciar)"
 - scrollUntilVisible:
     element:
-      text: "(See more notes|Ver mais anotações)"
+      text: "(See more reviews|Ver mais resenhas)"
 - tapOn:
-    text: "(See more notes|Ver mais anotações)"
-# The sheet pages five at a time using the API total: 7 notes is two pages.
+    text: "(See more reviews|Ver mais resenhas)"
+# The restricted second Review belongs to the full sheet, after the one inline preview.
+- scrollUntilVisible:
+    element:
+      id: community-note.restricted.note-2
+- assertVisible:
+    text: "(This review isn't available.|Esta resenha não está disponível.)"
+# The sheet pages five at a time using the API total: 7 Reviews is two pages.
 - assertVisible:
     text: "(Page 1 of 2|Página 1 de 2)"
 - tapOn:

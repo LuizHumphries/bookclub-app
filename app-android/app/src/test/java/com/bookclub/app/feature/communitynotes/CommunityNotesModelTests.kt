@@ -102,6 +102,6 @@ class CommunityNotesModelTests {
     }
 
     private fun response(page: Int, total: Int, vararg ids: String) = CommunityNotesPage(
-        page, 5, page * 5 < total, total,
+        page, 5, page * 5 < total, total.toLong(),
         ids.map { CommunityNote(it, "Anonymous review", false, "2026-10-26T00:00:00Z", "2026-10-26T00:00:00Z") })
 }

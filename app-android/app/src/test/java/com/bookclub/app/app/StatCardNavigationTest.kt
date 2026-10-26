@@ -1,5 +1,7 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.testsupport.MainDispatcherRule
+import org.junit.Rule
 import com.bookclub.app.feature.userbook.models.APIBook
 import com.bookclub.app.feature.userbook.models.APIReadingRecord
 import com.bookclub.app.feature.userbook.models.ReadingStatus
@@ -25,6 +27,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.runBlocking
 
 class StatCardNavigationTest {
+    @get:Rule val mainDispatcherRule = MainDispatcherRule()
     private val shelf = listOf(
         entry("reading", "reading"),
         entry("unknown", "mystery"),

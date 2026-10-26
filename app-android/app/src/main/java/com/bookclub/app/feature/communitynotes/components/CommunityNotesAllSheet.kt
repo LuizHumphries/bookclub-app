@@ -23,7 +23,7 @@ internal fun CommunityNotesAllSheet(model: CommunityNotesModel, copy: BookclubCo
         // SwiftUI's ScrollViewReader resets to the top when the committed page changes.
         key(model.sheetPage) {
             BookclubPage(BookclubPageFlow.Page, PageBackdrop.None, topPadding = BookclubSpace.stackSm) {
-                model.sheetNotes.forEach { CommunityNoteRow(it, copy, onOpenReview, onReport) }
+                model.sheetNotes.forEach { CommunityNoteRow(it, copy = copy, onOpenReview = onOpenReview, onReport = onReport) }
                 if (model.sheetFailed) BookclubNotice(copy.text("communityNotesError"), isError = true)
                 if (model.sheetPageCount > 1) CommunityNotesPager(model.sheetPage, model.sheetPageCount,
                     model.isLoadingSheet, copy,

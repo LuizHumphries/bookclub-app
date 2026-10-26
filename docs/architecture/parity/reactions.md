@@ -73,7 +73,7 @@ ReactionsShowAllAction <-> ReactionsShowAllAction
 ReactionsSortControl <-> ReactionsSortControl
 ReactionsUtilityControl <-> ReactionsUtilityControl
 ReactionsSheets <-> ReactionsDialogs
-ios-only: ReactionsReportSheets - SwiftUI ViewModifier attaches typed safety sheets; Android currently keeps a private ReactionsSafetyReportSheet function inline in ReactionsView.kt, a source-slot mismatch rather than a framework requirement
+ReactionsReportSheets <-> ReactionsReportSheets
 ios-only: ReactionsUtilityLayout - SwiftUI custom Layout (side by side, stacked at accessibility sizes); Compose measures the same breakpoint with BoxWithConstraints inside ReactionsControlsBar
 ios-only: PageReactionComposerReviewContentSection - iOS wraps the content summary in a slot section; Android PageReactionReviewCard carries the same Edit action directly
 android-only: AudienceChoice - stale unreferenced Android file; not a platform adapter and should be removed or reconciled
@@ -89,7 +89,8 @@ android-only: PageReactionComposerBody - Compose step switch extracted from the 
 ## Verification
 
 - The route-local model owns personal and Club feeds, filters, mutations, and report-sheet state. The Android API response model is one `APIPageReaction` for both endpoints, matching iOS; optional author/profile fields and omitted default arrays/flags follow the production serializer's nullable/default decoding, while page numbers and required identity/timestamp/visibility fields remain required.
-- Compose's `ModalBottomSheet` and Dialog are native presentation adapters for the corresponding SwiftUI modifiers. `SafetyReportSheet` receives the typed target and Club contract service directly; the route model keeps presentation state. The report-sheet presenter remains inline in `ReactionsView.kt` on Android and is a named modifier on iOS, so the current file layout is not exact.
+- Compose's `ModalBottomSheet` and Dialog are native presentation adapters for the corresponding SwiftUI modifiers. `SafetyReportSheet` receives the typed target and Club contract service directly; the route model keeps presentation state. Android's `ReactionsReportSheets` owns page-reaction presentation. The iOS modifier also declares a shared-note branch, but its `reportAnnotation` and `isShowingReport` state have no current writer; shared ClubBook note reports are presented by Android's ClubVault route.
+- Both clients enforce the same 200 Swift-character (grapheme-cluster) validation before sending. The API independently counts Unicode code points, so a composed sequence can pass client validation and receive `PAGE_REACTION_TOO_LONG` from the server. This is a common client/server contract mismatch; the Android client preserves the backend's 400 response rather than changing API or iOS behavior.
 
 ## Known size exceptions
 

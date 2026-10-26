@@ -319,11 +319,10 @@ class PageReactionService(private val client: ApiClient) {
     private fun validateContent(content: PageReactionContentInput) {
         when (content) {
             is PageReactionContentInput.Text -> {
-                val emojiCount = content.emoji?.codePointCount(0, content.emoji.length) ?: 0
                 if (content.value.trim().isEmpty() ||
-                    content.value.codePointCount(0, content.value.length) + emojiCount > 200
+                    pageReactionCharacterCount(content.value, content.emoji) > PAGE_REACTION_CHARACTER_LIMIT
                 ) {
-                    throw PageReactionValidationException("text must contain 1-200 Unicode code points")
+                    throw PageReactionValidationException("text must contain 1-200 characters")
                 }
                 if (content.emoji != null && !isSingleEmoji(content.emoji)) {
                     throw PageReactionValidationException("emoji must be one emoji")

@@ -23,7 +23,7 @@ class CommunityNotesModel(
         private set
     var hasNextPage by mutableStateOf(false)
         private set
-    var total: Int? by mutableStateOf(null)
+    var total: Long? by mutableStateOf(null)
         private set
     var sheetNotes: List<CommunityNote> by mutableStateOf(emptyList())
         private set

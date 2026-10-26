@@ -15,7 +15,7 @@ internal fun CommunityNotesReviewSheet(note: CommunityNote, copy: BookclubCopy, 
         CenterAlignedTopAppBar(title = { Text(copy.text("bookTabReviews")) },
             actions = { TextButton(onClick = onDone) { Text(copy.text("bookReviewDone")) } })
         BookclubPage(BookclubPageFlow.Page, PageBackdrop.None, topPadding = BookclubSpace.stackSm) {
-            CommunityNoteRow(note, copy, onOpenReview = {}, onReport = onReport, isFull = true)
+            CommunityNoteRow(note, copy = copy, onOpenReview = {}, onReport = onReport, isFull = true)
         }
     }
 }

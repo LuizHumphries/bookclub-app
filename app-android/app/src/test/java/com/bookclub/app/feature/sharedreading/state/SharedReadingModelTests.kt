@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.sharedreading.state
 
+import com.bookclub.app.testsupport.MainDispatcherRule
+import org.junit.Rule
 import com.bookclub.app.feature.clubs.services.ClubReadingSelection
 
 import com.bookclub.app.core.copy.*
@@ -25,6 +27,7 @@ import org.junit.Before
 import org.junit.Test
 
 class SharedReadingModelTests {
+    @get:Rule val mainDispatcherRule = MainDispatcherRule()
     private lateinit var server: MockWebServer
     private lateinit var service: ClubService
     private lateinit var scope: CoroutineScope

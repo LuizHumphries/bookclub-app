@@ -43,10 +43,10 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun CommunityNoteRow(
     note: CommunityNote,
+    isFull: Boolean = false,
     copy: BookclubCopy,
     onOpenReview: (CommunityNote) -> Unit,
     onReport: (CommunityNote) -> Unit,
-    isFull: Boolean = false,
 ) {
     val text = note.text?.takeUnless { note.restricted }
     // A review in a list is a short, blurred-out preview that opens the whole text.
@@ -117,7 +117,7 @@ internal fun CommunityNoteRow(
                 val reportLabel = copy.text("safetyReportAction")
             Box(
                 modifier = Modifier
-                    .size(BookclubSpace.minimumTouchTarget)
+                    .size(BookclubSpace.tapTarget)
                     .testTag("community-note.report.${note.noteID}")
                     .bookclubPress(
                         onClickLabel = copy.text("communityNotesReportHint"),

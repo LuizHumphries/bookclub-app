@@ -667,14 +667,14 @@ def check_design_tokens() -> None:
         fail("iOS TabBar must deliver active-tab presses to the router")
 
     android_navigation = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/app/SessionStateModels.kt"
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/app/navigation/AppShellNavigationState.kt"
     ).read_text(encoding="utf-8")
-    android_select_tab = android_navigation.split(
-        "internal fun BookclubUiState.selectingTab", 1
-    )[1].split("\n)", 1)[0]
-    for required in ("selectedTab = tab", "detailRoute = null", "detailBackStack = emptyList()"):
+    android_select_tab = android_navigation.split("fun selectTab(tab: AppTab)", 1)[1].split("}", 1)[0]
+    for required in ("selectedTab = tab", "path = emptyList()"):
         if required not in android_select_tab:
             fail(f"Android active-tab root transition is missing {required}")
+    if "guard" in android_select_tab or "if (" in android_select_tab:
+        fail("Android active-tab selection must deliver an unconditional root transition")
 
     ios_library = read_ios_feature("Features/Library")
     for required in (
@@ -725,7 +725,7 @@ def check_design_tokens() -> None:
         fail("iOS Shared Reading detail must render the literary PageBackdrop")
 
     android_shared_reading = (
-        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/sharedreading/SharedReadingScreen.kt"
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/sharedreading/SharedReadingView.kt"
     ).read_text(encoding="utf-8")
     if "backdrop = PageBackdrop.Literary" not in android_shared_reading:
         fail("Android Shared Reading detail must render the literary PageBackdrop")
@@ -749,9 +749,13 @@ def check_design_tokens() -> None:
     android_home = read_android_feature("home")
     if "backdrop = PageBackdrop.Home" not in android_home:
         fail("Android Home must render the dedicated Home PageBackdrop")
-    android_club_detail = read_android_ui_group("Club*.kt") + read_android_feature("clubs")
-    if android_club_detail.count("backdrop = PageBackdrop.ClubDetail") < 2:
-        fail("Android Club detail loading and content states must render ClubDetail PageBackdrop")
+    android_club_detail = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/clubs/detail/ClubDetailView.kt"
+    ).read_text(encoding="utf-8")
+    # The migrated host has one Page wrapping both branches, rather than two duplicated Pages.
+    for required in ("backdrop = PageBackdrop.ClubDetail", "ClubDetailLoadingState(", "ClubDetailHeader("):
+        if required not in android_club_detail:
+            fail(f"Android Club detail common loading/content Page is missing {required}")
     android_account = (
         ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/account/AccountTabView.kt"
     ).read_text(encoding="utf-8")
@@ -1159,13 +1163,13 @@ def check_reactions() -> None:
     if "ReactionKind." in android_composer or "readingRecord" in android_composer:
         fail("Android PageReaction composer must not depend on emotion presets or reading records")
     for marker in (
-        "val reactionBookPageCount = entry?.pageCount",
+        "val reactionBookPageCount = model.pageCount",
         "pageCount = reactionBookPageCount",
-        "actions.updateBookNoteAudience",
-        "actions.deleteBookReaction",
+        "model.updatePageReactionAudience(request)",
+        "model.deletePageReaction(request)",
     ):
         if marker not in android_reactions:
-            fail(f"Android Reactions must keep current-book and legacy annotation seams ({marker})")
+            fail(f"Android Reactions must keep current-book count and model-owned typed mutations ({marker})")
     android_transport = "\n".join(
         path.read_text(encoding="utf-8")
         for path in sorted(
@@ -1336,8 +1340,11 @@ def check_reading_calendar_pages(spec: dict[str, object]) -> None:
                     fail("getReadingCalendar days[] must require pagesAdvanced integer >= 0")
                 if "pagesAdvanced" not in read_ios_feature("Features/Streak"):
                     fail("iOS ReadingCalendarDay lacks pagesAdvanced")
-                if "val pagesAdvanced" not in read_android_core_product("streak"):
-                    fail("Android ReadingCalendarDay lacks pagesAdvanced")
+                android_day = (
+                    ROOT / "app-android/app/src/main/java/com/bookclub/app/feature/streak/models/ReadingCalendarDay.kt"
+                ).read_text(encoding="utf-8")
+                if "val pagesAdvanced: Long" not in android_day:
+                    fail("Android ReadingCalendarDay must preserve the canonical64-bit pagesAdvanced")
                 return
     fail("getReadingCalendar operation not found")
 
@@ -1611,7 +1618,7 @@ def check_badges() -> None:
         "app-ios/Bookclub/Features/Badges/Services/BadgeService.swift|app-ios/Bookclub/Features/Badges/State/BadgesStore.swift": ("BadgeService", "BadgesStore", "getBadges"),
         "app-ios/Bookclub/Features/Badges/Views/BadgesView.swift|app-ios/Bookclub/Features/Badges/Components/BadgeCollection.swift|app-ios/Bookclub/Features/Badges/Components/BadgeTile.swift|app-ios/Bookclub/Features/Badges/Components/BadgeMedallion.swift": ("struct BadgesView", "narrowWidthThreshold", "AccessibilityFocusState", "badgeTurn"),
         "app-ios/Bookclub/App/AppShellView+Navigation.swift": ("case .badges:", "BadgesView(store: badges)"),
-        "app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgesScreen.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/BadgeMedallion.kt": ("fun BadgesScreen", "BadgesLoadState", "contentDescription", "badgeTurnMillis"),
+        "app-android/app/src/main/java/com/bookclub/app/feature/badges/views/BadgesView.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/components/BadgeMedallion.kt": ("fun BadgesView", "BadgesLoadState", "contentDescription", "badgeTurnMillis"),
         "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/state/BadgesStore.kt|app-android/app/src/main/java/com/bookclub/app/feature/badges/state/BadgesStore+Publishing.kt": ("loadBadges", "distinctBy { it.id }", "sessionGeneration"),
     }
     for relative, markers in evidence.items():

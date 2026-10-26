@@ -96,6 +96,38 @@ class PageReactionServiceTest {
     }
 
     @Test
+    fun textClientLimitUsesGraphemesAndPreservesServerCodePointRejection() {
+        val text = "e\u0301".repeat(101)
+        server.enqueue(
+            MockResponse.Builder()
+                .code(400)
+                .body("""{"code":"PAGE_REACTION_TOO_LONG","message":"too long"}""")
+                .build(),
+        )
+
+        val error = assertThrows(ApiCallException::class.java) {
+            runBlocking {
+                service.createOwner(
+                    userBookId = "book-1",
+                    bookPage = 4,
+                    content = PageReactionContentInput.Text(text),
+                    visibility = PageReactionVisibility.Private,
+                    clientMutationId = "mutation-1",
+                )
+            }
+        }
+
+        val failure = error.failure as ApiFailure.UnexpectedStatus
+        assertEquals(400, failure.status)
+        assertEquals("PAGE_REACTION_TOO_LONG", failure.code?.rawValue)
+        assertEquals(1, server.requestCount)
+        val request = server.takeRequest()
+        val content = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+            .getValue("content").jsonObject
+        assertEquals(text, content.getValue("text").toString().trim('"'))
+    }
+
+    @Test
     fun responseDecodesTextWithEmojiAndRestrictionMetadata() {
         val response = client.json.decodeFromString<APIPageReaction>(
             ownerReactionJson(

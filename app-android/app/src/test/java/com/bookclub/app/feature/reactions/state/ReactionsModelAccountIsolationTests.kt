@@ -36,6 +36,7 @@ import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -214,6 +215,44 @@ class ReactionsModelAccountIsolationTests : ProductRepositoryTestBase() {
         }
     }
 
+    @Test
+    fun supersededOwnerFeedLoadCannotOverwriteTheNewerGeneration() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(200)
+                .headersDelay(1, TimeUnit.SECONDS)
+                .body(ownerReactionsJson("stale-reaction"))
+                .build(),
+        )
+        server.enqueue(
+            MockResponse.Builder()
+                .code(200)
+                .body(ownerReactionsJson("fresh-reaction"))
+                .build(),
+        )
+        val context = makeContext()
+        val model = model(context, toastCenter(context.scope, mutableListOf()), AtomicInteger())
+
+        try {
+            val staleLoad = context.scope.async { model.loadOwnerPageReactions(force = true) }
+            assertEquals("GET", nextRequest().method)
+
+            val freshLoad = context.scope.async { model.loadOwnerPageReactions(force = true) }
+            assertEquals("GET", nextRequest().method)
+
+            withTimeout(5_000) { freshLoad.await() }
+            assertEquals(listOf("fresh-reaction"), model.pageReactions.map { it.reactionId })
+
+            withTimeout(5_000) { staleLoad.await() }
+            assertEquals(listOf("fresh-reaction"), model.pageReactions.map { it.reactionId })
+            assertTrue(model.ownerPageReactionsLoaded)
+            assertFalse(model.isLoadingOwnerPageReactions)
+            assertEquals(2, server.requestCount)
+        } finally {
+            context.scope.cancel()
+        }
+    }
+
     private fun makeContext(): TestContext {
         credentials.write(CredentialKey.SessionToken, "session-token")
         val client = ApiClient(server.url("/"), OkHttpClient(), credentials)
@@ -256,7 +295,9 @@ class ReactionsModelAccountIsolationTests : ProductRepositoryTestBase() {
     private fun createRequest() = PageReactionCreateRequest(
         target = PageReactionTarget(userBookId = USER_BOOK_ID),
         bookPage = 12L,
-        content = PageReactionContentInput.Emoji("📚"),
+        // Exercise an ordinary valid content payload without depending on host-JVM ICU's
+        // emoji property tables; the transport owner still runs its normal validation.
+        content = PageReactionContentInput.Text("A reaction"),
         visibility = PageReactionVisibility.Private,
     )
 
@@ -275,6 +316,9 @@ class ReactionsModelAccountIsolationTests : ProductRepositoryTestBase() {
         createdAt = "2026-10-26T12:00:00Z",
         updatedAt = "2026-10-26T12:00:00Z",
     )
+
+    private fun ownerReactionsJson(id: String) =
+        """{"items":[${reactionJson(id)}],"page":1,"limit":100,"hasNextPage":false}"""
 
     private fun userBook() = APIUserBook(
         id = USER_BOOK_ID,
