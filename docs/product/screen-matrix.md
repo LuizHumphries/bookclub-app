@@ -218,7 +218,7 @@ Personal-book annotations load from `listUserBookAnnotations` when entering the 
 | Surface | Owner | Required behavior |
 | --- | --- | --- |
 | `library.stats` | `LibraryStatsAction`, `AdvancedStatsView` | Known true flag only; calendar range, server totals/monthly/rankings/ratings/goal history, labeled loading, retry and retained same-session data. |
-| `account.retrospectiva` | `AccountPerksGroup`, `RetrospectivaView` | Profile → reading group → Security; ungated unlocked years even after lapse; explicit selected-year unlock, server locks, seven story pages, local identical preview/export and native share; name off by default. |
+| `account.retrospectiva` | `AccountPerksGroup`, `RetrospectivaView` | Profile → reading group → Security; ungated unlocked years even after lapse; explicit selected-year unlock, server locks, seven story pages, local identical preview/export and native share; name off by default, compact spacing with name included so name and brand remain visible. |
 | `account.import-goodreads` | `LibraryImportView` | Known true flag only; real native picker, 4MiB bounded read, intact external original, explicit uncertain upload retry, visible progress polling, provider resolve/skip, page1 reset, partial-success library/goal refresh. |
 
 Effective API account/club maximums replace fixed 2/4 tier copy. Create/join entry never infers
