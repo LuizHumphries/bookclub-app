@@ -157,6 +157,42 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         compose.onNodeWithText(copy.text("librarySortTitleZA", language)).performClick()
     }
 
+    @Test fun reactionDeleteCompletesAfterLeavingReactions() {
+        withRootApp(AppTab.Library, existingRecord = true) { fixture, vm ->
+            val listPath = "/v1/user-books/$USER_BOOK_ID/reactions"
+            val deletePath = "/v1/user-books/$USER_BOOK_ID/pages/12/reactions/reaction-1"
+            val reaction = """{"reactionId":"reaction-1","ownerUserBookId":"$USER_BOOK_ID","bookPage":12,"content":{"kind":"emoji","emoji":"📚"},"visibility":"private","clubBookIds":[],"createdAt":"2026-10-26T12:00:00Z","updatedAt":"2026-10-26T12:00:00Z"}"""
+            fixture.respond("GET", listPath, body = """{"items":[$reaction],"page":1,"limit":100,"hasNextPage":false}""")
+            fixture.respond("DELETE", deletePath, code = 204, body = "")
+            fixture.holdResponse("DELETE", deletePath)
+            try {
+                compose.runOnIdle { vm.openDetail(AppRoute.Reactions(ReactionsRoute(userBookId = USER_BOOK_ID, initialScope = ReactionsScope.Yours))) }
+                compose.waitUntil(10_000) { fixture.requestCount("GET", listPath) > 0 }
+                val page = copy.text("reactionsPage", language, parameters = mapOf("page" to "12"))
+                compose.onNodeWithText(page).performScrollTo().performClick()
+                compose.onNodeWithContentDescription("${copy.text("reactionsYou", language)}, $page").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+                compose.onNodeWithText(copy.text("reactionsDeleteAction", language)).performClick()
+                compose.onNodeWithText(copy.text("reactionsDeleteTitle", language)).assertIsDisplayed()
+                compose.onNodeWithText(copy.text("reactionsDeleteAction", language)).performClick()
+                compose.waitUntil(10_000) { fixture.requestCount("DELETE", deletePath) == 1 }
+                val beforeRefresh = fixture.requestCount("GET", listPath)
+                fixture.respond("GET", listPath, body = """{"items":[],"page":1,"limit":100,"hasNextPage":false}""")
+                compose.runOnIdle { vm.closeDetail() }
+                compose.waitUntil(10_000) { vm.shellNavigation.path.isEmpty() }
+                compose.waitForIdle()
+                compose.onNodeWithText(page).assertDoesNotExist()
+                fixture.releaseResponse("DELETE", deletePath)
+                compose.waitUntil(10_000) { fixture.requestCount("GET", listPath) > beforeRefresh }
+                compose.runOnIdle { vm.openDetail(AppRoute.Reactions(ReactionsRoute(userBookId = USER_BOOK_ID, initialScope = ReactionsScope.Yours))) }
+                compose.waitUntil(10_000) { compose.onAllNodesWithText(copy.text("reactionsEmptyTitle", language)).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithText(page).assertDoesNotExist()
+                assertEquals(1, fixture.requestCount("DELETE", deletePath))
+            } finally {
+                fixture.releaseResponse("DELETE", deletePath)
+            }
+        }
+    }
+
     @Test fun ratingSaveCompletesAfterLeavingPersonalBook() {
         withRootApp(AppTab.Library, existingRecord = true) { fixture, vm ->
             val path = "/v1/user-books/$USER_BOOK_ID"

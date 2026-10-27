@@ -32,6 +32,7 @@ import com.bookclub.app.feature.reactions.state.savePageReaction
 import com.bookclub.app.feature.reactions.state.deletePageReaction
 import com.bookclub.app.feature.reactions.state.hidePageReactionFromClub
 import com.bookclub.app.feature.reactions.state.updatePageReactionAudience
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.LocalBookclubToasts
 import com.bookclub.app.ui.LocalDismiss
 import com.bookclub.app.ui.LocalAppSettings
@@ -81,6 +82,7 @@ fun ReactionsView(
     }
     model.bind(modelCopy, toasts, dismiss)
     val coroutineScope = rememberCoroutineScope()
+    val taskScope = LocalBookclubTaskScope.current
     LaunchedEffect(model) { model.load(loadInitialClubData = model.loadInitialClubData) }
     var selectedClub by model::selectedClub
     var scope by model::scope
@@ -236,7 +238,7 @@ fun ReactionsView(
                 displayedSections.firstOrNull { it.id == sectionId }?.let(model::toggle)
             },
             onShowAll = { exactPage = null },
-            onHide = { request -> coroutineScope.launch { model.hidePageReactionFromClub(request) } },
+            onHide = { request -> taskScope.launch { model.hidePageReactionFromClub(request) } },
             onReport = model::beginPageReactionReport,
             activeClubId = activeClubId,
             activeClubBookId = activeClubBookId,
@@ -271,9 +273,9 @@ fun ReactionsView(
         copy = copy,
         language = language,
         onRetryAudience = { coroutineScope.launch { model.loadAudienceOptions(force = true) } },
-        onPublish = { request -> coroutineScope.launch { model.savePageReaction(request) } },
-        onUpdateAudience = { request -> coroutineScope.launch { model.updatePageReactionAudience(request) } },
-        onDelete = { request -> coroutineScope.launch { model.deletePageReaction(request) } },
+        onPublish = { request -> taskScope.launch { model.savePageReaction(request) } },
+        onUpdateAudience = { request -> taskScope.launch { model.updatePageReactionAudience(request) } },
+        onDelete = { request -> taskScope.launch { model.deletePageReaction(request) } },
         onClubPickerOpenChange = { clubPickerOpen = it },
         onClubSelected = { option -> coroutineScope.launch { model.selectClub(option) } },
         onPageAudienceTargetChange = { pageAudienceTarget = it },

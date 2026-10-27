@@ -24,6 +24,8 @@ The route model projects a restricted Club snapshot through the same localized `
 
 Paired feature leaves keep the same inputs and actions. Compose uses `LazyListScope` extensions to place the same controls/feed sections in the page; this is the list-building adapter for SwiftUI's view composition. The screen's local copy/environment values are adapted to the paired `BookclubCopy` model binding.
 
+Reaction writes outlive navigation on both platforms. Android uses the session host task scope for publishing, audience changes, deletion, and hiding; view-only loading remains tied to the screen.
+
 ## Component parity
 
 ```parity
