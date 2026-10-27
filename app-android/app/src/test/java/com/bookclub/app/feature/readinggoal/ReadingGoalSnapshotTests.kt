@@ -31,8 +31,8 @@ class ReadingGoalSnapshotTests {
             """{"year":2026,"targetBooks":2,"finishedCount":1,"reachedAt":"2026-01-01T12:00:00Z","goalBooks":[{"userBookId":"u1","bookId":"b1","title":"Read","finishedInGoalYear":true},{"userBookId":"u2","bookId":"b2","title":"To read","finishedInGoalYear":false}],"finishedBooks":{"items":[],"hasNextPage":true}}""",
         )
         assertFalse(snapshot.isReached)
-        assertEquals(listOf("Read"), snapshot.goalBooks.filter { it.finishedInGoalYear }.map { it.title })
-        assertEquals(listOf("To read"), snapshot.goalBooks.filterNot { it.finishedInGoalYear }.map { it.title })
+        assertEquals(listOf("Read"), snapshot.goalBooks.orEmpty().filter { it.finishedInGoalYear }.map { it.title })
+        assertEquals(listOf("To read"), snapshot.goalBooks.orEmpty().filterNot { it.finishedInGoalYear }.map { it.title })
     }
 
     @Test

@@ -18,6 +18,7 @@ final class ReadingGoalStore {
     private(set) var loadingMoreYears: Set<Int> = []
     private(set) var isSaving = false
     private(set) var saveFailed = false
+    private(set) var saveAtLimit = false
     var selectedYear: Int
 
     @ObservationIgnored private let service: any ReadingGoalFetching
@@ -112,6 +113,7 @@ final class ReadingGoalStore {
         let sessionToken = sessionGeneration
         isSaving = true
         saveFailed = false
+        saveAtLimit = false
         defer { if sessionGeneration == sessionToken { isSaving = false } }
         do {
             let view = try await service.putGoal(year: year, targetBooks: targetBooks, selectedBookIds: selectedBookIds)
@@ -127,7 +129,46 @@ final class ReadingGoalStore {
         }
     }
 
-    func clearSaveFailure() { saveFailed = false }
+    func clearSaveFailure() { saveFailed = false; saveAtLimit = false }
+
+    /// Adds one owned book to the latest selection for this year.
+    @discardableResult
+    func addBook(_ bookID: String, year: Int) async -> Bool {
+        guard isEditable(year), !isSaving else { return false }
+        let sessionToken = sessionGeneration
+        isSaving = true
+        saveFailed = false
+        saveAtLimit = false
+        defer { if sessionGeneration == sessionToken { isSaving = false } }
+        do {
+            try await prepareReadingTimeZone()
+            let latest = try await service.getGoal(year: year, page: 1)
+            guard sessionGeneration == sessionToken else { return false }
+            guard let books = latest.goalBooks ?? (latest.hasGoal ? nil : []) else {
+                saveFailed = true
+                return false
+            }
+            var ids = Set(books.map(\.userBookId))
+            if ids.contains(bookID) {
+                generations[year, default: 0] += 1
+                viewsByYear[year] = latest
+                failedYears.remove(year)
+                return true
+            }
+            guard ids.count < 500 else { saveFailed = true; saveAtLimit = true; return false }
+            ids.insert(bookID)
+            let saved = try await service.putGoal(year: year, targetBooks: ids.count, selectedBookIds: ids.sorted())
+            guard sessionGeneration == sessionToken else { return false }
+            generations[year, default: 0] += 1
+            viewsByYear[year] = saved
+            failedYears.remove(year)
+            return true
+        } catch {
+            guard sessionGeneration == sessionToken else { return false }
+            saveFailed = true
+            return false
+        }
+    }
 
     /// Appends the next page of one list. `finished` and `planned` page independently on
     /// the server, but the request carries one `page`, so each list tracks its own.
@@ -182,6 +223,7 @@ final class ReadingGoalStore {
         isSaving = false
         hasChosenYear = false
         saveFailed = false
+        saveAtLimit = false
         selectedYear = currentYear
     }
 }

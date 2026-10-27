@@ -17,6 +17,7 @@ data class ReadingGoalUiState(
     val loadingMoreYears: Set<Int> = emptySet(),
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
+    val saveAtLimit: Boolean = false,
     val selectedYear: Int,
 )
 
@@ -93,7 +94,7 @@ internal class ReadingGoalStore(
         val requestedYear = year ?: selectedYear
         if (!isEditable(requestedYear) || isSaving) return false
         val sessionToken = sessionGeneration
-        mutableState.update { it.copy(isSaving = true, saveFailed = false) }
+        mutableState.update { it.copy(isSaving = true, saveFailed = false, saveAtLimit = false) }
         try {
             val view = service.putGoal(requestedYear, targetBooks, selectedBookIds)
             if (sessionGeneration != sessionToken) return false
@@ -108,7 +109,39 @@ internal class ReadingGoalStore(
             if (sessionGeneration == sessionToken) mutableState.update { it.copy(isSaving = false) }
         }
     }
-    fun clearSaveFailure() { mutableState.update { it.copy(saveFailed = false) } }
+    fun clearSaveFailure() { mutableState.update { it.copy(saveFailed = false, saveAtLimit = false) } }
+
+    suspend fun addBook(bookID: String, year: Int): Boolean {
+        if (!isEditable(year) || isSaving) return false
+        val sessionToken = sessionGeneration
+        mutableState.update { it.copy(isSaving = true, saveFailed = false, saveAtLimit = false) }
+        try {
+            prepareReadingTimeZone()
+            val latest = service.getGoal(year, page = 1)
+            if (sessionGeneration != sessionToken) return false
+            val books = latest.goalBooks ?: if (latest.hasGoal) {
+                mutableState.update { it.copy(saveFailed = true) }
+                return false
+            } else emptyList()
+            val ids = books.map { it.userBookId }.toMutableSet()
+            if (bookID !in ids && ids.size >= 500) {
+                mutableState.update { it.copy(saveFailed = true, saveAtLimit = true) }
+                return false
+            }
+            val view = if (ids.add(bookID)) service.putGoal(year, ids.size, ids.sorted()) else latest
+            if (sessionGeneration != sessionToken) return false
+            generations[year] = (generations[year] ?: 0L) + 1L
+            mutableState.update { it.copy(viewsByYear = it.viewsByYear + (year to view), failedYears = it.failedYears - year) }
+            return true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Throwable) {
+            if (sessionGeneration == sessionToken) mutableState.update { it.copy(saveFailed = true) }
+            return false
+        } finally {
+            if (sessionGeneration == sessionToken) mutableState.update { it.copy(isSaving = false) }
+        }
+    }
 
     suspend fun loadMore(year: Int, list: ReadingGoalList) {
         val view = viewsByYear[year] ?: return

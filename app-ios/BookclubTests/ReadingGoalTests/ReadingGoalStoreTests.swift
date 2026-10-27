@@ -5,6 +5,40 @@ import XCTest
 final class ReadingGoalStoreTests: XCTestCase {
     private let today = CalendarDay(year: 2026, month: 10, day: 25)
 
+    func testAddingABookPreservesLatestSelectionAndDoesNotDuplicate() async {
+        let service = SelectionGoalService(ids: ["existing"])
+        let store = ReadingGoalStore(service: service, today: { self.today })
+        let added = await store.addBook("new", year: 2026)
+        XCTAssertTrue(added)
+        XCTAssertEqual(service.ids, ["existing", "new"])
+        XCTAssertEqual(service.putCount, 1)
+        let addedAgain = await store.addBook("new", year: 2026)
+        XCTAssertTrue(addedAgain)
+        XCTAssertEqual(service.putCount, 1)
+        XCTAssertEqual(store.currentView?.goalBooks?.count, 2)
+    }
+
+    func testAddingDoesNotOverwriteWhenLatestGoalCannotBeLoaded() async {
+        let service = SelectionGoalService(ids: ["existing"])
+        service.failGet = true
+        let store = ReadingGoalStore(service: service, today: { self.today })
+        let added = await store.addBook("new", year: 2026)
+        XCTAssertFalse(added)
+        XCTAssertTrue(store.saveFailed)
+        XCTAssertEqual(service.putCount, 0)
+        XCTAssertEqual(service.ids, ["existing"])
+    }
+
+    func testAddingDoesNotOverwriteAnUnrecognisedExistingSelection() async {
+        let service = SelectionGoalService(ids: ["existing"])
+        service.omitSelection = true
+        let store = ReadingGoalStore(service: service, today: { self.today })
+        let added = await store.addBook("new", year: 2026)
+        XCTAssertFalse(added)
+        XCTAssertTrue(store.saveFailed)
+        XCTAssertEqual(service.putCount, 0)
+    }
+
     func testHomeFailureOnlyAppearsWhenNothingLoadedYet() async {
         let service = StubGoalService()
         service.failGet = true
@@ -179,6 +213,31 @@ final class ReadingGoalStoreTests: XCTestCase {
 
         XCTAssertFalse(store.loadingMoreYears.contains(2026))
         XCTAssertEqual(store.currentView?.targetBooks, 33, "The superseded page cannot replace the saved view")
+    }
+}
+
+@MainActor
+private final class SelectionGoalService: ReadingGoalFetching {
+    var ids: [String]
+    var failGet = false
+    var omitSelection = false
+    private(set) var putCount = 0
+    init(ids: [String]) { self.ids = ids }
+    func getGoal(year: Int, page: Int) async throws -> ReadingGoalSnapshot {
+        if failGet { throw URLError(.notConnectedToInternet) }
+        return snapshot(year)
+    }
+    func putGoal(year: Int, targetBooks: Int, selectedBookIds: [String]?) async throws -> ReadingGoalSnapshot {
+        putCount += 1
+        ids = selectedBookIds ?? []
+        return snapshot(year)
+    }
+    private func snapshot(_ year: Int) -> ReadingGoalSnapshot {
+        ReadingGoalSnapshot(year: year, targetBooks: ids.isEmpty ? nil : ids.count, finishedCount: 0,
+            pace: nil, reachedAt: nil, plannedAndFinished: 0,
+            goalBooks: omitSelection ? nil : ids.map { ReadingGoalBook(userBookId: $0, bookId: $0, title: $0, coverImageUrl: nil, finishedInGoalYear: false) },
+            finishedBooks: ReadingGoalBookPage(items: [], page: 1, limit: 20, hasNextPage: false),
+            plannedBooks: ReadingGoalBookPage(items: [], page: 1, limit: 20, hasNextPage: false))
     }
 }
 

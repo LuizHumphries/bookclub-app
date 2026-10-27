@@ -1,0 +1,75 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - library.goal-add-search
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: home.reading-goal.card
+    centerElement: true
+- tapOn:
+    id: home.reading-goal.card
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.add-book
+    timeout: 10000
+- tapOn:
+    id: reading-goal.add-book
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.search
+    timeout: 10000
+- tapOn:
+    id: reading-goal.search
+- inputText: "Field"
+- pressKey: ENTER
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.search.add.field-guide-to-wonder
+    timeout: 10000
+- tapOn:
+    id: reading-goal.search.add.field-guide-to-wonder
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.books
+    timeout: 20000
+- assertVisible: "A Field Guide to Wonder"
+- tapOn:
+    id: tab.library
+- assertVisible: "A Field Guide to Wonder"

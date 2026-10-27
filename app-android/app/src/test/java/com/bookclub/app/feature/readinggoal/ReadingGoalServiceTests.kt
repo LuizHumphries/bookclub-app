@@ -28,7 +28,7 @@ class ReadingGoalServiceTests : ProductRepositoryTestBase() {
         assertEquals(24, service.getGoal(2026).targetBooks)
         assertEquals(24, service.getGoal(2026, page = 2).targetBooks)
         assertEquals(24, service.putGoal(2026, targetBooks = 24).targetBooks)
-        val selectedBook = service.putGoal(2026, targetBooks = 24, selectedBookIds = listOf("u1")).goalBooks.single()
+        val selectedBook = service.putGoal(2026, targetBooks = 24, selectedBookIds = listOf("u1")).goalBooks.orEmpty().single()
         assertEquals("u1", selectedBook.userBookId)
         assertEquals(true, selectedBook.finishedInGoalYear)
 

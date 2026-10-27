@@ -18,6 +18,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.library.models.LibraryBook
+import com.bookclub.app.feature.library.store.LibraryStore
+import com.bookclub.app.feature.library.store.insert
+import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
+import com.bookclub.app.feature.search.BookSourceAttributionList
+import com.bookclub.app.feature.search.models.BookSearchItem
+import com.bookclub.app.feature.search.store.SearchViewModel
+import com.bookclub.app.ui.LocalBookclubTaskScope
+import com.bookclub.app.ui.LocalProductCopy
+import com.bookclub.app.ui.components.BookclubSearchField
+import com.bookclub.app.ui.components.BookclubTextButton
+import kotlinx.coroutines.launch
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCover
@@ -73,6 +84,71 @@ internal fun ReadingGoalBooksSheet(
             BookclubButton(label = copy.text("readingGoalSaveAction"), onClick = { onSave(selected.sorted()) },
                 enabled = !isSaving && selected.size <= 500, modifier = Modifier.testTag("reading-goal.books.save"))
             BookclubButton(label = copy.text("cancelAction"), onClick = onCancel, variant = BookclubButtonVariant.Text)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ReadingGoalSearchSheet(
+    sourceModel: SearchViewModel, library: LibraryStore, goal: ReadingGoalStore, year: Int,
+    copy: BookclubCopy, onDismiss: () -> Unit,
+) {
+    val model = remember(sourceModel) { sourceModel.makeSecondarySearchModel() }
+    val search by model.state.collectAsState()
+    val libraryState by library.state.collectAsState()
+    val goalState by goal.uiState.collectAsState()
+    val taskScope = LocalBookclubTaskScope.current
+    val productCopy = LocalProductCopy.current
+    fun ownedBook(item: BookSearchItem): LibraryBook? = libraryState.books.firstOrNull { entry ->
+        (item.bookID != null && item.bookID == entry.book.id) ||
+            (!item.externalId.isNullOrEmpty() && item.externalId == entry.book.externalId)
+    }
+    fun addToGoal(id: String) {
+        taskScope.launch { if (goal.addBook(id, year)) onDismiss() }
+    }
+    LaunchedEffect(search.addedBook?.id) {
+        model.consumeAddedBook()?.let { added ->
+            library.insert(added)
+            addToGoal(added.id)
+        }
+    }
+    ModalBottomSheet(onDismissRequest = { if (!model.isAddingAny && !goalState.isSaving) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.semantics { testTagsAsResourceId = true }) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+        Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = BookclubSpace.pageHorizontalInset)) {
+            Text(copy.text("readingGoalAddSearchTitle"), style = BookclubThemeValues.type.headlineSmall)
+            BookclubSearchField(copy.text("searchPlaceholder"), search.term,
+                { model.termChanged(it, copy.language) }, copy.text("searchClear"), { model.submit(copy.language) },
+                Modifier.testTag("reading-goal.search"))
+            (search.errorMessage ?: search.addErrorMessage)?.let { BookclubNotice(it, true) }
+            if (goalState.saveFailed) BookclubNotice(copy.text(if (goalState.saveAtLimit) "readingGoalSelectionLimit" else "readingGoalAddSearchFailed"), true)
+            if (search.isSearching) Text(copy.text("searchLoading"))
+            LazyColumn(Modifier.weight(1f)) {
+                items(search.results, key = { it.id }) { item ->
+                    val owned = ownedBook(item)
+                    if (item.isAddable || owned != null) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = BookclubSpace.stackSm),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2)) {
+                            BookclubCover(item.title, item.coverURL?.toString(), width = BookclubCoverMetric.smallWidth)
+                            Column(Modifier.weight(1f)) {
+                                Text(item.title, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.onSurface)
+                                Text(item.authorLine, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+                            }
+                            BookclubTextButton(copy.text("readingGoalAddAction"), onClick = {
+                                goal.clearSaveFailure()
+                                if (owned != null) addToGoal(owned.id) else model.add(item, copy.language)
+                            }, enabled = !model.isAddingAny && !goalState.isSaving,
+                                modifier = Modifier.testTag("reading-goal.search.add.${item.id}"))
+                        }
+                    }
+                }
+                if (model.canLoadMore) item {
+                    BookclubTextButton(copy.text("searchLoadMore"), { model.loadMore(copy.language) })
+                }
+                if (search.results.isNotEmpty()) item { BookSourceAttributionList(search.results, productCopy, copy.language) }
+            }
+            BookclubButton(copy.cancelAction, onDismiss, enabled = !model.isAddingAny && !goalState.isSaving, variant = BookclubButtonVariant.Text)
         }
     }
 }
