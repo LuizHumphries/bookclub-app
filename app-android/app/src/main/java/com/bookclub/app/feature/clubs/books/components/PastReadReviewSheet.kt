@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.clubs.services.contract.APIPastReadReview
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.LocalDismiss
 import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.theme.*
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
 internal fun PastReadReviewSheet(reviews: List<APIPastReadReview>, copy: BookclubCopy, isLoading: Boolean,
     errorMessage: String?, resolvingReviewID: String?, onRetry: () -> Unit, onResolve: suspend (APIPastReadReview, String) -> Unit) {
     val dismiss = LocalDismiss.current
-    val scope = rememberCoroutineScope()
+    val scope = LocalBookclubTaskScope.current
     Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text(copy.text("clubPastReadReviewTitle"), style = BookclubThemeValues.type.labelBold) },
         actions = { TextButton(onClick = dismiss) { Text(copy.cancelAction, style = BookclubThemeValues.type.labelBold) } }) }) { insets ->
         Box(Modifier.padding(insets)) {

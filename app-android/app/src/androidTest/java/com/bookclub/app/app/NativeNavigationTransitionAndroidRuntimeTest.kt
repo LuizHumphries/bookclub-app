@@ -157,6 +157,60 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         compose.onNodeWithText(copy.text("librarySortTitleZA", language)).performClick()
     }
 
+    @Test fun clubCreationCompletesAfterLeavingForm() {
+        withRootApp(AppTab.Clubs) { fixture, vm ->
+            val path = "/v1/clubs"
+            val newID = "created-club-1"
+            val club = JsonObject(Json.parseToJsonElement(clubResponse(fixture, vm)).jsonObject +
+                mapOf("id" to JsonPrimitive(newID), "name" to JsonPrimitive("New Reading Room")))
+            fixture.respond("POST", path, code = 201, body = club.toString())
+            fixture.holdResponse("POST", path)
+            try {
+                compose.runOnIdle { vm.openDetail(AppRoute.CreateClub) }
+                compose.onNodeWithTag("club.create.name").performScrollTo().performTextInput("New Reading Room")
+                compose.onNodeWithTag("club.create.submit").performScrollTo().performClick()
+                compose.waitUntil(10_000) { fixture.requestCount("POST", path) == 1 }
+                compose.runOnIdle { vm.closeDetail() }
+                compose.waitUntil(10_000) { vm.shellNavigation.path.isEmpty() }
+                compose.waitForIdle()
+                compose.onNodeWithTag("club.create.name").assertDoesNotExist()
+                fixture.releaseResponse("POST", path)
+                compose.waitUntil(10_000) { vm.libraryStore.clubs.any { it.id == newID } }
+                assertTrue("A late creation must not redirect a reader who left the form", vm.shellNavigation.path.isEmpty())
+                assertEquals(1, fixture.requestCount("POST", path))
+            } finally {
+                fixture.releaseResponse("POST", path)
+            }
+        }
+    }
+
+    @Test fun pastReadDecisionCompletesAfterDismissingSheet() {
+        withRootApp(AppTab.Clubs) { fixture, vm ->
+            val path = "$PAST_READ_REVIEWS_PATH/$CLUB_BOOK_ID"
+            fun review(pending: Boolean) = """{"clubBookId":"$CLUB_BOOK_ID","membershipId":"membership-1","outcome":"${if (pending) "read" else "not_read"}","pendingReview":$pending,"readingRecordId":null,"readOn":null,"pastReadAt":"2026-08-16T00:00:00Z","book":{"id":"$BOOK_ID","title":"Past reading"}}"""
+            fixture.respond("GET", PAST_READ_REVIEWS_PATH, body = """{"page":1,"limit":100,"hasNextPage":false,"reviews":[${review(true)}]}""")
+            fixture.respond("POST", path, body = review(false))
+            fixture.holdResponse("POST", path)
+            try {
+                compose.runOnIdle { vm.openDetail(AppRoute.Club(CLUB_ID)) }
+                compose.waitUntil(10_000) { compose.onAllNodesWithText(copy.text("clubPastReadReviewAction", language)).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNode(hasText(copy.text("clubPastReadReviewAction", language)) and hasClickAction()).performScrollTo().performClick()
+                compose.onNodeWithText(copy.text("clubPastReadReviewNotRead", language)).performScrollTo().performClick()
+                compose.waitUntil(10_000) { fixture.requestCount("POST", path) == 1 }
+                compose.onNodeWithText(copy.text("cancelAction", language)).performClick()
+                compose.waitForIdle()
+                compose.onNodeWithText(copy.text("clubPastReadReviewNotRead", language)).assertDoesNotExist()
+                val beforeReload = fixture.requestCount("GET", "/v1/user-books")
+                fixture.respond("GET", PAST_READ_REVIEWS_PATH, body = EMPTY_PAST_READ_REVIEWS_RESPONSE)
+                fixture.releaseResponse("POST", path)
+                compose.waitUntil(10_000) { fixture.requestCount("GET", "/v1/user-books") > beforeReload }
+                assertEquals(1, fixture.requestCount("POST", path))
+            } finally {
+                fixture.releaseResponse("POST", path)
+            }
+        }
+    }
+
     @Test fun reactionDeleteCompletesAfterLeavingReactions() {
         withRootApp(AppTab.Library, existingRecord = true) { fixture, vm ->
             val listPath = "/v1/user-books/$USER_BOOK_ID/reactions"

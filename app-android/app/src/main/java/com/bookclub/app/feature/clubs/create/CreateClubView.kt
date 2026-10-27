@@ -24,6 +24,7 @@ import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.feature.library.store.LibraryStore
 import com.bookclub.app.feature.clubs.detail.models.ClubLateJoinPolicy
 import com.bookclub.app.feature.clubs.services.contract.ClubReadingMode
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.LocalDismiss
 import com.bookclub.app.ui.LocalProductCopy
 import com.bookclub.app.ui.LocalProductLanguage
@@ -42,7 +43,7 @@ internal fun CreateClubView(store: LibraryStore, onCreated: ((String) -> Unit)? 
     val copy = catalog.bookclubCopy(language)
     val dismiss = LocalDismiss.current
     val accountLimits = LocalAccountCapacityLimits.current
-    val scope = rememberCoroutineScope()
+    val scope = LocalBookclubTaskScope.current
     val nameState = remember { mutableStateOf("") }
     var name by nameState
     val descriptionState = remember { mutableStateOf("") }

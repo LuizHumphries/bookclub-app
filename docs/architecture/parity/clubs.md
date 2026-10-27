@@ -36,6 +36,9 @@ Admission is authoritative on the server. Effective Entitlement account maximums
 - Android dates, SAF/photo pickers, share intents, Uri/resource IDs and Material icons adapt Foundation/UIKit/SF Symbols. Native navigation chrome preserves the inline title/back slot and the same action order. Android's accessibility target remains at least48dp while the visible source control geometry stays matched.
 - `ClubRuleVisibility` maps Swift implicit show/hide transitions with system animator settings. `NotesOnlyMark` draws the unavailable SF `star.slash` glyph. The two small native presentation files contain the system-motion and number/color-formatting adapters; no legacy Core Club projection remains in those helpers.
 
+Club creation and past-read decisions outlive navigation or sheet dismissal on both platforms.
+Android uses the session host task scope for these writes.
+
 ## Restricted display identity
 
 Restricted member avatars use the shared placeholder identity instead of a user ID as their color seed in rosters, leaderboards, Vault, ownership transfer, and Reactions on both platforms. The original IDs remain available for membership operations.
