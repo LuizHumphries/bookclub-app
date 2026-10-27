@@ -447,13 +447,12 @@ class NativeNavigationTransitionAndroidRuntimeTest {
                 vm.entitlementStore.snapshot?.perks?.advancedStats == true && vm.readingInsightsStore.canOpenRetrospectiva
             }
             compose.runOnUiThread {
-                vm.openDetail(AppRoute.AdvancedStats)
                 vm.openDetail(AppRoute.Retrospectiva)
                 vm.openDetail(AppRoute.LibraryImport)
                 vm.openDetail(AppRoute.Badges())
             }
             compose.waitForIdle()
-            assertEquals(4, vm.shellNavigation.path.size)
+            assertEquals(3, vm.shellNavigation.path.size)
             fixture.respond("GET", "/v1/entitlements", body = perksResponse(false))
             compose.runOnUiThread { vm.loadEntitlements(force = true) }
             compose.waitUntil(10_000) { vm.entitlementStore.snapshot?.perks?.advancedStats == false }

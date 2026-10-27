@@ -89,13 +89,13 @@ internal class ReadingGoalStore(
         }
     }
 
-    suspend fun save(targetBooks: Int, year: Int? = null): Boolean {
+    suspend fun save(targetBooks: Int, year: Int? = null, selectedBookIds: List<String>? = null): Boolean {
         val requestedYear = year ?: selectedYear
         if (!isEditable(requestedYear) || isSaving) return false
         val sessionToken = sessionGeneration
         mutableState.update { it.copy(isSaving = true, saveFailed = false) }
         try {
-            val view = service.putGoal(requestedYear, targetBooks)
+            val view = service.putGoal(requestedYear, targetBooks, selectedBookIds)
             if (sessionGeneration != sessionToken) return false
             generations[requestedYear] = (generations[requestedYear] ?: 0L) + 1L
             mutableState.update { it.copy(viewsByYear = it.viewsByYear + (requestedYear to view), failedYears = it.failedYears - requestedYear) }

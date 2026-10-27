@@ -145,14 +145,14 @@ struct HomeView: View {
     private var loaded: some View {
         ReadingStats(store: store, copy: copy) { onNavigate(.library(filter: $0)) }
 
+        if let readingGoal {
+            ReadingGoalHomeCard(store: readingGoal, copy: copy, onOpen: onOpenReadingGoal)
+        }
+
         if let streak, streak.stats != nil || streak.hasLoadFailure {
             StreakCalendarSection(store: streak, copy: copy, language: settings.language) { day in
                 openDayLog(day, streak: streak)
             }
-        }
-
-        if let readingGoal {
-            ReadingGoalHomeCard(store: readingGoal, copy: copy, onOpen: onOpenReadingGoal)
         }
 
         HomeReadingCarousel(

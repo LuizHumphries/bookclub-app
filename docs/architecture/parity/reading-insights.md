@@ -6,11 +6,6 @@ No visual-only acceptance.
 
 | iOS source | Required Android source | Status |
 | --- | --- | --- |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsGoalsSection.swift` | `feature/readinginsights/components/AdvancedStatsGoalsSection.kt` | paired |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsMonthlySection.swift` | `feature/readinginsights/components/AdvancedStatsMonthlySection.kt` | paired |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsRangeSheet.swift` | `feature/readinginsights/components/AdvancedStatsRangeSheet.kt` | paired |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsRatingsSection.swift` | `feature/readinginsights/components/AdvancedStatsRatingsSection.kt` | paired |
-| `app-ios/Bookclub/Features/ReadingInsights/Components/AdvancedStatsSummaryCard.swift` | `feature/readinginsights/components/AdvancedStatsSummaryCard.kt` | paired |
 | `app-ios/Bookclub/Features/ReadingInsights/Components/ReadingInsightRankSection.swift` | `feature/readinginsights/components/ReadingInsightRankSection.kt` | paired |
 | `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaShareCard.swift` | `feature/readinginsights/components/RetrospectivaShareCard.kt` | paired |
 | `app-ios/Bookclub/Features/ReadingInsights/Components/RetrospectivaShareSection.swift` | `feature/readinginsights/components/RetrospectivaShareSection.kt` | paired |
@@ -20,17 +15,11 @@ No visual-only acceptance.
 | `app-ios/Bookclub/Features/ReadingInsights/Models/ReadingInsightsSnapshot.swift` | `feature/readinginsights/models/ReadingInsightsSnapshot.kt` | paired |
 | `app-ios/Bookclub/Features/ReadingInsights/Services/ReadingInsightsService.swift` | `feature/readinginsights/services/ReadingInsightsService.kt` | paired |
 | `app-ios/Bookclub/Features/ReadingInsights/Store/ReadingInsightsStore.swift` | `feature/readinginsights/store/ReadingInsightsStore.kt` | paired |
-| `app-ios/Bookclub/Features/ReadingInsights/Views/AdvancedStatsView.swift` | `feature/readinginsights/views/AdvancedStatsView.kt` | paired |
 | `app-ios/Bookclub/Features/ReadingInsights/Views/RetrospectivaView.swift` | `feature/readinginsights/views/RetrospectivaView.kt` | paired |
 
 ```parity
 ios: Features/ReadingInsights
 android: feature/readinginsights
-AdvancedStatsGoalsSection <-> AdvancedStatsGoalsSection
-AdvancedStatsMonthlySection <-> AdvancedStatsMonthlySection
-AdvancedStatsRangeSheet <-> AdvancedStatsRangeSheet
-AdvancedStatsRatingsSection <-> AdvancedStatsRatingsSection
-AdvancedStatsSummaryCard <-> AdvancedStatsSummaryCard
 ReadingInsightRankSection <-> ReadingInsightRankSection
 RetrospectivaShareCard <-> RetrospectivaShareCard
 RetrospectivaShareSection <-> RetrospectivaShareSection
@@ -39,32 +28,15 @@ RetrospectivaYearPicker <-> RetrospectivaYearPicker
 ReadingInsightsSnapshot <-> ReadingInsightsSnapshot
 ReadingInsightsService <-> ReadingInsightsService
 ReadingInsightsStore <-> ReadingInsightsStore
-AdvancedStatsView <-> AdvancedStatsView
 RetrospectivaView <-> RetrospectivaView
 ios-only: RetrospectivaShareSheet - UIKit UIActivityViewController; Android launches the system ACTION_SEND chooser
+android-only: InsightValue - native LabeledContent equivalent used by Retrospectiva
 android-only: RetrospectivaShareRenderer - Compose card rasterization, temporary PNG/FileProvider URI and Android intent adapter
 ```
 
 ## Public component inputs (exact names and order)
 
 ```swift
-// Components/AdvancedStatsGoalsSection.swift
-let items: [ReadingInsightGoal]
-let copy: BookclubCopy
-// Components/AdvancedStatsMonthlySection.swift
-let items: [ReadingInsightMonth]
-let copy: BookclubCopy
-// Components/AdvancedStatsRangeSheet.swift
-let range: ReadingInsightsRange
-let copy: BookclubCopy
-let onApply: (ReadingInsightsRange) -> Void
-let onCancel: () -> Void
-// Components/AdvancedStatsRatingsSection.swift
-let items: [ReadingInsightRating]
-let copy: BookclubCopy
-// Components/AdvancedStatsSummaryCard.swift
-let snapshot: AdvancedStatsSnapshot
-let copy: BookclubCopy
 // Components/ReadingInsightRankSection.swift
 let title: String
 let items: [ReadingInsightRank]
@@ -96,8 +68,6 @@ let years: [Int]
 let selectedYear: Int?
 let copy: BookclubCopy
 let onSelect: (Int) -> Void
-// Views/AdvancedStatsView.swift
-let store: ReadingInsightsStore
 // Views/RetrospectivaView.swift
 let store: ReadingInsightsStore
 let shareIdentity: String?
@@ -105,9 +75,7 @@ let shareIdentity: String?
 
 ## Observable behavior
 
-Library action follows the title controls, before shelf content, including empty libraries.
-Stats order: range, summary, monthly, genres, authors, ratings, goal history. Retain last same-session
-content on transient failure; initial loading is a labeled skeleton and initial failure retries.
+The advanced stats destination is removed from both apps; the API remains available.
 Retrospectiva year picker precedes seven paged variants: totals, goal, books, genres, authors,
 activity, clubs. Native page swipe and explicit previous/position/next controls agree. Fetch
 ungated unlocked years even after lapse; members may intentionally choose 2000 through the

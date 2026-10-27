@@ -1097,22 +1097,21 @@
       "iosEvidence": ["AvatarPresetPicker", "AccountAvatarSheet", "ClubAvatarPicker", "BookclubAvatar", "AvatarPreset"]
     },
     {
+      "id": "reading-goal.selected-books",
+      "area": "reading-goal",
+      "given": ["a reader opens an editable annual goal"],
+      "action": "set a target and choose books from the library",
+      "expect": ["new and changed targets are limited to 500", "show the selected books and count each only if it was finished in that year", "count books selected after a qualifying finish", "award a first-goal badge when a target of at least one is created"],
+      "iosEvidence": ["ReadingGoalView", "ReadingGoalBooksSheet", "ReadingGoalServiceTests"],
+      "androidEvidence": ["ReadingGoalView", "ReadingGoalBooksSheet", "ReadingGoalServiceTests"]
+    },
+    {
       "id": "library.stats",
       "area": "membership-perks",
-      "given": [
-        "authenticated account and effective server capabilities"
-      ],
-      "action": "open the matching entry and complete the native journey",
-      "expect": [
-        "hide unknown/false capability entry",
-        "render all server aggregates and chosen calendar range without local recomputation",
-        "retain same-session content on transient failure"
-      ],
-      "iosEvidence": [
-        "AdvancedStatsView",
-        "ReadingInsightsStore",
-        "ReadingInsightsStoreTests"
-      ]
+      "given": ["an authenticated account with or without the advanced-stats entitlement"],
+      "action": "open Library",
+      "expect": ["Reading stats is absent from both native apps"],
+      "iosEvidence": ["LibraryView"]
     },
     {
       "id": "account.retrospectiva",

@@ -163,7 +163,11 @@ def community_notes(book_id: str, page: int, limit: int = 20) -> dict:
     }
 
 
-def reading_goal_view(year: int, target: int | None, user_books: list[dict], time_zone: str) -> dict:
+def planned_all(user_books: list[dict]) -> list[dict]:
+    return [{"userBookId": item["id"], "bookId": item["book"]["id"], "title": item["book"]["title"], "coverImageUrl": None} for item in user_books]
+
+
+def reading_goal_view(year: int, target: int | None, user_books: list[dict], time_zone: str, selected_ids: list[str]) -> dict:
     """The goal view for one year: nothing finished yet, planned books from the shelf."""
     today = account_today(time_zone)
     planned = [
@@ -187,6 +191,7 @@ def reading_goal_view(year: int, target: int | None, user_books: list[dict], tim
         },
         "reachedAt": None,
         "plannedAndFinished": 0,
+        "goalBooks": [item for item in planned_all(user_books) if item["userBookId"] in selected_ids],
         "finishedBooks": {"items": [], "page": 1, "limit": 20, "hasNextPage": False},
         "plannedBooks": {"items": planned, "page": 1, "limit": 20, "hasNextPage": False},
     }
@@ -311,7 +316,11 @@ class FixtureState:
             self.auth_attempts: dict[str, int] = {}
             self.auth_replacement_release = threading.Event()
             self.user_books: list[dict] = []
+            self.goal_badge_enabled = False
+            self.goal_badge_earned = False
+            self.goal_badge_seen = False
             self.reading_goal_targets: dict[int, int] = {}
+            self.reading_goal_books: dict[int, list[str]] = {}
             self.reading_page = 0
             self.reading_time_zone = "UTC"
             self.reading_time_zone_events: list[dict] = []
@@ -458,6 +467,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             with STATE.lock:
                 self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books)})
             return
+        if path == "/__fixture/goal-badge-status":
+            with STATE.lock: self._write(200, {"earned": STATE.goal_badge_earned, "seen": STATE.goal_badge_seen})
+            return
         if path == "/__fixture/perks-evidence":
             with STATE.lock: self._write(200, {"events": STATE.import_evidence})
             return
@@ -587,13 +599,19 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 limit = int(parse_qs(parsed.query).get("limit", ["20"])[0])
                 self._write(200, community_notes(book_id, page, limit))
             elif path == "/v1/badges":
-                self._write(200, {"items": [], "families": []})
+                items = []
+                if STATE.goal_badge_enabled:
+                    items.append({"id": "first_reading_goal", "family": "first_events", "title": "First reading goal",
+                        "description": "Create your first yearly reading goal.", "threshold": None, "active": True,
+                        "earnedAt": "2026-01-01T12:00:00Z" if STATE.goal_badge_earned else None,
+                        "seenAt": "2026-01-01T12:01:00Z" if STATE.goal_badge_seen else None})
+                self._write(200, {"items": items, "families": []})
             elif path == "/v1/reading-stats":
                 self._write(200, reading_stats(STATE.reading_time_zone))
             elif path.startswith("/v1/reading-goals/"):
                 year = int(path.rsplit("/", 1)[-1])
                 self._write(200, reading_goal_view(
-                    year, STATE.reading_goal_targets.get(year), STATE.user_books, STATE.reading_time_zone))
+                    year, STATE.reading_goal_targets.get(year), STATE.user_books, STATE.reading_time_zone, STATE.reading_goal_books.get(year, [])))
             elif path == "/v1/reading-calendar":
                 self._write(200, reading_calendar(parse_qs(parsed.query), STATE.reading_time_zone))
             elif path == "/v1/engagement-settings":
@@ -636,6 +654,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
             with STATE.lock:
                 STATE.clubs[0].update({"name": "Private Club Identity Sentinel", "isRestricted": True})
                 STATE.clubs[0]["availableActions"].append("close_club")
+            self._write(204)
+            return
+        if path == "/__fixture/goal-badge":
+            with STATE.lock: STATE.goal_badge_enabled = True
             self._write(204)
             return
         if path == "/__fixture/perks":
@@ -962,6 +984,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path.startswith("/v1/club-invitations/") and path.endswith("/accept"):
                 self._write(200, STATE.clubs[0])
             elif path.startswith("/v1/badges/") and path.endswith("/seen"):
+                if path.split("/")[3] == "first_reading_goal": STATE.goal_badge_seen = True
                 self._write(200, {"id": path.split("/")[3], "seenAt": "2026-09-22T00:00:00Z"})
             elif path.startswith("/v1/engagement-settings"):
                 self._write(200, engagement_settings(STATE.reading_time_zone))
@@ -997,11 +1020,16 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     return
                 target = int(body.get("targetBooks", 0))
                 if target > 0:
+                    if STATE.goal_badge_enabled and year not in STATE.reading_goal_targets:
+                        STATE.goal_badge_earned = True
                     STATE.reading_goal_targets[year] = target
+                    if "selectedBookIds" in body:
+                        STATE.reading_goal_books[year] = body["selectedBookIds"]
                 else:
                     STATE.reading_goal_targets.pop(year, None)
+                    STATE.reading_goal_books.pop(year, None)
                 self._write(200, reading_goal_view(
-                    year, STATE.reading_goal_targets.get(year), STATE.user_books, STATE.reading_time_zone))
+                    year, STATE.reading_goal_targets.get(year), STATE.user_books, STATE.reading_time_zone, STATE.reading_goal_books.get(year, [])))
             return
         print("fixture: unexpected PUT route", flush=True)
         self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})

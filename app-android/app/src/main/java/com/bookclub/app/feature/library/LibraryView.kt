@@ -33,7 +33,6 @@ import com.bookclub.app.feature.home.HomeRoute
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.feature.library.components.LibraryStatsAction
 import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.copy.plannedYearFailed
 import com.bookclub.app.feature.library.models.LibraryFilter
@@ -73,8 +72,6 @@ fun LibraryView(
     onNavigate: (HomeRoute) -> Unit,
     onOpenBook: (String) -> Unit,
     plannedYearBase: Int = LocalDate.now().year,
-    canOpenStats: Boolean = false,
-    onOpenStats: () -> Unit = {},
     namespace: BookclubZoomScope? = null,
 ) {
     val copy: ProductCopy = LocalProductCopy.current
@@ -161,10 +158,6 @@ fun LibraryView(
                 gridLabel = copy.text("libraryGridView", language),
                 listLabel = copy.text("libraryListView", language),
             )
-        }
-
-        if (canOpenStats) {
-            LibraryStatsAction(copy.bookclubCopy(language), onOpen = onOpenStats)
         }
 
         when {

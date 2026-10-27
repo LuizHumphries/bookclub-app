@@ -5,11 +5,13 @@ import SwiftUI
 /// year — there is no streak pressure, ranking or "behind" language here.
 struct ReadingGoalView: View {
     let store: ReadingGoalStore
+    let library: LibraryStore
     let onOpenBook: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
+    @State private var isChoosingBooks = false
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
@@ -32,6 +34,18 @@ struct ReadingGoalView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task { await store.refresh() }
         .refreshable { await store.refresh() }
+        .sheet(isPresented: $isChoosingBooks, onDismiss: { store.clearSaveFailure() }) {
+            if let snapshot = store.selectedView, let target = snapshot.targetBooks {
+                ReadingGoalBooksSheet(
+                    books: library.books, selectedIDs: Set((snapshot.goalBooks ?? []).map(\.userBookId)),
+                    isLoading: library.isInitialLoad || library.isLoading, loadFailed: library.loadFailed,
+                    onRetry: { Task { await library.reload() } },
+                    isSaving: store.isSaving, saveFailed: store.saveFailed, copy: copy,
+                    onSave: { ids in Task { if await store.save(targetBooks: target, selectedBookIds: ids) { isChoosingBooks = false } } },
+                    onCancel: { isChoosingBooks = false }
+                )
+            }
+        }
         .sheet(isPresented: $isEditing, onDismiss: { store.clearSaveFailure() }) {
             ReadingGoalEditorSheet(
                 year: store.selectedYear,
@@ -56,6 +70,27 @@ struct ReadingGoalView: View {
                 onEdit: { isEditing = true }
             )
 
+            if snapshot.hasGoal {
+                Text(copy.readingGoalSelectionHint)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+                ReadingGoalBookSection(
+                    title: copy.readingGoalSelectedBooks,
+                    emptyText: copy.readingGoalNoSelectedBooks,
+                    items: (snapshot.goalBooks ?? []).map {
+                        .init(id: $0.id, bookID: $0.userBookId, title: $0.title, coverURL: $0.coverURL)
+                    },
+                    hasNextPage: false, isLoadingMore: false, copy: copy,
+                    identifier: "reading-goal.selected", onOpen: onOpenBook, onShowMore: {}
+                )
+                if store.isEditable(snapshot.year) {
+                    Button(copy.readingGoalChooseBooks) { isChoosingBooks = true }
+                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                        .accessibilityIdentifier("reading-goal.choose-books")
+                }
+            }
+
             ReadingGoalBookSection(
                 title: copy.readingGoalReadIn(snapshot.year),
                 emptyText: copy.readingGoalNoFinished(snapshot.year),
@@ -70,26 +105,7 @@ struct ReadingGoalView: View {
                 onShowMore: { Task { await store.loadMore(year: snapshot.year, list: .finished) } }
             )
 
-            ReadingGoalBookSection(
-                title: copy.readingGoalPlannedFor(snapshot.year),
-                emptyText: copy.readingGoalNoPlanned(snapshot.year),
-                items: snapshot.plannedBooks.items.map {
-                    .init(id: $0.id, bookID: $0.userBookId, title: $0.title, coverURL: $0.coverURL)
-                },
-                hasNextPage: snapshot.plannedBooks.hasNextPage,
-                isLoadingMore: store.loadingMoreYears.contains(snapshot.year),
-                copy: copy,
-                identifier: "reading-goal.planned",
-                onOpen: onOpenBook,
-                onShowMore: { Task { await store.loadMore(year: snapshot.year, list: .planned) } }
-            )
 
-            if snapshot.plannedAndFinished > 0 {
-                Text(copy.readingGoalPlannedAndFinished(snapshot.plannedAndFinished, year: snapshot.year))
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         } else if store.selectedFailed {
             BookclubEmptyState(
                 title: copy.readingGoalTitle,

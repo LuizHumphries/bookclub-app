@@ -1,6 +1,6 @@
 # Achievement medallions
 
-These are the 38 illustrated `AchievementMedallion` masters for the backend badge
+These are the 39 illustrated `AchievementMedallion` masters for the backend badge
 catalogue plus the client-ready `alpha_tester` special master. Each file name is
 the persisted badge ID, so clients can resolve an asset without maintaining a
 second identifier map.
@@ -18,6 +18,8 @@ the backend catalogue exposes that ID.
 - `alpha_tester.png`
 
 ## First events
+
+- `first_reading_goal.png`
 
 - `first_book_added.png`
 - `first_club_created.png`

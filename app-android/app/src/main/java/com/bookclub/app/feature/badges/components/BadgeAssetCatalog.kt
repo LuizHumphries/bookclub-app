@@ -7,6 +7,7 @@ import com.bookclub.app.R
 
 internal val badgeArtworkResourceIDs = mapOf(
     "alpha_tester" to R.drawable.alpha_tester,
+    "first_reading_goal" to R.drawable.first_reading_goal,
     "first_book_added" to R.drawable.first_book_added,
     "first_club_created" to R.drawable.first_club_created,
     "first_club_joined" to R.drawable.first_club_joined,

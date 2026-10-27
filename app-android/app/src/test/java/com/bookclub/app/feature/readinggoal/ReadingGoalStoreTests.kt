@@ -40,7 +40,7 @@ class ReadingGoalStoreTests {
         val years = mutableListOf<Int>()
         val service = object : ReadingGoalFetching {
             override suspend fun getGoal(year: Int, page: Int): ReadingGoalSnapshot { years += year; return ReadingGoalSnapshot(year) }
-            override suspend fun putGoal(year: Int, targetBooks: Int): ReadingGoalSnapshot = error("must not save")
+            override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot = error("must not save")
         }
         val store = ReadingGoalStore(service, today = { day })
         day = CalendarDay(2027, 1, 2); store.refresh()
@@ -94,7 +94,7 @@ class ReadingGoalStoreTests {
                 if (page > 1) gate.await()
                 return snapshotPage(year, page)
             }
-            override suspend fun putGoal(year: Int, targetBooks: Int) = ReadingGoalSnapshot(year, targetBooks)
+            override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?) = ReadingGoalSnapshot(year, targetBooks)
         }
         val store = ReadingGoalStore(service, today)
         store.load(2026)
@@ -112,7 +112,7 @@ class ReadingGoalStoreTests {
                 if (page > 1) { if (++pages == 1) first.await() else second.await() }
                 return snapshotPage(year, page)
             }
-            override suspend fun putGoal(year: Int, targetBooks: Int): ReadingGoalSnapshot = error("must not save")
+            override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot = error("must not save")
         }
         val store = ReadingGoalStore(service, today)
         store.load(2026)

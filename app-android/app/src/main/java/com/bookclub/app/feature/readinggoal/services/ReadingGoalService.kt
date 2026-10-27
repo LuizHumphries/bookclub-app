@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
 
 public interface ReadingGoalFetching {
     suspend fun getGoal(year: Int, page: Int = 1): ReadingGoalSnapshot
-    suspend fun putGoal(year: Int, targetBooks: Int): ReadingGoalSnapshot
+    suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>? = null): ReadingGoalSnapshot
 }
 
 /** GET/PUT /v1/reading-goals/{year}; page is omitted for the first request like iOS. */
@@ -21,9 +21,9 @@ internal class ReadingGoalService(private val client: ApiClient) : ReadingGoalFe
         queryParameters = if (page > 1) listOf("page" to page.toString()) else emptyList(),
     )
 
-    override suspend fun putGoal(year: Int, targetBooks: Int): ReadingGoalSnapshot = client.executeDecoded(
+    override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot = client.executeDecoded(
         operation = OperationId.PUT_READING_GOAL,
         pathParameters = mapOf("year" to year.toString()),
-        jsonBody = Json.encodeToString(PutReadingGoalRequest(targetBooks)),
+        jsonBody = Json.encodeToString(PutReadingGoalRequest(targetBooks, selectedBookIds)),
     )
 }

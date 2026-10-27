@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Sets, changes or removes one year's goal. The number is the only input: a field and a
-/// stepper that agree, bounded to the API's 1…1000. Removing the goal is its own action.
+/// stepper that agree, bounded to the API's 1…500. Removing the goal is its own action.
 struct ReadingGoalEditorSheet: View {
     let year: Int
     let initialTarget: Int?
@@ -16,7 +16,7 @@ struct ReadingGoalEditorSheet: View {
     @State private var contentHeight: CGFloat = BookclubSheetMetric.formMinimumHeight
     @FocusState private var isFieldFocused: Bool
 
-    static let range = 1...1000
+    static let range = 1...500
 
     init(
         year: Int,
@@ -70,7 +70,7 @@ struct ReadingGoalEditorSheet: View {
                 Stepper(
                     copy.readingGoalBooksField,
                     value: Binding(
-                        get: { value ?? initialTarget ?? 12 },
+                        get: { value ?? min(initialTarget ?? 12, Self.range.upperBound) },
                         set: { text = String($0) }
                     ),
                     in: Self.range

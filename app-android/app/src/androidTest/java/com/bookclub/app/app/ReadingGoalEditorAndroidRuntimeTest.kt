@@ -87,7 +87,7 @@ class ReadingGoalEditorAndroidRuntimeTest {
                     ) {
                         Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                             BookclubTheme(darkTheme = false) {
-                                ReadingGoalView(viewModel.readingGoalStore, onOpenBook = {})
+                                ReadingGoalView(viewModel.readingGoalStore, viewModel.libraryStore, onOpenBook = {})
                             }
                         }
                     }

@@ -56,7 +56,6 @@ import com.bookclub.app.feature.readinggoal.views.LocalReadingGoalDismiss
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
 import com.bookclub.app.core.entitlements.store.EntitlementStore
 import com.bookclub.app.feature.readinginsights.store.ReadingInsightsStore
-import com.bookclub.app.feature.readinginsights.views.AdvancedStatsView
 import com.bookclub.app.feature.readinginsights.views.RetrospectivaView
 import com.bookclub.app.feature.libraryimport.store.LibraryImportStore
 import com.bookclub.app.feature.libraryimport.views.LibraryImportView
@@ -190,14 +189,12 @@ internal fun SignedInApp(
 
     LaunchedEffect(
         navigation.path,
-        entitlementSnapshot?.perks?.advancedStats,
         entitlementSnapshot?.perks?.retrospectiva,
         entitlementSnapshot?.perks?.libraryImport,
         canOpenRetrospectiva,
     ) {
         navigation.path = navigation.path.filterNot { route ->
             when (route) {
-                AppRoute.AdvancedStats -> entitlementSnapshot?.perks?.advancedStats != true
                 AppRoute.Retrospectiva -> !canOpenRetrospectiva
                 AppRoute.LibraryImport -> entitlementSnapshot?.perks?.libraryImport != true
                 else -> false
@@ -225,9 +222,7 @@ internal fun SignedInApp(
                     AppTab.Home -> HomeContent()
                     AppTab.Library -> LibraryView(store = libraryStore, namespace = com.bookclub.app.ui.components.LocalBookclubZoomScope.current, filter = navigation.libraryFilter,
                         isFilterRequested = navigation.isLibraryFilterRequested, onNavigate = { if (isCurrentRoute()) navigation.navigate(it) },
-                        onOpenBook = { if (isCurrentRoute()) navigation.open(it) }, plannedYearBase = streakStore.today.year,
-                        canOpenStats = entitlementSnapshot?.perks?.advancedStats == true,
-                        onOpenStats = { if (isCurrentRoute()) actions.openDetail(AppRoute.AdvancedStats) })
+                        onOpenBook = { if (isCurrentRoute()) navigation.open(it) }, plannedYearBase = streakStore.today.year)
                     AppTab.Clubs -> ClubsView(libraryStore, invitationCoordinator,
                         onRequiresAuthentication = { invitationCoordinator.preserveInvitationForAuthentication(); auth.expireSessionForAuthentication() },
                         onEntered = { club -> if (isCurrentRoute()) { navigation.allowClubInvitation(club.id); navigation.navigate(com.bookclub.app.feature.home.HomeRoute.Club(club.id)) } })
@@ -267,11 +262,9 @@ internal fun SignedInApp(
                 AppRoute.ReadingGoal -> CompositionLocalProvider(LocalReadingGoalDismiss provides actions.closeDetail) {
                     ReadingGoalView(
                         store = readingGoalStore,
+                        library = libraryStore,
                         onOpenBook = { bookId -> if (isCurrentRoute()) actions.openDetail(AppRoute.PersonalBook(bookId)) },
                     )
-                }
-                AppRoute.AdvancedStats -> CompositionLocalProvider(LocalPerkScreenDismiss provides actions.closeDetail) {
-                    AdvancedStatsView(readingInsightsStore)
                 }
                 AppRoute.Retrospectiva -> CompositionLocalProvider(LocalPerkScreenDismiss provides actions.closeDetail) {
                     RetrospectivaView(readingInsightsStore, user.name)

@@ -347,6 +347,7 @@ struct APIClient {
             normalized.hasPrefix("v1/club-invitations/") ||
             normalized == "v1/user-books" ||
             normalized.hasPrefix("v1/user-books/") ||
+            normalized.hasPrefix("v1/reading-goals/") ||
             normalized == "v1/reading-records" ||
             normalized.hasPrefix("v1/reading-records/")
     }

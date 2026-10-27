@@ -5,6 +5,7 @@ import com.bookclub.app.core.product.ProductRepositoryTestBase
 import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
@@ -23,9 +24,11 @@ class ReadingGoalServiceTests : ProductRepositoryTestBase() {
         server.enqueue(MockResponse.Builder().code(200).body("""{"year":2026,"targetBooks":24}""").build())
         server.enqueue(MockResponse.Builder().code(200).body("""{"year":2026,"targetBooks":24}""").build())
 
+        server.enqueue(MockResponse.Builder().code(200).body("""{"year":2026,"targetBooks":24,"goalBooks":[{"userBookId":"u1","bookId":"b1","title":"A"}]}""").build())
         assertEquals(24, service.getGoal(2026).targetBooks)
         assertEquals(24, service.getGoal(2026, page = 2).targetBooks)
         assertEquals(24, service.putGoal(2026, targetBooks = 24).targetBooks)
+        assertEquals("u1", service.putGoal(2026, targetBooks = 24, selectedBookIds = listOf("u1")).goalBooks.single().userBookId)
 
         val firstPage = server.takeRequest()
         assertEquals("GET", firstPage.method)
@@ -43,6 +46,8 @@ class ReadingGoalServiceTests : ProductRepositoryTestBase() {
         val body = Json.parseToJsonElement(requireNotNull(put.body).utf8()).jsonObject
         assertEquals(setOf("targetBooks"), body.keys)
         assertEquals(24, body.getValue("targetBooks").jsonPrimitive.content.toInt())
+        val selectedBody = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals("u1", selectedBody.getValue("selectedBookIds").jsonArray.single().jsonPrimitive.content)
     }
 
 }

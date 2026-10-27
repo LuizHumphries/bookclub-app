@@ -49,7 +49,7 @@ internal fun ReadingGoalEditorSheet(
     onCancel: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initialTarget?.toString().orEmpty()) }
-    val value = text.trim().toIntOrNull()?.takeIf { it in 1..1000 }
+    val value = text.trim().toIntOrNull()?.takeIf { it in 1..500 }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onCancel,
@@ -78,10 +78,10 @@ internal fun ReadingGoalEditorSheet(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                 }
-                IconButton(onClick = { text = ((value ?: initialTarget ?: 12) - 1).coerceAtLeast(1).toString() }, enabled = (value ?: initialTarget ?: 12) > 1, modifier = Modifier.size(BookclubSpace.tapTarget)) {
+                IconButton(onClick = { text = ((value ?: (initialTarget ?: 12).coerceAtMost(500)) - 1).coerceAtLeast(1).toString() }, enabled = (value ?: (initialTarget ?: 12).coerceAtMost(500)) > 1, modifier = Modifier.size(BookclubSpace.tapTarget)) {
                     Icon(Icons.Outlined.Remove, contentDescription = copy.readingGoalBooksField())
                 }
-                IconButton(onClick = { text = ((value ?: initialTarget ?: 12) + 1).coerceAtMost(1000).toString() }, enabled = (value ?: initialTarget ?: 12) < 1000, modifier = Modifier.size(BookclubSpace.tapTarget)) {
+                IconButton(onClick = { text = ((value ?: (initialTarget ?: 12).coerceAtMost(500)) + 1).coerceAtMost(500).toString() }, enabled = (value ?: (initialTarget ?: 12).coerceAtMost(500)) < 500, modifier = Modifier.size(BookclubSpace.tapTarget)) {
                     Icon(Icons.Outlined.Add, contentDescription = copy.readingGoalBooksField())
                 }
             }

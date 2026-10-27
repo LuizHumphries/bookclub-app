@@ -90,8 +90,6 @@ extension AppShellView {
         case .badges:
             BadgesView(store: badges)
                 .bookclubTabBarInset(tabBarHeight)
-        case .advancedStats:
-            if entitlements.snapshot?.perks.advancedStats == true { AdvancedStatsView(store: readingInsights).bookclubTabBarInset(tabBarHeight) }
         case .retrospectiva:
             if readingInsights.canOpenRetrospectiva {
                 RetrospectivaView(store: readingInsights, shareIdentity: authService.currentUser?.name?.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -100,7 +98,7 @@ extension AppShellView {
         case .libraryImport:
             if entitlements.snapshot?.perks.libraryImport == true { LibraryImportView(store: libraryImport).bookclubTabBarInset(tabBarHeight) }
         case .readingGoal:
-            ReadingGoalView(store: readingGoal, onOpenBook: open)
+            ReadingGoalView(store: readingGoal, library: store, onOpenBook: open)
                 .bookclubTabBarInset(tabBarHeight)
         }
     }

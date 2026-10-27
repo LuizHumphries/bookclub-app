@@ -90,9 +90,9 @@ internal fun HomeView(
         if (library.isInitialLoad && library.books.isEmpty() && library.clubs.isEmpty()) HomeLoadingState(copy.text("homeLoading"))
         else {
             ReadingStats(store, copy) { onNavigate(HomeRoute.Library(it)) }
+            readingGoal?.let { ReadingGoalHomeCard(it, copy, onOpenReadingGoal) }
             if (streak != null && (streak.stats != null || streak.hasLoadFailure))
                 StreakCalendarSection(streak, copy, settings.language) { openDayLog(it, streak) }
-            readingGoal?.let { ReadingGoalHomeCard(it, copy, onOpenReadingGoal) }
             HomeReadingCarousel(readings, store, copy, namespace = namespace, onNavigateToSearch = { onNavigate(HomeRoute.Search) }, onOpenBook = onOpenBook,
                 onFinish = { state.finishStats = it })
             HomeClubCarousel(clubs, copy, onNavigateToCreate = { onNavigate(HomeRoute.CreateClub) },

@@ -26,6 +26,11 @@ extension BookclubCopy {
     var readingGoalBooksField: String { localized("Books", "Livros") }
     var readingGoalPreviousYear: String { localized("Previous year", "Ano anterior") }
     var readingGoalNextYear: String { localized("Next year", "Próximo ano") }
+    var readingGoalChooseBooks: String { localized("Choose books", "Escolher livros") }
+    var readingGoalSelectedBooks: String { localized("Books in your goal", "Livros da sua meta") }
+    var readingGoalSelectionHint: String { localized("Only selected books finished this year count toward your goal.", "Somente os livros escolhidos e concluídos neste ano contam para sua meta.") }
+    var readingGoalNoSelectedBooks: String { localized("Choose books from your library for this goal.", "Escolha livros da sua biblioteca para esta meta.") }
+    var readingGoalNoLibraryBooks: String { localized("Add books to your library to choose them here.", "Adicione livros à biblioteca para escolhê-los aqui.") }
     var readingGoalShowMore: String { localized("Show more", "Ver mais") }
 
     func readingGoalHomeTitle(_ year: Int) -> String {
@@ -49,8 +54,8 @@ extension BookclubCopy {
 
     func readingGoalEditorHint(_ year: Int) -> String {
         localized(
-            "How many books would you like to finish in \(year)? Between 1 and 1000.",
-            "Quantos livros você quer ler em \(year)? Entre 1 e 1000."
+            "How many books would you like to finish in \(year)? Between 1 and 500.",
+            "Quantos livros você quer ler em \(year)? Entre 1 e 500."
         )
     }
 
@@ -103,7 +108,7 @@ extension BookclubCopy {
     }
 
     func readingGoalReadIn(_ year: Int) -> String {
-        localized("Read in \(year)", "Lidos em \(year)")
+        localized("Goal books read in \(year)", "Livros da meta lidos em \(year)")
     }
 
     func readingGoalPlannedFor(_ year: Int) -> String {
@@ -112,8 +117,8 @@ extension BookclubCopy {
 
     func readingGoalNoFinished(_ year: Int) -> String {
         localized(
-            "No books finished in \(year) yet.",
-            "Nenhum livro concluído em \(year) ainda."
+            "No goal books finished in \(year) yet.",
+            "Nenhum livro da meta concluído em \(year) ainda."
         )
     }
 

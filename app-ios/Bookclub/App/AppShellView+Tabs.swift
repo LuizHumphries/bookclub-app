@@ -41,9 +41,7 @@ extension AppShellView {
                 isFilterRequested: navigation.isLibraryFilterRequested,
                 onNavigate: navigate,
                 onOpenBook: open,
-                plannedYearBase: streak.today.year,
-                canOpenStats: entitlements.snapshot?.perks.advancedStats == true,
-                onOpenStats: { navigation.path.append(.advancedStats) }
+                plannedYearBase: streak.today.year
             )
         case .clubs:
             ClubsView(

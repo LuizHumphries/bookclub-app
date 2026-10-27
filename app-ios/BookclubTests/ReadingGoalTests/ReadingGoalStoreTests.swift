@@ -194,7 +194,7 @@ private final class StubGoalService: ReadingGoalFetching {
         return snapshot(year: year)
     }
 
-    func putGoal(year: Int, targetBooks: Int) async throws -> ReadingGoalSnapshot {
+    func putGoal(year: Int, targetBooks: Int, selectedBookIds: [String]?) async throws -> ReadingGoalSnapshot {
         if failPut { throw URLError(.notConnectedToInternet) }
         puts.append(PutReadingGoalRequest(targetBooks: targetBooks))
         target = targetBooks > 0 ? targetBooks : nil
@@ -226,7 +226,7 @@ private final class SuspendedGoalService: ReadingGoalFetching {
         }
     }
 
-    func putGoal(year: Int, targetBooks: Int) async throws -> ReadingGoalSnapshot {
+    func putGoal(year: Int, targetBooks: Int, selectedBookIds: [String]?) async throws -> ReadingGoalSnapshot {
         try await withCheckedThrowingContinuation { continuation in
             putContinuations.append(continuation)
         }
