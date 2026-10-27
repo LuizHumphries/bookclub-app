@@ -120,6 +120,18 @@ internal fun UserBookView(
             model = model,
         )
 
+        pendingImported.forEach { record ->
+            PersonalBookPendingImport(
+                title = copy.text("bookImportedReadingPendingTitle", language),
+                message = copy.text("bookImportedReadingPendingBody", language),
+                confirmLabel = copy.text("bookConfirmImportedReading", language),
+                rejectLabel = copy.text("bookRejectImportedReading", language),
+                isWorking = model.isWorking,
+                onConfirm = { taskScope.launch { model.confirmImportedReading(record) } },
+                onReject = { model.askToDelete(record) },
+            )
+        }
+
         goalState.viewsByYear[goal.currentYear]?.let { snapshot ->
             val selected = snapshot.goalBooks.orEmpty().any { it.userBookId == entry.id }
             BookclubButton(
@@ -135,18 +147,6 @@ internal fun UserBookView(
             BookclubButton(copy.text("retryAction", language), { taskScope.launch { goal.load(goal.currentYear) } },
                 variant = BookclubButtonVariant.Ghost)
         } else Unit
-
-        pendingImported.forEach { record ->
-            PersonalBookPendingImport(
-                title = copy.text("bookImportedReadingPendingTitle", language),
-                message = copy.text("bookImportedReadingPendingBody", language),
-                confirmLabel = copy.text("bookConfirmImportedReading", language),
-                rejectLabel = copy.text("bookRejectImportedReading", language),
-                isWorking = model.isWorking,
-                onConfirm = { taskScope.launch { model.confirmImportedReading(record) } },
-                onReject = { model.askToDelete(record) },
-            )
-        }
 
         if (entry.isFinished) {
             PersonalBookFinishedCard(
