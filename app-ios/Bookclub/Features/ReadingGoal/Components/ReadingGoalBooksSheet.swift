@@ -30,6 +30,7 @@ struct ReadingGoalBooksSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                if selected.count >= 500 { Text(copy.readingGoalSelectionLimit) }
                 if books.isEmpty {
                     if isLoading {
                         ProgressView(copy.libraryLoading)
@@ -42,7 +43,7 @@ struct ReadingGoalBooksSheet: View {
                 }
                 ForEach(books.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }) { book in
                     Button {
-                        if selected.contains(book.id) { selected.remove(book.id) } else { selected.insert(book.id) }
+                        if selected.contains(book.id) { selected.remove(book.id) } else if selected.count < 500 { selected.insert(book.id) }
                     } label: {
                         HStack {
                             BookclubCover(title: book.title, url: book.coverURL, size: .sm).accessibilityHidden(true)
@@ -53,6 +54,7 @@ struct ReadingGoalBooksSheet: View {
                     }
                     .accessibilityAddTraits(selected.contains(book.id) ? .isSelected : [])
                     .accessibilityIdentifier("reading-goal.book.\(book.id)")
+                    .disabled(!selected.contains(book.id) && selected.count >= 500)
                 }
                 if saveFailed { BookclubNotice(text: copy.readingGoalSaveFailed, isError: true) }
             }
@@ -60,7 +62,7 @@ struct ReadingGoalBooksSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(copy.cancelAction, action: onCancel) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.readingGoalSaveAction) { onSave(selected.sorted()) }.disabled(isSaving)
+                    Button(copy.readingGoalSaveAction) { onSave(selected.sorted()) }.disabled(isSaving || selected.count > 500)
                         .accessibilityIdentifier("reading-goal.books.save")
                 }
             }

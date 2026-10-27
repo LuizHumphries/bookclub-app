@@ -44,6 +44,7 @@ internal fun ReadingGoalBooksSheet(
         com.bookclub.app.ui.NativeSheetPresentationEffect()
         Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = BookclubSpace.pageHorizontalInset)) {
             Text(copy.text("readingGoalChooseBooks"), style = BookclubThemeValues.type.headlineSmall)
+            if (selected.size >= 500) Text(copy.text("readingGoalSelectionLimit"), style = BookclubThemeValues.type.bodyMedium)
             LazyColumn(Modifier.weight(1f)) {
                 if (books.isEmpty()) item {
                     when {
@@ -57,7 +58,8 @@ internal fun ReadingGoalBooksSheet(
                 }
                 items(books.sortedBy { it.title.lowercase() }, key = { it.id }) { book ->
                     Row(Modifier.fillMaxWidth().testTag("reading-goal.book.${book.id}").toggleable(
-                        value = book.id in selected, role = Role.Checkbox, onValueChange = { checked ->
+                        value = book.id in selected, enabled = book.id in selected || selected.size < 500,
+                        role = Role.Checkbox, onValueChange = { checked ->
                             selected = if (checked) selected + book.id else selected - book.id
                         }
                     ).padding(vertical = BookclubSpace.stackSm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2)) {
@@ -69,7 +71,7 @@ internal fun ReadingGoalBooksSheet(
             }
             if (saveFailed) BookclubNotice(copy.text("readingGoalSaveFailed"), true)
             BookclubButton(label = copy.text("readingGoalSaveAction"), onClick = { onSave(selected.sorted()) },
-                enabled = !isSaving, modifier = Modifier.testTag("reading-goal.books.save"))
+                enabled = !isSaving && selected.size <= 500, modifier = Modifier.testTag("reading-goal.books.save"))
             BookclubButton(label = copy.text("cancelAction"), onClick = onCancel, variant = BookclubButtonVariant.Text)
         }
     }

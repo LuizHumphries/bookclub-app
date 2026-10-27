@@ -31,6 +31,7 @@ extension BookclubCopy {
     var readingGoalSelectionHint: String { localized("Only selected books finished this year count toward your goal.", "Somente os livros escolhidos e concluídos neste ano contam para sua meta.") }
     var readingGoalNoSelectedBooks: String { localized("Choose books from your library for this goal.", "Escolha livros da sua biblioteca para esta meta.") }
     var readingGoalNoLibraryBooks: String { localized("Add books to your library to choose them here.", "Adicione livros à biblioteca para escolhê-los aqui.") }
+    var readingGoalSelectionLimit: String { localized("Choose up to 500 books. Remove a book to choose another.", "Escolha até 500 livros. Remova um livro para escolher outro.") }
     var readingGoalShowMore: String { localized("Show more", "Ver mais") }
 
     func readingGoalHomeTitle(_ year: Int) -> String {
