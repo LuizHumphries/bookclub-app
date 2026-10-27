@@ -53,7 +53,7 @@ struct ClubMemberRow: View {
             ClubAvatarSlot(
                 rank: nil,
                 name: name,
-                id: membership.user?.id ?? "",
+                id: membership.user?.avatarID ?? "",
                 preset: memberPreset,
                 rankLabel: nil,
                 highlightsLeader: false

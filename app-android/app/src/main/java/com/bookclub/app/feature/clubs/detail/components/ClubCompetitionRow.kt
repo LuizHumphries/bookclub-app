@@ -77,7 +77,7 @@ internal fun ClubCompetitionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
         ) {
-            ClubAvatarSlot(rank, name, membership?.user?.id ?: membership?.id.orEmpty(), membership?.user?.avatarPreset.takeUnless { membership?.user?.isRestricted == true },
+            ClubAvatarSlot(rank, name, membership?.user?.avatarID.orEmpty(), membership?.user?.avatarPreset.takeUnless { membership?.user?.isRestricted == true },
                 copy.clubLeaderboardRank(rank), highlightsLeader)
             Text(
                 name,

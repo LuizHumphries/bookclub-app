@@ -10,6 +10,7 @@ struct APIClubUser: Decodable, Hashable, Sendable {
     /// The server may omit this for older projections. A restricted profile keeps
     /// its roster identity while shared content is withheld.
     let isRestricted: Bool
+    var avatarID: String { isRestricted ? "" : id }
 
     init(id: String, name: String?, avatarPreset: String?, isRestricted: Bool = false) {
         self.id = id

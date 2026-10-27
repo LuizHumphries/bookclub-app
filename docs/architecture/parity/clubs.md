@@ -38,6 +38,8 @@ Admission is authoritative on the server. Effective Entitlement account maximums
 
 ## Restricted display identity
 
+Restricted member avatars use the shared placeholder identity instead of a user ID as their color seed in rosters, leaderboards, Vault, ownership transfer, and Reactions on both platforms. The original IDs remain available for membership operations.
+
 Paired `APIClub.visibleName(restrictedFallback:)` and `ClubSummary.visibleName(restrictedFallback:)` project a localized, read-only identity without changing the raw transport name. Club rows/headers, connected-Club labels on personal books, Home cards/reopen confirmation, joined toasts, management/leave/delete/ownership and Vault confirmation labels all use that projection. Invitation sharing receives the projected name before constructing either native share payload. Settings continue to keep their existing empty restricted-field drafts and explicit-edit semantics; a neutral display value is never written back as a Club name.
 
 The audience-option store checks the fetched snapshot's restriction as well as the cached summary's restriction, so a newer restricted detail cannot expose a previously cached name through a reaction picker. This is a privacy rule on both source platforms, not a native adapter. The new real HTTP LibraryStore, rendered-root Reactions and native share-Intent regressions are authored; execution and controlled pre-fix failures must be recorded separately before claiming runtime proof.

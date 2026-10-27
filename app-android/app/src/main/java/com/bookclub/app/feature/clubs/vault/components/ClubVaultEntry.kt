@@ -28,7 +28,7 @@ internal fun ClubVaultEntry(entry: APIClubBookShared, copy: BookclubCopy, isView
     val reviewAnnotations = entry.annotations.filter { it.isReview && !it.notesRestricted && it.text != null && (reviewDisplay !is ClubReviewDisplay.Full || it.id == reviewDisplay.annotationID) }
     BookclubCard(contentPadding = BookclubSpace.cardPadding, contentSpacing = BookclubSpace.stackSm) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            BookclubAvatar(name, entry.user.id, entry.user.avatarPreset.takeUnless { entry.user.isRestricted }, size = BookclubSpace.tapTarget)
+            BookclubAvatar(name, entry.user.avatarID, entry.user.avatarPreset.takeUnless { entry.user.isRestricted }, size = BookclubSpace.tapTarget)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(name, style = BookclubThemeValues.type.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 displayedTrackedPages?.let { Text(copy.text("clubPages", parameters = mapOf("pages" to it.toString())), style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant) }

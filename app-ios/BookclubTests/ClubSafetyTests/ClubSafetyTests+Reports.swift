@@ -85,6 +85,7 @@ extension ClubSafetyTests {
         XCTAssertFalse(unrestrictedUser.isRestricted)
         XCTAssertEqual(unrestrictedUser.name, "Visible name")
         XCTAssertEqual(unrestrictedUser.avatarPreset, "book-05")
+        XCTAssertEqual(unrestrictedUser.avatarID, "member-0")
 
         let unrestrictedShared = try JSONDecoder().decode(
             APIClubBookShared.self,
@@ -107,6 +108,10 @@ extension ClubSafetyTests {
         XCTAssertNil(user.name)
         XCTAssertNil(user.avatarPreset)
         XCTAssertTrue(user.isRestricted)
+        XCTAssertEqual(user.id, "member-1")
+        XCTAssertEqual(user.avatarID, "")
+        let otherRestrictedUser = APIClubUser(id: "member-2", name: "Other", avatarPreset: nil, isRestricted: true)
+        XCTAssertEqual(user.avatarID, otherRestrictedUser.avatarID)
 
         let shared = try JSONDecoder().decode(
             APIClubBookShared.self,

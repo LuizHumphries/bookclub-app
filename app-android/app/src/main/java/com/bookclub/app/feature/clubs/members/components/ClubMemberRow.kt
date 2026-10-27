@@ -66,7 +66,7 @@ internal fun ClubMemberRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
     ) {
-        ClubAvatarSlot(null, name, membership.user?.id.orEmpty(), membership.user?.avatarPreset.takeUnless { membership.user?.isRestricted == true }, null, false)
+        ClubAvatarSlot(null, name, membership.user?.avatarID.orEmpty(), membership.user?.avatarPreset.takeUnless { membership.user?.isRestricted == true }, null, false)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Text(
                 name,

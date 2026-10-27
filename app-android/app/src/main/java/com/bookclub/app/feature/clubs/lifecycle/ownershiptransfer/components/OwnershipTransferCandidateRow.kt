@@ -30,7 +30,7 @@ internal fun OwnershipTransferCandidateRow(candidate: OwnershipTransferCandidate
         .clearAndSetSemantics { contentDescription = copy.clubTransferAccessibility(name, candidate.role, candidate.state, eligibility)
             role = Role.Button; selected = isSelected; if (isEnabled) onClick { select(); true } else disabled() },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-        BookclubAvatar(name, candidate.user?.id.orEmpty(), candidate.user?.avatarPreset.takeUnless { candidate.user?.isRestricted == true }, BookclubSpace.tapTarget)
+        BookclubAvatar(name, candidate.user?.avatarID.orEmpty(), candidate.user?.avatarPreset.takeUnless { candidate.user?.isRestricted == true }, BookclubSpace.tapTarget)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Text(name, style = BookclubThemeValues.type.bodyLarge, maxLines = 2)
             Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {

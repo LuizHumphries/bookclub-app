@@ -11,6 +11,7 @@ class APIClubUser(
 ) {
     val name: String? = name.takeUnless { isRestricted }
     val avatarPreset: String? = avatarPreset.takeUnless { isRestricted }
+    val avatarID: String get() = if (isRestricted) "" else id
     override fun equals(other: Any?): Boolean = other is APIClubUser && other.id == id && other.name == name && other.avatarPreset == avatarPreset && other.isRestricted == isRestricted
     override fun hashCode(): Int = listOf(id, name, avatarPreset, isRestricted).hashCode()
 

@@ -25,7 +25,7 @@ struct ClubCompetitionRow: View {
             ClubAvatarSlot(
                 rank: rank,
                 name: memberName,
-                id: membership?.user?.id ?? "",
+                id: membership?.user?.avatarID ?? "",
                 preset: memberPreset,
                 rankLabel: copy.clubLeaderboardRank(rank),
                 highlightsLeader: highlightsLeader
