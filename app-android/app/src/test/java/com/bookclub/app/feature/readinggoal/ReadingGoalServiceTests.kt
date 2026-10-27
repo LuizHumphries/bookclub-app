@@ -24,11 +24,13 @@ class ReadingGoalServiceTests : ProductRepositoryTestBase() {
         server.enqueue(MockResponse.Builder().code(200).body("""{"year":2026,"targetBooks":24}""").build())
         server.enqueue(MockResponse.Builder().code(200).body("""{"year":2026,"targetBooks":24}""").build())
 
-        server.enqueue(MockResponse.Builder().code(200).body("""{"year":2026,"targetBooks":24,"goalBooks":[{"userBookId":"u1","bookId":"b1","title":"A"}]}""").build())
+        server.enqueue(MockResponse.Builder().code(200).body("""{"year":2026,"targetBooks":24,"goalBooks":[{"userBookId":"u1","bookId":"b1","title":"A","finishedInGoalYear":true}]}""").build())
         assertEquals(24, service.getGoal(2026).targetBooks)
         assertEquals(24, service.getGoal(2026, page = 2).targetBooks)
         assertEquals(24, service.putGoal(2026, targetBooks = 24).targetBooks)
-        assertEquals("u1", service.putGoal(2026, targetBooks = 24, selectedBookIds = listOf("u1")).goalBooks.single().userBookId)
+        val selectedBook = service.putGoal(2026, targetBooks = 24, selectedBookIds = listOf("u1")).goalBooks.single()
+        assertEquals("u1", selectedBook.userBookId)
+        assertEquals(true, selectedBook.finishedInGoalYear)
 
         val firstPage = server.takeRequest()
         assertEquals("GET", firstPage.method)

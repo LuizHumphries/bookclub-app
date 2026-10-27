@@ -12,7 +12,7 @@ The current year through current year +10 is editable. Earlier years are read-on
 refused locally and the API answers `409 READING_GOAL_YEAR_READ_ONLY`. A goal consists of up to 500 selected library books; its total is the number selected. Removing the last book removes the goal. Until
 the reader explicitly chooses a year, the selection follows the account-local current year after
 foreground and time-zone refresh. A failed refresh keeps the last good snapshot. Only a first load shows failure (Home hides the card;
-the goal view offers Try again). Selected goal books are visible together; selected finished books page independently. The picker exposes library loading and a retry when the empty library could not load. iOS uses a large native sheet; Android skips the partially expanded state so the selection and save actions remain reachable. Refresh occurs on
+the goal view offers Try again). Selected goal books appear in one section with To read and Read tabs, using each book’s goal-year finish state. The progress card displays the count once in the ring and a single status; adding an unfinished book changes a reached goal back to in progress. The picker exposes library loading and a retry when the empty library could not load. iOS uses a large native sheet; Android skips the partially expanded state so the selection and save actions remain reachable. Refresh occurs on
 foreground, time-zone change and badge-affecting mutations. Session loss clears the snapshot and
 invalidates in-flight completions. Only selected books completed in the goal year count, including selections made after completion; each selected book counts once. Creating a first goal earns the first-reading-goal badge. Reaching the target uses calm copy. The feature has no entitlement or feature flag.
 
@@ -51,8 +51,7 @@ lifecycle contract remains in the paired store test files above.
 | `ReadingGoalYearSwitcher` | `year`, `isCurrent`, `canShowPrevious`, `canShowNext`, `copy`, `onPrevious`, `onNext` |
 | `ReadingGoalSummaryCard` | `snapshot`, `isEditable`, `copy`, `onEdit` |
 | `ReadingGoalRing` | `fraction`, `isCompact`, `center` |
-| `ReadingGoalBookSection` | `title`, `emptyText`, `items`, `hasNextPage`, `isLoadingMore`, `copy`, `identifier`, `onOpen`, `onShowMore` |
-| `ReadingGoalBookSection.Item` | `id`, `bookID`, `title`, `coverURL` |
+| `ReadingGoalBookSection` | `books`, `copy`, `onOpen` |
 
 Android supplies app-wide `copy`, `language`, and the editor dismiss action through Compose
 `CompositionLocal`s; SwiftUI reads the corresponding environment values. These are stack-native
@@ -105,9 +104,8 @@ Android obtains language from its copy environment, as iOS does from SwiftUI's e
 
 - `home.reading-goal.card`: one accessible button with count and pace in one sentence.
 - `reading-goal.year`, `.year.previous`, `.year.next`: selected year and bounded navigation.
-- `reading-goal.edit`, `reading-goal.reached`, `reading-goal.pace`: edit appears only for editable
-  years; reached is a calm factual state.
-- `reading-goal.selected` and `reading-goal.finished`: selected books and their finished subset; the latter pages independently.
+- `reading-goal.edit`: edit appears only for editable years; the card exposes count and current status together.
+- `reading-goal.books`, `reading-goal.tab.to-read`, and `reading-goal.tab.read`: one section with accessible completion filters. iOS attaches the section identifier to its header so it does not override the tab identifiers.
 - `reading-goal.edit`, `.book.<id>`, `.books.save`: accessible selection and save.
 - `book.planned-year`: localized section title and current planned year/action as value.
 

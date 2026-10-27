@@ -10,12 +10,12 @@ struct ReadingGoalSnapshot: Decodable, Equatable, Sendable {
     /// An instant; shown only as a month and year, never as a countdown or award.
     let reachedAt: String?
     let plannedAndFinished: Int
-    var goalBooks: [ReadingGoalPlannedBook]? = nil
+    var goalBooks: [ReadingGoalBook]? = nil
     var finishedBooks: ReadingGoalBookPage<ReadingGoalFinishedBook>
     var plannedBooks: ReadingGoalBookPage<ReadingGoalPlannedBook>
 
     var hasGoal: Bool { targetBooks != nil }
-    var isReached: Bool { reachedAt != nil }
+    var isReached: Bool { targetBooks.map { $0 > 0 && finishedCount >= $0 } ?? false }
 }
 
 /// Expected and actual books as plain numbers. There is no "behind" flag on purpose.
@@ -52,6 +52,18 @@ struct ReadingGoalPlannedBook: Decodable, Equatable, Sendable, Identifiable {
     let bookId: String
     let title: String
     let coverImageUrl: String?
+
+    var id: String { userBookId }
+    var coverURL: URL? { coverImageUrl.flatMap(URL.init(string:)) }
+}
+
+/// One selected book and whether it was finished during this goal's year.
+struct ReadingGoalBook: Decodable, Equatable, Sendable, Identifiable {
+    let userBookId: String
+    let bookId: String
+    let title: String
+    let coverImageUrl: String?
+    let finishedInGoalYear: Bool
 
     var id: String { userBookId }
     var coverURL: URL? { coverImageUrl.flatMap(URL.init(string:)) }

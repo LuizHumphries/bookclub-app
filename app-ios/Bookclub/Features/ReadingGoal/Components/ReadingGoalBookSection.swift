@@ -1,62 +1,54 @@
 import SwiftUI
 
-/// One "Read in / Planned for <year>" list: a header, the covers with titles, an honest
-/// empty line, and a "Show more" while the server has another page.
+/// One list of goal books, filtered by completion in the selected year.
 struct ReadingGoalBookSection: View {
-    struct Item: Identifiable, Equatable {
-        let id: String
-        let bookID: String
-        let title: String
-        let coverURL: URL?
-    }
-
-    let title: String
-    let emptyText: String
-    let items: [Item]
-    let hasNextPage: Bool
-    let isLoadingMore: Bool
+    let books: [ReadingGoalBook]
     let copy: BookclubCopy
-    let identifier: String
     let onOpen: (String) -> Void
-    let onShowMore: () -> Void
+
+    @State private var showRead = false
+
+    private var visibleBooks: [ReadingGoalBook] {
+        books.filter { $0.finishedInGoalYear == showRead }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubSectionHeader(title: title)
-
-            if items.isEmpty {
-                Text(emptyText)
+            BookclubSectionHeader(title: copy.readingGoalSelectedBooks)
+                .accessibilityIdentifier("reading-goal.books")
+            Text(copy.readingGoalSelectionHint)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: BookclubSpace.s1) {
+                BookclubChip(label: copy.readingGoalToReadTab, isSelected: !showRead) { showRead = false }
+                    .accessibilityIdentifier("reading-goal.tab.to-read")
+                BookclubChip(label: copy.readingGoalReadTab, isSelected: showRead) { showRead = true }
+                    .accessibilityIdentifier("reading-goal.tab.read")
+            }
+            if visibleBooks.isEmpty {
+                Text(showRead ? copy.readingGoalNoBooksRead : copy.readingGoalNoBooksToRead)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 BookclubCard {
                     VStack(spacing: 0) {
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            row(item)
-                            if index < items.count - 1 {
-                                BookclubRowDivider()
-                            }
+                        ForEach(Array(visibleBooks.enumerated()), id: \.element.id) { index, book in
+                            row(book)
+                            if index < visibleBooks.count - 1 { BookclubRowDivider() }
                         }
                     }
                 }
-
-                if hasNextPage {
-                    Button(copy.readingGoalShowMore, action: onShowMore)
-                        .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
-                        .disabled(isLoadingMore)
-                }
             }
         }
-        .accessibilityIdentifier(identifier)
     }
 
-    private func row(_ item: Item) -> some View {
-        Button { onOpen(item.bookID) } label: {
+    private func row(_ book: ReadingGoalBook) -> some View {
+        Button { onOpen(book.userBookId) } label: {
             HStack(spacing: BookclubSpace.s2) {
-                BookclubCover(title: item.title, url: item.coverURL, size: .sm)
-                    .accessibilityHidden(true)
-                Text(item.title)
+                BookclubCover(title: book.title, url: book.coverURL, size: .sm).accessibilityHidden(true)
+                Text(book.title)
                     .bookclubText(.labelBold)
                     .foregroundStyle(BookclubColor.onSurface)
                     .multilineTextAlignment(.leading)

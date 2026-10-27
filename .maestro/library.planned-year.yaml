@@ -110,7 +110,18 @@ tags:
     id: reading-goal.books.save
 - extendedWaitUntil:
     visible:
-      id: reading-goal.selected
+      id: reading-goal.books
     timeout: 10000
+- assertVisible:
+    text: "A Field Guide to Wonder"
+- scrollUntilVisible:
+    element:
+      id: reading-goal.tab.read
+- tapOn:
+    id: reading-goal.tab.read
+- assertVisible:
+    text: "No goal books finished in the selected year.|Nenhum livro da meta concluído no ano selecionado."
+- tapOn:
+    id: reading-goal.tab.to-read
 - assertVisible:
     text: "A Field Guide to Wonder"

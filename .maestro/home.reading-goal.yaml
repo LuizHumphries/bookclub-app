@@ -83,11 +83,9 @@ tags:
     text: "Done|Concluído"
 - extendedWaitUntil:
     visible:
-      id: reading-goal.pace
+      text: ".*(In progress|Em andamento).*"
     timeout: 10000
 - runScript: ../scripts/maestro/fixture-assert-goal-badge.js
-- assertVisible:
-    text: "(On pace|No ritmo).*|.*(ahead of pace|à frente do ritmo).*|(Pace so far|Ritmo até agora).*"
 # Past years are read-only: the previous year offers no edit.
 - tapOn:
     id: reading-goal.year.previous

@@ -191,7 +191,7 @@ def reading_goal_view(year: int, target: int | None, user_books: list[dict], tim
         },
         "reachedAt": None,
         "plannedAndFinished": 0,
-        "goalBooks": [item for item in planned_all(user_books) if item["userBookId"] in selected_ids],
+        "goalBooks": [{**item, "finishedInGoalYear": False} for item in planned_all(user_books) if item["userBookId"] in selected_ids],
         "finishedBooks": {"items": [], "page": 1, "limit": 20, "hasNextPage": False},
         "plannedBooks": {"items": planned, "page": 1, "limit": 20, "hasNextPage": False},
     }
