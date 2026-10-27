@@ -15014,10 +15014,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "Edit books",
+      "enUS" : "Manage books",
       "key" : "readingGoalEditAction",
       "member" : "readingGoalEditAction",
-      "ptBR" : "Editar livros",
+      "ptBR" : "Gerenciar livros",
       "section" : "Reading goal",
       "sourceLine" : 4326,
       "variant" : 1

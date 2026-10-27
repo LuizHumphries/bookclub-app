@@ -21,7 +21,7 @@ extension BookclubCopy {
     var readingGoalReached: String { localized("Goal reached", "Meta alcançada") }
     var readingGoalInProgress: String { localized("In progress", "Em andamento") }
     var readingGoalSetAction: String { localized("Choose books", "Escolher livros") }
-    var readingGoalEditAction: String { localized("Edit books", "Editar livros") }
+    var readingGoalEditAction: String { localized("Manage books", "Gerenciar livros") }
     var readingGoalSaveAction: String { localized("Save goal", "Salvar meta") }
     var readingGoalRemoveAction: String { localized("Remove goal", "Remover meta") }
     var readingGoalBooksField: String { localized("Books", "Livros") }

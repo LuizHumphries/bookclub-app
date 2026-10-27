@@ -43,9 +43,11 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 internal fun ReadingGoalBooksSheet(
     books: List<LibraryBook>, selectedIDs: Set<String>, isLoading: Boolean, loadFailed: Boolean, onRetry: () -> Unit,
     isSaving: Boolean, saveFailed: Boolean,
-    copy: BookclubCopy, onSave: (List<String>) -> Unit, onCancel: () -> Unit,
+    copy: BookclubCopy, searchModel: SearchViewModel, library: LibraryStore, goal: ReadingGoalStore, year: Int,
+    onSave: (List<String>) -> Unit, onCancel: () -> Unit,
 ) {
     var selected by remember { mutableStateOf(selectedIDs) }
+    var isSearchingBooks by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onCancel,
@@ -55,6 +57,8 @@ internal fun ReadingGoalBooksSheet(
         com.bookclub.app.ui.NativeSheetPresentationEffect()
         Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = BookclubSpace.pageHorizontalInset)) {
             Text(copy.text("readingGoalChooseBooks"), style = BookclubThemeValues.type.headlineSmall)
+            BookclubButton(copy.text("readingGoalAddBook"), { isSearchingBooks = true },
+                variant = BookclubButtonVariant.Text, modifier = Modifier.testTag("reading-goal.add-book"))
             if (selected.size >= 500) Text(copy.text("readingGoalSelectionLimit"), style = BookclubThemeValues.type.bodyMedium)
             LazyColumn(Modifier.weight(1f)) {
                 if (books.isEmpty()) item {
@@ -86,13 +90,18 @@ internal fun ReadingGoalBooksSheet(
             BookclubButton(label = copy.text("cancelAction"), onClick = onCancel, variant = BookclubButtonVariant.Text)
         }
     }
+    if (isSearchingBooks) {
+        ReadingGoalSearchSheet(searchModel, library, goal, year, copy,
+            onAdded = { id -> selected = selected + id },
+            onDismiss = { isSearchingBooks = false; goal.clearSaveFailure() })
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReadingGoalSearchSheet(
     sourceModel: SearchViewModel, library: LibraryStore, goal: ReadingGoalStore, year: Int,
-    copy: BookclubCopy, onDismiss: () -> Unit,
+    copy: BookclubCopy, onAdded: (String) -> Unit, onDismiss: () -> Unit,
 ) {
     val model = remember(sourceModel) { sourceModel.makeSecondarySearchModel() }
     val search by model.state.collectAsState()
@@ -105,7 +114,7 @@ internal fun ReadingGoalSearchSheet(
             (!item.externalId.isNullOrEmpty() && item.externalId == entry.book.externalId)
     }
     fun addToGoal(id: String) {
-        taskScope.launch { if (goal.addBook(id, year)) onDismiss() }
+        taskScope.launch { if (goal.addBook(id, year)) { onAdded(id); onDismiss() } }
     }
     LaunchedEffect(search.addedBook?.id) {
         model.consumeAddedBook()?.let { added ->
