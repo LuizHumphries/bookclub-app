@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.bookclub.app.core.auth.AuthUser
@@ -14,6 +13,7 @@ import com.bookclub.app.feature.account.components.*
 import com.bookclub.app.feature.badges.state.BadgesStore
 import com.bookclub.app.feature.push.state.PushSettingsModel
 import com.bookclub.app.ui.LocalAppSettings
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.LocalProductCopy
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubNotice
@@ -44,7 +44,7 @@ internal fun AccountTabView(
 ) {
     val settings = LocalAppSettings.current
     val copy = LocalProductCopy.current.bookclubCopy(settings.language)
-    val scope = rememberCoroutineScope()
+    val scope = LocalBookclubTaskScope.current
     BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Literary) {
         IdentityHeader(user, copy)
         if (sessionIsMemoryOnly) BookclubNotice(copy.text("sessionNotPersisted"), isError = true)

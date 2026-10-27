@@ -147,3 +147,12 @@ are explicit inputs; capacity policies do not live in the account host.
 Remaining signed-out auth-controller layering is recorded separately in
 `account-auth-controller-android.md`; it is historical code awaiting its own ownership migration,
 not an unavoidable Android adapter.
+
+
+## Sheet mutation task lifetime
+
+DeleteAccountSheet, EditNameSheet, AccountAvatarSheet and ChangePasswordSheet launch their asynchronous button work in the existing native session task scope, matching their Swift unstructured Tasks. AccountTabView uses the same scope for sign-out and its explicit export-status refresh; its keyed startup LaunchedEffect remains composition-cancellable, matching the source view task. Cancel, swipe and Back retain their source behavior; dismissing a sheet does not cancel an already submitted account DELETE, profile PATCH or reset-link request. The typed Account model/Auth service still own current-account/session publication fences and cleanup. No second session owner or disabled-dismissal variant is introduced.
+
+Two distinct native runtime regressions use the actual rendered Account root/sheet and real SessionViewModel/AuthRepository transport. It holds an accepted204 DELETE response, cancels/disposes the sheet through its visible action, then releases the response and checks signed-out UI, cleared canonical account scope and a fresh real owner's inability to restore credentials. A second case holds accepted sign-out, switches through the actual Library tab, then verifies session/credential cleanup after release. Their pre-fix controls restore only the corresponding DeleteAccountSheet or AccountTabView composition scope. This new proof is authored; compiler/device execution remains pending the candidate gate. Existing model/service coverage owns the sibling command details, without duplicating this lifetime scenario four times.
+
+Preferences was inspected and left unchanged: Android AppSettings.setIcon invokes the native synchronous PackageManager alias operation and updates its projection without suspending after launch. It has no confirmed in-flight HTTP/accepted-response cancellation gap corresponding to these four sheets.

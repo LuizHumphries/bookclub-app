@@ -60,6 +60,7 @@ internal class ReadingFixture(
     private val lock = Any()
     private val calls = mutableListOf<RecordedCall>()
     private val responseOverrides = mutableMapOf<Pair<String, String>, PlannedResponse>()
+    private val responseGates = mutableMapOf<Pair<String, String>, CountDownLatch>()
     private val currentPage = AtomicInteger(if (existingRecord) 11 else 0)
     private var recordCreated = existingRecord
     @Volatile private var readingGoalTarget: Int? = initialReadingGoalTarget
@@ -130,6 +131,8 @@ internal class ReadingFixture(
     fun close() {
         releasePlannedYearResponse()
         releaseReadingStatsResponse()
+        synchronized(lock) { responseGates.values.toList().also { responseGates.clear() } }
+            .forEach(CountDownLatch::countDown)
         credentials.delete(CredentialKey.SessionToken)
         httpClient.dispatcher.cancelAll()
         httpClient.dispatcher.executorService.shutdown()
@@ -169,6 +172,14 @@ internal class ReadingFixture(
         responseOverrides[method to path] = PlannedResponse(code, body)
     }
 
+    fun holdResponse(method: String, path: String) = synchronized(lock) {
+        responseGates[method to path] = CountDownLatch(1)
+    }
+
+    fun releaseResponse(method: String, path: String) {
+        synchronized(lock) { responseGates.remove(method to path) }?.countDown()
+    }
+
     fun requestIndex(method: String, path: String, successfulOnly: Boolean = false): Int = synchronized(lock) {
         calls.indexOfFirst { it.method == method && it.path == path && (!successfulOnly || it.responseCode in 200..299) }
     }
@@ -180,6 +191,7 @@ internal class ReadingFixture(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val body = requestBody(request)
+        val heldResponse = synchronized(lock) { responseGates[request.method to request.url.encodedPath] }
         val planned = synchronized(lock) {
             (responseOverrides[request.method to request.url.encodedPath]
                 ?: plan(request.method, request.url.encodedPath, body)).also { response ->
@@ -192,6 +204,7 @@ internal class ReadingFixture(
                 )
             }
         }
+        check(heldResponse?.await(30, TimeUnit.SECONDS) != false) { "Held HTTP response timed out" }
         if (request.method == "GET" && request.url.encodedPath == "/v1/reading-stats") {
             val gate = readingStatsResponseGate
             if (gate != null) {

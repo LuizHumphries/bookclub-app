@@ -12,6 +12,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.feature.account.AccountTabViewModel
 import com.bookclub.app.ui.LocalAppSettings
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.LocalProductCopy
 import com.bookclub.app.ui.LocalDismiss
 import com.bookclub.app.ui.components.*
@@ -22,7 +23,7 @@ import kotlinx.coroutines.launch
 internal fun EditNameSheet(model: AccountTabViewModel) {
     val settings = LocalAppSettings.current
     val copy = LocalProductCopy.current.bookclubCopy(settings.language)
-    val scope = rememberCoroutineScope()
+    val scope = LocalBookclubTaskScope.current
     val dismiss = LocalDismiss.current
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val submit = { focus.clearFocus(); scope.launch { if (model.saveName(settings.language)) dismiss() }; Unit }

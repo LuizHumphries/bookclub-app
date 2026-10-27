@@ -144,6 +144,55 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         compose.onNodeWithContentDescription(copy.text("librarySortLabel", language)).performClick()
         compose.onNodeWithText(copy.text("librarySortTitleZA", language)).performClick()
     }
+    @Test fun acceptedAccountDeletionCompletesAfterTheActualSheetIsCancelled() {
+        withRootApp(AppTab.Account) { fixture, vm ->
+            val path = "/v1/auth/account"
+            fixture.respond("DELETE", path, code = 204, body = "")
+            fixture.holdResponse("DELETE", path)
+            try {
+                compose.onNodeWithTag("account.delete.open").performScrollTo().performClick()
+                compose.onNodeWithTag("account.delete.password").performTextInput("fixture-password-123")
+                compose.onNodeWithTag("account.delete.confirm").performScrollTo().performClick()
+                compose.waitUntil(10_000) { fixture.requestCount("DELETE", path) == 1 && vm.accountTabViewModel.isDeleting }
+                compose.onNodeWithTag("account.delete.cancel").performScrollTo().performClick()
+                compose.onNodeWithTag("account.delete.sheet").assertDoesNotExist()
+                assertTrue("The accepted response is still held after actual sheet disposal", vm.state.value.session is SessionState.Authenticated)
+
+                fixture.releaseResponse("DELETE", path)
+
+                assertSignedOutAndCannotRestore(fixture, vm)
+                assertFalse(vm.accountTabViewModel.isDeleting)
+                assertEquals(1, fixture.requestCount("DELETE", path))
+            } finally {
+                fixture.releaseResponse("DELETE", path)
+            }
+        }
+    }
+
+    @Test fun acceptedSignOutCompletesAfterLeavingTheAccountTab() {
+        withRootApp(AppTab.Account) { fixture, vm ->
+            val path = "/v1/auth/sign-out"
+            fixture.respond("POST", path, body = "")
+            fixture.holdResponse("POST", path)
+            try {
+                compose.onNodeWithTag("account.sign-out").performScrollTo().performClick()
+                compose.waitUntil(10_000) { fixture.requestCount("POST", path) == 1 && vm.accountTabViewModel.isSigningOut }
+                compose.onNodeWithTag("tab.library").performClick()
+                compose.onNodeWithTag("tab.library.content").assertIsDisplayed()
+                compose.onNodeWithTag("account.sign-out").assertDoesNotExist()
+                assertTrue("The accepted response is still held after leaving Account", vm.state.value.session is SessionState.Authenticated)
+
+                fixture.releaseResponse("POST", path)
+
+                assertSignedOutAndCannotRestore(fixture, vm)
+                assertFalse(vm.accountTabViewModel.isSigningOut)
+                assertEquals(1, fixture.requestCount("POST", path))
+            } finally {
+                fixture.releaseResponse("POST", path)
+            }
+        }
+    }
+
     @Test fun rootInvitationAcceptanceShowsItsToastAndOpensTheAcceptedClub() {
         withRootApp(AppTab.Search) { fixture, vm ->
             val token = "root-invitation-fixture-token-0001"
@@ -187,8 +236,14 @@ class NativeNavigationTransitionAndroidRuntimeTest {
             try {
                 assertTrue("The real exit must still be pending when the Activity pauses", vm.badgesStore.isAwardPresented)
                 compose.waitUntil(10_000) { !vm.badgesStore.isAwardPresented }
+                // Commit the completed exit while inactive before changing the lifecycle again.
+                compose.mainClock.advanceTimeByFrame()
+                compose.waitForIdle()
                 assertEquals("The exit callback completed while the Activity was paused", Lifecycle.State.STARTED,
                     compose.activity.lifecycle.currentState)
+                assertEquals("The completed batch stays queued until the scene resumes", listOf("first_book_added"),
+                    vm.badgesStore.awardQueue.map { it.id })
+                assertTrue("View all remains deferred while the scene is inactive", vm.shellNavigation.path.isEmpty())
             } finally {
                 compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             }
@@ -262,6 +317,27 @@ class NativeNavigationTransitionAndroidRuntimeTest {
             assertFalse(second.isCancelled)
             assertEquals(1, fixture.requestCount("POST", "/v1/clubs/$CLUB_ID/reopen"))
             assertEquals(1, fixture.requestCount("POST", "/v1/clubs/$secondClub/reopen"))
+        }
+    }
+
+    private fun assertSignedOutAndCannotRestore(fixture: ReadingFixture, vm: SessionViewModel) {
+        compose.waitUntil(10_000) { vm.state.value.session is SessionState.SignedOut }
+        compose.onNodeWithTag("auth.landing").assertIsDisplayed()
+        assertNull(vm.authService.currentUser)
+        assertNull(vm.libraryStore.activeAccountID)
+        val sessionReads = fixture.requestCount("GET", "/v1/auth/me")
+        val restoredOwner = ViewModelStore()
+        lateinit var restored: SessionViewModel
+        try {
+            compose.runOnUiThread {
+                restored = fixture.newViewModel()
+                restoredOwner.put("signed-out-restore", restored)
+            }
+            compose.waitUntil(10_000) { restored.state.value.session !is SessionState.Restoring }
+            assertTrue("A new real session owner cannot restore cleared local credentials", restored.state.value.session is SessionState.SignedOut)
+            assertEquals(sessionReads, fixture.requestCount("GET", "/v1/auth/me"))
+        } finally {
+            compose.runOnUiThread { restoredOwner.clear() }
         }
     }
 
