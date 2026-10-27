@@ -11,6 +11,7 @@ import com.bookclub.app.core.product.ProductRepositoryTestBase
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.feature.clubs.models.APIClub
 import com.bookclub.app.feature.clubs.models.ClubState
+import com.bookclub.app.feature.clubs.services.ClubService
 import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.library.models.LibraryFilter
 import com.bookclub.app.feature.userbook.models.APIBook
@@ -30,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -58,6 +60,65 @@ class LibraryStoreTests : ProductRepositoryTestBase() {
         assertEquals(LibraryFilter.Paused, preferredFilter(listOf(filterEntry("paused"), filterEntry("completed"))))
         assertEquals(LibraryFilter.Finished, preferredFilter(listOf(filterEntry("completed"))))
         assertEquals(LibraryFilter.All, preferredFilter(emptyList()))
+    }
+
+    @Test
+    fun cancellingReloadClearsOnlyTheCurrentLoadingState() = runBlocking {
+        val started = listOf(CountDownLatch(1), CountDownLatch(1))
+        val release = CountDownLatch(1)
+        val userBookReads = AtomicInteger()
+        dispatch { request ->
+            when (request.method to request.url.encodedPath) {
+                "GET" to "/v1/user-books" -> {
+                    val index = userBookReads.getAndIncrement()
+                    started[index].countDown()
+                    check(release.await(5, TimeUnit.SECONDS))
+                    page(userBookJson())
+                }
+                "GET" to "/v1/reading-records" -> page()
+                else -> error("Unexpected request ${request.method} ${request.url.encodedPath}")
+            }
+        }
+        val scope = scope()
+        val store = store(scope, listOf(LibraryBook(userBook(), record = null))).also { it.hasLoaded = true }
+        try {
+            val older = scope.async { store.reload() }
+            await(started[0])
+            val newer = scope.async { store.reload() }
+            await(started[1])
+            older.cancelAndJoin()
+            assertTrue("An older cancellation must not clear the newer loading state", store.isLoading)
+            newer.cancelAndJoin()
+            assertFalse("A cancelled current reload must clear the loading state", store.isLoading)
+        } finally {
+            release.countDown()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun cancellingClubOnlyReloadClearsLoadingState() = runBlocking {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        dispatch { request ->
+            assertEquals("/v1/clubs", request.url.encodedPath)
+            started.countDown()
+            check(release.await(5, TimeUnit.SECONDS))
+            MockResponse.Builder().code(200).body("[]").build()
+        }
+        val scope = scope()
+        val clubs = ClubService(ApiClient(server.url("/"), OkHttpClient(), credentials))
+        val store = LibraryStore(clubService = clubs, scope = scope)
+        try {
+            val reload = scope.async { store.reloadClubs() }
+            await(started)
+            assertTrue(store.isLoading)
+            reload.cancelAndJoin()
+            assertFalse("A cancelled Club reload must clear the loading state", store.isLoading)
+        } finally {
+            release.countDown()
+            scope.cancel()
+        }
     }
 
     @Test

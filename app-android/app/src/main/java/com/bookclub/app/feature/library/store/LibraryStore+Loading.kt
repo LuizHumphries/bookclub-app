@@ -38,47 +38,47 @@ suspend fun LibraryStore.reload(): Boolean {
     val generation = beginReload()
     updateState { it.copy(isLoading = true, isInitialLoad = !hasLoaded) }
 
-    var userBooks: List<APIUserBook>? = null
-    var records: List<APIReadingRecord>? = null
-    var fetchedClubs: ClubSummaryFetch? = null
-    var failed = false
-    var cancelled = false
+    try {
+        var userBooks: List<APIUserBook>? = null
+        var records: List<APIReadingRecord>? = null
+        var fetchedClubs: ClubSummaryFetch? = null
+        var failed = false
+        var cancelled = false
 
-    supervisorScope {
-        val userBooksTask = async { service.listUserBooks() }
-        val recordsTask = async { service.listReadingRecords() }
-        val clubsTask = async { clubService?.fetchClubSummaries() }
-        try { userBooks = userBooksTask.await() } catch (_: CancellationException) { cancelled = true } catch (_: Throwable) { failed = true }
-        try { records = recordsTask.await() } catch (_: CancellationException) { cancelled = true } catch (_: Throwable) { failed = true }
-        try { fetchedClubs = clubsTask.await() } catch (_: CancellationException) { cancelled = true } catch (_: Throwable) { failed = true }
-    }
-    if (cancelled || generation != reloadGeneration) {
-        if (generation == reloadGeneration) updateState { it.copy(isLoading = false) }
-        return false
-    }
-
-    if (userBooks != null && records != null) {
-        val currentByID = books.associateBy(LibraryBook::id)
-        val merged = userBooks.orEmpty().map { fresh ->
-            val old = currentByID[fresh.id]?.userBook
-            val preserved = if (fresh.annotations == null && old?.annotations != null) {
-                fresh.copy(annotations = old.annotations, notes = old.notes)
-            } else fresh
-            preserved
+        supervisorScope {
+            val userBooksTask = async { service.listUserBooks() }
+            val recordsTask = async { service.listReadingRecords() }
+            val clubsTask = async { clubService?.fetchClubSummaries() }
+            try { userBooks = userBooksTask.await() } catch (_: CancellationException) { cancelled = true } catch (_: Throwable) { failed = true }
+            try { records = recordsTask.await() } catch (_: CancellationException) { cancelled = true } catch (_: Throwable) { failed = true }
+            try { fetchedClubs = clubsTask.await() } catch (_: CancellationException) { cancelled = true } catch (_: Throwable) { failed = true }
         }
-        updateState { state -> state.copy(books = LibraryStore.join(merged, records.orEmpty())) }
+        if (cancelled || generation != reloadGeneration) return false
+
+        if (userBooks != null && records != null) {
+            val currentByID = books.associateBy(LibraryBook::id)
+            val merged = userBooks.orEmpty().map { fresh ->
+                val old = currentByID[fresh.id]?.userBook
+                val preserved = if (fresh.annotations == null && old?.annotations != null) {
+                    fresh.copy(annotations = old.annotations, notes = old.notes)
+                } else fresh
+                preserved
+            }
+            updateState { state -> state.copy(books = LibraryStore.join(merged, records.orEmpty())) }
+        }
+        fetchedClubs?.let { fetched -> applyClubSnapshot(fetched.summaries, fetched.snapshots, generation) }
+        hasLoaded = hasLoaded || !failed
+        if (!failed) initialLoadRecoveryPending = false
+        updateState { state ->
+            state.copy(
+                loadFailed = failed,
+                isInitialLoad = service != null && !hasLoaded && !failed,
+            )
+        }
+        return !failed
+    } finally {
+        if (generation == reloadGeneration) updateState { it.copy(isLoading = false) }
     }
-    fetchedClubs?.let { fetched -> applyClubSnapshot(fetched.summaries, fetched.snapshots, generation) }
-    hasLoaded = hasLoaded || !failed
-    if (!failed) initialLoadRecoveryPending = false
-    updateState { state ->
-        state.copy(
-            isLoading = false,
-            loadFailed = failed,
-            isInitialLoad = service != null && !hasLoaded && !failed,
-        )
-    }
-    return !failed
 }
 
 /** A Club-only refresh deliberately preserves its last known projection on failure. */
@@ -89,13 +89,13 @@ suspend fun LibraryStore.reloadClubs(): Boolean {
     return try {
         val fetched = service.fetchClubSummaries()
         if (generation == reloadGeneration) applyClubSnapshot(fetched.summaries, fetched.snapshots, generation)
-        if (generation == reloadGeneration) updateState { it.copy(isLoading = false) }
         true
     } catch (_: CancellationException) {
         false
     } catch (_: Throwable) {
-        if (generation == reloadGeneration) updateState { it.copy(isLoading = false) }
         false
+    } finally {
+        if (generation == reloadGeneration) updateState { it.copy(isLoading = false) }
     }
 }
 

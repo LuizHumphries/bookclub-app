@@ -29,7 +29,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 internal fun ClubIdentityHeader(club: APIClub, copy: BookclubCopy, memberCount: Int) {
     val displayName = club.visibleName(copy.text("clubRestrictedFallback"))
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        BookclubAvatar(displayName, club.id, club.avatarPreset.takeUnless { club.isRestricted }, BookclubSpace.clubMarkLarge)
+        BookclubAvatar(displayName, club.avatarID, club.avatarPreset.takeUnless { club.isRestricted }, BookclubSpace.clubMarkLarge)
         Text(displayName, style = BookclubThemeValues.type.headlineLarge)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Icon(

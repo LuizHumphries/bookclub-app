@@ -96,6 +96,8 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         )
     }
 
+    var avatarID: String { isRestricted ? "" : id }
+
     /// Localized read-only identity; never use this value in mutation payloads.
     func visibleName(restrictedFallback: String) -> String {
         isRestricted ? restrictedFallback : name

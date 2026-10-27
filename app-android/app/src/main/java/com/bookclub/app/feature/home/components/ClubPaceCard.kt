@@ -28,7 +28,7 @@ internal fun ClubPaceCard(club: ClubSummary, copy: BookclubCopy, onOpen: () -> U
     BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
         Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, press, role = Role.Button, onClick = onOpen)
             .padding(BookclubSpace.cardPaddingLg), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
-            BookclubAvatar(name, club.id, club.avatarPreset, BookclubSpace.s6)
+            BookclubAvatar(name, club.avatarID, club.avatarPreset, BookclubSpace.s6)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(name, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.onSurface)
                 Text(clubSummary(copy, copy.language, club.memberCount, club.bookCount), style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)

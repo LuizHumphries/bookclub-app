@@ -41,7 +41,7 @@ Android uses the session host task scope for these writes.
 
 ## Restricted display identity
 
-Restricted member avatars use the shared placeholder identity instead of a user ID as their color seed in rosters, leaderboards, Vault, ownership transfer, and Reactions on both platforms. The original IDs remain available for membership operations.
+Restricted Club avatars on Home and detail use the localized placeholder instead of a Club ID as their color seed. Restricted member avatars use the shared placeholder identity instead of a user ID as their color seed in rosters, leaderboards, Vault, ownership transfer, and Reactions on both platforms. The original IDs remain available for membership operations.
 
 Paired `APIClub.visibleName(restrictedFallback:)` and `ClubSummary.visibleName(restrictedFallback:)` project a localized, read-only identity without changing the raw transport name. Club rows/headers, connected-Club labels on personal books, Home cards/reopen confirmation, joined toasts, management/leave/delete/ownership and Vault confirmation labels all use that projection. Invitation sharing receives the projected name before constructing either native share payload. Settings continue to keep their existing empty restricted-field drafts and explicit-edit semantics; a neutral display value is never written back as a Club name.
 

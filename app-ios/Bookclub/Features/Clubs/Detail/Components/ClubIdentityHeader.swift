@@ -22,7 +22,7 @@ struct ClubIdentityHeader: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubAvatar(
                 name: displayName,
-                id: club.id,
+                id: club.avatarID,
                 preset: club.isRestricted ? nil : club.avatarPreset,
                 size: BookclubAvatar.clubSize
             )

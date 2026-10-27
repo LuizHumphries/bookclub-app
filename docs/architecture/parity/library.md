@@ -58,6 +58,9 @@ the corresponding values through Observation on `LibraryStore`. Debug builds pai
 Portuguese design shelf. Android has no separate Library preview launcher, so the debug counterpart
 exposes the sample factory.
 
+Full and Club-only reloads clear their loading state on cancellation on both platforms; only the
+latest reload generation may clear it.
+
 The former shell `ProductUiState.library`, `LibraryController`, and `LibraryHost` compatibility path
 has been removed. The Library and personal-book hosts now receive the canonical store; clubs and
 reactions use the same store for their accepted shelf mutations and projections.
