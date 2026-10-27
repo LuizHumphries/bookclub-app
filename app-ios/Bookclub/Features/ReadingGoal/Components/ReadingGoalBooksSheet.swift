@@ -80,7 +80,8 @@ struct ReadingGoalBooksSheet: View {
             }
         }
         .sheet(isPresented: $isSearchingBooks, onDismiss: { goal.clearSaveFailure() }) {
-            ReadingGoalSearchSheet(sourceModel: searchModel, library: library, goal: goal, year: year, copy: copy) { id in
+            ReadingGoalSearchSheet(sourceModel: searchModel, library: library, goal: goal, year: year, copy: copy,
+                selectedIDs: selected, hasPendingChanges: selected != Set((goal.viewsByYear[year]?.goalBooks ?? []).map(\.userBookId))) { id in
                 selected.insert(id)
             }
         }
@@ -94,16 +95,21 @@ struct ReadingGoalSearchSheet: View {
     let goal: ReadingGoalStore
     let year: Int
     let copy: BookclubCopy
+    let selectedIDs: Set<String>
+    let hasPendingChanges: Bool
     let onAdded: (String) -> Void
     @State private var model: SearchViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSettings.self) private var settings
 
-    init(sourceModel: SearchViewModel, library: LibraryStore, goal: ReadingGoalStore, year: Int, copy: BookclubCopy, onAdded: @escaping (String) -> Void) {
+    init(sourceModel: SearchViewModel, library: LibraryStore, goal: ReadingGoalStore, year: Int, copy: BookclubCopy,
+         selectedIDs: Set<String>, hasPendingChanges: Bool, onAdded: @escaping (String) -> Void) {
         self.library = library
         self.goal = goal
         self.year = year
         self.copy = copy
+        self.selectedIDs = selectedIDs
+        self.hasPendingChanges = hasPendingChanges
         self.onAdded = onAdded
         _model = State(initialValue: sourceModel.makeSecondarySearchModel())
     }
@@ -115,6 +121,8 @@ struct ReadingGoalSearchSheet: View {
                 BookclubSearchField(placeholder: copy.searchPlaceholder, text: $model.term,
                     clearLabel: copy.searchClear, accessibilityIdentifier: "reading-goal.search",
                     onSubmit: { model.submit(language: settings.language) })
+                if hasPendingChanges { Text(copy.readingGoalAddSavesDraft).bookclubText(.bodyMd) }
+                if selectedIDs.count >= 500 { Text(copy.readingGoalSelectionLimit).bookclubText(.bodyMd) }
                 if let message = model.errorMessage ?? model.addErrorMessage { BookclubNotice(text: message, isError: true) }
                 if goal.saveFailed { BookclubNotice(text: goal.saveAtLimit ? copy.readingGoalSelectionLimit : copy.readingGoalAddSearchFailed, isError: true) }
                 if model.isSearching { ProgressView(copy.searchLoading) }
@@ -132,7 +140,7 @@ struct ReadingGoalSearchSheet: View {
                                 if let owned = ownedBook(for: item) { addToGoal(owned.id) }
                                 else { model.add(item, language: settings.language) }
                             }
-                            .disabled(model.isAddingAny || goal.isSaving)
+                            .disabled(model.isAddingAny || goal.isSaving || (selectedIDs.count >= 500 && !(ownedBook(for: item).map { selectedIDs.contains($0.id) } ?? false)))
                             .accessibilityIdentifier("reading-goal.search.add.\(item.id)")
                         }
                     }
@@ -161,6 +169,7 @@ struct ReadingGoalSearchSheet: View {
     }
 
     private func addToGoal(_ id: String) {
-        Task { if await goal.addBook(id, year: year) { onAdded(id); dismiss() } }
+        guard let ids = ReadingGoalSelection.adding(id, to: selectedIDs) else { return }
+        Task { if await goal.save(targetBooks: ids.count, year: year, selectedBookIds: ids) { onAdded(id); dismiss() } }
     }
 }

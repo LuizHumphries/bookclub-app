@@ -1,5 +1,14 @@
 import Foundation
 
+enum ReadingGoalSelection {
+    static let limit = 500
+
+    static func adding(_ bookID: String, to selected: Set<String>) -> [String]? {
+        let updated = selected.union([bookID])
+        return updated.count <= limit ? updated.sorted() : nil
+    }
+}
+
 /// The goal view from `GET`/`PUT /v1/reading-goals/{year}`: facts for one calendar year.
 /// `targetBooks` is nil when no goal is set for that year.
 struct ReadingGoalSnapshot: Decodable, Equatable, Sendable {

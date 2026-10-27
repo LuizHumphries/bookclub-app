@@ -16,7 +16,7 @@ the goal view offers Try again). Selected goal books appear under the Goals / Li
 foreground, time-zone change and badge-affecting mutations. Session loss clears the snapshot and
 invalidates in-flight completions. Only selected books completed in the goal year count, including selections made after completion; each selected book counts once. Creating a first goal earns the first-reading-goal badge. Reaching the target uses calm copy. The feature has no entitlement or feature flag.
 
-An editable goal has one book-management action. Its library picker also offers catalogue search, which adds a chosen title to the library and the displayed year's goal and keeps the editor's in-progress selection. Existing library matches are reused. A library book also offers an action to add it to the account-local current year's goal. Both paths reload the current selection before saving, preserve its other books, and report failures; if the library addition succeeded but the goal save failed, the reader can retry. The 500-book limit is reported explicitly.
+An editable goal has one book-management action. Its library picker also offers catalogue search, which adds a chosen title to the library and saves the displayed year's goal with the editor's in-progress selection. The search explains when adding will also save pending edits and enforces the 500-book limit against that draft. Existing library matches are reused. A library book also offers an action to add it to the account-local current year's goal; that shortcut reloads the selection before saving. Both paths report failures; if the library addition succeeded but the goal save failed, the reader can retry.
 
 ## Mirrored files
 

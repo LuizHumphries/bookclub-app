@@ -35,6 +35,17 @@ class ReadingGoalStoreTests {
     }
     @After fun tearDown() = server.close()
 
+    @Test fun draftSelectionAllowsReplacementButNotA501stBook() {
+        val draft = (0 until 500).map(Int::toString).toMutableSet()
+        assertNull(ReadingGoalSelection.adding("new", draft))
+        assertEquals(500, ReadingGoalSelection.adding("0", draft)?.size)
+        draft.remove("0")
+        val replacement = requireNotNull(ReadingGoalSelection.adding("new", draft))
+        assertEquals(500, replacement.size)
+        assertTrue("new" in replacement)
+        assertFalse("0" in replacement)
+    }
+
     @Test fun addingBookPreservesLatestSelectionAndDoesNotDuplicate(): Unit = runBlocking {
         var ids = listOf("existing")
         var puts = 0
