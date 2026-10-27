@@ -345,7 +345,6 @@
 		6583CC2533376B9904D34F06 /* AvatarPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 746DEEB5FFEB2EA66D39DD7E /* AvatarPreset.swift */; };
 		65B25ECBFF76B744F7A218B9 /* OwnershipTransferCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4838AC76CA681680D06C28B8 /* OwnershipTransferCandidate.swift */; };
 		65BB5AC91AA2732E8E01CEFA /* PersonalBookPlannedYearSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 591CD44E9C55C8F477EC03DA /* PersonalBookPlannedYearSection.swift */; };
-		6602D9D6595CBDC0840CD3C2 /* ReadingGoalEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E40AEEC1184ACB01405BE0F4 /* ReadingGoalEditorSheet.swift */; };
 		663E8F150E2F640BBF30B7D9 /* VerificationBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA4A7F04874EA1462BB2C85 /* VerificationBadge.swift */; };
 		664ECDE1046C7D0397A42668 /* PageReactionComposerEmojiPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB5B3F78C73C07228DD3430 /* PageReactionComposerEmojiPicker.swift */; };
 		664F306FF36F3FD99AA31457 /* BadgeDecorativePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = B43CE2881B95685AB473E21D /* BadgeDecorativePreview.swift */; };
@@ -1679,7 +1678,6 @@
 		E2A45307C02BF8965EC43DC3 /* BookclubCopy+ClubVault.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "BookclubCopy+ClubVault.swift"; sourceTree = "<group>"; };
 		E40307F7FFB56436641BB203 /* ReactionsLoadingState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReactionsLoadingState.swift; sourceTree = "<group>"; };
 		E4079CF2B71C1841522AACFE /* ClubVaultManageMenu.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClubVaultManageMenu.swift; sourceTree = "<group>"; };
-		E40AEEC1184ACB01405BE0F4 /* ReadingGoalEditorSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReadingGoalEditorSheet.swift; sourceTree = "<group>"; };
 		E4692CC70F0C5A7275C35737 /* ClubTransportTests+Service2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ClubTransportTests+Service2.swift"; sourceTree = "<group>"; };
 		E52542FEE98FBAB1685968F2 /* StreakInfoSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StreakInfoSheet.swift; sourceTree = "<group>"; };
 		E52A0576C576BAE39A0D743D /* BadgesLoadState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BadgesLoadState.swift; sourceTree = "<group>"; };
@@ -3211,7 +3209,6 @@
 			isa = PBXGroup;
 			children = (
 				A5F6888B5B10B8205D29121D /* ReadingGoalBookSection.swift */,
-				E40AEEC1184ACB01405BE0F4 /* ReadingGoalEditorSheet.swift */,
 				7676DCD846AEECBDE6E53812 /* ReadingGoalHomeCard.swift */,
 				35EF6B74842806C8BF491059 /* ReadingGoalRing.swift */,
 				87A3EC161FF8A1CD3BE131BD /* ReadingGoalSummaryCard.swift */,
@@ -5141,7 +5138,6 @@
 				7C0C3AB0827767E62CEDA96E /* BookclubCopy+ReadingGoal.swift in Sources */,
 				E8F9403E25740F5A56C080BD /* LibraryPlannedYearMenu.swift in Sources */,
 				3A848977BF666BEAC9C76E78 /* ReadingGoalBookSection.swift in Sources */,
-				6602D9D6595CBDC0840CD3C2 /* ReadingGoalEditorSheet.swift in Sources */,
 				2B8E5FD677610B4B70324096 /* ReadingGoalHomeCard.swift in Sources */,
 				7830864945CB19F3A9A37ED3 /* ReadingGoalRing.swift in Sources */,
 				03D96ACF3CC61C2581C12C50 /* ReadingGoalSummaryCard.swift in Sources */,

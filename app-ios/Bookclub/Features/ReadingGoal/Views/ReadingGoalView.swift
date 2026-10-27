@@ -10,7 +10,6 @@ struct ReadingGoalView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
-    @State private var isEditing = false
     @State private var isChoosingBooks = false
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
@@ -35,28 +34,16 @@ struct ReadingGoalView: View {
         .task { await store.refresh() }
         .refreshable { await store.refresh() }
         .sheet(isPresented: $isChoosingBooks, onDismiss: { store.clearSaveFailure() }) {
-            if let snapshot = store.selectedView, let target = snapshot.targetBooks {
+            if let snapshot = store.selectedView {
                 ReadingGoalBooksSheet(
                     books: library.books, selectedIDs: Set((snapshot.goalBooks ?? []).map(\.userBookId)),
                     isLoading: library.isInitialLoad || library.isLoading, loadFailed: library.loadFailed,
                     onRetry: { Task { await library.reload() } },
                     isSaving: store.isSaving, saveFailed: store.saveFailed, copy: copy,
-                    onSave: { ids in Task { if await store.save(targetBooks: target, selectedBookIds: ids) { isChoosingBooks = false } } },
+                    onSave: { ids in Task { if await store.save(targetBooks: ids.count, selectedBookIds: ids) { isChoosingBooks = false } } },
                     onCancel: { isChoosingBooks = false }
                 )
             }
-        }
-        .sheet(isPresented: $isEditing, onDismiss: { store.clearSaveFailure() }) {
-            ReadingGoalEditorSheet(
-                year: store.selectedYear,
-                initialTarget: store.selectedView?.targetBooks,
-                isSaving: store.isSaving,
-                saveFailed: store.saveFailed,
-                copy: copy,
-                onSave: { save($0) },
-                onRemove: { save(0) },
-                onCancel: { isEditing = false }
-            )
         }
     }
 
@@ -67,7 +54,7 @@ struct ReadingGoalView: View {
                 snapshot: snapshot,
                 isEditable: store.isEditable(snapshot.year),
                 copy: copy,
-                onEdit: { isEditing = true }
+                onEdit: { isChoosingBooks = true }
             )
 
             if snapshot.hasGoal {
@@ -84,11 +71,6 @@ struct ReadingGoalView: View {
                     hasNextPage: false, isLoadingMore: false, copy: copy,
                     identifier: "reading-goal.selected", onOpen: onOpenBook, onShowMore: {}
                 )
-                if store.isEditable(snapshot.year) {
-                    Button(copy.readingGoalChooseBooks) { isChoosingBooks = true }
-                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
-                        .accessibilityIdentifier("reading-goal.choose-books")
-                }
             }
 
             ReadingGoalBookSection(
@@ -125,14 +107,6 @@ struct ReadingGoalView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .bookclubSkeleton(label: copy.readingGoalLoading)
-        }
-    }
-
-    private func save(_ target: Int) {
-        Task {
-            if await store.save(targetBooks: target) {
-                isEditing = false
-            }
         }
     }
 

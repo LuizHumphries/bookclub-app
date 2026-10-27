@@ -24,6 +24,6 @@ internal class ReadingGoalService(private val client: ApiClient) : ReadingGoalFe
     override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot = client.executeDecoded(
         operation = OperationId.PUT_READING_GOAL,
         pathParameters = mapOf("year" to year.toString()),
-        jsonBody = Json.encodeToString(PutReadingGoalRequest(targetBooks, selectedBookIds)),
+        jsonBody = Json.encodeToString(PutReadingGoalRequest(if (selectedBookIds == null) targetBooks else null, selectedBookIds)),
     )
 }

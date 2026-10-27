@@ -58,7 +58,7 @@ struct ReadingGoalPlannedBook: Decodable, Equatable, Sendable, Identifiable {
 }
 
 struct PutReadingGoalRequest: Encodable, Equatable, Sendable {
-    /// 1…500 sets a new target; an unchanged legacy target above 500 is accepted; 0 removes it.
-    let targetBooks: Int
+    /// Legacy compatibility field; selection determines the actual total.
+    let targetBooks: Int?
     var selectedBookIds: [String]? = nil
 }

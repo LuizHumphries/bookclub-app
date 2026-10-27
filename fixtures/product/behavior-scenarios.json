@@ -1100,8 +1100,8 @@
       "id": "reading-goal.selected-books",
       "area": "reading-goal",
       "given": ["a reader opens an editable annual goal"],
-      "action": "set a target and choose books from the library",
-      "expect": ["new and changed targets are limited to 500", "show the selected books and count each only if it was finished in that year", "count books selected after a qualifying finish", "award a first-goal badge when a target of at least one is created"],
+      "action": "choose books from the library for the year",
+      "expect": ["derive the total from the selected books, with at most 500", "show the selected books and count each only if it was finished in that year", "count books selected after a qualifying finish", "award a first-goal badge when at least one book is selected", "remove the goal when the selection is empty"],
       "iosEvidence": ["ReadingGoalView", "ReadingGoalBooksSheet", "ReadingGoalServiceTests"],
       "androidEvidence": ["ReadingGoalView", "ReadingGoalBooksSheet", "ReadingGoalServiceTests"]
     },

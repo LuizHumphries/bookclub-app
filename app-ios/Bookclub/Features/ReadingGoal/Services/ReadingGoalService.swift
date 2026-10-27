@@ -27,7 +27,7 @@ final class ReadingGoalService: ReadingGoalFetching {
     func putGoal(year: Int, targetBooks: Int, selectedBookIds: [String]?) async throws -> ReadingGoalSnapshot {
         try await client.put(
             path: "v1/reading-goals/\(year)",
-            body: PutReadingGoalRequest(targetBooks: targetBooks, selectedBookIds: selectedBookIds),
+            body: PutReadingGoalRequest(targetBooks: selectedBookIds == nil ? targetBooks : nil, selectedBookIds: selectedBookIds),
             response: ReadingGoalSnapshot.self,
             authenticated: true
         ).value

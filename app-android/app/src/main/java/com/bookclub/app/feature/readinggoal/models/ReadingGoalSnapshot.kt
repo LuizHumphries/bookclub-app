@@ -63,4 +63,4 @@ data class ReadingGoalPlannedBook(
 }
 
 @Serializable
-data class PutReadingGoalRequest(val targetBooks: Int, val selectedBookIds: List<String>? = null)
+data class PutReadingGoalRequest(val targetBooks: Int? = null, val selectedBookIds: List<String>? = null)

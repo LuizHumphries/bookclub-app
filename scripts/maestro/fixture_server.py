@@ -1018,7 +1018,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 if year < account_today(STATE.reading_time_zone).year:
                     self._write(409, {"code": "READING_GOAL_YEAR_READ_ONLY", "message": "Past years are read-only."})
                     return
-                target = int(body.get("targetBooks", 0))
+                target = len(body["selectedBookIds"]) if "selectedBookIds" in body else int(body.get("targetBooks", 0))
                 if target > 0:
                     if STATE.goal_badge_enabled and year not in STATE.reading_goal_targets:
                         STATE.goal_badge_earned = True

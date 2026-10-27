@@ -56,6 +56,7 @@ final class ReadingGoalServiceTests: XCTestCase {
         XCTAssertEqual(object["targetBooks"] as? Int, 24)
         let selectedBody = try XCTUnwrap(MockURLProtocol.bodyData(for: requests[3]))
         let selectedObject = try XCTUnwrap(JSONSerialization.jsonObject(with: selectedBody) as? [String: Any])
+        XCTAssertEqual(Set(selectedObject.keys), ["selectedBookIds"])
         XCTAssertEqual(selectedObject["selectedBookIds"] as? [String], ["u1"])
     }
 }

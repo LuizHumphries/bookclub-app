@@ -14996,19 +14996,19 @@
       "variant" : 1
     },
     {
-      "enUS" : "Set a goal",
+      "enUS" : "Choose books",
       "key" : "readingGoalSetAction",
       "member" : "readingGoalSetAction",
-      "ptBR" : "Definir meta",
+      "ptBR" : "Escolher livros",
       "section" : "Reading goal",
       "sourceLine" : 4324,
       "variant" : 1
     },
     {
-      "enUS" : "Edit goal",
+      "enUS" : "Edit books",
       "key" : "readingGoalEditAction",
       "member" : "readingGoalEditAction",
-      "ptBR" : "Editar meta",
+      "ptBR" : "Editar livros",
       "section" : "Reading goal",
       "sourceLine" : 4325,
       "variant" : 1
@@ -15122,10 +15122,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "Set how many books you'd like to finish in {year}.",
+      "enUS" : "Choose the books you'd like to finish in {year}.",
       "key" : "readingGoalInvitation",
       "member" : "readingGoalInvitation",
-      "ptBR" : "Defina quantos livros você quer ler em {year}.",
+      "ptBR" : "Escolha os livros que você quer ler em {year}.",
       "section" : "Reading goal",
       "sourceLine" : 4343,
       "variant" : 1

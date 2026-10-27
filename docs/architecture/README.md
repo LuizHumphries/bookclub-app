@@ -69,7 +69,7 @@ Features/ReadingGoal/                    feature/readinggoal/
   Views/ReadingGoalView.swift             views/ReadingGoalView.kt
   Components/                             components/
     ReadingGoalHomeCard.swift               ReadingGoalHomeCard.kt
-    ReadingGoalEditorSheet.swift            ReadingGoalEditorSheet.kt
+    ReadingGoalBooksSheet.swift             ReadingGoalBooksSheet.kt
 ```
 
 Older screens may still use a `Screen` suffix on Android; that is historical naming, not a

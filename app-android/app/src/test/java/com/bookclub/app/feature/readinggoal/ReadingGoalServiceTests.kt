@@ -47,6 +47,7 @@ class ReadingGoalServiceTests : ProductRepositoryTestBase() {
         assertEquals(setOf("targetBooks"), body.keys)
         assertEquals(24, body.getValue("targetBooks").jsonPrimitive.content.toInt())
         val selectedBody = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals(setOf("selectedBookIds"), selectedBody.keys)
         assertEquals("u1", selectedBody.getValue("selectedBookIds").jsonArray.single().jsonPrimitive.content)
     }
 

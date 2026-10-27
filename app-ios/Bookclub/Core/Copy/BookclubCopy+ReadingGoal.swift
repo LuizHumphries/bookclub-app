@@ -19,8 +19,8 @@ extension BookclubCopy {
         )
     }
     var readingGoalReached: String { localized("Goal reached", "Meta alcançada") }
-    var readingGoalSetAction: String { localized("Set a goal", "Definir meta") }
-    var readingGoalEditAction: String { localized("Edit goal", "Editar meta") }
+    var readingGoalSetAction: String { localized("Choose books", "Escolher livros") }
+    var readingGoalEditAction: String { localized("Edit books", "Editar livros") }
     var readingGoalSaveAction: String { localized("Save goal", "Salvar meta") }
     var readingGoalRemoveAction: String { localized("Remove goal", "Remover meta") }
     var readingGoalBooksField: String { localized("Books", "Livros") }
@@ -39,8 +39,8 @@ extension BookclubCopy {
 
     func readingGoalInvitation(_ year: Int) -> String {
         localized(
-            "Set how many books you'd like to finish in \(year).",
-            "Defina quantos livros você quer ler em \(year)."
+            "Choose the books you'd like to finish in \(year).",
+            "Escolha os livros que você quer ler em \(year)."
         )
     }
 

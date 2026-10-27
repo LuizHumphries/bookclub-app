@@ -100,17 +100,10 @@ tags:
     timeout: 10000
 - tapOn:
     id: reading-goal.edit
-- tapOn:
-    id: reading-goal.editor.field
-- inputText: "1"
-- tapOn:
-    id: reading-goal.editor.save
 - extendedWaitUntil:
     visible:
-      id: reading-goal.choose-books
+      id: reading-goal.book.00000000-0000-4000-8000-000000000005
     timeout: 10000
-- tapOn:
-    id: reading-goal.choose-books
 - tapOn:
     id: reading-goal.book.00000000-0000-4000-8000-000000000005
 - tapOn:

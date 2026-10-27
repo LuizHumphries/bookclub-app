@@ -9,7 +9,7 @@ account time zone and calendar date; they are never derived from UTC instants.
 ## Goal behavior
 
 The current year through current year +10 is editable. Earlier years are read-only; a save is
-refused locally and the API answers `409 READING_GOAL_YEAR_READ_ONLY`. New or changed targets are capped at 500; a legacy target above 500 remains unchanged until the reader lowers it. Target 0 removes a goal. Until
+refused locally and the API answers `409 READING_GOAL_YEAR_READ_ONLY`. A goal consists of up to 500 selected library books; its total is the number selected. Removing the last book removes the goal. Until
 the reader explicitly chooses a year, the selection follows the account-local current year after
 foreground and time-zone refresh. A failed refresh keeps the last good snapshot. Only a first load shows failure (Home hides the card;
 the goal view offers Try again). Selected goal books are visible together; selected finished books page independently. The picker exposes library loading and a retry when the empty library could not load. iOS uses a large native sheet; Android skips the partially expanded state so the selection and save actions remain reachable. Refresh occurs on
@@ -27,7 +27,6 @@ invalidates in-flight completions. Only selected books completed in the goal yea
 | Home card | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalHomeCard.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalHomeCard.kt` |
 | Goal-book picker | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalBooksSheet.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalBooksSheet.kt` |
 | Book lists | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalBookSection.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalBookSection.kt` |
-| Editor | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalEditorSheet.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalEditorSheet.kt` |
 | Progress ring | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalRing.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalRing.kt` |
 | Summary | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalSummaryCard.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalSummaryCard.kt` |
 | Year switcher | `app-ios/Bookclub/Features/ReadingGoal/Components/ReadingGoalYearSwitcher.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/readinggoal/components/ReadingGoalYearSwitcher.kt` |
@@ -52,7 +51,6 @@ lifecycle contract remains in the paired store test files above.
 | `ReadingGoalYearSwitcher` | `year`, `isCurrent`, `canShowPrevious`, `canShowNext`, `copy`, `onPrevious`, `onNext` |
 | `ReadingGoalSummaryCard` | `snapshot`, `isEditable`, `copy`, `onEdit` |
 | `ReadingGoalRing` | `fraction`, `isCompact`, `center` |
-| `ReadingGoalEditorSheet` | `year`, `initialTarget`, `isSaving`, `saveFailed`, `copy`, `onSave`, `onRemove`, `onCancel` |
 | `ReadingGoalBookSection` | `title`, `emptyText`, `items`, `hasNextPage`, `isLoadingMore`, `copy`, `identifier`, `onOpen`, `onShowMore` |
 | `ReadingGoalBookSection.Item` | `id`, `bookID`, `title`, `coverURL` |
 
@@ -110,8 +108,7 @@ Android obtains language from its copy environment, as iOS does from SwiftUI's e
 - `reading-goal.edit`, `reading-goal.reached`, `reading-goal.pace`: edit appears only for editable
   years; reached is a calm factual state.
 - `reading-goal.selected` and `reading-goal.finished`: selected books and their finished subset; the latter pages independently.
-- `reading-goal.choose-books`, `.book.<id>`, `.books.save`: accessible selection and save.
-- `reading-goal.editor.field`, `.save`, `.remove`: 1–500 input; remove only when a goal exists.
+- `reading-goal.edit`, `.book.<id>`, `.books.save`: accessible selection and save.
 - `book.planned-year`: localized section title and current planned year/action as value.
 
 ## Copy keys
@@ -132,7 +129,6 @@ ReadingGoalHomeCard <-> ReadingGoalHomeCard
 ReadingGoalYearSwitcher <-> ReadingGoalYearSwitcher
 ReadingGoalSummaryCard <-> ReadingGoalSummaryCard
 ReadingGoalRing <-> ReadingGoalRing
-ReadingGoalEditorSheet <-> ReadingGoalEditorSheet
 ReadingGoalBookSection <-> ReadingGoalBookSection
 ReadingGoalBooksSheet <-> ReadingGoalBooksSheet
 ReadingGoalSnapshot <-> ReadingGoalSnapshot

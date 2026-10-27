@@ -7,17 +7,17 @@ revision.
 ## Provenance
 
 - Backend repository: LuizHumphries/bookclub-api
-- Source revision: ed4c35bc5f0b0e2faf5d8557d30eff345b7b4e90
+- Source revision: bff728f3f36cdbb30b93bfe4ea1e7f0bc9802fbf
 - Source ref at synchronization (informational only): feature/annual-goal-books
 - Source path: openapi/v1/openapi.json
 - Deployment: Not supplied by this synchronization run
-- Synchronized at (UTC): 2026-10-27T03:58:51Z
-- Snapshot SHA-256: 6f270d392f5e539340534c1dab59ad247ef047a829cad112c90429046a58e208
+- Synchronized at (UTC): 2026-10-27T04:40:46Z
+- Snapshot SHA-256: 96d7d3fbc288d3082a4549994514dd16769d6df2a5b0cc5e191afb976fddb50e
 
 The refresh command for this snapshot is:
 
 ```sh
-./scripts/contracts/sync-bookclub-api.sh --backend-checkout ../bookclub-api --source-revision ed4c35bc5f0b0e2faf5d8557d30eff345b7b4e90
+./scripts/contracts/sync-bookclub-api.sh --backend-checkout ../bookclub-api --source-revision bff728f3f36cdbb30b93bfe4ea1e7f0bc9802fbf
 ```
 
 The backend "main" branch may differ from the deployed revision. This snapshot
