@@ -16,16 +16,15 @@ struct ReadingGoalBookSection: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubSectionHeader(title: copy.readingGoalSelectedBooks)
                 .accessibilityIdentifier("reading-goal.books")
-            Text(copy.readingGoalSelectionHint)
-                .bookclubText(.bodyMd)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: BookclubSpace.s1) {
-                BookclubChip(label: copy.readingGoalToReadTab, isSelected: !showRead) { showRead = false }
+                BookclubChip(label: copy.readingGoalToReadTab, isSelected: !showRead, action: { showRead = false }, fillsWidth: true)
+                    .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("reading-goal.tab.to-read")
-                BookclubChip(label: copy.readingGoalReadTab, isSelected: showRead) { showRead = true }
+                BookclubChip(label: copy.readingGoalReadTab, isSelected: showRead, action: { showRead = true }, fillsWidth: true)
+                    .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("reading-goal.tab.read")
             }
+            .frame(maxWidth: .infinity)
             if visibleBooks.isEmpty {
                 Text(showRead ? copy.readingGoalNoBooksRead : copy.readingGoalNoBooksToRead)
                     .bookclubText(.bodyMd)

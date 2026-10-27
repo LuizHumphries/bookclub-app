@@ -112,6 +112,8 @@ tags:
     visible:
       id: reading-goal.books
     timeout: 10000
+- assertVisible: "Goals|Livros"
+- assertNotVisible: "Only books finished in the selected year count toward your goal.|Somente os livros concluídos no ano selecionado contam para sua meta."
 - assertVisible:
     text: "A Field Guide to Wonder"
 - scrollUntilVisible:
