@@ -7,8 +7,12 @@ tags:
 
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
+- runScript: ../scripts/maestro/fixture-enable-goal-badge.js
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
+      notifications: allow
 - extendedWaitUntil:
     visible:
       id: auth.landing
@@ -37,15 +41,24 @@ tags:
       id: shell
     timeout: 20000
 - tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- tapOn:
     id: tab.home
 # No goal yet: the card invites the reader to set one.
 - extendedWaitUntil:
     visible:
-      id: home.streak.calendar
-    timeout: 15000
-- scrollUntilVisible:
-    element:
       id: home.reading-goal.card
+    timeout: 15000
 - tapOn:
     id: home.reading-goal.card
 - extendedWaitUntil:
@@ -56,26 +69,23 @@ tags:
     id: reading-goal.edit
 - extendedWaitUntil:
     visible:
-      id: reading-goal.editor.field
-    timeout: 5000
+      id: reading-goal.book.00000000-0000-4000-8000-000000000005
+    timeout: 10000
 - tapOn:
-    id: reading-goal.editor.field
-- eraseText: 5
-- inputText: "10000"
+    id: reading-goal.book.00000000-0000-4000-8000-000000000005
 - tapOn:
-    id: reading-goal.editor.save
-- assertVisible:
-    id: reading-goal.editor.field
+    id: reading-goal.books.save
+- extendedWaitUntil:
+    visible:
+      text: "First reading goal|Primeira meta de leitura"
+    timeout: 15000
 - tapOn:
-    id: reading-goal.editor.field
-- eraseText: 5
-- inputText: "24"
-- tapOn:
-    id: reading-goal.editor.save
+    text: "Done|Concluído"
 - extendedWaitUntil:
     visible:
       id: reading-goal.pace
     timeout: 10000
+- runScript: ../scripts/maestro/fixture-assert-goal-badge.js
 - assertVisible:
     text: "(On pace|No ritmo).*|.*(ahead of pace|à frente do ritmo).*|(Pace so far|Ritmo até agora).*"
 # Past years are read-only: the previous year offers no edit.

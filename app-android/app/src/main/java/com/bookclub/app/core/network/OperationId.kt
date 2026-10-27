@@ -170,4 +170,5 @@ internal val OperationId.affectsStreak: Boolean
 internal val OperationId.affectsBadges: Boolean
     get() = method != HttpMethod.GET &&
         (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records") ||
+            pathTemplate.startsWith("/v1/reading-goals/") ||
             pathTemplate.startsWith("/v1/clubs") || pathTemplate.startsWith("/v1/club-invitations"))

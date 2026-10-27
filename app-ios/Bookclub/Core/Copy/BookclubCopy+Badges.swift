@@ -166,6 +166,7 @@ extension BookclubCopy {
         case "streak_days_200": localized("200 days in a row", "200 dias em sequência")
         case "streak_days_365": localized("365 days in a row", "365 dias em sequência")
         case "alpha_tester": localized("Alpha tester", "Testador alfa")
+        case "first_reading_goal": localized("First reading goal", "Primeira meta de leitura")
         default: fallback
         }
     }
@@ -221,6 +222,7 @@ extension BookclubCopy {
         case "streak_days_200": localized("Read on 200 days in a row.", "Leia em 200 dias seguidos.")
         case "streak_days_365": localized("Read on 365 days in a row.", "Leia em 365 dias seguidos.")
         case "alpha_tester": localized("Help test Bookclub before launch.", "Ajude a testar o Bookclub antes do lançamento.")
+        case "first_reading_goal": localized("Create your first yearly reading goal.", "Crie sua primeira meta anual de leitura.")
         default: fallback
         }
     }

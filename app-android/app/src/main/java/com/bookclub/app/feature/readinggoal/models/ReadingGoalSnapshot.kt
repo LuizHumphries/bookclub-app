@@ -13,6 +13,7 @@ data class ReadingGoalSnapshot(
     val pace: ReadingGoalPace? = null,
     val reachedAt: String? = null,
     val plannedAndFinished: Int = 0,
+    val goalBooks: List<ReadingGoalPlannedBook> = emptyList(),
     var finishedBooks: ReadingGoalBookPage<ReadingGoalFinishedBook> = ReadingGoalBookPage(),
     var plannedBooks: ReadingGoalBookPage<ReadingGoalPlannedBook> = ReadingGoalBookPage(),
 ) {
@@ -62,4 +63,4 @@ data class ReadingGoalPlannedBook(
 }
 
 @Serializable
-data class PutReadingGoalRequest(val targetBooks: Int)
+data class PutReadingGoalRequest(val targetBooks: Int? = null, val selectedBookIds: List<String>? = null)

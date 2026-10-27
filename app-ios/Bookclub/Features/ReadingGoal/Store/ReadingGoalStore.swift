@@ -106,7 +106,7 @@ final class ReadingGoalStore {
 
     /// Sets the goal for the selected year; `0` removes it. Returns whether it saved.
     @discardableResult
-    func save(targetBooks: Int, year: Int? = nil) async -> Bool {
+    func save(targetBooks: Int, year: Int? = nil, selectedBookIds: [String]? = nil) async -> Bool {
         let year = year ?? selectedYear
         guard isEditable(year), !isSaving else { return false }
         let sessionToken = sessionGeneration
@@ -114,7 +114,7 @@ final class ReadingGoalStore {
         saveFailed = false
         defer { if sessionGeneration == sessionToken { isSaving = false } }
         do {
-            let view = try await service.putGoal(year: year, targetBooks: targetBooks)
+            let view = try await service.putGoal(year: year, targetBooks: targetBooks, selectedBookIds: selectedBookIds)
             guard sessionGeneration == sessionToken else { return false }
             generations[year, default: 0] += 1
             viewsByYear[year] = view

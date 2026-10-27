@@ -27,19 +27,21 @@ final class ReadingGoalServiceTests: XCTestCase {
             )!
             return (
                 response,
-                Data(#"{"year":2026,"targetBooks":24,"finishedCount":0,"pace":null,"reachedAt":null,"plannedAndFinished":0,"finishedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}"#.utf8)
+                Data(#"{"year":2026,"targetBooks":24,"finishedCount":0,"pace":null,"reachedAt":null,"plannedAndFinished":0,"goalBooks":[{"userBookId":"u1","bookId":"b1","title":"A","coverImageUrl":null}],"finishedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}"#.utf8)
             )
         }
         defer { MockURLProtocol.requestHandler = nil }
 
         let firstPage = try await service.getGoal(year: 2026, page: 1)
         let nextPage = try await service.getGoal(year: 2026, page: 2)
-        let saved = try await service.putGoal(year: 2026, targetBooks: 24)
+        let saved = try await service.putGoal(year: 2026, targetBooks: 24, selectedBookIds: nil)
+        let selected = try await service.putGoal(year: 2026, targetBooks: 24, selectedBookIds: ["u1"])
 
         XCTAssertEqual(firstPage.targetBooks, 24)
         XCTAssertEqual(nextPage.targetBooks, 24)
         XCTAssertEqual(saved.targetBooks, 24)
-        XCTAssertEqual(requests.count, 3)
+        XCTAssertEqual(selected.goalBooks?.first?.userBookId, "u1")
+        XCTAssertEqual(requests.count, 4)
         XCTAssertEqual(requests[0].httpMethod, "GET")
         XCTAssertEqual(requests[0].url?.path, "/v1/reading-goals/2026")
         XCTAssertNil(requests[0].url?.query)
@@ -52,5 +54,9 @@ final class ReadingGoalServiceTests: XCTestCase {
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["targetBooks"])
         XCTAssertEqual(object["targetBooks"] as? Int, 24)
+        let selectedBody = try XCTUnwrap(MockURLProtocol.bodyData(for: requests[3]))
+        let selectedObject = try XCTUnwrap(JSONSerialization.jsonObject(with: selectedBody) as? [String: Any])
+        XCTAssertEqual(Set(selectedObject.keys), ["selectedBookIds"])
+        XCTAssertEqual(selectedObject["selectedBookIds"] as? [String], ["u1"])
     }
 }

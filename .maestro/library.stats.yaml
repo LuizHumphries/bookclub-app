@@ -12,6 +12,7 @@ tags:
     clearKeychain: true
     permissions:
       all: allow
+      notifications: allow
 - runFlow:
     file: helpers/sign-in-form.yaml
     env:
@@ -20,33 +21,8 @@ tags:
       AUTH_EXPECTED_ID: shell
 - tapOn:
     id: tab.library
-- extendedWaitUntil:
-    visible:
-      id: library.stats.open
-    timeout: 10000
-- tapOn:
+- assertNotVisible:
     id: library.stats.open
-- extendedWaitUntil:
-    visible:
-      id: advanced-stats.summary
-    timeout: 10000
-- assertVisible: "Books finished, 13|Livros concluídos, 13"
-- tapOn:
-    id: advanced-stats.range.open
-- assertVisible:
-    id: advanced-stats.range.apply
-- assertVisible: ".*(Jan|jan).*2026.*"
-- tapOn:
-    id: advanced-stats.range.apply
-- assertVisible:
-    id: advanced-stats.summary
-- scrollUntilVisible:
-    element:
-      id: advanced-stats.goals
-    direction: DOWN
-- assertVisible: ".*2025.*"
-- tapOn:
-    id: tab.library
 - runScript: ../scripts/maestro/fixture-disable-perks.js
 - stopApp
 - launchApp

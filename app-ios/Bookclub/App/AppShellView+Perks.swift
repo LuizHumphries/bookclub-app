@@ -22,7 +22,6 @@ struct AppShellPerksLifecycle: ViewModifier {
             .onChange(of: entitlements.snapshot?.perks) { _, _ in
                 navigation.path.removeAll { route in
                     switch route {
-                    case .advancedStats: entitlements.snapshot?.perks.advancedStats != true
                     case .libraryImport: entitlements.snapshot?.perks.libraryImport != true
                     case .retrospectiva: !readingInsights.canOpenRetrospectiva
                     default: false

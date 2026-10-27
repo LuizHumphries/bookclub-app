@@ -80,6 +80,7 @@ private val badgeCopyIndices = mapOf(
     "streak_days_200" to 47,
     "streak_days_365" to 48,
     "alpha_tester" to 49,
+    "first_reading_goal" to 50,
 )
 
 internal fun badgeTitle(copy: ProductCopy, language: ProductLanguage, item: BadgeDefinition): String =

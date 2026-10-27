@@ -10,6 +10,7 @@ struct ReadingGoalSnapshot: Decodable, Equatable, Sendable {
     /// An instant; shown only as a month and year, never as a countdown or award.
     let reachedAt: String?
     let plannedAndFinished: Int
+    var goalBooks: [ReadingGoalPlannedBook]? = nil
     var finishedBooks: ReadingGoalBookPage<ReadingGoalFinishedBook>
     var plannedBooks: ReadingGoalBookPage<ReadingGoalPlannedBook>
 
@@ -57,6 +58,7 @@ struct ReadingGoalPlannedBook: Decodable, Equatable, Sendable, Identifiable {
 }
 
 struct PutReadingGoalRequest: Encodable, Equatable, Sendable {
-    /// 1…1000 sets the goal; 0 removes it.
-    let targetBooks: Int
+    /// Legacy compatibility field; selection determines the actual total.
+    let targetBooks: Int?
+    var selectedBookIds: [String]? = nil
 }

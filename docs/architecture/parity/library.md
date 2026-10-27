@@ -11,7 +11,7 @@ debug source set and constructs the same sample shelf.
 
 | Type | File | Props |
 | --- | --- | --- |
-| `LibraryView` | `LibraryView.swift` | `store`, `namespace`, `filter` (binding), `isFilterRequested`, `plannedYearBase`, `canOpenStats`, `onOpenStats()`, `onNavigate()`, `onOpenBook()` |
+| `LibraryView` | `LibraryView.swift` | `store`, `namespace`, `filter` (binding), `isFilterRequested`, `plannedYearBase`, `onNavigate()`, `onOpenBook()` |
 | `LibraryFilterChips` (new) | `Components/LibraryFilterChips.swift` | `selected`, `label()`, `accent()`, `onSelect()` |
 | `LibraryQueryControls` | `Components/LibraryQueryControls.swift` | `query`, `categories`, `copy`, `years`, `customRangeStart/End`, `isDateRangePresented` (bindings) |
 | `LibraryDateRangeSheet`, `LibraryDateSheetHeightKey` | `Components/LibraryDateRangeSheet.swift` | `copy`, `start`, `end`, `onApply()`, `onCancel()` |
@@ -110,17 +110,12 @@ PageReactionFingerprint <-> PageReactionFingerprint
 ios-only: LibraryStore+Sample - iOS keeps the sample factory in the feature store folder; Android keeps its equivalent in the debug source set at app/src/debug/.../feature/library/store/LibraryStore+Sample.kt, so production builds do not include sample data
 android-only: LibraryState - immutable StateFlow observation snapshot derived from LibraryStore; iOS observes LibraryStore directly
 android-only: LibraryFilterMenuItems - Compose dropdown menu rows; iOS builds native Menu content inline
-LibraryStatsAction <-> LibraryStatsAction
 ```
 
 `LibraryBook` and `LibraryQuery` now pair from `Features/Library/Models/` to
 `feature/library/models/`. The data-only model is consumed by Core's library service/filter code;
 that dependency follows the iOS source slot and does not extend to feature UI or state.
 
-Phase 2.12 authoritative `Components/LibraryStatsAction.swift` inputs: `copy: BookclubCopy`,
-`onOpen: () -> Void`. A medium tonal chart-bar button tagged `library.stats.open`, after title
-controls and before shelf content, visible for a known true API flag even on an empty library.
-Copy: `advancedStatsTitle`. Android uses the same file slot, inputs, tag and button variant.
 
 ## Validation status
 

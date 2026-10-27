@@ -25,7 +25,6 @@ sealed interface AppRoute {
     data object Account : AppRoute
     data class Badges(val selectedId: String? = null, val expanded: Boolean = false) : AppRoute
     data object ReadingGoal : AppRoute
-    data object AdvancedStats : AppRoute
     data object Retrospectiva : AppRoute
     data object LibraryImport : AppRoute
 
