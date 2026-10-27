@@ -33,6 +33,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonArray
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.*
 import org.junit.Rule
@@ -154,6 +155,32 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         compose.onNodeWithContentDescription(copy.text("libraryListView", language)).performClick()
         compose.onNodeWithContentDescription(copy.text("librarySortLabel", language)).performClick()
         compose.onNodeWithText(copy.text("librarySortTitleZA", language)).performClick()
+    }
+
+    @Test fun ratingSaveCompletesAfterLeavingPersonalBook() {
+        withRootApp(AppTab.Library, existingRecord = true) { fixture, vm ->
+            val path = "/v1/user-books/$USER_BOOK_ID"
+            val initialBook = Json.parseToJsonElement(requireNotNull(fixture.lastResponseBody("GET", "/v1/user-books")))
+                .jsonObject.getValue("items").jsonArray.first().toString()
+            fixture.respond("PATCH", path, body = initialBook.replace("\"rating\":null", "\"rating\":4.0"))
+            fixture.holdResponse("PATCH", path)
+            try {
+                compose.runOnIdle { vm.openDetail(AppRoute.PersonalBook(USER_BOOK_ID)) }
+                compose.onNodeWithContentDescription(copy.text("bookRatingTitle", language))
+                    .performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(4f) }
+                compose.waitUntil(10_000) { fixture.requestCount("PATCH", path) == 1 }
+                compose.runOnIdle { vm.closeDetail() }
+                compose.waitUntil(10_000) { vm.shellNavigation.path.isEmpty() }
+                compose.waitForIdle()
+                compose.onNodeWithTag("book.details.open").assertDoesNotExist()
+                assertNull(vm.libraryStore.book(USER_BOOK_ID)?.userBook?.rating)
+                fixture.releaseResponse("PATCH", path)
+                compose.waitUntil(10_000) { vm.libraryStore.book(USER_BOOK_ID)?.userBook?.rating == 4.0 }
+                assertEquals(1, fixture.requestCount("PATCH", path))
+            } finally {
+                fixture.releaseResponse("PATCH", path)
+            }
+        }
     }
 
     @Test fun progressSaveCompletesAfterThePageSheetIsDismissed() {

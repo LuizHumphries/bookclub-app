@@ -37,6 +37,7 @@ import com.bookclub.app.feature.userbook.components.PersonalBookSheetFrame
 import com.bookclub.app.feature.userbook.components.ReviewEditorSheet
 import com.bookclub.app.feature.userbook.models.ReviewEditorTarget
 import com.bookclub.app.feature.userbook.state.UserBookModel
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.LocalBookclubToasts
 import com.bookclub.app.ui.LocalDismiss
 import com.bookclub.app.ui.LocalProductCopy
@@ -71,6 +72,7 @@ fun UserBookView(
     val libraryState by store.state.collectAsState()
     val entry = libraryState.books.firstOrNull { it.id == bookID }
     val scope = rememberCoroutineScope()
+    val taskScope = LocalBookclubTaskScope.current
     val model = rememberBookclubRouteState("personal-book.$bookID") {
         UserBookModel(bookID = bookID, store = store)
     }
@@ -117,7 +119,7 @@ fun UserBookView(
                 confirmLabel = copy.text("bookConfirmImportedReading", language),
                 rejectLabel = copy.text("bookRejectImportedReading", language),
                 isWorking = model.isWorking,
-                onConfirm = { scope.launch { model.confirmImportedReading(record) } },
+                onConfirm = { taskScope.launch { model.confirmImportedReading(record) } },
                 onReject = { model.askToDelete(record) },
             )
         }
@@ -128,7 +130,7 @@ fun UserBookView(
                 copy = copy,
                 language = language,
                 isWorking = model.isWorking,
-                onReadAgain = { scope.launch { model.readAgain() } },
+                onReadAgain = { taskScope.launch { model.readAgain() } },
                 onCorrect = { model.isConfirmingDidNotFinish = true },
             )
         } else {
@@ -159,7 +161,7 @@ fun UserBookView(
                 plannedYear = entry.userBook.plannedYear,
                 copy = copy,
                 currentYear = plannedYearBase,
-                onChange = if (model.isWorking) null else { year -> scope.launch { model.setPlannedYear(year) } },
+                onChange = if (model.isWorking) null else { year -> taskScope.launch { model.setPlannedYear(year) } },
             )
         }
 
@@ -168,7 +170,7 @@ fun UserBookView(
             isWorking = model.isWorking,
             copy = copy,
             language = language,
-            onChange = { rating -> scope.launch { model.setRating(rating) } },
+            onChange = { rating -> taskScope.launch { model.setRating(rating) } },
         )
 
         entry.book.communityRating?.let { BookclubCommunityRating(it, copy, language) }
@@ -243,7 +245,7 @@ fun UserBookView(
                 bookTitle = entry.book.title,
                 editing = target.annotation,
                 onSave = { text, sharesAnonymously, onResult ->
-                    scope.launch { onResult(model.saveReview(text, sharesAnonymously, target.annotation)) }
+                    taskScope.launch { onResult(model.saveReview(text, sharesAnonymously, target.annotation)) }
                 },
                 onEditExistingReview = {
                     entry.reviewAnnotation?.let { model.composerTarget = ReviewEditorTarget(it) }
@@ -264,7 +266,7 @@ fun UserBookView(
             copy = copy,
             language = language,
             onDismiss = { model.isConfirmingReviewDelete = false; model.reviewToDelete = null },
-            onConfirm = { scope.launch { model.confirmReviewDelete() } },
+            onConfirm = { taskScope.launch { model.confirmReviewDelete() } },
         )
     }
 
@@ -275,7 +277,7 @@ fun UserBookView(
             onDismiss = { model.isConfirmingDidNotFinish = false },
             onConfirm = {
                 model.isConfirmingDidNotFinish = false
-                scope.launch { model.confirmCompletionCorrection() }
+                taskScope.launch { model.confirmCompletionCorrection() }
             },
         )
     }
@@ -294,7 +296,7 @@ fun UserBookView(
             confirmButton = {
                 BookclubTextButton(
                     label = copy.text("bookDeleteReadingConfirm", language),
-                    onClick = { scope.launch { model.confirmReadingDelete() } },
+                    onClick = { taskScope.launch { model.confirmReadingDelete() } },
                     enabled = !model.isWorking && model.readingRecordToDelete != null,
                     color = BookclubThemeValues.colors.error,
                 )
@@ -316,7 +318,7 @@ fun UserBookView(
             confirmButton = {
                 BookclubTextButton(
                     label = copy.text("bookRemoveConfirm", language),
-                    onClick = { scope.launch { model.confirmRemove() } },
+                    onClick = { taskScope.launch { model.confirmRemove() } },
                     enabled = !model.isWorking,
                     color = BookclubThemeValues.colors.error,
                 )
