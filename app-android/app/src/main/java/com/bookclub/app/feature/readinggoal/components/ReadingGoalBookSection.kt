@@ -37,12 +37,11 @@ internal fun ReadingGoalBookSection(books: List<ReadingGoalBook>, copy: Bookclub
     val visibleBooks = books.filter { it.finishedInGoalYear == showRead }
     Column(Modifier.testTag("reading-goal.books"), verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         BookclubSectionTitle(copy.text("readingGoalSelectedBooks"))
-        Text(copy.text("readingGoalSelectionHint"), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             BookclubChip(label = copy.text("readingGoalToReadTab"), selected = !showRead,
-                onClick = { showRead = false }, modifier = Modifier.testTag("reading-goal.tab.to-read"))
+                onClick = { showRead = false }, modifier = Modifier.weight(1f).testTag("reading-goal.tab.to-read"), fillsWidth = true)
             BookclubChip(label = copy.text("readingGoalReadTab"), selected = showRead,
-                onClick = { showRead = true }, modifier = Modifier.testTag("reading-goal.tab.read"))
+                onClick = { showRead = true }, modifier = Modifier.weight(1f).testTag("reading-goal.tab.read"), fillsWidth = true)
         }
         if (visibleBooks.isEmpty()) {
             Text(copy.text(if (showRead) "readingGoalNoBooksRead" else "readingGoalNoBooksToRead"),

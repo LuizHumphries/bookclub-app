@@ -1101,7 +1101,7 @@
       "area": "reading-goal",
       "given": ["a reader opens an editable annual goal"],
       "action": "choose books from the library for the year",
-      "expect": ["derive the total from the selected books, with at most 500", "show selected books in one section with To read and Read tabs based on finishes in the goal year", "show progress once in the ring and an in-progress or reached status", "return a completed goal to in progress when an unfinished book is added", "count books selected after a qualifying finish", "award a first-goal badge when at least one book is selected", "remove the goal when the selection is empty"],
+      "expect": ["derive the total from the selected books, with at most 500", "show selected books under Goals / Livros without a subtitle, using equal-width full-width To read and Read tabs based on finishes in the goal year", "show progress once in the ring and an in-progress or reached status", "return a completed goal to in progress when an unfinished book is added", "count books selected after a qualifying finish", "award a first-goal badge when at least one book is selected", "remove the goal when the selection is empty"],
       "iosEvidence": ["ReadingGoalView", "ReadingGoalBooksSheet", "ReadingGoalServiceTests"],
       "androidEvidence": ["ReadingGoalView", "ReadingGoalBooksSheet", "ReadingGoalServiceTests"]
     },
