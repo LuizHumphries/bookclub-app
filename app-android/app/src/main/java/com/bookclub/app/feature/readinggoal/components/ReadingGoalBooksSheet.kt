@@ -131,7 +131,10 @@ internal fun ReadingGoalSearchSheet(
                         Row(Modifier.fillMaxWidth().padding(vertical = BookclubSpace.stackSm),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2)) {
                             BookclubCover(item.title, item.coverURL?.toString(), width = BookclubCoverMetric.smallWidth)
-                            Column(Modifier.weight(1f)) { Text(item.title); Text(item.authorLine, style = BookclubThemeValues.type.labelSmall) }
+                            Column(Modifier.weight(1f)) {
+                                Text(item.title, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.onSurface)
+                                Text(item.authorLine, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+                            }
                             BookclubTextButton(copy.text("readingGoalAddAction"), onClick = {
                                 goal.clearSaveFailure()
                                 if (owned != null) addToGoal(owned.id) else model.add(item, copy.language)

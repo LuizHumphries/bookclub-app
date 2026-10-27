@@ -103,7 +103,10 @@ struct ReadingGoalSearchSheet: View {
                     if item.isAddable || ownedBook(for: item) != nil {
                         HStack {
                             BookclubCover(title: item.title, url: item.coverURL, size: .sm).accessibilityHidden(true)
-                            VStack(alignment: .leading) { Text(item.title); Text(item.authorLine).font(.caption) }
+                            VStack(alignment: .leading) {
+                                Text(item.title).bookclubText(.headlineSm).foregroundStyle(BookclubColor.onSurface)
+                                Text(item.authorLine).bookclubText(.labelSm).foregroundStyle(BookclubColor.onSurfaceVariant)
+                            }
                             Spacer()
                             Button(copy.readingGoalAddAction) {
                                 goal.clearSaveFailure()
