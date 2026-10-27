@@ -21,6 +21,7 @@ import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.library.store.LibraryStore
 import com.bookclub.app.feature.library.store.insert
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
+import com.bookclub.app.feature.readinggoal.models.ReadingGoalSelection
 import com.bookclub.app.feature.search.BookSourceAttributionList
 import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.search.store.SearchViewModel
@@ -43,9 +44,11 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 internal fun ReadingGoalBooksSheet(
     books: List<LibraryBook>, selectedIDs: Set<String>, isLoading: Boolean, loadFailed: Boolean, onRetry: () -> Unit,
     isSaving: Boolean, saveFailed: Boolean,
-    copy: BookclubCopy, onSave: (List<String>) -> Unit, onCancel: () -> Unit,
+    copy: BookclubCopy, searchModel: SearchViewModel, library: LibraryStore, goal: ReadingGoalStore, year: Int,
+    onSave: (List<String>) -> Unit, onCancel: () -> Unit,
 ) {
     var selected by remember { mutableStateOf(selectedIDs) }
+    var isSearchingBooks by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onCancel,
@@ -55,6 +58,8 @@ internal fun ReadingGoalBooksSheet(
         com.bookclub.app.ui.NativeSheetPresentationEffect()
         Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = BookclubSpace.pageHorizontalInset)) {
             Text(copy.text("readingGoalChooseBooks"), style = BookclubThemeValues.type.headlineSmall)
+            BookclubTextButton(copy.text("readingGoalAddBook"), { isSearchingBooks = true },
+                modifier = Modifier.testTag("reading-goal.add-book"))
             if (selected.size >= 500) Text(copy.text("readingGoalSelectionLimit"), style = BookclubThemeValues.type.bodyMedium)
             LazyColumn(Modifier.weight(1f)) {
                 if (books.isEmpty()) item {
@@ -86,13 +91,19 @@ internal fun ReadingGoalBooksSheet(
             BookclubButton(label = copy.text("cancelAction"), onClick = onCancel, variant = BookclubButtonVariant.Text)
         }
     }
+    if (isSearchingBooks) {
+        ReadingGoalSearchSheet(searchModel, library, goal, year, copy, selected,
+            hasPendingChanges = selected != goal.viewsByYear[year]?.goalBooks.orEmpty().map { it.userBookId }.toSet(),
+            onAdded = { id -> selected = selected + id },
+            onDismiss = { isSearchingBooks = false; goal.clearSaveFailure() })
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReadingGoalSearchSheet(
     sourceModel: SearchViewModel, library: LibraryStore, goal: ReadingGoalStore, year: Int,
-    copy: BookclubCopy, onDismiss: () -> Unit,
+    copy: BookclubCopy, selectedIDs: Set<String>, hasPendingChanges: Boolean, onAdded: (String) -> Unit, onDismiss: () -> Unit,
 ) {
     val model = remember(sourceModel) { sourceModel.makeSecondarySearchModel() }
     val search by model.state.collectAsState()
@@ -105,7 +116,8 @@ internal fun ReadingGoalSearchSheet(
             (!item.externalId.isNullOrEmpty() && item.externalId == entry.book.externalId)
     }
     fun addToGoal(id: String) {
-        taskScope.launch { if (goal.addBook(id, year)) onDismiss() }
+        val ids = ReadingGoalSelection.adding(id, selectedIDs) ?: return
+        taskScope.launch { if (goal.save(ids.size, year, ids)) { onAdded(id); onDismiss() } }
     }
     LaunchedEffect(search.addedBook?.id) {
         model.consumeAddedBook()?.let { added ->
@@ -121,6 +133,8 @@ internal fun ReadingGoalSearchSheet(
             BookclubSearchField(copy.text("searchPlaceholder"), search.term,
                 { model.termChanged(it, copy.language) }, copy.text("searchClear"), { model.submit(copy.language) },
                 Modifier.testTag("reading-goal.search"))
+            if (hasPendingChanges) Text(copy.text("readingGoalAddSavesDraft"), style = BookclubThemeValues.type.bodyMedium)
+            if (selectedIDs.size >= 500) Text(copy.text("readingGoalSelectionLimit"), style = BookclubThemeValues.type.bodyMedium)
             (search.errorMessage ?: search.addErrorMessage)?.let { BookclubNotice(it, true) }
             if (goalState.saveFailed) BookclubNotice(copy.text(if (goalState.saveAtLimit) "readingGoalSelectionLimit" else "readingGoalAddSearchFailed"), true)
             if (search.isSearching) Text(copy.text("searchLoading"))
@@ -138,7 +152,7 @@ internal fun ReadingGoalSearchSheet(
                             BookclubTextButton(copy.text("readingGoalAddAction"), onClick = {
                                 goal.clearSaveFailure()
                                 if (owned != null) addToGoal(owned.id) else model.add(item, copy.language)
-                            }, enabled = !model.isAddingAny && !goalState.isSaving,
+                            }, enabled = !model.isAddingAny && !goalState.isSaving && (selectedIDs.size < 500 || owned?.id in selectedIDs),
                                 modifier = Modifier.testTag("reading-goal.search.add.${item.id}"))
                         }
                     }

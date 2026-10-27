@@ -4,6 +4,12 @@ import kotlinx.serialization.Serializable
 import java.net.URI
 import kotlin.math.floor
 
+internal object ReadingGoalSelection {
+    const val limit = 500
+    fun adding(bookID: String, selected: Set<String>): List<String>? =
+        (selected + bookID).takeIf { it.size <= limit }?.sorted()
+}
+
 /** One calendar year's server-owned reading goal and its independently paged book lists. */
 @Serializable
 data class ReadingGoalSnapshot(

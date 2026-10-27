@@ -21,7 +21,7 @@ extension BookclubCopy {
     var readingGoalReached: String { localized("Goal reached", "Meta alcançada") }
     var readingGoalInProgress: String { localized("In progress", "Em andamento") }
     var readingGoalSetAction: String { localized("Choose books", "Escolher livros") }
-    var readingGoalEditAction: String { localized("Edit books", "Editar livros") }
+    var readingGoalEditAction: String { localized("Manage books", "Gerenciar livros") }
     var readingGoalSaveAction: String { localized("Save goal", "Salvar meta") }
     var readingGoalRemoveAction: String { localized("Remove goal", "Remover meta") }
     var readingGoalBooksField: String { localized("Books", "Livros") }
@@ -34,6 +34,7 @@ extension BookclubCopy {
     var readingGoalAddedToGoal: String { localized("In your reading goal", "Na sua meta de leitura") }
     var readingGoalAddSearchTitle: String { localized("Add a book to your goal", "Adicionar livro à meta") }
     var readingGoalAddSearchFailed: String { localized("The book is in your library, but couldn't be added to your goal. Try again.", "O livro está na biblioteca, mas não foi possível adicioná-lo à meta. Tente de novo.") }
+    var readingGoalAddSavesDraft: String { localized("Adding a book also saves your changes to this goal.", "Ao adicionar um livro, suas alterações nesta meta também serão salvas.") }
     var readingGoalSelectedBooks: String { localized("Goals", "Livros") }
     var readingGoalToReadTab: String { localized("To read", "Para ler") }
     var readingGoalReadTab: String { localized("Read", "Lidos") }

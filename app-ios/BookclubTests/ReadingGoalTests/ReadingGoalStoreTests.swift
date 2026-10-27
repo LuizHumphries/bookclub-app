@@ -5,6 +5,17 @@ import XCTest
 final class ReadingGoalStoreTests: XCTestCase {
     private let today = CalendarDay(year: 2026, month: 10, day: 25)
 
+    func testDraftSelectionAllowsReplacementButNotA501stBook() {
+        var draft = Set((0..<500).map(String.init))
+        XCTAssertNil(ReadingGoalSelection.adding("new", to: draft))
+        XCTAssertEqual(ReadingGoalSelection.adding("0", to: draft)?.count, 500)
+        draft.remove("0")
+        let replacement = ReadingGoalSelection.adding("new", to: draft)
+        XCTAssertEqual(replacement?.count, 500)
+        XCTAssertTrue(replacement?.contains("new") == true)
+        XCTAssertFalse(replacement?.contains("0") == true)
+    }
+
     func testAddingABookPreservesLatestSelectionAndDoesNotDuplicate() async {
         let service = SelectionGoalService(ids: ["existing"])
         let store = ReadingGoalStore(service: service, today: { self.today })

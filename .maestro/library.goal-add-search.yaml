@@ -47,6 +47,14 @@ tags:
     id: home.reading-goal.card
 - extendedWaitUntil:
     visible:
+      id: reading-goal.edit
+    timeout: 10000
+- assertNotVisible:
+    id: reading-goal.add-book
+- tapOn:
+    id: reading-goal.edit
+- extendedWaitUntil:
+    visible:
       id: reading-goal.add-book
     timeout: 10000
 - tapOn:
@@ -67,8 +75,16 @@ tags:
     id: reading-goal.search.add.field-guide-to-wonder
 - extendedWaitUntil:
     visible:
-      id: reading-goal.books
+      id: reading-goal.books.save
     timeout: 20000
+- assertVisible:
+    id: reading-goal.book.00000000-0000-4000-8000-000000000005
+- tapOn:
+    id: reading-goal.books.save
+- extendedWaitUntil:
+    visible:
+      id: reading-goal.books
+    timeout: 10000
 - assertVisible: "A Field Guide to Wonder"
 - tapOn:
     id: tab.library

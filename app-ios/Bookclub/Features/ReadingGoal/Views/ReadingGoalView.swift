@@ -12,7 +12,6 @@ struct ReadingGoalView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @State private var isChoosingBooks = false
-    @State private var isSearchingBooks = false
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
@@ -42,13 +41,11 @@ struct ReadingGoalView: View {
                     isLoading: library.isInitialLoad || library.isLoading, loadFailed: library.loadFailed,
                     onRetry: { Task { await library.reload() } },
                     isSaving: store.isSaving, saveFailed: store.saveFailed, copy: copy,
+                    searchModel: searchModel, library: library, goal: store, year: snapshot.year,
                     onSave: { ids in Task { if await store.save(targetBooks: ids.count, selectedBookIds: ids) { isChoosingBooks = false } } },
                     onCancel: { isChoosingBooks = false }
                 )
             }
-        }
-        .sheet(isPresented: $isSearchingBooks, onDismiss: { store.clearSaveFailure() }) {
-            ReadingGoalSearchSheet(sourceModel: searchModel, library: library, goal: store, year: store.selectedYear, copy: copy)
         }
     }
 
@@ -61,12 +58,6 @@ struct ReadingGoalView: View {
                 copy: copy,
                 onEdit: { isChoosingBooks = true }
             )
-
-            if store.isEditable(snapshot.year) {
-                Button(copy.readingGoalAddBook) { isSearchingBooks = true }
-                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
-                    .accessibilityIdentifier("reading-goal.add-book")
-            }
 
             if snapshot.hasGoal {
                 ReadingGoalBookSection(
