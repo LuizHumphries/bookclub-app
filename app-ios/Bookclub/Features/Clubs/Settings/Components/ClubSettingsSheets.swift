@@ -15,7 +15,7 @@ struct ClubSettingsSheets: ViewModifier {
             .sheet(isPresented: $isShowingDelete) {
                 ClubDeleteSheet(
                     clubID: club.id,
-                    clubName: club.name,
+                    clubName: club.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                     service: service,
                     copy: copy,
                     canDelete: canDelete,

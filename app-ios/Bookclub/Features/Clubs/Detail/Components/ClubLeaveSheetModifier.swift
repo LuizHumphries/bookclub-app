@@ -16,7 +16,7 @@ struct ClubLeaveSheetModifier: ViewModifier {
             .sheet(isPresented: $isPresented, onDismiss: onDismiss) {
                 if let coordinator, let club {
                     ClubLeaveSheet(
-                        clubName: club.name,
+                        clubName: club.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                         copy: copy,
                         phase: coordinator.phase,
                         failure: coordinator.failure,

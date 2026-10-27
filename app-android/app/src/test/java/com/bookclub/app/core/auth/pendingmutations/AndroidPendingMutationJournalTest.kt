@@ -2,6 +2,10 @@ package com.bookclub.app.core.auth.pendingmutations
 
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -97,6 +101,51 @@ class AndroidPendingMutationJournalTest {
 
         assertEquals("pending-id", journal.mutationID(canonicalIntent, "account-a"))
         assertEquals("badge.markSeen", journal.latest(canonicalIntent, "account-a")?.operation)
+    }
+
+    @Test
+    fun versionlessAndroidV3JournalRestoresAndRewritesThroughCredentialStore() {
+        val credentials = InMemoryCredentialStore().also {
+            // The previous Android writer had version = 3 as a default, so its Json
+            // configuration omitted this field when it encoded the document.
+            it.write(
+                CredentialKey.PendingMutationJournal,
+                """{"entries":[{"accountId":"account-a","operation":"reading.progress","target":"record-1","payload":"42","mutationId":"legacy-retry","createdAtEpochMillis":1000,"phase":"Retryable"}]}""",
+            )
+        }
+        val dataStore = CredentialStorePendingMutationDataStore(credentials)
+        val intent = PendingMutationIntentDescriptor.safe("reading.progress", "record-1", "42")
+        val restored = AndroidPendingMutationJournal(dataStore = dataStore, nowEpochMillis = { 1_000L })
+
+        assertEquals("legacy-retry", restored.mutationID(intent, "account-a"))
+        assertEquals(PendingMutationPhase.Retryable, restored.latest(intent, "account-a")?.phase)
+
+        restored.mark("legacy-retry", intent, "account-a", PendingMutationPhase.Completed)
+        val rewritten = requireNotNull(credentials.read(CredentialKey.PendingMutationJournal))
+        assertEquals(3, Json.parseToJsonElement(rewritten).jsonObject.getValue("version").jsonPrimitive.int)
+        val restarted = AndroidPendingMutationJournal(dataStore = dataStore, nowEpochMillis = { 1_000L })
+
+        assertNull(restarted.mutationID(intent, "account-a"))
+        assertEquals(PendingMutationPhase.Completed, restarted.latest(intent, "account-a")?.phase)
+    }
+
+    @Test
+    fun explicitIncompatibleJournalVersionIsStillDeleted() {
+        val credentials = InMemoryCredentialStore().also {
+            it.write(
+                CredentialKey.PendingMutationJournal,
+                """{"version":2,"entries":[{"accountId":"account-a","operation":"reading.progress","target":"record-1","payload":"42","mutationId":"v2-retry","createdAtEpochMillis":1000,"phase":"Retryable"}]}""",
+            )
+        }
+        val journal = AndroidPendingMutationJournal(
+            dataStore = CredentialStorePendingMutationDataStore(credentials),
+            nowEpochMillis = { 1_000L },
+        )
+        val intent = PendingMutationIntentDescriptor.safe("reading.progress", "record-1", "42")
+
+        assertNull(journal.mutationID(intent, "account-a"))
+        assertTrue(journal.allIntents("account-a").isEmpty())
+        assertNull(credentials.read(CredentialKey.PendingMutationJournal))
     }
 
     @Test
@@ -205,5 +254,56 @@ class AndroidPendingMutationJournalTest {
         val recovered = journal.recoverableIntents("account-a")
         assertEquals(4, recovered.size)
         assertEquals(listOf("0", "1", "2", "3"), recovered.map { it.payload })
+    }
+
+    @Test
+    fun completedCorrectionDeletesStayWithUnresolvedCreateAndStartAcrossTrimAndRestart() {
+        val credentials = InMemoryCredentialStore()
+        val dataStore = CredentialStorePendingMutationDataStore(credentials)
+        val journal = AndroidPendingMutationJournal(
+            dataStore = dataStore,
+            nowEpochMillis = { 1_000L },
+            maxEntries = 64,
+        )
+        val corrections = listOf(
+            Triple("reading.correction.start", "book-start", "record-start"),
+            Triple("reading.correction.create", "book-create", "record-create"),
+        )
+
+        corrections.forEach { (operation, bookID, oldRecordID) ->
+            val deletion = PendingMutationIntentDescriptor.safe(
+                "reading.correction.delete",
+                oldRecordID,
+                bookID,
+            )
+            val replacement = PendingMutationIntentDescriptor.safe(operation, bookID, oldRecordID)
+            journal.save("delete-$bookID", deletion, "account-a", Instant.ofEpochMilli(1_000L))
+            journal.mark("delete-$bookID", deletion, "account-a", PendingMutationPhase.Completed)
+            journal.save("replacement-$bookID", replacement, "account-a", Instant.ofEpochMilli(1_000L))
+        }
+        repeat(70) { index ->
+            val terminal = PendingMutationIntentDescriptor.safe("user-book.rating", "book-$index", "5")
+            val mutationID = "terminal-$index"
+            journal.save(mutationID, terminal, "account-a", Instant.ofEpochMilli(1_000L))
+            journal.mark(mutationID, terminal, "account-a", PendingMutationPhase.Completed)
+        }
+
+        val restarted = AndroidPendingMutationJournal(
+            dataStore = dataStore,
+            nowEpochMillis = { 1_000L },
+            maxEntries = 64,
+        )
+
+        assertEquals(64, restarted.allIntents("account-a").size)
+        corrections.forEach { (operation, bookID, oldRecordID) ->
+            val deletion = PendingMutationIntentDescriptor.safe(
+                "reading.correction.delete",
+                oldRecordID,
+                bookID,
+            )
+            val replacement = PendingMutationIntentDescriptor.safe(operation, bookID, oldRecordID)
+            assertEquals(PendingMutationPhase.Completed, restarted.latest(deletion, "account-a")?.phase)
+            assertEquals("replacement-$bookID", restarted.mutationID(replacement, "account-a"))
+        }
     }
 }

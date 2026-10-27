@@ -27,7 +27,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun ClubIdentityHeader(club: APIClub, copy: BookclubCopy, memberCount: Int) {
-    val displayName = if (club.isRestricted) copy.text("clubRestrictedFallback") else club.name
+    val displayName = club.visibleName(copy.text("clubRestrictedFallback"))
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         BookclubAvatar(displayName, club.id, club.avatarPreset.takeUnless { club.isRestricted }, BookclubSpace.clubMarkLarge)
         Text(displayName, style = BookclubThemeValues.type.headlineLarge)

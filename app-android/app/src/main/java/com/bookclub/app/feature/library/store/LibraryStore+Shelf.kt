@@ -82,7 +82,7 @@ suspend fun LibraryStore.pageReactionAudienceOptions(forBook: APIBook): List<Clu
 }
 
 private fun ClubSnapshot.availableAudienceOption(summary: ClubSummary, book: APIBook): ClubBookAudienceOption? {
-    if (club.state != com.bookclub.app.feature.clubs.models.ClubState.Open ||
+    if (club.isRestricted || club.state != com.bookclub.app.feature.clubs.models.ClubState.Open ||
         club.viewerMembership?.state != "active") return null
     val target = books.firstOrNull { row ->
         row.state == "available" && (row.book.id == book.id ||

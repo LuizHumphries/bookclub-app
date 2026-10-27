@@ -30,8 +30,8 @@ internal fun HomeClubReopenSheet(club: ClubSummary, copy: BookclubCopy, onReopen
     BackHandler(isWorking) {}
     val title = copy.text(if (isWorking) "clubLifecycleReopening" else if (errorMessage != null) "clubLifecycleRetry" else "clubReopenAction")
     BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None, topPadding = BookclubSpace.stackMd, bottomPadding = BookclubSpace.stackLg) {
-        Text(copy.text("clubReopenTitle", parameters = mapOf("name" to club.name)), style = BookclubThemeValues.type.headlineMedium)
-        Text(copy.text("clubReopenBody", parameters = mapOf("name" to club.name)), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
+        Text(copy.text("clubReopenTitle", parameters = mapOf("name" to club.visibleName(copy.text("clubRestrictedFallback")))), style = BookclubThemeValues.type.headlineMedium)
+        Text(copy.text("clubReopenBody", parameters = mapOf("name" to club.visibleName(copy.text("clubRestrictedFallback")))), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
         errorMessage?.let { BookclubNotice(it, true) }
         BookclubButton(title, {
             if (!isWorking && club.canReopen) {

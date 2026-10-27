@@ -1,5 +1,7 @@
 package com.bookclub.app.app
 
+import android.app.Activity
+import android.app.Instrumentation
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.setContent
@@ -12,10 +14,13 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.Lifecycle
+import androidx.test.platform.app.InstrumentationRegistry
 import com.bookclub.app.bookclubActions
 import com.bookclub.app.MainActivity
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.product.reactions.ReactionsRoute
+import com.bookclub.app.core.product.reactions.ReactionsScope
 import com.bookclub.app.core.copy.plannedYearAction
 import com.bookclub.app.core.copy.plannedYearFailed
 import com.bookclub.app.core.copy.plannedYearOption
@@ -24,6 +29,11 @@ import com.bookclub.app.feature.clubs.services.reopenClub
 import com.bookclub.app.feature.clubs.services.club
 import com.bookclub.app.ui.theme.BookclubTheme
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +43,7 @@ class NativeNavigationTransitionAndroidRuntimeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val copy get() = ProductCopy.load(compose.activity)
     private val language = ProductLanguage.EnglishUS
+    private val RESTRICTED_CLUB_NAME = "Private Club Identity Sentinel"
 
     @Test fun plannedYearAcceptanceSurvivesPushAndLibraryKeepsModeAndQueryOnReturn() {
         withLibrary { fixture, vm ->
@@ -318,6 +329,76 @@ class NativeNavigationTransitionAndroidRuntimeTest {
             assertEquals(1, fixture.requestCount("POST", "/v1/clubs/$CLUB_ID/reopen"))
             assertEquals(1, fixture.requestCount("POST", "/v1/clubs/$secondClub/reopen"))
         }
+    }
+
+    @Test fun restrictedClubReactionsRenderNeutralIdentityInsteadOfRawTransportName() {
+        withRootApp(AppTab.Clubs) { fixture, vm ->
+            fixture.respond("GET", "/v1/clubs/$CLUB_ID", body = restrictedClubResponse(fixture, vm))
+            val reactionsPath = "/v1/clubs/$CLUB_ID/club-books/$CLUB_BOOK_ID/reactions"
+            fixture.respond("GET", reactionsPath, body = """{"items":[],"page":1,"limit":100,"hasNextPage":false}""")
+            compose.runOnIdle {
+                vm.openDetail(AppRoute.Reactions(ReactionsRoute(clubId = CLUB_ID, clubBookId = CLUB_BOOK_ID, initialScope = ReactionsScope.Club)))
+            }
+            compose.waitUntil(10_000) { fixture.requestCount("GET", reactionsPath) > 0 }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("Club unavailable", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Club unavailable", useUnmergedTree = true).assertIsDisplayed()
+            compose.onAllNodesWithText(RESTRICTED_CLUB_NAME, useUnmergedTree = true).assertCountEquals(0)
+            assertTrue("The display guard must not redact the transport/editing projection",
+                requireNotNull(fixture.lastResponseBody("GET", "/v1/clubs/$CLUB_ID")).contains(RESTRICTED_CLUB_NAME))
+        }
+    }
+
+    @Test fun restrictedClubInvitationSharesNeutralIdentityThroughActualNativeIntent() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val shared = AtomicReference<Intent?>()
+        val monitor = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                if (intent.action != Intent.ACTION_CHOOSER) return null
+                @Suppress("DEPRECATION")
+                val send = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                if (send?.action != Intent.ACTION_SEND) return null
+                shared.set(Intent(send))
+                // Observe the production chooser payload without sending to an external recipient.
+                return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+            }
+        }
+        instrumentation.addMonitor(monitor)
+        try {
+            withRootApp(AppTab.Clubs) { fixture, vm ->
+                fixture.respond("GET", "/v1/clubs/$CLUB_ID", body = restrictedClubResponse(fixture, vm))
+                val invitationPath = "/v1/clubs/$CLUB_ID/invitations"
+                val shareURL = "https://bookclub.example/invite/restricted-identity-proof"
+                fixture.respond("POST", invitationPath, code = 201, body = """{"invitation":{"id":"invite-restricted-1","clubId":"$CLUB_ID","creatorMembershipId":"membership-1","acceptedMembershipId":null,"expiresAt":"2026-11-01T12:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-10-26T12:00:00Z","status":"open"},"token":"restricted-identity-proof-token","shareUrl":"$shareURL"}""")
+                compose.runOnIdle { vm.openDetail(AppRoute.Club(CLUB_ID)) }
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("club.invite.open").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("club.invite.open").performClick()
+                compose.onNodeWithText(copy.text("clubInviteCreate", language)).performScrollTo().performClick()
+                compose.waitUntil(10_000) { fixture.requestCount("POST", invitationPath) == 1 }
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithText(copy.text("clubInviteShare", language)).fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText(copy.text("clubInviteShare", language)).performScrollTo().performClick()
+                compose.waitUntil(10_000) { shared.get() != null }
+                val send = requireNotNull(shared.get())
+                assertEquals("text/plain", send.type)
+                assertEquals("Bookclub invite for Club unavailable", send.getStringExtra(Intent.EXTRA_SUBJECT))
+                assertEquals("Join Club unavailable on Bookclub.\n$shareURL", send.getStringExtra(Intent.EXTRA_TEXT))
+                assertEquals(1, fixture.requestCount("POST", invitationPath))
+            }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+        }
+    }
+
+    private fun restrictedClubResponse(fixture: ReadingFixture, vm: SessionViewModel): String {
+        val fields = Json.parseToJsonElement(clubResponse(fixture, vm)).jsonObject.toMutableMap()
+        fields["name"] = JsonPrimitive(RESTRICTED_CLUB_NAME)
+        fields["isRestricted"] = JsonPrimitive(true)
+        return JsonObject(fields).toString()
     }
 
     private fun assertSignedOutAndCannotRestore(fixture: ReadingFixture, vm: SessionViewModel) {

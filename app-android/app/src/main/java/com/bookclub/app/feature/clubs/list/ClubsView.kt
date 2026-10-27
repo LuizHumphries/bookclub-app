@@ -94,7 +94,7 @@ internal fun ClubsView(store: LibraryStore, invitationCoordinator: AppLinkCoordi
                         invitationCoordinator.releaseManualPresentationForAuthentication(); onRequiresAuthentication()
                     }, onEntered = { club ->
                         invitationCoordinator.endManualPresentation()
-                        toasts.show(copy.text("clubJoinedToast", parameters = mapOf("clubName" to club.name)))
+                        toasts.show(copy.text("clubJoinedToast", parameters = mapOf("clubName" to club.visibleName(copy.text("clubRestrictedFallback")))))
                         onEntered(club)
                     })
             }

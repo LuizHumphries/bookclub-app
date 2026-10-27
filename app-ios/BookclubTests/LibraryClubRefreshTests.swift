@@ -50,6 +50,42 @@ final class LibraryClubRefreshTests: XCTestCase {
         )
     }
 
+    func testFreshRestrictedClubDetailHidesStaleSummaryFromAudienceOptions() async throws {
+        let fixture = makeFixture(scenario: .rating)
+        fixture.clubService.forgetSnapshot(for: fixture.clubID)
+        let sentinel = "Private Club Identity Sentinel"
+        let script = RefreshScript(
+            fixture: fixture,
+            restrictedClubDetail: true,
+            clubName: sentinel
+        )
+        install(script)
+        defer { clearHandlers() }
+
+        let didLoadSummaries = await fixture.store.reloadClubs()
+        XCTAssertTrue(didLoadSummaries)
+        XCTAssertEqual(fixture.store.clubs.first?.name, sentinel)
+        XCTAssertEqual(fixture.store.clubs.first?.isRestricted, false)
+        script.resetPaths()
+
+        let annotationOptionsWhileRestricted = await fixture.store.annotationAudienceOptions(for: fixture.book)
+        let reactionOptionsWhileRestricted = try await fixture.store.pageReactionAudienceOptions(for: fixture.book)
+
+        XCTAssertTrue(annotationOptionsWhileRestricted.isEmpty)
+        XCTAssertTrue(reactionOptionsWhileRestricted.isEmpty)
+        XCTAssertTrue(script.paths.contains("/v1/clubs/\(fixture.clubID)"))
+        XCTAssertEqual(fixture.store.clubs.first?.name, sentinel)
+
+        script.setDetailRestricted(false)
+        let annotationOptionsAfterRestrictionLifts = await fixture.store.annotationAudienceOptions(for: fixture.book)
+        let reactionOptionsAfterRestrictionLifts = try await fixture.store.pageReactionAudienceOptions(for: fixture.book)
+
+        XCTAssertEqual(annotationOptionsAfterRestrictionLifts.map(\.clubBookID), ["club-book-1"])
+        XCTAssertEqual(annotationOptionsAfterRestrictionLifts.map(\.clubName), [sentinel])
+        XCTAssertEqual(reactionOptionsAfterRestrictionLifts.map(\.clubBookID), ["club-book-1"])
+        XCTAssertEqual(reactionOptionsAfterRestrictionLifts.map(\.clubName), [sentinel])
+    }
+
     func testAcceptedPersonalMutationWinsOverReloadThatStartedBeforeIt() async throws {
         let fixture = makeFixture(scenario: .rating)
         let gate = RequestGate()
@@ -373,12 +409,33 @@ final class LibraryClubRefreshTests: XCTestCase {
 private final class RefreshScript: @unchecked Sendable {
     private let fixture: LibraryClubRefreshTests.Fixture
     private let failReadings: Bool
+    private let clubName: String
+    private var restrictedClubDetail: Bool
     private let lock = NSLock()
     private var recordedPaths: [String] = []
 
-    init(fixture: LibraryClubRefreshTests.Fixture, failReadings: Bool = false) {
+    init(
+        fixture: LibraryClubRefreshTests.Fixture,
+        failReadings: Bool = false,
+        restrictedClubDetail: Bool = false,
+        clubName: String = "Readers"
+    ) {
         self.fixture = fixture
         self.failReadings = failReadings
+        self.restrictedClubDetail = restrictedClubDetail
+        self.clubName = clubName
+    }
+
+    func setDetailRestricted(_ restricted: Bool) {
+        lock.lock()
+        restrictedClubDetail = restricted
+        lock.unlock()
+    }
+
+    private var isDetailRestricted: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return restrictedClubDetail
     }
 
     var paths: [String] {
@@ -522,7 +579,7 @@ private final class RefreshScript: @unchecked Sendable {
     private func clubJSON(clubID: String) -> Data {
         jsonData([
             "id": clubID,
-            "name": "Readers",
+            "name": clubName,
             "description": NSNull(),
             "image": NSNull(),
             "state": "open",
@@ -543,7 +600,7 @@ private final class RefreshScript: @unchecked Sendable {
                 "updatedAt": "2026-09-01T00:00:00Z"
             ],
             "availableActions": [],
-            "isRestricted": false
+            "isRestricted": isDetailRestricted
         ])
     }
 
@@ -556,6 +613,9 @@ private final class RefreshScript: @unchecked Sendable {
         guard var club = jsonObject(clubJSON(clubID: clubID)) as? [String: Any] else {
             return Data("{}".utf8)
         }
+        // The list projection is intentionally stale: it still advertises an unrestricted
+        // raw identity while a later detail response carries the current restriction.
+        club["isRestricted"] = false
         club["summary"] = [
             "memberCount": 1,
             "bookCount": 1,

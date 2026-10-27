@@ -103,7 +103,7 @@ fun UserBookView(
         PersonalBookHeader(
             entry = entry,
             namespace = namespace,
-            clubName = connectedClub?.name,
+            clubName = connectedClub?.visibleName(featureCopy.text("clubRestrictedFallback")),
             hasPendingCompletionCorrection = store.hasPendingCompletionCorrection(bookID),
             copy = featureCopy,
             language = language,

@@ -210,7 +210,7 @@ extension AppShellView {
                         authService.expireSessionForAuthentication()
                     }
                 ) { club in
-                    toasts.show(copy.clubJoinedToast(club.name))
+                    toasts.show(copy.clubJoinedToast(club.visibleName(restrictedFallback: copy.clubRestrictedFallback)))
                     navigation.allowClubInvitation(club.id)
                     navigate(.club(club.id))
                 }

@@ -106,6 +106,7 @@ extension LibraryStore {
             }
 
             guard let snapshot = try? await clubService.fetchSnapshot(for: summary.id),
+                  !snapshot.club.isRestricted,
                   snapshot.club.state == .open,
                   snapshot.club.viewerMembership?.state == "active",
                   let clubBook = snapshot.books.first(where: {
@@ -141,7 +142,8 @@ extension LibraryStore {
         for summary in clubs where !summary.isRestricted {
             guard summary.bookConnections.contains(where: { $0.matches(book) }) else { continue }
             let snapshot = try await clubService.fetchSnapshot(for: summary.id)
-            guard snapshot.club.state == .open,
+            guard !snapshot.club.isRestricted,
+                  snapshot.club.state == .open,
                   snapshot.club.viewerMembership?.state == "active" else { continue }
             guard let clubBook = snapshot.books.first(where: {
                 $0.book.id == book.id ||

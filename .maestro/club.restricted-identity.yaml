@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript: ../scripts/maestro/fixture-restricted-club.js
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.clubs
+- extendedWaitUntil:
+    visible: "Club unavailable"
+    timeout: 10000
+- assertNotVisible: "Private Club Identity Sentinel"
+- tapOn: "Club unavailable"
+- extendedWaitUntil:
+    visible: "Club actions"
+    timeout: 10000
+- tapOn: "Club actions"
+- tapOn: "Close club"
+- assertVisible: "Close Club unavailable?"
+- assertNotVisible: "Private Club Identity Sentinel"

@@ -13,7 +13,7 @@ struct ClubRow: View {
     @State private var joinScale: CGFloat = 1
 
     private var displayName: String {
-        club.isRestricted ? copy.clubRestrictedFallback : club.name
+        club.visibleName(restrictedFallback: copy.clubRestrictedFallback)
     }
 
     private var stateLabel: String {

@@ -186,8 +186,11 @@ class AndroidPendingMutationJournal(
         val encoded = dataStore?.read()?.toString(Charsets.UTF_8) ?: return mutableListOf()
         return runCatching {
             val root = json.parseToJsonElement(encoded).jsonObject
-            // Version 2 only retained digests and cannot safely reconstruct retry payloads.
-            require(root.getValue("version").jsonPrimitive.int == JOURNAL_VERSION)
+            // The previous Android writer defaulted version to 3. Its Json encoder omitted
+            // default-valued fields, so those valid version-3 documents have no version key.
+            // Version 2 retained only digests and cannot safely reconstruct retry payloads.
+            val storedVersion = root["version"]?.jsonPrimitive?.int ?: JOURNAL_VERSION
+            require(storedVersion == JOURNAL_VERSION)
             root["entries"]?.jsonArray.orEmpty().mapNotNull { element ->
                 runCatching {
                     json.decodeFromJsonElement<PendingMutationJournalEntry>(element)
@@ -228,7 +231,7 @@ class AndroidPendingMutationJournal(
                 } else {
                     val newestReplacement = retained.lastOrNull {
                             it.accountID == entry.accountID &&
-                            it.operation == "reading.correction.create" &&
+                            it.operation in CORRECTION_REPLACEMENT_OPERATIONS &&
                             it.target == bookID
                     }
                     newestReplacement == null || newestReplacement.phase !in setOf(
@@ -273,7 +276,7 @@ class AndroidPendingMutationJournal(
     )
 
     private fun PendingMutationJournalEntry.correctionBookID(): String? = when (operation) {
-        "reading.correction.create" -> target
+        in CORRECTION_REPLACEMENT_OPERATIONS -> target
         "reading.correction.delete" -> payload
         else -> null
     }
@@ -293,6 +296,10 @@ class AndroidPendingMutationJournal(
         const val DEFAULT_MAX_ENTRIES = 64
         const val JOURNAL_VERSION = 3
         const val MAX_AGE_MILLIS = 3 * 24 * 60 * 60 * 1000L
+        val CORRECTION_REPLACEMENT_OPERATIONS = setOf(
+            "reading.correction.create",
+            "reading.correction.start",
+        )
     }
 }
 

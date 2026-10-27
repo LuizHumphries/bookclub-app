@@ -19,7 +19,7 @@ internal fun ClubSettingsSheets(club: APIClub, service: ClubService, copy: Bookc
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
         CompositionLocalProvider(LocalDismiss provides { isShowingDelete.value = false }) {
-            ClubDeleteSheet(club.id, club.name, service, copy, canDelete, onDeleted)
+            ClubDeleteSheet(club.id, club.visibleName(copy.text("clubRestrictedFallback")), service, copy, canDelete, onDeleted)
         }
     }
     if (isShowingRulesInfo.value) ModalBottomSheet(onDismissRequest = { isShowingRulesInfo.value = false },

@@ -350,6 +350,51 @@ class LibraryStoreTests : ProductRepositoryTestBase() {
         }
     }
 
+    @Test
+    fun freshlyRestrictedClubCannotReuseAnUnrestrictedSummaryNameInAudienceOptions() = runBlocking {
+        val restricted = java.util.concurrent.atomic.AtomicBoolean(true)
+        val name = "Private Club Identity Sentinel"
+        val membership = """{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-01-01T00:00:00Z","blockedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","availableActions":[]}"""
+        fun club(isRestricted: Boolean) = """{"id":"club-1","name":"$name","description":null,"avatarPreset":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","viewerMembership":$membership,"availableActions":[],"isRestricted":$isRestricted}"""
+        val oldSummary = club(false).dropLast(1) + """, "summary":{"memberCount":1,"bookCount":1,"bookConnections":[{"bookId":"$BookID","externalId":"isbn-1","hasViewerReading":true}],"viewerReading":null}}"""
+        dispatch { request ->
+            when (request.method to request.url.encodedPath) {
+                "GET" to "/v1/clubs" -> ok("[$oldSummary]")
+                "GET" to "/v1/clubs/club-1" -> ok(club(restricted.get()))
+                "GET" to "/v1/clubs/club-1/memberships" -> ok("""{"memberships":[$membership],"policy":{"maxMembershipsPerClub":5,"totalMemberships":1}}""")
+                "GET" to "/v1/clubs/club-1/club-books" -> ok("""{"clubBooks":[{"id":"club-book-1","clubId":"club-1","state":"available","book":{"id":"$BookID","source":"google_books","externalId":"isbn-1","title":"Test book"}}],"policy":{"maxAvailableClubBooks":5,"availableClubBooks":1},"page":1,"limit":100,"hasNextPage":false}""")
+                "GET" to "/v1/clubs/club-1/readings" -> ok("""{"readings":[]}""")
+                else -> error("Unexpected request ${request.method} ${request.url.encodedPath}")
+            }
+        }
+        credentials.write(CredentialKey.SessionToken, "test-session")
+        val clubService = com.bookclub.app.feature.clubs.services.ClubService(ApiClient(server.url("/"), OkHttpClient(), credentials))
+        val scope = scope()
+        val store = LibraryStore(clubService = clubService, scope = scope, accountID = "reader-1")
+        val book = userBook().book
+        try {
+            assertTrue(store.reloadClubs())
+            assertFalse(store.clubs.single().isRestricted)
+            assertEquals(name, store.clubs.single().name)
+            val loaders: List<suspend () -> List<com.bookclub.app.feature.clubs.models.ClubBookAudienceOption>> = listOf(
+                { store.annotationAudienceOptions(book) },
+                { store.pageReactionAudienceOptions(book) },
+            )
+            for (load in loaders) {
+                assertTrue("A newer restricted detail must override the stale unrestricted list identity", load().isEmpty())
+            }
+            restricted.set(false)
+            for (load in loaders) {
+                val option = load().single()
+                assertEquals("club-book-1", option.clubBookID)
+                assertEquals(name, option.clubName)
+            }
+            assertEquals("The read-only restriction must not rewrite the cached source name", name, store.clubs.single().name)
+        } finally {
+            scope.cancel()
+        }
+    }
+
     private fun service(): UserBookService {
         credentials.write(CredentialKey.SessionToken, "test-session")
         return UserBookService(ApiClient(server.url("/"), OkHttpClient(), credentials))

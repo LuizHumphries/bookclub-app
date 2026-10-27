@@ -23,7 +23,7 @@ import com.bookclub.app.ui.theme.*
 @Composable
 internal fun ClubPaceCard(club: ClubSummary, copy: BookclubCopy, onOpen: () -> Unit, onRequestReopen: () -> Unit) {
     val content = HomeClubCardContent.resolve(club)
-    val name = if (club.isRestricted) copy.text("clubRestrictedFallback") else club.name
+    val name = club.visibleName(copy.text("clubRestrictedFallback"))
     val press = rememberBookclubPressIndication(RectangleShape, null, null)
     BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
         Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, press, role = Role.Button, onClick = onOpen)

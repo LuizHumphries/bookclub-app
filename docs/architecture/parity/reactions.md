@@ -18,6 +18,8 @@ modifiers.
 
 `ReactionsView` takes `route`, `store`, `service`, optional viewer identity, optional initial Club snapshot/feed data, expanded section IDs, and the initial Club-load switch on both platforms. Compose retains the model for the route lifetime and binds `BookclubCopy`, `BookclubToastCenter`, and native dismiss through composition locals.
 
+The route model projects a restricted Club snapshot through the same localized `APIClub.visibleName(restrictedFallback:)` policy as Club detail. The header consumes that model value directly. Audience eligibility rejects a newly restricted detail even when the list summary was cached before restriction; raw names remain available to transport and authorized editing. Native rendering/share-payload proof is recorded with the integration evidence rather than inferred from the source inventory.
+
 ## Props
 
 Paired feature leaves keep the same inputs and actions. Compose uses `LazyListScope` extensions to place the same controls/feed sections in the page; this is the list-building adapter for SwiftUI's view composition. The screen's local copy/environment values are adapted to the paired `BookclubCopy` model binding.

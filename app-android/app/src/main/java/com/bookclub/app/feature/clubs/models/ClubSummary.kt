@@ -36,4 +36,6 @@ class ClubSummary(
     override fun equals(other: Any?): Boolean = other is ClubSummary && other.id == id && other.name == name && other.memberCount == memberCount && other.isOwner == isOwner && other.reading == reading && other.description == description && other.bookCount == bookCount && other.bookConnections == bookConnections && other.state == state && other.canReopen == canReopen && other.isRestricted == isRestricted && other.avatarPreset == avatarPreset
     override fun hashCode(): Int = listOf(id, name, memberCount, isOwner, reading, description, bookCount, bookConnections, state, canReopen, isRestricted, avatarPreset).hashCode()
 
+    /** Localized read-only identity; never use this value in mutation payloads. */
+    fun visibleName(restrictedFallback: String): String = if (isRestricted) restrictedFallback else name
 }

@@ -40,11 +40,11 @@ internal fun ClubManagementSheets(club: APIClub, service: ClubService, copy: Boo
                 LocalBookclubSheetDismissAllowed provides childDismissAllowed, content = content)
         }
     }
-    sheet(isShowingInvite) { ClubInviteSheet(club.id, club.name, service, capabilities.allowsMutation(capabilities.canInvite)) }
+    sheet(isShowingInvite) { ClubInviteSheet(club.id, club.visibleName(copy.text("clubRestrictedFallback")), service, capabilities.allowsMutation(capabilities.canInvite)) }
     sheet(isShowingSettings) { ClubSettingsView(club, service, onSettingsSaved, onInvitationsClubUpdated, onClubDeleted) }
-    sheet(isShowingClose, !lifecycle.isWorking) { ClubCloseSheet(club.name, copy, lifecycle.phase, lifecycle.failure,
+    sheet(isShowingClose, !lifecycle.isWorking) { ClubCloseSheet(club.visibleName(copy.text("clubRestrictedFallback")), copy, lifecycle.phase, lifecycle.failure,
         onConfirm = { lifecycle.confirmClose() }, onRetry = { lifecycle.retry() }, onCancel = { lifecycle.cancel(); isShowingClose.value = false }) }
-    sheet(isShowingDelete) { ClubDeleteSheet(club.id, club.name, service, copy, capabilities.allowsMutation(capabilities.canDeleteClub), onClubDeleted) }
+    sheet(isShowingDelete) { ClubDeleteSheet(club.id, club.visibleName(copy.text("clubRestrictedFallback")), service, copy, capabilities.allowsMutation(capabilities.canDeleteClub), onClubDeleted) }
     sheet(isShowingOwnershipTransfer, ownershipTransferCoordinator?.canDismiss != false, onOwnershipTransferDismissed) {
         ownershipTransferCoordinator?.let { ClubOwnershipTransferView(it, copy) }
     }

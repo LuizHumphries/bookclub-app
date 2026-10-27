@@ -166,6 +166,6 @@ internal fun SharedReadingModel.presentCompletion(round: APISharedReadingRound) 
     if (round.state != SharedReadingRoundState.Finalized || round.id in celebratedRoundIDs || !isCurrentSession()) return
     celebratedRoundIDs += round.id
     val title = displayedBooks.firstOrNull { it.id == round.clubBookId }?.book?.title ?: copy.text("sharedReadingBookFallback")
-    val clubName = club?.takeUnless { it.isRestricted }?.name ?: copy.text("clubRestrictedFallback")
+    val clubName = club?.visibleName(copy.text("clubRestrictedFallback")) ?: copy.text("clubRestrictedFallback")
     sharedReadingCompletion = SharedReadingCompletion(clubName, title, formattedDate(round.finalizedAt ?: round.deadlineAt))
 }

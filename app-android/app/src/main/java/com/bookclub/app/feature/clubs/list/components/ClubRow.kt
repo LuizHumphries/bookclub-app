@@ -69,7 +69,7 @@ internal fun ClubRow(
     val viewerBook = club.reading
     val members = club.memberCount
     val bookCount = club.bookCount
-    val displayName = if (club.isRestricted) copy.text("clubRestrictedFallback") else club.name
+    val displayName = club.visibleName(copy.text("clubRestrictedFallback"))
     BookclubCard(
         modifier = Modifier.graphicsLayer {
             scaleX = joinScale.value

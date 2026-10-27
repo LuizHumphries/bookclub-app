@@ -12,7 +12,7 @@ struct ClubPaceCard: View {
     }
 
     private var displayName: String {
-        club.isRestricted ? copy.clubRestrictedFallback : club.name
+        club.visibleName(restrictedFallback: copy.clubRestrictedFallback)
     }
 
     var body: some View {

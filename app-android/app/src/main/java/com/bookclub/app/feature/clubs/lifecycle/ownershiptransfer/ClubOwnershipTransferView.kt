@@ -90,7 +90,7 @@ internal fun ClubOwnershipTransferView(coordinator: ClubOwnershipTransferCoordin
         ModalBottomSheet(onDismissRequest = { if (coordinator.cancelConfirmation()) isShowingConfirmation = false }) {
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
-            ClubOwnershipTransferConfirmationSheet(coordinator.club.name, state.candidate, state.policy, copy, coordinator.pendingMutationID != null,
+            ClubOwnershipTransferConfirmationSheet(coordinator.club.visibleName(copy.text("clubRestrictedFallback")), state.candidate, state.policy, copy, coordinator.pendingMutationID != null,
                 confirm = { scope.launch { coordinator.confirm() } }, cancel = { coordinator.cancelConfirmation(); isShowingConfirmation = false })
         }
     }

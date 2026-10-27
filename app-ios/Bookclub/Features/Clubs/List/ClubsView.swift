@@ -116,7 +116,7 @@ struct ClubsView: View {
                 }
             ) { club in
                 invitationCoordinator.endManualPresentation()
-                toasts.show(copy.clubJoinedToast(club.name))
+                toasts.show(copy.clubJoinedToast(club.visibleName(restrictedFallback: copy.clubRestrictedFallback)))
                 onEntered(club)
             }
             .onAppear { invitationCoordinator.beginManualPresentation() }

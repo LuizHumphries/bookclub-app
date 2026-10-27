@@ -19,4 +19,7 @@ data class APIClub(
     val viewerMembership: APIClubMembership? = null,
     val availableActions: List<ClubAction> = emptyList(),
     val isRestricted: Boolean = false,
-)
+) {
+    /** Localized read-only identity; never use this value in mutation payloads. */
+    fun visibleName(restrictedFallback: String): String = if (isRestricted) restrictedFallback else name
+}

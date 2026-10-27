@@ -27,7 +27,7 @@ struct ClubManagementSheets: ViewModifier {
             .sheet(isPresented: $isShowingInvite) {
                 ClubInviteSheet(
                     clubID: club.id,
-                    clubName: club.name,
+                    clubName: club.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                     service: service,
                     canIssueInvitation: capabilities.allowsMutation(capabilities.canInvite)
                 )
@@ -43,7 +43,7 @@ struct ClubManagementSheets: ViewModifier {
             }
             .sheet(isPresented: $isShowingClose) {
                 ClubCloseSheet(
-                    clubName: club.name,
+                    clubName: club.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                     copy: copy,
                     phase: lifecycle.phase,
                     failure: lifecycle.failure,
@@ -62,7 +62,7 @@ struct ClubManagementSheets: ViewModifier {
             .sheet(isPresented: $isShowingDelete) {
                 ClubDeleteSheet(
                     clubID: club.id,
-                    clubName: club.name,
+                    clubName: club.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                     service: service,
                     copy: copy,
                     canDelete: capabilities.allowsMutation(capabilities.canDeleteClub),

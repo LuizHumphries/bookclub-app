@@ -152,7 +152,7 @@ internal class ReactionsModel(
 
     val activeClubSnapshot: ClubSnapshot? get() = clubSnapshot
     val activeClubAnnotations: List<APIClubBookAnnotation> get() = clubAnnotations
-    val clubName: String? get() = clubSnapshot?.club?.name ?: selectedClub?.clubName
+    val clubName: String? get() = clubSnapshot?.club?.visibleName(text("clubRestrictedFallback")) ?: selectedClub?.clubName
     val ownerActionsError: String? get() = if (ownerActionsLoadFailed) {
         text("reactionsLoadFailed")
     } else null

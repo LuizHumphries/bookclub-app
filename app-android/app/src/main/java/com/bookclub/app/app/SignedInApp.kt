@@ -323,7 +323,7 @@ internal fun SignedInApp(
                         invitationCoordinator = invitationCoordinator, onCancelled = dismiss,
                         onRequiresAuthentication = { invitationCoordinator.preserveInvitationForAuthentication(); auth.expireSessionForAuthentication() },
                         onEntered = { club -> if (auth.currentUser?.id == invitationAccountID && auth.sessionGeneration == invitationSession) {
-                            toasts.show(copy.text("clubJoinedToast", language, parameters = mapOf("clubName" to club.name)))
+                            toasts.show(copy.text("clubJoinedToast", language, parameters = mapOf("clubName" to club.visibleName(copy.text("clubRestrictedFallback", language)))))
                             navigation.allowClubInvitation(club.id)
                             navigation.navigate(com.bookclub.app.feature.home.HomeRoute.Club(club.id))
                         } })

@@ -632,6 +632,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
             STATE.reset()
             self._write(204)
             return
+        if path == "/__fixture/restricted-club":
+            with STATE.lock:
+                STATE.clubs[0].update({"name": "Private Club Identity Sentinel", "isRestricted": True})
+            self._write(204)
+            return
         if path == "/__fixture/perks":
             body = self._json_body()
             with STATE.lock:

@@ -25,7 +25,7 @@ internal fun ClubLeaveSheetModifier(club: APIClub?, copy: BookclubCopy, coordina
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !coordinator.requiresExplicitResolution })) {
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
-            ClubLeaveSheet(club.name, copy, coordinator.phase, coordinator.failure, coordinator.requiresExplicitResolution,
+            ClubLeaveSheet(club.visibleName(copy.text("clubRestrictedFallback")), copy, coordinator.phase, coordinator.failure, coordinator.requiresExplicitResolution,
                 onConfirm = { coordinator.confirm() }, onRetry = { coordinator.retry() }, onCancel = onCancel)
         }
     }

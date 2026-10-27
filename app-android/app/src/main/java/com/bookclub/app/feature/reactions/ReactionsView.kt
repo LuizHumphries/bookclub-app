@@ -167,7 +167,7 @@ fun ReactionsView(
         val bookTitle = entry?.book?.title
             ?: model.activeClubBook?.book?.title
             ?: copy.text("reactionsBookLoading", language)
-        val clubIdentity = if (hasClubChoice) model.clubName ?: selectedClub?.clubName ?: copy.text("reactionsClub", language) else null
+        val clubIdentity = if (hasClubChoice) model.clubName ?: copy.text("reactionsClub", language) else null
         reactionsControlsItem(
             copy = copy,
             language = language,

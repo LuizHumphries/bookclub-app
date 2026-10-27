@@ -95,4 +95,9 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
             avatarPreset: apiClub.avatarPreset
         )
     }
+
+    /// Localized read-only identity; never use this value in mutation payloads.
+    func visibleName(restrictedFallback: String) -> String {
+        isRestricted ? restrictedFallback : name
+    }
 }

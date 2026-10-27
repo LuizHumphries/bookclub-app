@@ -28,7 +28,7 @@ struct ClubVaultCoordinatorSheets: ViewModifier {
                    let currentClub = club {
                     ClubReadingWithdrawalSheet(
                         bookTitle: currentBook.book.title,
-                        clubName: currentClub.name,
+                        clubName: currentClub.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                         copy: copy,
                         phase: coordinator.phase,
                         failure: coordinator.failure,
@@ -61,7 +61,7 @@ struct ClubVaultCoordinatorSheets: ViewModifier {
                    let currentClub = club {
                     ClubBookManagementSheet(
                         bookTitle: currentBook.book.title,
-                        clubName: currentClub.name,
+                        clubName: currentClub.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                         copy: copy,
                         intent: coordinator.intent,
                         phase: coordinator.phase,
