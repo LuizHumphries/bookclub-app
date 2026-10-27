@@ -44,6 +44,10 @@ internal fun ReactionsDialogs(
     onJumpDialogOpenChange: (Boolean) -> Unit,
     onExactPageChange: (Long?) -> Unit,
 ) {
+    if ((pageComposer.open && (pageReactionTarget.isOwner || pageReactionTarget.isClub)) ||
+        clubPickerOpen || pageAudienceTarget != null || pageDeleteTarget != null || jumpDialogOpen) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+    }
     if (pageComposer.open && (pageReactionTarget.isOwner || pageReactionTarget.isClub)) {
         PageReactionComposerDialog(
             pageCount = reactionBookPageCount,

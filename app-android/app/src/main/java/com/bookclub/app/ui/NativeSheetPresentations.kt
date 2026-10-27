@@ -13,7 +13,7 @@ internal class NativeSheetPresentations {
 
 internal val LocalNativeSheetPresentations = staticCompositionLocalOf<NativeSheetPresentations?> { null }
 
-/** Called inside a native sheet's content, so disposal releases only that window's claim. */
+/** Registers a native presentation until its owning content leaves composition. */
 @Composable
 internal fun NativeSheetPresentationEffect() {
     val presentations = LocalNativeSheetPresentations.current

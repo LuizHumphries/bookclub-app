@@ -145,6 +145,7 @@ internal fun AccountDataExportGroup(
     }
 
     if (chooseFormat) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
         AlertDialog(
             onDismissRequest = { chooseFormat = false },
             title = { Text(copy.text("accountExportChooseFormatTitle")) },

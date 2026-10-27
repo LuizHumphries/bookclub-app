@@ -18,6 +18,7 @@ import com.bookclub.app.ui.theme.*
 internal fun ClubVaultConfirmations(copy: BookclubCopy, isShowingFinish: MutableState<Boolean>, isShowingGrace: MutableState<Boolean>,
     onFinish: () -> Unit, onExtendGrace: () -> Unit, content: @Composable () -> Unit) {
     content()
+    if (isShowingFinish.value || isShowingGrace.value) NativeSheetPresentationEffect()
     if (isShowingFinish.value) AlertDialog(onDismissRequest = { isShowingFinish.value = false },
         title = { Text(copy.text("clubBookFinishConfirm")) }, text = { Text(copy.text("clubBookFinishBody")) },
         confirmButton = { TextButton(onClick = { isShowingFinish.value = false; onFinish() }) { Text(copy.text("clubBookFinishConfirm"), color = BookclubThemeValues.colors.error) } },

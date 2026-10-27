@@ -259,6 +259,7 @@ fun LibraryView(
     }
 
     failedPlannedYearBookId?.let { id ->
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
         val dismissAlert = {
             failedPlannedYearBookId = null
         }

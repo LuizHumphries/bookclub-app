@@ -21,6 +21,7 @@ internal fun SharedReadingCompletionCelebration(
     copy: BookclubCopy,
     onDismiss: () -> Unit,
 ) {
+    com.bookclub.app.ui.NativeSheetPresentationEffect()
     Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
         Box(
             Modifier

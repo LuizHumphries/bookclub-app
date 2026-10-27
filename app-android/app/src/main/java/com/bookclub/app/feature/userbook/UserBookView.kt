@@ -253,6 +253,11 @@ fun UserBookView(
         }
     }
 
+    if (model.isConfirmingReviewDelete || model.isConfirmingDidNotFinish ||
+        model.isConfirmingReadingDelete || model.isConfirmingRemove) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+    }
+
     if (model.isConfirmingReviewDelete) {
         PersonalBookDeleteReviewDialog(
             isWorking = model.isWorking,

@@ -70,3 +70,5 @@ The collection counter clears its child text semantics and supplies the source's
 ## Shell dismissal callbacks
 
 Award View all replaces the native path with the single Badges destination after the visible batch exits, matching AppShellView.dismissBadgeAward. Back returns to the source tab root rather than the old book/Club route. The native dismissal worker observes resumed state explicitly: a retained exit task that finishes while the Activity is paused must advance the queue and honor View all after resume. Existing account/session callback fences and the exact presented-ID batch remain in place. Native full-BookclubApp tests cover both callbacks through actual server badge/seen responses and the Activity lifecycle; execution and controlled regression proof are pending the final artifact.
+
+The award waits for open feature dialogs and sheets to close before appearing or acknowledging the badge. Android registers those presentations with the native presentation gate; iOS checks the presented controller.

@@ -264,6 +264,34 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         }
     }
 
+    @Test fun awardWaitsUntilTheRemoveBookConfirmationCloses() {
+        withLibrary { fixture, vm ->
+            openBookAndWaitForExit(vm)
+            compose.onNodeWithContentDescription(copy.text("bookMoreActions", language)).performClick()
+            compose.onNodeWithText(copy.text("bookRemove", language)).performClick()
+            compose.onNodeWithText(copy.text("bookRemoveTitle", language)).assertIsDisplayed()
+
+            fixture.respond("GET", "/v1/badges", body = """{"items":[{"id":"first_book_added","family":"first_events","title":"First book added","description":"Add your first book to your library.","threshold":null,"earnedAt":"2026-10-08T12:00:00Z","seenAt":null}],"families":[]}""")
+            fixture.respond("POST", "/v1/badges/first_book_added/seen", body = """{"id":"first_book_added","seenAt":"2026-10-08T12:01:00Z"}""")
+            compose.runOnUiThread { vm.loadBadges(force = true) }
+            compose.waitUntil(10_000) { vm.badgesStore.isAwardPresented }
+            compose.mainClock.advanceTimeBy(500)
+            compose.waitForIdle()
+
+            compose.onNodeWithText(copy.text("bookRemoveTitle", language)).assertIsDisplayed()
+            compose.onNode(hasText(copy.text("badgeAwardViewAll", language)) and hasClickAction()).assertDoesNotExist()
+            assertEquals(0, fixture.requestCount("POST", "/v1/badges/first_book_added/seen"))
+
+            compose.onNodeWithText(copy.text("bookCancel", language)).performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText(copy.text("badgeAwardViewAll", language)) and hasClickAction())
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNode(hasText(copy.text("badgeAwardViewAll", language)) and hasClickAction()).assertIsDisplayed()
+            compose.waitUntil(10_000) { fixture.requestCount("POST", "/v1/badges/first_book_added/seen") == 1 }
+        }
+    }
+
     @Test fun awardDismissalCompletingWhilePausedAdvancesOnResume() {
         withLibrary { fixture, vm ->
             showAward(fixture, vm)

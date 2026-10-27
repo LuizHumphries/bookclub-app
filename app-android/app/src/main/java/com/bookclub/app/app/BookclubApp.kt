@@ -137,6 +137,7 @@ internal fun BookclubApp(
                 else -> SignedOutFlow(state, copy, actions, legalAccess)
             }
             if (libraryState.mutationReconciliationRequired) {
+                com.bookclub.app.ui.NativeSheetPresentationEffect()
                 AlertDialog(
                     onDismissRequest = actions.dismissMutationReconciliation,
                     title = { Text(copy.text("mutationReconciliationTitle", state.language)) },
