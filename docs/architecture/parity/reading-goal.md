@@ -105,7 +105,7 @@ Android obtains language from its copy environment, as iOS does from SwiftUI's e
 - `home.reading-goal.card`: one accessible button with count and pace in one sentence.
 - `reading-goal.year`, `.year.previous`, `.year.next`: selected year and bounded navigation.
 - `reading-goal.edit`: edit appears only for editable years; the card exposes count and current status together.
-- `reading-goal.books`, `reading-goal.tab.to-read`, and `reading-goal.tab.read`: one section with accessible completion filters.
+- `reading-goal.books`, `reading-goal.tab.to-read`, and `reading-goal.tab.read`: one section with accessible completion filters. iOS attaches the section identifier to its header so it does not override the tab identifiers.
 - `reading-goal.edit`, `.book.<id>`, `.books.save`: accessible selection and save.
 - `book.planned-year`: localized section title and current planned year/action as value.
 

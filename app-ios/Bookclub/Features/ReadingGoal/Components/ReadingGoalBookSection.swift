@@ -15,6 +15,7 @@ struct ReadingGoalBookSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubSectionHeader(title: copy.readingGoalSelectedBooks)
+                .accessibilityIdentifier("reading-goal.books")
             Text(copy.readingGoalSelectionHint)
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -41,7 +42,6 @@ struct ReadingGoalBookSection: View {
                 }
             }
         }
-        .accessibilityIdentifier("reading-goal.books")
     }
 
     private func row(_ book: ReadingGoalBook) -> some View {
