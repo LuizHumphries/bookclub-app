@@ -58,36 +58,10 @@ struct ReadingGoalView: View {
             )
 
             if snapshot.hasGoal {
-                Text(copy.readingGoalSelectionHint)
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
                 ReadingGoalBookSection(
-                    title: copy.readingGoalSelectedBooks,
-                    emptyText: copy.readingGoalNoSelectedBooks,
-                    items: (snapshot.goalBooks ?? []).map {
-                        .init(id: $0.id, bookID: $0.userBookId, title: $0.title, coverURL: $0.coverURL)
-                    },
-                    hasNextPage: false, isLoadingMore: false, copy: copy,
-                    identifier: "reading-goal.selected", onOpen: onOpenBook, onShowMore: {}
+                    books: snapshot.goalBooks ?? [], copy: copy, onOpen: onOpenBook
                 )
             }
-
-            ReadingGoalBookSection(
-                title: copy.readingGoalReadIn(snapshot.year),
-                emptyText: copy.readingGoalNoFinished(snapshot.year),
-                items: snapshot.finishedBooks.items.map {
-                    .init(id: $0.id, bookID: $0.userBookId, title: $0.title, coverURL: $0.coverURL)
-                },
-                hasNextPage: snapshot.finishedBooks.hasNextPage,
-                isLoadingMore: store.loadingMoreYears.contains(snapshot.year),
-                copy: copy,
-                identifier: "reading-goal.finished",
-                onOpen: onOpenBook,
-                onShowMore: { Task { await store.loadMore(year: snapshot.year, list: .finished) } }
-            )
-
-
         } else if store.selectedFailed {
             BookclubEmptyState(
                 title: copy.readingGoalTitle,

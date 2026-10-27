@@ -13,12 +13,12 @@ data class ReadingGoalSnapshot(
     val pace: ReadingGoalPace? = null,
     val reachedAt: String? = null,
     val plannedAndFinished: Int = 0,
-    val goalBooks: List<ReadingGoalPlannedBook> = emptyList(),
+    val goalBooks: List<ReadingGoalBook> = emptyList(),
     var finishedBooks: ReadingGoalBookPage<ReadingGoalFinishedBook> = ReadingGoalBookPage(),
     var plannedBooks: ReadingGoalBookPage<ReadingGoalPlannedBook> = ReadingGoalBookPage(),
 ) {
     val hasGoal: Boolean get() = targetBooks != null
-    val isReached: Boolean get() = reachedAt != null
+    val isReached: Boolean get() = targetBooks?.let { it > 0 && finishedCount >= it } ?: false
 }
 
 /** Pace is displayed as a neutral sentence; negative values never affect color or status. */
@@ -57,6 +57,19 @@ data class ReadingGoalPlannedBook(
     val bookId: String,
     val title: String,
     val coverImageUrl: String? = null,
+) {
+    val id: String get() = userBookId
+    val coverUrl: String? get() = coverImageUrl?.takeIf { runCatching { URI(it).isAbsolute }.getOrDefault(false) }
+}
+
+/** One selected book and whether it was finished during this goal's year. */
+@Serializable
+data class ReadingGoalBook(
+    val userBookId: String,
+    val bookId: String,
+    val title: String,
+    val coverImageUrl: String? = null,
+    val finishedInGoalYear: Boolean,
 ) {
     val id: String get() = userBookId
     val coverUrl: String? get() = coverImageUrl?.takeIf { runCatching { URI(it).isAbsolute }.getOrDefault(false) }

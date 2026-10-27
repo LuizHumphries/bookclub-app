@@ -27,7 +27,7 @@ final class ReadingGoalServiceTests: XCTestCase {
             )!
             return (
                 response,
-                Data(#"{"year":2026,"targetBooks":24,"finishedCount":0,"pace":null,"reachedAt":null,"plannedAndFinished":0,"goalBooks":[{"userBookId":"u1","bookId":"b1","title":"A","coverImageUrl":null}],"finishedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}"#.utf8)
+                Data(#"{"year":2026,"targetBooks":24,"finishedCount":0,"pace":null,"reachedAt":null,"plannedAndFinished":0,"goalBooks":[{"userBookId":"u1","bookId":"b1","title":"A","coverImageUrl":null,"finishedInGoalYear":true}],"finishedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false},"plannedBooks":{"items":[],"page":1,"limit":20,"hasNextPage":false}}"#.utf8)
             )
         }
         defer { MockURLProtocol.requestHandler = nil }
@@ -41,6 +41,7 @@ final class ReadingGoalServiceTests: XCTestCase {
         XCTAssertEqual(nextPage.targetBooks, 24)
         XCTAssertEqual(saved.targetBooks, 24)
         XCTAssertEqual(selected.goalBooks?.first?.userBookId, "u1")
+        XCTAssertEqual(selected.goalBooks?.first?.finishedInGoalYear, true)
         XCTAssertEqual(requests.count, 4)
         XCTAssertEqual(requests[0].httpMethod, "GET")
         XCTAssertEqual(requests[0].url?.path, "/v1/reading-goals/2026")

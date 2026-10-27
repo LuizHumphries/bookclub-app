@@ -13,15 +13,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.BookclubCopy
-import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.copy.readingGoalEditAction
 import com.bookclub.app.core.copy.readingGoalInvitation
 import com.bookclub.app.core.copy.readingGoalNoGoal
-import com.bookclub.app.core.copy.readingGoalPace
 import com.bookclub.app.core.copy.readingGoalReadOnly
-import com.bookclub.app.core.copy.readingGoalReachedBody
 import com.bookclub.app.core.copy.readingGoalSetAction
-import com.bookclub.app.core.copy.readingGoalSummary
 import com.bookclub.app.feature.readinggoal.models.ReadingGoalSnapshot
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -42,8 +38,8 @@ internal fun ReadingGoalSummaryCard(
     BookclubCard(contentPadding = BookclubSpace.s2, contentSpacing = BookclubSpace.s2) {
         if (snapshot.targetBooks != null) {
             val target = snapshot.targetBooks
-            val summary = copy.readingGoalSummary(snapshot.finishedCount, target, snapshot.pace, snapshot.isReached) +
-                if (snapshot.isReached) ". ${copy.readingGoalReached}" else ""
+            val status = if (snapshot.isReached) copy.readingGoalReached else copy.text("readingGoalInProgress")
+            val summary = "${copy.readingGoalBooksCount(snapshot.finishedCount, target)}. $status"
             if (accessibilityLayout) {
                 Column(
                     modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
@@ -52,7 +48,7 @@ internal fun ReadingGoalSummaryCard(
                     verticalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
                 ) {
                     goalRing(snapshot, target)
-                    ReadingGoalFacts(snapshot, target, copy)
+                    ReadingGoalFacts(status)
                 }
             } else {
                 Row(
@@ -63,7 +59,7 @@ internal fun ReadingGoalSummaryCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     goalRing(snapshot, target)
-                    ReadingGoalFacts(snapshot, target, copy, Modifier.weight(1f))
+                    ReadingGoalFacts(status, Modifier.weight(1f))
                 }
             }
         } else {
@@ -102,27 +98,14 @@ private fun goalRing(snapshot: ReadingGoalSnapshot, target: Int) {
 
 @Composable
 private fun ReadingGoalFacts(
-    snapshot: ReadingGoalSnapshot,
-    target: Int,
-    copy: BookclubCopy,
+    status: String,
     modifier: Modifier = Modifier,
 ) {
-    val paceText = snapshot.pace?.let { pace -> copy.readingGoalPace(pace.difference, pace.expectedBooks) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
         Text(
-            copy.readingGoalBooksCount(snapshot.finishedCount, target),
+            status,
             style = BookclubThemeValues.type.headlineSmall,
-            color = BookclubThemeValues.colors.onSurface,
+            color = BookclubThemeValues.colors.primary,
         )
-        if (snapshot.isReached) {
-            Text(copy.readingGoalReached, Modifier.testTag("reading-goal.reached"), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.primary)
-            Text(
-                copy.readingGoalReachedBody(snapshot.finishedCount, snapshot.year),
-                style = BookclubThemeValues.type.bodyMedium,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
-        } else if (paceText != null) {
-            Text(paceText, Modifier.testTag("reading-goal.pace"), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
-        }
     }
 }

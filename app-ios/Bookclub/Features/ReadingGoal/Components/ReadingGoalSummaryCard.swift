@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The year's goal as plain facts: the ring, "N of T books", and one pace sentence. A
-/// reached goal says so calmly and stops there — no award, no countdown.
+/// The year's progress and its current completion state.
 struct ReadingGoalSummaryCard: View {
     let snapshot: ReadingGoalSnapshot
     let isEditable: Bool
@@ -42,28 +41,11 @@ struct ReadingGoalSummaryCard: View {
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
             }
         }
-        let facts = VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-            Text(copy.readingGoalBooksCount(snapshot.finishedCount, of: target))
-                .bookclubText(.headlineSm)
-                .foregroundStyle(BookclubColor.onSurface)
-                .fixedSize(horizontal: false, vertical: true)
-            if snapshot.isReached {
-                Text(copy.readingGoalReached)
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.primary)
-                    .accessibilityIdentifier("reading-goal.reached")
-                Text(copy.readingGoalReachedBody(books: snapshot.finishedCount, year: snapshot.year))
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if let pace = snapshot.pace {
-                Text(copy.readingGoalPace(difference: pace.difference, expected: pace.expectedBooks))
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("reading-goal.pace")
-            }
-        }
+        let status = snapshot.isReached ? copy.readingGoalReached : copy.readingGoalInProgress
+        let facts = Text(status)
+            .bookclubText(.headlineSm)
+            .foregroundStyle(BookclubColor.primary)
+            .fixedSize(horizontal: false, vertical: true)
 
         Group {
             if dynamicTypeSize.isBookclubAccessibilitySize {
@@ -80,15 +62,7 @@ struct ReadingGoalSummaryCard: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            copy.readingGoalSummary(
-                finished: snapshot.finishedCount,
-                target: target,
-                pace: snapshot.pace,
-                reached: snapshot.isReached
-            )
-            + (snapshot.isReached ? ". \(copy.readingGoalReached)" : "")
-        )
+        .accessibilityLabel("\(copy.readingGoalBooksCount(snapshot.finishedCount, of: target)). \(status)")
     }
 
     @ViewBuilder

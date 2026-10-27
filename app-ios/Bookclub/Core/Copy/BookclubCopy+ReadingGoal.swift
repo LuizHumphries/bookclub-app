@@ -19,6 +19,7 @@ extension BookclubCopy {
         )
     }
     var readingGoalReached: String { localized("Goal reached", "Meta alcançada") }
+    var readingGoalInProgress: String { localized("In progress", "Em andamento") }
     var readingGoalSetAction: String { localized("Choose books", "Escolher livros") }
     var readingGoalEditAction: String { localized("Edit books", "Editar livros") }
     var readingGoalSaveAction: String { localized("Save goal", "Salvar meta") }
@@ -28,7 +29,11 @@ extension BookclubCopy {
     var readingGoalNextYear: String { localized("Next year", "Próximo ano") }
     var readingGoalChooseBooks: String { localized("Choose books", "Escolher livros") }
     var readingGoalSelectedBooks: String { localized("Books in your goal", "Livros da sua meta") }
-    var readingGoalSelectionHint: String { localized("Only selected books finished this year count toward your goal.", "Somente os livros escolhidos e concluídos neste ano contam para sua meta.") }
+    var readingGoalToReadTab: String { localized("To read", "Para ler") }
+    var readingGoalReadTab: String { localized("Read", "Lidos") }
+    var readingGoalNoBooksToRead: String { localized("No books left to read in this goal.", "Nenhum livro para ler nesta meta.") }
+    var readingGoalNoBooksRead: String { localized("No goal books finished in the selected year.", "Nenhum livro da meta concluído no ano selecionado.") }
+    var readingGoalSelectionHint: String { localized("Only books finished in the selected year count toward your goal.", "Somente os livros concluídos no ano selecionado contam para sua meta.") }
     var readingGoalNoSelectedBooks: String { localized("Choose books from your library for this goal.", "Escolha livros da sua biblioteca para esta meta.") }
     var readingGoalNoLibraryBooks: String { localized("Add books to your library to choose them here.", "Adicione livros à biblioteca para escolhê-los aqui.") }
     var readingGoalSelectionLimit: String { localized("Choose up to 500 books. Remove a book to choose another.", "Escolha até 500 livros. Remova um livro para escolher outro.") }
