@@ -35,6 +35,53 @@ class ReadingGoalStoreTests {
     }
     @After fun tearDown() = server.close()
 
+    @Test fun addingBookPreservesLatestSelectionAndDoesNotDuplicate(): Unit = runBlocking {
+        var ids = listOf("existing")
+        var puts = 0
+        val service = object : ReadingGoalFetching {
+            fun snapshot(year: Int) = ReadingGoalSnapshot(year, ids.size,
+                goalBooks = ids.map { ReadingGoalBook(it, it, it, finishedInGoalYear = false) })
+            override suspend fun getGoal(year: Int, page: Int) = snapshot(year)
+            override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot {
+                puts++; ids = selectedBookIds.orEmpty(); return snapshot(year)
+            }
+        }
+        val store = ReadingGoalStore(service, today)
+        assertTrue(store.addBook("new", 2026))
+        assertEquals(listOf("existing", "new"), ids)
+        assertTrue(store.addBook("new", 2026))
+        assertEquals(1, puts)
+        assertEquals(2, store.currentView?.goalBooks?.size)
+    }
+
+    @Test fun addingBookDoesNotOverwriteWhenLatestGoalCannotBeLoaded(): Unit = runBlocking {
+        var puts = 0
+        val service = object : ReadingGoalFetching {
+            override suspend fun getGoal(year: Int, page: Int): ReadingGoalSnapshot = error("offline")
+            override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot {
+                puts++; return ReadingGoalSnapshot(year)
+            }
+        }
+        val store = ReadingGoalStore(service, today)
+        assertFalse(store.addBook("new", 2026))
+        assertTrue(store.saveFailed)
+        assertEquals(0, puts)
+    }
+
+    @Test fun addingBookDoesNotOverwriteAnUnrecognisedExistingSelection(): Unit = runBlocking {
+        var puts = 0
+        val service = object : ReadingGoalFetching {
+            override suspend fun getGoal(year: Int, page: Int) = ReadingGoalSnapshot(year, targetBooks = 2)
+            override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot {
+                puts++; return ReadingGoalSnapshot(year)
+            }
+        }
+        val store = ReadingGoalStore(service, today)
+        assertFalse(store.addBook("new", 2026))
+        assertTrue(store.saveFailed)
+        assertEquals(0, puts)
+    }
+
     @Test fun refreshFollowsCurrentYearUntilReaderChoosesAnotherYear(): Unit = runBlocking {
         var day = CalendarDay(2026, 12, 31)
         val years = mutableListOf<Int>()

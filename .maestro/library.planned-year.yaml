@@ -84,6 +84,15 @@ tags:
     centerElement: true
 - assertVisible:
     id: book.planned-year
+- scrollUntilVisible:
+    element:
+      id: reading-goal.book.add-current
+    centerElement: true
+- tapOn:
+    id: reading-goal.book.add-current
+- extendedWaitUntil:
+    visible: "In your reading goal|Na sua meta de leitura"
+    timeout: 10000
 - tapOn:
     text: "(Back|Voltar)"
 - tapOn:
@@ -104,8 +113,6 @@ tags:
     visible:
       id: reading-goal.book.00000000-0000-4000-8000-000000000005
     timeout: 10000
-- tapOn:
-    id: reading-goal.book.00000000-0000-4000-8000-000000000005
 - tapOn:
     id: reading-goal.books.save
 - extendedWaitUntil:

@@ -13,7 +13,7 @@ data class ReadingGoalSnapshot(
     val pace: ReadingGoalPace? = null,
     val reachedAt: String? = null,
     val plannedAndFinished: Int = 0,
-    val goalBooks: List<ReadingGoalBook> = emptyList(),
+    val goalBooks: List<ReadingGoalBook>? = null,
     var finishedBooks: ReadingGoalBookPage<ReadingGoalFinishedBook> = ReadingGoalBookPage(),
     var plannedBooks: ReadingGoalBookPage<ReadingGoalPlannedBook> = ReadingGoalBookPage(),
 ) {

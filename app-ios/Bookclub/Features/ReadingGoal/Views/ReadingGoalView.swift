@@ -6,11 +6,13 @@ import SwiftUI
 struct ReadingGoalView: View {
     let store: ReadingGoalStore
     let library: LibraryStore
+    let searchModel: SearchViewModel
     let onOpenBook: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @State private var isChoosingBooks = false
+    @State private var isSearchingBooks = false
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
@@ -45,6 +47,9 @@ struct ReadingGoalView: View {
                 )
             }
         }
+        .sheet(isPresented: $isSearchingBooks, onDismiss: { store.clearSaveFailure() }) {
+            ReadingGoalSearchSheet(sourceModel: searchModel, library: library, goal: store, year: store.selectedYear, copy: copy)
+        }
     }
 
     @ViewBuilder
@@ -56,6 +61,12 @@ struct ReadingGoalView: View {
                 copy: copy,
                 onEdit: { isChoosingBooks = true }
             )
+
+            if store.isEditable(snapshot.year) {
+                Button(copy.readingGoalAddBook) { isSearchingBooks = true }
+                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                    .accessibilityIdentifier("reading-goal.add-book")
+            }
 
             if snapshot.hasGoal {
                 ReadingGoalBookSection(

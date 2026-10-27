@@ -9,6 +9,7 @@ import SwiftUI
 struct UserBookView: View {
     let bookID: String
     let store: LibraryStore
+    let goal: ReadingGoalStore
     var namespace: Namespace.ID?
     var plannedYearBase = Calendar.current.component(.year, from: .now)
 
@@ -22,12 +23,14 @@ struct UserBookView: View {
     init(
         bookID: String,
         store: LibraryStore,
+        goal: ReadingGoalStore,
         namespace: Namespace.ID? = nil,
         plannedYearBase: Int = Calendar.current.component(.year, from: .now)
     ) {
         self.plannedYearBase = plannedYearBase
         self.bookID = bookID
         self.store = store
+        self.goal = goal
         self.namespace = namespace
         _model = State(initialValue: UserBookModel(bookID: bookID, store: store))
     }
@@ -53,6 +56,7 @@ struct UserBookView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task { await store.loadIfNeeded() }
+        .task { goal.clearSaveFailure(); await goal.loadIfNeeded() }
         .task(id: model.entry?.userBook.updatedAt) { await model.loadNotes() }
         .overlay {
             if model.isShowingFinishCelebration {
@@ -85,6 +89,21 @@ struct UserBookView: View {
             )
 
             pendingImportedReadings(entry)
+
+            if let snapshot = goal.currentView {
+                let isSelected = (snapshot.goalBooks ?? []).contains { $0.userBookId == entry.id }
+                Button(isSelected ? copy.readingGoalAddedToGoal : copy.readingGoalAddToGoal) {
+                    Task { _ = await goal.addBook(entry.id, year: goal.currentYear) }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                .disabled(isSelected || goal.isSaving)
+                .accessibilityIdentifier("reading-goal.book.add-current")
+                if goal.saveFailed { BookclubNotice(text: goal.saveAtLimit ? copy.readingGoalSelectionLimit : copy.readingGoalSaveFailed, isError: true) }
+            } else if goal.hasHomeLoadFailure {
+                BookclubNotice(text: copy.readingGoalFailedBody, isError: true)
+                Button(copy.retryAction) { Task { await goal.load(year: goal.currentYear) } }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+            }
 
             if entry.isFinished {
                 PersonalBookFinishedCard(

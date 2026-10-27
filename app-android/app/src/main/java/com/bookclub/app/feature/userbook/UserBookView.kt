@@ -10,6 +10,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.copy.bookclubCopy
@@ -19,6 +21,7 @@ import com.bookclub.app.feature.library.store.connectedClub
 import com.bookclub.app.feature.library.store.hasPendingCompletionCorrection
 import com.bookclub.app.feature.library.store.loadIfNeeded
 import com.bookclub.app.feature.library.store.progressHistory
+import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
 import com.bookclub.app.feature.userbook.components.BookPageSheet
 import com.bookclub.app.feature.userbook.components.PersonalBookCorrectCompletionDialog
 import com.bookclub.app.feature.userbook.components.PersonalBookDeleteReviewDialog
@@ -48,6 +51,8 @@ import com.bookclub.app.ui.components.BookclubFinishCelebration
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.BookclubPage
+import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.rememberBookclubRouteState
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -58,9 +63,10 @@ import java.time.LocalDate
 
 /** A reader-owned book route. Session state and mutations live in [LibraryStore] and [UserBookModel]. */
 @Composable
-fun UserBookView(
+internal fun UserBookView(
     bookID: String,
     store: LibraryStore,
+    goal: ReadingGoalStore,
     plannedYearBase: Int = LocalDate.now().year,
     namespace: BookclubZoomScope? = null,
 ) {
@@ -70,6 +76,7 @@ fun UserBookView(
     val dismiss = LocalDismiss.current
     val toasts = LocalBookclubToasts.current
     val libraryState by store.state.collectAsState()
+    val goalState by goal.uiState.collectAsState()
     val entry = libraryState.books.firstOrNull { it.id == bookID }
     val scope = rememberCoroutineScope()
     val taskScope = LocalBookclubTaskScope.current
@@ -82,6 +89,7 @@ fun UserBookView(
         if (entry?.userBook?.annotations == null) model.loadNotes()
     }
     LaunchedEffect(store) { store.loadIfNeeded() }
+    LaunchedEffect(goal) { goal.clearSaveFailure(); goal.loadIfNeeded() }
 
     if (entry == null) {
         PersonalBookMissing(
@@ -111,6 +119,22 @@ fun UserBookView(
             language = language,
             model = model,
         )
+
+        goalState.viewsByYear[goal.currentYear]?.let { snapshot ->
+            val selected = snapshot.goalBooks.orEmpty().any { it.userBookId == entry.id }
+            BookclubButton(
+                label = copy.text(if (selected) "readingGoalAddedToGoal" else "readingGoalAddToGoal", language),
+                onClick = { taskScope.launch { goal.addBook(entry.id, goal.currentYear) } },
+                enabled = !selected && !goalState.isSaving,
+                variant = BookclubButtonVariant.Tonal,
+                modifier = Modifier.testTag("reading-goal.book.add-current"),
+            )
+            if (goalState.saveFailed) BookclubNotice(copy.text(if (goalState.saveAtLimit) "readingGoalSelectionLimit" else "readingGoalSaveFailed", language), true)
+        } ?: if (goal.hasHomeLoadFailure) {
+            BookclubNotice(copy.text("readingGoalFailedBody", language), true)
+            BookclubButton(copy.text("retryAction", language), { taskScope.launch { goal.load(goal.currentYear) } },
+                variant = BookclubButtonVariant.Ghost)
+        } else Unit
 
         pendingImported.forEach { record ->
             PersonalBookPendingImport(

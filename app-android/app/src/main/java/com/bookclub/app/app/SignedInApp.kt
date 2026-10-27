@@ -238,7 +238,7 @@ internal fun SignedInApp(
                         onOpenLibraryImport = { if (isCurrentRoute()) actions.openDetail(AppRoute.LibraryImport) },
                     )
                 }
-                is AppRoute.PersonalBook -> UserBookView(route.userBookId, libraryStore, namespace = com.bookclub.app.ui.components.LocalBookclubZoomScope.current, plannedYearBase = streakStore.today.year)
+                is AppRoute.PersonalBook -> UserBookView(route.userBookId, libraryStore, readingGoalStore, namespace = com.bookclub.app.ui.components.LocalBookclubZoomScope.current, plannedYearBase = streakStore.today.year)
                 is AppRoute.Reactions -> ReactionsView(route.route, libraryStore, clubService, viewerName = user.displayName, viewerPreset = user.avatarPreset)
                 is AppRoute.SearchBookDetail -> BookSearchDetailRouteView(route.searchBookId, searchModel, actions.closeDetail)
                 is AppRoute.BookDetails -> {
@@ -263,6 +263,7 @@ internal fun SignedInApp(
                     ReadingGoalView(
                         store = readingGoalStore,
                         library = libraryStore,
+                        searchModel = searchModel,
                         onOpenBook = { bookId -> if (isCurrentRoute()) actions.openDetail(AppRoute.PersonalBook(bookId)) },
                     )
                 }

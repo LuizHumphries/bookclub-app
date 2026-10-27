@@ -31,12 +31,17 @@ import com.bookclub.app.feature.library.store.LibraryStore
 import com.bookclub.app.feature.library.store.reload
 import com.bookclub.app.feature.readinggoal.components.ReadingGoalBooksSheet
 import com.bookclub.app.feature.readinggoal.components.ReadingGoalBookSection
+import com.bookclub.app.feature.readinggoal.components.ReadingGoalSearchSheet
 import com.bookclub.app.feature.readinggoal.components.ReadingGoalSummaryCard
 import com.bookclub.app.feature.readinggoal.components.ReadingGoalYearSwitcher
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
+import com.bookclub.app.feature.search.store.SearchViewModel
 import com.bookclub.app.ui.LocalProductCopy
 import com.bookclub.app.ui.LocalProductLanguage
 import com.bookclub.app.ui.components.BookclubCard
+import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonVariant
+import androidx.compose.ui.platform.testTag
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubPage
@@ -53,13 +58,14 @@ internal val LocalReadingGoalDismiss = staticCompositionLocalOf<() -> Unit> {
 }
 
 @Composable
-internal fun ReadingGoalView(store: ReadingGoalStore, library: LibraryStore, onOpenBook: (String) -> Unit) {
+internal fun ReadingGoalView(store: ReadingGoalStore, library: LibraryStore, searchModel: SearchViewModel, onOpenBook: (String) -> Unit) {
     val copy = LocalProductCopy.current.bookclubCopy(LocalProductLanguage.current)
     val dismiss = LocalReadingGoalDismiss.current
     val goal by store.uiState.collectAsState()
     val year = store.selectedYear
     val snapshot = goal.viewsByYear[year]
     var isChoosingBooks by remember { mutableStateOf(false) }
+    var isSearchingBooks by remember { mutableStateOf(false) }
     val libraryState by library.state.collectAsState()
     val coroutineScope = com.bookclub.app.ui.LocalBookclubTaskScope.current
 
@@ -100,8 +106,12 @@ internal fun ReadingGoalView(store: ReadingGoalStore, library: LibraryStore, onO
                     copy = copy,
                     onEdit = { isChoosingBooks = true },
                 )
+                if (store.isEditable(year)) {
+                    BookclubButton(copy.text("readingGoalAddBook"), { isSearchingBooks = true },
+                        variant = BookclubButtonVariant.Tonal, modifier = Modifier.testTag("reading-goal.add-book"))
+                }
                 if (snapshot.hasGoal) {
-                    ReadingGoalBookSection(books = snapshot.goalBooks, copy = copy, onOpen = onOpenBook)
+                    ReadingGoalBookSection(books = snapshot.goalBooks.orEmpty(), copy = copy, onOpen = onOpenBook)
                 }
             }
             store.selectedFailed -> BookclubEmptyState(
@@ -117,13 +127,20 @@ internal fun ReadingGoalView(store: ReadingGoalStore, library: LibraryStore, onO
 
     if (isChoosingBooks && snapshot != null && store.isEditable(year)) {
         ReadingGoalBooksSheet(
-            books = libraryState.books, selectedIDs = snapshot.goalBooks.map { it.userBookId }.toSet(),
+            books = libraryState.books, selectedIDs = snapshot.goalBooks.orEmpty().map { it.userBookId }.toSet(),
             isLoading = libraryState.isLoading || (libraryState.isInitialLoad && !libraryState.loadFailed),
             loadFailed = libraryState.loadFailed, onRetry = { coroutineScope.launch { library.reload() } },
             isSaving = goal.isSaving, saveFailed = goal.saveFailed, copy = copy,
             onSave = { ids -> coroutineScope.launch { if (store.save(ids.size, selectedBookIds = ids)) isChoosingBooks = false } },
             onCancel = { isChoosingBooks = false; store.clearSaveFailure() },
         )
+    }
+
+    if (isSearchingBooks && snapshot != null && store.isEditable(year)) {
+        ReadingGoalSearchSheet(searchModel, library, store, year, copy) {
+            isSearchingBooks = false
+            store.clearSaveFailure()
+        }
     }
 
 }
