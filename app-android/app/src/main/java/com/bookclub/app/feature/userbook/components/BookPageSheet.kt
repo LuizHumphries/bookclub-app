@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,8 +22,8 @@ import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.userbook.models.bookPageJumpOffsets
 import com.bookclub.app.feature.userbook.models.pageAfterJump
-import com.bookclub.app.feature.userbook.sheets.SheetColumn
 import com.bookclub.app.ui.LocalProductCopy
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -43,7 +42,7 @@ internal fun BookPageSheet(
     onSave: suspend (page: Long, finish: Boolean, readAt: PartialDate?) -> Boolean,
 ) {
     val language = copy.language
-    val scope = rememberCoroutineScope()
+    val scope = LocalBookclubTaskScope.current
     val maximum = entry.pageCount.coerceAtLeast(1L)
     val page = remember(entry.id, entry.currentPage) { mutableStateOf(entry.currentPage.coerceIn(0L, maximum)) }
     val current = page.value.coerceIn(0L, maximum)
@@ -52,10 +51,11 @@ internal fun BookPageSheet(
 
     fun save(target: Long, finishing: Boolean) {
         if (isSaving) return
+        isSaving = true
+        val selectedReadAt = readAt
         scope.launch {
-            isSaving = true
             try {
-                onSave(target, finishing, readAt)
+                onSave(target, finishing, selectedReadAt)
             } catch (error: CancellationException) {
                 throw error
             } finally {
@@ -64,7 +64,7 @@ internal fun BookPageSheet(
         }
     }
 
-    SheetColumn {
+    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
         Column {
             Text(
                 copy.text(if (entry.record == null) "bookStartPrompt" else "bookUpdatePrompt"),

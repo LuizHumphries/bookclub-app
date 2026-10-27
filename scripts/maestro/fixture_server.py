@@ -635,6 +635,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if path == "/__fixture/restricted-club":
             with STATE.lock:
                 STATE.clubs[0].update({"name": "Private Club Identity Sentinel", "isRestricted": True})
+                STATE.clubs[0]["availableActions"].append("close_club")
             self._write(204)
             return
         if path == "/__fixture/perks":

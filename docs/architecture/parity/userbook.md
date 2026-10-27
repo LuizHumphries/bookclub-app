@@ -41,6 +41,10 @@ The shared library mutation path covers Home, personal-book and Club-vault progr
 historical `readAt` values. Partial dates and existing activity rows remain unchanged by timezone
 updates; only future activity-day bucketing uses the new account zone.
 
+Page saves outlive dismissal on both platforms: SwiftUI uses a button `Task`, while Android
+uses the session host's task scope. Android's sheet frame supplies the scroll container for the
+page editor so Compose does not nest two vertical scrollers.
+
 ## Component parity
 
 ```parity

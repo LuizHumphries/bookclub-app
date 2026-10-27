@@ -155,6 +155,34 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         compose.onNodeWithContentDescription(copy.text("librarySortLabel", language)).performClick()
         compose.onNodeWithText(copy.text("librarySortTitleZA", language)).performClick()
     }
+
+    @Test fun progressSaveCompletesAfterThePageSheetIsDismissed() {
+        withRootApp(AppTab.Library, existingRecord = true) { fixture, vm ->
+            val path = "/v1/reading-records/$RECORD_ID/progress"
+            fixture.holdResponse("POST", path)
+            try {
+                compose.runOnIdle { vm.openDetail(AppRoute.PersonalBook(USER_BOOK_ID)) }
+                compose.onNodeWithTag("reading.progress.open").performScrollTo().performClick()
+                compose.onNodeWithText("+10").performClick()
+                compose.onNodeWithTag("reading.progress.save").performScrollTo().performClick()
+                compose.waitUntil(10_000) { fixture.requestCount("POST", path) == 1 }
+
+                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("reading.progress.sheet").fetchSemanticsNodes().isEmpty()
+                }
+                assertEquals(11L, vm.libraryStore.book(USER_BOOK_ID)?.currentPage)
+                fixture.releaseResponse("POST", path)
+
+                compose.waitUntil(10_000) { vm.libraryStore.book(USER_BOOK_ID)?.currentPage == 21L }
+                assertEquals(21, fixture.progressRequestPage())
+                assertEquals(1, fixture.requestCount("POST", path))
+            } finally {
+                fixture.releaseResponse("POST", path)
+            }
+        }
+    }
+
     @Test fun acceptedAccountDeletionCompletesAfterTheActualSheetIsCancelled() {
         withRootApp(AppTab.Account) { fixture, vm ->
             val path = "/v1/auth/account"
@@ -464,12 +492,13 @@ class NativeNavigationTransitionAndroidRuntimeTest {
         initialTab: AppTab,
         includeSearchAddResponses: Boolean = false,
         includeReadingGoalResponses: Boolean = false,
+        existingRecord: Boolean = false,
         configure: (ReadingFixture) -> Unit = {},
         block: (ReadingFixture, SessionViewModel) -> Unit,
     ) {
         val fixture = ReadingFixture(
             compose.activity,
-            existingRecord = false,
+            existingRecord = existingRecord,
             failCompletion = false,
             includeSearchAddResponses = includeSearchAddResponses,
             includeReadingGoalResponses = includeReadingGoalResponses,
