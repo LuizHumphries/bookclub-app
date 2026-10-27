@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,7 +37,7 @@ internal fun StreakCalendarSection(store: StreakStore, copy: BookclubCopy, langu
         }
         StreakCalendarCard(store, copy, language, onSelectDay)
     }
-    if (isShowingInfo) ModalBottomSheet(onDismissRequest = { isShowingInfo = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (isShowingInfo) ModalBottomSheet(onDismissRequest = { isShowingInfo = false }, modifier = Modifier.semantics { testTagsAsResourceId = true }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
         CompositionLocalProvider(LocalDismiss provides { isShowingInfo = false }) { StreakInfoSheet(copy) }

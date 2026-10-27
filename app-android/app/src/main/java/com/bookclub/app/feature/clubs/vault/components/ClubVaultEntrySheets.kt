@@ -5,6 +5,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.clubs.models.*
 import com.bookclub.app.feature.clubs.services.ClubService
@@ -29,13 +31,13 @@ internal fun ClubVaultEntrySheets(clubID: String, clubBookID: String, service: C
             CompositionLocalProvider(LocalBookclubSheetDismissAllowed provides reportDismissAllowed, LocalDismiss provides { isShowingSafetyReport.value = false }) { ClubVaultSafetyReportSheet(clubID, clubBookID, safetyReportAnnotation, service) }
         }
     }
-    if (isShowingAllEntries.value) ModalBottomSheet(onDismissRequest = { isShowingAllEntries.value = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (isShowingAllEntries.value) ModalBottomSheet(onDismissRequest = { isShowingAllEntries.value = false }, modifier = Modifier.semantics { testTagsAsResourceId = true }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
         Box(Modifier.testTag("club.entries.sheet")) { ClubEntriesSheet(entries, copy, viewerMembershipID, viewerRating, viewerTrackedPages, page,
             { entry, annotation -> openedReview.value = OpenedClubReview(entry, annotation.id) }, onReport, { isShowingAllEntries.value = false }) }
         if (isShowingSafetyReport.value) reportSheet()
-        openedReview.value?.let { opened -> ModalBottomSheet(onDismissRequest = { openedReview.value = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        openedReview.value?.let { opened -> ModalBottomSheet(onDismissRequest = { openedReview.value = null }, modifier = Modifier.semantics { testTagsAsResourceId = true }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
             ClubOpenedReviewSheet(opened, copy, viewerMembershipID, viewerRating, viewerTrackedPages, onReport, { openedReview.value = null })

@@ -434,3 +434,8 @@ this shadow is applied. The cached native painter uses Android's BlurMaskFilter 
 below API31. Press indication keeps its scale and semantics, drawing the selected resting/press
 shadow once. Library's combined-click menu requests scale-only indication, matching iOS
 `BookclubPressStyle`; the row/tile content remains the sole resting-shadow owner.
+
+
+## Native modal resource identifiers
+
+Compose test tags are exported as Android resource IDs at each native window's existing content root. The main BookclubApp semantics setting does not cross a ModalBottomSheet/Dialog window boundary. AccountSheet and the existing SheetColumn adapter export their descendants once; the remaining tagged native modal owners explicitly export at their window/content root. This is the platform bridge for the same iOS accessibilityIdentifier values, with no additional product identifiers, changed selectors, layout or accessibility labels. NativeSheetPresentationEffect tracks presentation lifetime only and does not supply that semantics property. The Avatar Maestro regression is the primary OS-boundary proof; Compose-only tag lookup cannot establish UIAutomator resource-ID availability.

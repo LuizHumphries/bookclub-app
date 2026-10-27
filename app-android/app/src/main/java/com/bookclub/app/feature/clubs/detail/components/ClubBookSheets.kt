@@ -2,6 +2,9 @@ package com.bookclub.app.feature.clubs.detail.components
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.clubs.models.*
 import com.bookclub.app.feature.clubs.services.*
@@ -26,7 +29,7 @@ internal fun ClubBookSheets(clubID: String, service: ClubService, bookSearchServ
     onResolvePastReadReview: suspend (APIPastReadReview, String) -> Unit, onReadingStarted: (APIClubReading) -> Unit,
     content: @Composable () -> Unit) {
     content()
-    if (isShowingBookPicker.value) ModalBottomSheet(onDismissRequest = { isShowingBookPicker.value = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (isShowingBookPicker.value) ModalBottomSheet(onDismissRequest = { isShowingBookPicker.value = false }, modifier = Modifier.semantics { testTagsAsResourceId = true }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
         CompositionLocalProvider(LocalDismiss provides { isShowingBookPicker.value = false }) {

@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.ui.components.BookclubActionGroup
@@ -59,6 +61,7 @@ internal fun LibraryDateRangeSheet(
     val locale = if (language == ProductLanguage.PortugueseBR) Locale.forLanguageTag("pt-BR") else Locale.US
     val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     ModalBottomSheet(onDismissRequest = onCancel,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = BookclubThemeValues.colors.surface) {
         com.bookclub.app.ui.NativeSheetPresentationEffect()

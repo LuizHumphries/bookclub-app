@@ -7,6 +7,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.ui.LocalDismiss
 import com.bookclub.app.ui.theme.BookclubSpace
 
@@ -18,7 +20,7 @@ internal fun AccountSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, 
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
         CompositionLocalProvider(LocalDismiss provides onDismiss) {
-            Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
+            Column(modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
                 .padding(horizontal = BookclubSpace.containerMargin)
                 .padding(top = BookclubSpace.stackMd, bottom = BookclubSpace.stackLg),
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd), content = content)

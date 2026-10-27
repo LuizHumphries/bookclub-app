@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.feature.search.models.BookSearchItem
 import com.bookclub.app.feature.search.store.SearchViewModel
 import com.bookclub.app.ui.LocalProductCopy
@@ -62,7 +64,7 @@ fun AuthorBooksSheet(
         if (sourceState.addedBook != null) onDismiss()
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.semantics { testTagsAsResourceId = true }) {
         com.bookclub.app.ui.NativeSheetPresentationEffect()
 
         selectedItem?.let { item ->

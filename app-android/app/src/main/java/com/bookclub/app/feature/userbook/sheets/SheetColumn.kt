@@ -12,6 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -19,6 +21,7 @@ import com.bookclub.app.ui.theme.BookclubSpace
 internal fun SheetColumn(topInset: Dp? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
+            .semantics { testTagsAsResourceId = true }
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .imePadding()
