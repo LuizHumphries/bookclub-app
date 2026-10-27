@@ -52,7 +52,7 @@ struct PageReactionRowView: View {
     }
 
     private var memberIdentityID: String {
-        reaction.author?.profile?.userId ?? ""
+        reaction.profileRestricted ? "" : (reaction.author?.profile?.userId ?? "")
     }
 
     private var accent: BookclubAccent { BookclubAccent.forKey(memberIdentityName) }

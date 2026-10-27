@@ -1,5 +1,6 @@
 package com.bookclub.app.feature.userbook.components
 
+import com.bookclub.app.feature.userbook.models.APIReadingRecord
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,6 @@ import androidx.compose.ui.semantics.contentDescription
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.userbook.ReadingRecord
 import com.bookclub.app.feature.userbook.models.historyDetail
 import com.bookclub.app.feature.userbook.models.readingPeriod
 import com.bookclub.app.ui.components.BookclubButton
@@ -29,12 +29,11 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun PersonalBookHistoryRow(
     entry: LibraryBook,
-    record: ReadingRecord,
+    record: APIReadingRecord,
     index: Int,
     copy: ProductCopy,
     language: ProductLanguage,
     onDelete: () -> Unit,
-    onConfirm: (() -> Unit)?,
 ) {
     val period = readingPeriod(record, index + 1, copy, language)
     Row(
@@ -52,16 +51,6 @@ internal fun PersonalBookHistoryRow(
                 color = BookclubThemeValues.colors.onSurfaceVariant,
                 maxLines = 2,
             )
-            if (record.confirmationPending && onConfirm != null) {
-                BookclubButton(
-                    copy.text("bookConfirmImportedReading", language),
-                    onClick = onConfirm,
-                    variant = BookclubButtonVariant.Text,
-                    size = BookclubButtonSize.Small,
-                    fullWidth = false,
-                    modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
-                )
-            }
         }
         BookclubIconButton(
             icon = Icons.Outlined.Close,

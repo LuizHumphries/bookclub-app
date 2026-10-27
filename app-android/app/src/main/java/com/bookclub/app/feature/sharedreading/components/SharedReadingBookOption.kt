@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.feature.clubs.models.APIClubBook
 import com.bookclub.app.feature.sharedreading.models.SelectionGlyph
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.bookclubSelectable
@@ -22,21 +22,17 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
-internal fun SharedReadingBookOption(book: ClubBook, isSelected: Boolean? = null, onClick: (() -> Unit)? = null) {
+internal fun SharedReadingBookOption(book: APIClubBook, isSelected: Boolean? = null) {
     val colors = BookclubThemeValues.colors
-    val interaction = if (onClick == null) Modifier else Modifier.bookclubSelectable(
-        selected = isSelected == true, role = Role.RadioButton,
-        shape = RoundedCornerShape(BookclubRadius.input), onClick = onClick,
-    )
     SelectionSurface(
-        modifier = Modifier.fillMaxWidth().then(interaction),
+        modifier = Modifier.fillMaxWidth(),
         rim = if (isSelected == true) colors.primaryFixed else colors.surfaceContainerLow,
     ) {
         Row(
             Modifier.fillMaxWidth().padding(BookclubSpace.gutter),
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.CenterVertically,
         ) {
-            BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
+            BookclubCover(book.book.title, book.book.coverURL, width = BookclubCoverMetric.smallWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                 Text(book.book.title, style = BookclubThemeValues.type.headlineSmall)
                 Text(book.book.authors.joinToString(", "), style = BookclubThemeValues.type.labelSmall, color = colors.onSurfaceVariant)

@@ -14,7 +14,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun ReactionsExactPageEmptyState(
-    page: Int,
+    page: Long,
     copy: ProductCopy,
     language: ProductLanguage,
     onShowAll: () -> Unit,

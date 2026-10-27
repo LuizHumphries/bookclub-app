@@ -24,6 +24,7 @@ fun BookclubFinishCelebration(
     streakLabel: String = "",
     modifier: Modifier = Modifier,
 ) {
+    com.bookclub.app.ui.NativeSheetPresentationEffect()
     Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier.widthIn(max = BookclubCompletion.cardWidth)

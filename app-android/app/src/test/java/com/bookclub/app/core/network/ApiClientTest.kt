@@ -17,7 +17,7 @@ import okhttp3.Interceptor
 import okio.ForwardingSource
 import okio.Buffer
 import okio.buffer
-import com.bookclub.app.core.product.badges.BadgesResponse
+import com.bookclub.app.feature.badges.models.BadgesResponse
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.DelicateCoroutinesApi

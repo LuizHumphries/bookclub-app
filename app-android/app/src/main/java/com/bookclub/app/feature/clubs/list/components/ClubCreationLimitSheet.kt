@@ -3,6 +3,7 @@ package com.bookclub.app.feature.clubs.list.components
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.bookclub.app.core.copy.BookclubCopy
+import com.bookclub.app.ui.LocalDismiss
 import com.bookclub.app.core.copy.clubLimitSheetBody
 import com.bookclub.app.core.entitlements.models.AccountCapacityLimits
 import com.bookclub.app.ui.components.BookclubButton
@@ -17,8 +18,8 @@ import com.bookclub.app.ui.theme.PageBackdrop
 internal fun ClubCreationLimitSheet(
     copy: BookclubCopy,
     limits: AccountCapacityLimits? = null,
-    onDismiss: () -> Unit,
 ) {
+    val dismiss = LocalDismiss.current
     BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
         Text(
             copy.text("clubLimitSheetTitle"),
@@ -39,7 +40,7 @@ internal fun ClubCreationLimitSheet(
         )
         BookclubButton(
             label = copy.text("clubLimitSheetCTA"),
-            onClick = onDismiss,
+            onClick = dismiss,
             variant = BookclubButtonVariant.Solid,
             size = BookclubButtonSize.Large,
         )

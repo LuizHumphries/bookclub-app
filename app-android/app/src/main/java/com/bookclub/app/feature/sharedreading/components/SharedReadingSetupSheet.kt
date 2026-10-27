@@ -1,91 +1,67 @@
 package com.bookclub.app.feature.sharedreading.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.feature.sharedreading.models.formatSharedDate
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.clubs.models.APIClubBook
+import com.bookclub.app.feature.sharedreading.models.SharedReadingSetupEntryMode
 import com.bookclub.app.feature.sharedreading.models.showDateTimePicker
-import com.bookclub.app.ui.components.BookclubButton
-import com.bookclub.app.ui.components.BookclubButtonVariant
-import com.bookclub.app.ui.components.BookclubNotice
-import com.bookclub.app.ui.theme.BookclubSpace
-import com.bookclub.app.ui.theme.BookclubThemeValues
-import java.time.ZonedDateTime
+import com.bookclub.app.feature.sharedreading.models.formatSharedDate
+import com.bookclub.app.ui.*
+import com.bookclub.app.ui.components.*
+import com.bookclub.app.ui.theme.*
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun SharedReadingSetupSheet(
-    books: List<ClubBook>,
-    defaultDuration: Int,
-    isMutating: Boolean,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    initialRandomSelection: Boolean = false,
-    error: String? = null,
-    onConfirm: (ClubBook, String?, Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    var selectedBook by remember { mutableStateOf<ClubBook?>(null) }
+internal fun SharedReadingSetupSheet(books: List<APIClubBook>, defaultDuration: Int,
+    entryMode: SharedReadingSetupEntryMode = SharedReadingSetupEntryMode.Manual, isSubmitting: Boolean,
+    onConfirm: suspend (String, Instant?, Int) -> Boolean) {
+    val copy = LocalProductCopy.current.bookclubCopy(LocalAppSettings.current.language)
+    val dismiss = LocalDismiss.current; val scope = LocalBookclubTaskScope.current; val context = LocalContext.current
+    var selectedBookID by remember { mutableStateOf<String?>(null) }
     var isScheduling by remember { mutableStateOf(false) }
     var startsNow by remember { mutableStateOf(true) }
-    var scheduledStart by remember { mutableStateOf(ZonedDateTime.now().plusHours(1)) }
-    var duration by remember { mutableStateOf(defaultDuration.coerceIn(1, 365)) }
-
-    SharedReadingSelectionSheet(
-        copy = copy, language = language, isMutating = isMutating, onDismiss = onDismiss,
-        onBack = if (isScheduling) ({ isScheduling = false }) else null,
+    var scheduledDate by remember { mutableStateOf(Instant.now().plusSeconds(3_600)) }
+    val duration = remember { mutableStateOf(defaultDuration.coerceIn(1, 365)) }
+    var isSaving by remember { mutableStateOf(false) }
+    var didFail by remember { mutableStateOf(false) }
+    val selectedBook = books.firstOrNull { it.id == selectedBookID }
+    val disabled = isSaving || isSubmitting
+    fun choose(id: String) { selectedBookID = id; didFail = false; isScheduling = true }
+    SharedReadingSelectionSheet(copy, disabled, dismiss, if (isScheduling) ({ isScheduling = false }) else null,
         footer = if (isScheduling) ({
-            BookclubButton(
-                copy.text("sharedReadingStart", language),
-                enabled = selectedBook != null && !isMutating,
-                isLoading = isMutating,
-                onClick = {
-                    selectedBook?.let { onConfirm(it, if (startsNow) null else scheduledStart.toInstant().toString(), duration) }
-                },
-            )
-        }) else null,
-    ) {
-        if (isScheduling) {
-            Text(copy.text("sharedReadingSetPace", language), style = BookclubThemeValues.type.headlineLarge, modifier = Modifier.semantics { heading() })
-            selectedBook?.let { SharedReadingBookOption(it) }
-            if (error != null) BookclubNotice(error, true)
-            Text(copy.text("sharedReadingTimingSection", language), style = BookclubThemeValues.type.headlineSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-                BookclubButton(
-                    copy.text("sharedReadingStartNow", language), onClick = { startsNow = true },
-                    variant = if (startsNow) BookclubButtonVariant.Tonal else BookclubButtonVariant.Text,
-                    modifier = Modifier.weight(1f), enabled = !isMutating,
-                )
-                BookclubButton(
-                    copy.text("sharedReadingSchedule", language), onClick = { startsNow = false },
-                    variant = if (!startsNow) BookclubButtonVariant.Tonal else BookclubButtonVariant.Text,
-                    modifier = Modifier.weight(1f), enabled = !isMutating,
-                )
-            }
-            if (!startsNow) {
-                BookclubButton(
-                    copy.text("sharedReadingScheduledFor", language, parameters = mapOf("date" to formatSharedDate(scheduledStart.toInstant().toString(), language))),
-                    onClick = { showDateTimePicker(context, scheduledStart) { scheduledStart = it } },
-                    variant = BookclubButtonVariant.Tonal, enabled = !isMutating,
-                )
-            }
-            SharedReadingDurationPicker(duration, copy, language, enabled = !isMutating) { duration = it }
-        } else if (initialRandomSelection) {
-            SharedReadingRandomDraw(books, copy, language, previousWinner = selectedBook) { book -> selectedBook = book; isScheduling = true }
+            BookclubButton(copy.text("sharedReadingStart"), {
+                val id = selectedBookID
+                if (id != null && !disabled) {
+                    isSaving = true; didFail = false
+                    scope.launch {
+                        val succeeded = onConfirm(id, if (startsNow) null else scheduledDate, duration.value)
+                        isSaving = false
+                        if (succeeded) dismiss() else didFail = true
+                    }
+                }
+            }, isLoading = disabled, enabled = selectedBook != null && !disabled)
+        }) else null) {
+        if (!isScheduling) {
+            if (entryMode == SharedReadingSetupEntryMode.Random) SharedReadingRandomDraw(books, copy, ::choose)
+            else SharedReadingManualPicker(books, selectedBookID, copy, ::choose)
         } else {
-            SharedReadingManualPicker(books, selectedBook?.id, copy, language) { book -> selectedBook = book; isScheduling = true }
+            Text(copy.text("sharedReadingSetPace"), style = BookclubThemeValues.type.headlineLarge)
+            selectedBook?.let { SharedReadingBookOption(it) }
+            if (didFail) BookclubNotice(copy.text("sharedReadingSelectFailed"), true)
+            Text(copy.text("sharedReadingTimingSection"), style = BookclubThemeValues.type.headlineSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                FilterChip(startsNow, { if (!disabled) startsNow = true }, { Text(copy.text("sharedReadingStartNow")) }, enabled = !disabled)
+                FilterChip(!startsNow, { if (!disabled) startsNow = false }, { Text(copy.text("sharedReadingSchedule")) }, enabled = !disabled)
+            }
+            if (!startsNow) OutlinedButton({ showDateTimePicker(context, scheduledDate.atZone(ZoneId.systemDefault())) { scheduledDate = it.toInstant() } }, enabled = !disabled) {
+                Text(copy.text("sharedReadingStartsLabel") + ": " + formatSharedDate(scheduledDate.toString(), copy.language))
+            }
+            SharedReadingDurationPicker(duration, copy, !disabled)
         }
     }
 }

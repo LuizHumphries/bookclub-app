@@ -24,13 +24,13 @@ struct HomeClubReopenSheet: View {
             topPadding: BookclubSpace.stackMd,
             bottomPadding: BookclubSpace.stackLg
         ) {
-            Text(copy.clubReopenTitle(club.name))
+            Text(copy.clubReopenTitle(club.visibleName(restrictedFallback: copy.clubRestrictedFallback)))
                 .bookclubText(.headlineMd)
                 .foregroundStyle(BookclubColor.onSurface)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(copy.clubReopenBody(club.name))
+            Text(copy.clubReopenBody(club.visibleName(restrictedFallback: copy.clubRestrictedFallback)))
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .fixedSize(horizontal: false, vertical: true)

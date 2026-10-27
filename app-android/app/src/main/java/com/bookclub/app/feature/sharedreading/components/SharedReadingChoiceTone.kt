@@ -8,6 +8,8 @@ internal enum class SharedReadingChoiceTone {
     Existing,
     New;
 
+    val hasOutline get() = this == New
+
     val fill: Color
         @Composable get() = when (this) {
             Existing -> BookclubThemeValues.colors.primaryFixed

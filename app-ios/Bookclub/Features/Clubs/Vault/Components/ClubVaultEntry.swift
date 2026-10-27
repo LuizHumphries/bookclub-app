@@ -35,7 +35,7 @@ struct ClubVaultEntry: View {
                 HStack(spacing: BookclubSpace.stackSm) {
                     BookclubAvatar(
                         name: name,
-                        id: entry.user.id,
+                        id: entry.user.avatarID,
                         preset: entry.user.isRestricted ? nil : entry.user.avatarPreset,
                         size: BookclubSpace.tapTarget
                     )

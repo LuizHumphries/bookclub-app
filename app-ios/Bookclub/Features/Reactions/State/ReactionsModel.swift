@@ -215,7 +215,7 @@ final class ReactionsModel {
 
     var clubName: String? {
         if let club = clubSnapshot?.club {
-            return club.isRestricted ? copy.clubRestrictedFallback : club.name
+            return club.visibleName(restrictedFallback: copy.clubRestrictedFallback)
         }
         return selectedClub?.clubName
     }

@@ -5,6 +5,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.bookclub.app.feature.clubs.books.models.ClubBookSearchRequestGate
+import com.bookclub.app.feature.clubs.books.models.ClubBookSearchRequestGate.Decision
+import java.time.Instant
 
 class ClubBookSearchRequestGateTest {
     private val result = BookSearchItem(
@@ -18,12 +21,12 @@ class ClubBookSearchRequestGateTest {
     fun repeatedQueryIsIgnoredInFlightAndServedFromCacheAfterSuccess() {
         val gate = ClubBookSearchRequestGate()
 
-        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("a book"))
-        assertEquals(ClubBookSearchRequestDecision.InFlight, gate.begin("a book"))
-        assertTrue(gate.complete("a book", listOf(result)))
+        val started = gate.begin("a book") as Decision.Start
+        assertEquals(Decision.InFlight, gate.begin("a book"))
+        assertTrue(gate.complete("a book", started.generation, listOf(result)))
 
         assertEquals(
-            ClubBookSearchRequestDecision.Cached(listOf(result)),
+            Decision.Cached(listOf(result)),
             gate.begin("a book"),
         )
     }
@@ -32,13 +35,13 @@ class ClubBookSearchRequestGateTest {
     fun staleCompletionCannotPopulateCacheAfterAReplacementQuery() {
         val gate = ClubBookSearchRequestGate()
 
-        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("old query"))
-        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("new query"))
-        assertFalse(gate.complete("old query", listOf(result)))
-        assertTrue(gate.complete("new query", listOf(result)))
+        val old = gate.begin("old query") as Decision.Start
+        val fresh = gate.begin("new query") as Decision.Start
+        assertFalse(gate.complete("old query", old.generation, listOf(result)))
+        assertTrue(gate.complete("new query", fresh.generation, listOf(result)))
 
         assertEquals(
-            ClubBookSearchRequestDecision.Cached(listOf(result)),
+            Decision.Cached(listOf(result)),
             gate.begin("new query"),
         )
     }
@@ -46,15 +49,15 @@ class ClubBookSearchRequestGateTest {
     @Test
     fun cachedResultsExpireAfterTheLifetime() {
         var now = 1_000L
-        val gate = ClubBookSearchRequestGate(nowMillis = { now })
+        val gate = ClubBookSearchRequestGate(now = { Instant.ofEpochMilli(now) })
 
-        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("a book"))
-        assertTrue(gate.complete("a book", listOf(result)))
+        val started = gate.begin("a book") as Decision.Start
+        assertTrue(gate.complete("a book", started.generation, listOf(result)))
 
-        now += ClubBookSearchRequestGate.CACHE_LIFETIME_MILLIS - 1
-        assertEquals(ClubBookSearchRequestDecision.Cached(listOf(result)), gate.begin("a book"))
+        now += 60_000L - 1
+        assertEquals(Decision.Cached(listOf(result)), gate.begin("a book"))
 
         now += 2
-        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("a book"))
+        assertTrue(gate.begin("a book") is Decision.Start)
     }
 }

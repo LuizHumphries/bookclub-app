@@ -11,13 +11,13 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun SharedReadingSelectedBookDetails(
-    modifier: Modifier,
     title: String,
     author: String?,
     stateLabel: String?,
     timingLabel: String,
     pendingHint: String? = null,
-    titleMaxLines: Int = 3,
+    titleLineLimit: Int? = 3,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
         stateLabel?.let {
@@ -27,10 +27,10 @@ internal fun SharedReadingSelectedBookDetails(
             title,
             style = BookclubThemeValues.type.headlineLarge,
             color = BookclubThemeValues.colors.onSurface,
-            maxLines = titleMaxLines,
+            maxLines = titleLineLimit ?: Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis,
         )
-        author?.takeIf(String::isNotBlank)?.let {
+        author?.takeIf(String::isNotEmpty)?.let {
             Text(
                 it,
                 style = BookclubThemeValues.type.bodyMedium,

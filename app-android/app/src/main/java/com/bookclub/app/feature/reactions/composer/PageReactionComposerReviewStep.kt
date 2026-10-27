@@ -4,8 +4,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.reactions.*
+import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
 import com.bookclub.app.feature.reactions.models.PageReactionComposerAudience
 import com.bookclub.app.feature.reactions.models.PageReactionComposerStep
 import com.bookclub.app.feature.reactions.models.pageReactionAudienceSummary
@@ -16,7 +16,7 @@ internal fun PageReactionComposerReviewStep(
     audience: PageReactionComposerAudience,
     selectedClubBookIDs: Set<String>,
     audienceOptions: List<ClubBookAudienceOption>,
-    parsedStart: Int?,
+    parsedStart: Long?,
     content: PageReactionContentInput?,
     enabled: Boolean,
     copy: ProductCopy,

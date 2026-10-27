@@ -107,6 +107,7 @@ class AuthRepository(
     private val client: ApiClient,
     private val credentials: CredentialStore,
 ) {
+    internal val apiClient: ApiClient get() = client
     /** Clears a bearer invalidated by a protected request without making another request. */
     fun invalidateSession(requestToken: String): Boolean {
         if (credentials.read(CredentialKey.SessionToken) != requestToken) return false
@@ -116,6 +117,10 @@ class AuthRepository(
 
     val sessionIsMemoryOnly: Boolean
         get() = (credentials as? ResilientCredentialStore)?.sessionIsMemoryOnly == true
+
+    internal fun expireSessionForAuthentication() {
+        credentials.delete(CredentialKey.SessionToken)
+    }
 
     suspend fun restoreSession(): AuthResult {
         if (credentials.read(CredentialKey.SessionToken).isNullOrBlank()) return AuthResult.SignedOut
@@ -293,7 +298,7 @@ class AuthRepository(
         buildJsonObject { put("avatarPreset", preset?.let(::JsonPrimitive) ?: JsonNull) }.toString()
     )
 
-    private suspend fun updateAccount(body: String): AuthResult = when (
+    internal suspend fun updateAccount(body: String): AuthResult = when (
         val result = client.execute(
             operation = OperationId.UPDATE_ACCOUNT,
             jsonBody = body,

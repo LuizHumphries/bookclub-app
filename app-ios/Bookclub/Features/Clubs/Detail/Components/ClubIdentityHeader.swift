@@ -15,14 +15,14 @@ struct ClubIdentityHeader: View {
     let memberCount: Int
 
     private var displayName: String {
-        club.isRestricted ? copy.clubRestrictedFallback : club.name
+        club.visibleName(restrictedFallback: copy.clubRestrictedFallback)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubAvatar(
                 name: displayName,
-                id: club.id,
+                id: club.avatarID,
                 preset: club.isRestricted ? nil : club.avatarPreset,
                 size: BookclubAvatar.clubSize
             )

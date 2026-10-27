@@ -26,7 +26,7 @@ struct OwnershipTransferCandidateRow: View {
             HStack(alignment: .center, spacing: BookclubSpace.gutter) {
                 BookclubAvatar(
                     name: name,
-                    id: candidate.user?.id ?? "",
+                    id: candidate.user?.avatarID ?? "",
                     preset: preset,
                     size: BookclubSpace.tapTarget
                 )

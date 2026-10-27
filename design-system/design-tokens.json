@@ -233,6 +233,7 @@
       "badgeGridGap": 8,
       "badgeProgressStroke": 2,
       "badgeAwardMaxWidth": 420,
+      "safetyReportEditorMinimumHeight": 120,
       "badgeAwardRiseDistance": 144
     },
     "shape": {
@@ -295,6 +296,8 @@
       "badgeHapticThreshold": 24,
       "badgePerspective": 0.24,
       "badgeAwardInitialScale": 0.64,
+      "selectionSparkInitialScale": 0.2,
+      "badgeTurnEasing": [0.2, 0.8, 0.2, 1.0],
       "badgeAwardZoomOvershoot": 0.08,
       "badgeAwardSparklesDelay": 120,
       "pressScale": 0.98,
@@ -768,7 +771,7 @@
     },
     "clubReadingTape": { "fill": "stable Club content accent pair", "inactiveSaturation": { "ref": "primitives.opacity.clubTapeInactiveSaturation" }, "gapToNavigationControl": { "ref": "semantic.space.labelControl" }, "rule": "Only a personal reading record in reading animates at full saturation; other eligible states are static at 45%." },
     "notice": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "typography": { "ref": "semantic.typography.bodyMd" }, "tones": ["info", "error", "success"], "rule": "Tone is explicit; field errors stay on fields and transient confirmation stays in Toast." },
-    "toast": { "placement": "above tab bar", "success": { "ref": "semantic.color.tertiary" }, "failure": { "ref": "semantic.color.error" }, "announcement": "One shared event and one assistive-technology announcement." },
+    "toast": { "placement": "above tab bar", "iconSize": 16, "durationMilliseconds": 2200, "success": { "ref": "semantic.color.tertiary" }, "failure": { "ref": "semantic.color.error" }, "announcement": "One shared event and one assistive-technology announcement." },
     "sheet": { "shape": { "ref": "semantic.shape.card" }, "shadow": { "ref": "semantic.elevation.sheet" }, "scrim": { "ref": "primitives.opacity.sheetScrim" }, "title": { "ref": "semantic.typography.headlineMd" }, "contentGap": { "ref": "semantic.space.formFlow" }, "maxHeightFraction": { "ref": "primitives.layout.sheetMaxHeightFraction" }, "height": "content-driven up to the max-height fraction; scroll internally beyond that; no spacer manufactured between result and action." },
     "changelogModal": {
       "widthFraction": 0.92,

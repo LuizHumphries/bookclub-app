@@ -1,44 +1,40 @@
 package com.bookclub.app.feature.sharedreading.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.feature.sharedreading.models.sharedReadingPollCandidates
-import com.bookclub.app.ui.components.BookclubButton
-import com.bookclub.app.ui.components.BookclubNotice
-import com.bookclub.app.ui.theme.BookclubSpace
+import androidx.compose.runtime.*
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.clubs.models.APIClubBook
+import com.bookclub.app.feature.sharedreading.models.SharedReadingPollSelection
+import com.bookclub.app.ui.*
+import com.bookclub.app.ui.components.*
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun SharedReadingPollSetupSheet(
-    books: List<ClubBook>, isMutating: Boolean, copy: ProductCopy, language: ProductLanguage,
-    error: String? = null, onConfirm: (List<String>) -> Unit, onDismiss: () -> Unit,
-) {
-    val candidates = sharedReadingPollCandidates(books)
-    SharedReadingSelectionSheet(
-        copy, language, isMutating, onDismiss,
-        footer = {
-            BookclubButton(copy.text("sharedReadingPollOpenAction", language), enabled = candidates.size >= 2 && !isMutating, isLoading = isMutating, onClick = { onConfirm(candidates.map(ClubBook::id)) })
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-                Text(copy.text("sharedReadingPollSetupTitle", language), style = BookclubThemeValues.type.headlineLarge, modifier = Modifier.semantics { heading() })
-                Text(copy.text("sharedReadingPollSetupBody", language), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
+internal fun SharedReadingPollSetupSheet(books: List<APIClubBook>, isSubmitting: Boolean,
+    onConfirm: suspend (List<String>) -> Boolean) {
+    val copy = LocalProductCopy.current.bookclubCopy(LocalAppSettings.current.language)
+    val dismiss = LocalDismiss.current; val scope = LocalBookclubTaskScope.current
+    var didFail by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
+    val candidates = SharedReadingPollSelection.candidates(books)
+    val disabled = isSaving || isSubmitting
+    SharedReadingSelectionSheet(copy, disabled, dismiss, footer = {
+        BookclubButton(copy.text("sharedReadingPollOpenAction"), {
+            val selection = candidates.map(APIClubBook::id)
+            if (selection.size in 2..4 && !disabled) {
+                isSaving = true; didFail = false
+                scope.launch {
+                    val succeeded = onConfirm(selection); isSaving = false
+                    if (succeeded) dismiss() else didFail = true
+                }
             }
-            if (error != null) BookclubNotice(error, true)
-            if (candidates.size < 2) BookclubNotice(copy.text("sharedReadingPollNeedsBooks", language), false)
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                candidates.forEach { SharedReadingBookOption(it) }
-            }
-        }
+        }, isLoading = disabled, enabled = candidates.size >= 2 && !disabled)
+    }) {
+        Text(copy.text("sharedReadingPollSetupTitle"), style = BookclubThemeValues.type.headlineLarge)
+        Text(copy.text("sharedReadingPollSetupBody"), style = BookclubThemeValues.type.bodyMedium)
+        if (didFail) BookclubNotice(copy.text("sharedReadingPollCreateFailed"), true)
+        if (candidates.size < 2) BookclubNotice(copy.text("sharedReadingPollNeedsBooks"))
+        candidates.forEach { SharedReadingBookOption(it) }
     }
 }

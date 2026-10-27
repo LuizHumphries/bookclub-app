@@ -1,9 +1,12 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+import com.bookclub.app.feature.badges.components.streakBadgeDays
+
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.badges.BadgeDefinition
-import com.bookclub.app.core.product.badges.BadgeFamily
+import com.bookclub.app.feature.badges.models.BadgeDefinition
+import com.bookclub.app.feature.badges.models.BadgeFamily
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

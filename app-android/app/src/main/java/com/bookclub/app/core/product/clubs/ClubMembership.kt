@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product.clubs
 
+import com.bookclub.app.feature.clubs.models.ClubMembershipPolicy
+
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -15,11 +17,7 @@ data class ClubMembership(
     val availableActions: List<String>? = null,
 )
 
-@Serializable
-data class ClubMembershipPolicy(
-    val maxMembershipsPerClub: Int? = null,
-    val totalMemberships: Int? = null,
-)
+
 
 @Serializable
 data class ClubMembershipsResponse(

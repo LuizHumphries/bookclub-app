@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.ui.theme.BookclubRadius
@@ -56,8 +57,11 @@ internal fun PageReactionComposerEmojiPicker(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()

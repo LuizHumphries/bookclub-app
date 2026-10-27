@@ -1,7 +1,6 @@
 package com.bookclub.app.ui
 
-import com.bookclub.app.feature.streak.STREAK_GRID_ROWS
-import com.bookclub.app.feature.streak.streakLeadingBlanks
+import com.bookclub.app.feature.streak.models.CalendarMonth
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -17,13 +16,13 @@ class HomeStreakCalendarStableLayoutTest {
         for (firstDay in DayOfWeek.entries) {
             for (offset in 0 until 12 * 20) {
                 val month = LocalDate.of(2020, 1, 1).plusMonths(offset.toLong())
-                val blanks = streakLeadingBlanks(month, firstDay)
+                val blanks = CalendarMonth(month.year, month.monthValue).leadingBlanks(firstDay.value % 7 + 1)
                 val needed = (blanks + YearMonth.from(month).lengthOfMonth() + 6) / 7
                 maxNeeded = maxOf(maxNeeded, needed)
             }
         }
         assertEquals(6, maxNeeded)
-        assertTrue("grid must always lay out the maximum row count", STREAK_GRID_ROWS >= maxNeeded)
-        assertEquals(6, STREAK_GRID_ROWS)
+        assertTrue("grid must always lay out the maximum row count", CalendarMonth.gridWeekRows >= maxNeeded)
+        assertEquals(6, CalendarMonth.gridWeekRows)
     }
 }

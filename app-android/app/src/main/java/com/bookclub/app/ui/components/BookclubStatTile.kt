@@ -26,7 +26,7 @@ import java.text.NumberFormat
  * button named "label, value" whose click label is [hint]; without one it is plain text.
  */
 data class BookclubStatTileSpec(
-    val value: Int,
+    val value: Long,
     val label: String,
     val testTag: String,
     val ink: Color? = null,

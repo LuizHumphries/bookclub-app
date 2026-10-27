@@ -269,7 +269,7 @@ struct ClubOwnershipTransferView: View {
     private var confirmationSheet: some View {
         if case let .confirming(candidate, policy) = coordinator.state {
             ClubOwnershipTransferConfirmationSheet(
-                clubName: coordinator.club.name,
+                clubName: coordinator.club.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                 candidate: candidate,
                 policy: policy,
                 copy: copy,

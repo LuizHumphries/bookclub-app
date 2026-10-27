@@ -23,7 +23,6 @@ internal fun BookclubPageBackdrop(
     mode: PageBackdrop,
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
-    com.bookclub.app.ui.RecompositionProbe("BookclubPageBackdrop")
     val resource = when (mode) {
         PageBackdrop.None -> null
         PageBackdrop.Home -> if (BookclubThemeValues.isDarkTheme) {

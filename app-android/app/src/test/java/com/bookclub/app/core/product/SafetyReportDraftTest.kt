@@ -1,8 +1,8 @@
 package com.bookclub.app.core.product
 
-import com.bookclub.app.core.product.safety.SafetyReportDraft
-import com.bookclub.app.core.product.safety.SafetyReportReason
-import com.bookclub.app.core.product.safety.SafetyReportTarget
+import com.bookclub.app.feature.clubs.services.contract.SafetyReportDraft
+import com.bookclub.app.feature.clubs.services.contract.SafetyReportReason
+import com.bookclub.app.feature.clubs.services.contract.SafetyReportTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -36,12 +36,12 @@ class SafetyReportDraftTest {
         assertEquals(SafetyReportDraft.Phase.Failed, failed.phase)
         val (retrying, retrySubmission) = failed.retry()
         assertEquals(SafetyReportDraft.Phase.Submitting, retrying.phase)
-        assertEquals(firstSubmission?.mutationId, retrySubmission?.mutationId)
+        assertEquals(firstSubmission?.clientMutationID, retrySubmission?.clientMutationID)
         assertEquals(firstSubmission, retrySubmission)
 
         val edited = failed.setExplanation("new context")
         assertEquals(SafetyReportDraft.Phase.Editing, edited.phase)
-        assertNotEquals(failed.mutationId, edited.mutationId)
+        assertNotEquals(failed.clientMutationID, edited.clientMutationID)
         assertNull(edited.retry().second)
     }
 }

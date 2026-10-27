@@ -2,14 +2,13 @@ package com.bookclub.app.feature.reactions.components
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.reactions.PageReactionHideRequest
 import com.bookclub.app.core.product.reactions.PageReactionRow
 import com.bookclub.app.core.product.reactions.PageReactionTarget
 import com.bookclub.app.core.product.reactions.ReactionsScope
-import com.bookclub.app.core.product.safety.SafetyReportTarget
+import com.bookclub.app.feature.clubs.services.contract.SafetyReportTarget
 
 /** PageReaction rows of one expanded section. */
 internal fun LazyListScope.pageReactionRowItems(
@@ -17,7 +16,8 @@ internal fun LazyListScope.pageReactionRowItems(
     scope: ReactionsScope,
     copy: ProductCopy,
     language: ProductLanguage,
-    actions: BookclubActions,
+    onHide: (PageReactionHideRequest) -> Unit,
+    onReport: (SafetyReportTarget) -> Unit,
     pageReactionTarget: PageReactionTarget,
     activeClubId: String?,
     activeClubBookId: String?,
@@ -37,7 +37,7 @@ internal fun LazyListScope.pageReactionRowItems(
             onAudience = { onAudience(row) },
             onHide = if (scope == ReactionsScope.Club && row.isViewer && row.membershipId != null) {
                 {
-                    actions.hidePageReactionFromClub(
+                    onHide(
                         PageReactionHideRequest(
                             target = PageReactionTarget(
                                 clubId = activeClubId,
@@ -58,12 +58,12 @@ internal fun LazyListScope.pageReactionRowItems(
                 if (viewerMembershipId != null && !row.isViewer && !row.profileRestricted &&
                     !row.contentRestricted && row.content != null
                 ) {
-                    actions.reportSafetyConcern(
+                    onReport(
                         SafetyReportTarget.PageReaction(
-                            clubId = clubId,
-                            clubBookId = clubBookId,
-                            membershipId = membershipId,
-                            reactionId = row.reactionId,
+                            clubID = clubId,
+                            clubBookID = clubBookId,
+                            membershipID = membershipId,
+                            reactionID = row.reactionId,
                         ),
                     )
                 }

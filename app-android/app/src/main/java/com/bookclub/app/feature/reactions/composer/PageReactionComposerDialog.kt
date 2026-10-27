@@ -13,8 +13,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.selected
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.reactions.*
+import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
 import com.bookclub.app.feature.reactions.models.PageReactionComposerAudience
 import com.bookclub.app.feature.reactions.models.PageReactionComposerSeed
 import com.bookclub.app.feature.reactions.models.PageReactionComposerStep
@@ -22,7 +22,7 @@ import com.bookclub.app.feature.reactions.models.pageReactionDraftContent
 
 @Composable
 internal fun PageReactionComposerDialog(
-    pageCount: Int,
+    pageCount: Long,
     audienceOptions: List<ClubBookAudienceOption>,
     audienceOptionsLoading: Boolean,
     audienceOptionsLoaded: Boolean,
@@ -33,7 +33,7 @@ internal fun PageReactionComposerDialog(
     copy: ProductCopy,
     language: ProductLanguage,
     onDismiss: () -> Unit,
-    onPublish: (Int, PageReactionContentInput, PageReactionVisibility, List<String>) -> Unit,
+    onPublish: (Long, PageReactionContentInput, PageReactionVisibility, List<String>) -> Unit,
     seed: PageReactionComposerSeed = PageReactionComposerSeed(),
 ) {
     val focusManager = LocalFocusManager.current
@@ -63,12 +63,12 @@ internal fun PageReactionComposerDialog(
         }
     }
 
-    val parsedStart = startPage.toIntOrNull()
-    val pagesValid = parsedStart != null && parsedStart > 0 && parsedStart <= pageCount
+    val parsedStart = startPage.toLongOrNull()
+    val pagesValid = parsedStart != null && parsedStart > 0L && parsedStart <= pageCount
     // A failed audience load keeps Personalized visible so the user can retry and still choose
     // the private path. Hide that branch only after a successful empty result.
     val personalizedAvailable = !audienceOptionsLoaded || audienceOptions.isNotEmpty() || audienceOptionsError != null
-    val eligibleClubBookIDs = audienceOptions.map { it.clubBookId }.toSet()
+    val eligibleClubBookIDs = audienceOptions.map { it.clubBookID }.toSet()
     val validSelectedClubBookIDs = selectedClubBookIDs.intersect(eligibleClubBookIDs)
     val audienceIsValid = audience != PageReactionComposerAudience.Personalized ||
         (audienceOptionsLoaded && !audienceOptionsLoading && audienceOptionsError == null && validSelectedClubBookIDs.isNotEmpty())
@@ -101,8 +101,8 @@ internal fun PageReactionComposerDialog(
             audience = PageReactionComposerAudience.OnlyYou
             selectedClubBookIDs = emptySet()
         }
-        selectedClubBookIDs = selectedClubBookIDs.intersect(audienceOptions.map { it.clubBookId }.toSet())
-        personalizedDraft = personalizedDraft.intersect(audienceOptions.map { it.clubBookId }.toSet())
+        selectedClubBookIDs = selectedClubBookIDs.intersect(audienceOptions.map { it.clubBookID }.toSet())
+        personalizedDraft = personalizedDraft.intersect(audienceOptions.map { it.clubBookID }.toSet())
     }
     LaunchedEffect(step) {
         composerScrollState.scrollTo(0)
@@ -237,7 +237,7 @@ internal fun PageReactionComposerDialog(
             language = language,
             onDismiss = { personalizedPickerOpen = false },
             onDone = { selected ->
-                selectedClubBookIDs = selected.intersect(audienceOptions.map { it.clubBookId }.toSet())
+                selectedClubBookIDs = selected.intersect(audienceOptions.map { it.clubBookID }.toSet())
                 audience = PageReactionComposerAudience.Personalized
                 personalizedPickerOpen = false
             },

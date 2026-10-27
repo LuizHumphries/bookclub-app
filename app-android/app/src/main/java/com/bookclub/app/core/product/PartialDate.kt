@@ -1,7 +1,6 @@
 package com.bookclub.app.core.product
 
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.settings.ProgressHistorySort
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -10,7 +9,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlinx.serialization.Serializable
 
 enum class DatePrecision(val wireValue: String) {
     Day("day"),
@@ -93,52 +91,6 @@ val ProductLanguage.locale: Locale
         ProductLanguage.EnglishUS -> Locale.US
         ProductLanguage.PortugueseBR -> Locale.forLanguageTag("pt-BR")
     }
-
-@Serializable
-data class ProgressEntry(
-    val id: String,
-    val page: Int,
-    val recordedAt: String = "",
-    val readAt: String? = null,
-    val readAtPrecision: String = "day",
-) {
-    val readDate: PartialDate? get() = PartialDate.parse(readAt, readAtPrecision)
-}
-
-@Serializable
-data class ProgressHistory(
-    val progressEntries: List<ProgressEntry> = emptyList(),
-    val hasMoreProgress: Boolean = false,
-)
-
-/** What a progress-history request was made for; a response is stale unless this still matches. */
-data class ProgressHistoryLoadKey(
-    val recordId: String,
-    val order: ProgressHistorySort,
-    val token: String,
-)
-
-data class ProgressHistoryPages(
-    val entries: List<ProgressEntry> = emptyList(),
-    val hasMore: Boolean = false,
-    val nextPage: Int = 1,
-) {
-    /** The updated pages, or null when [requestKey] no longer matches [currentKey]. */
-    fun applying(
-        result: ProgressHistory,
-        page: Int,
-        reset: Boolean,
-        requestKey: ProgressHistoryLoadKey,
-        currentKey: ProgressHistoryLoadKey,
-    ): ProgressHistoryPages? {
-        if (requestKey != currentKey) return null
-        return ProgressHistoryPages(
-            entries = if (reset) result.progressEntries else entries + result.progressEntries,
-            hasMore = result.hasMoreProgress,
-            nextPage = page + 1,
-        )
-    }
-}
 
 /** The picker's remembered fields. Switching precision or year can leave month or day out of range; [clamped] repairs that. */
 data class PartialDateSelection(

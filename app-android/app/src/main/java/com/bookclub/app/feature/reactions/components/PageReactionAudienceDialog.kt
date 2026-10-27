@@ -27,9 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.Club
-import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
-import com.bookclub.app.core.product.clubs.ClubSummary
+import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
+import com.bookclub.app.feature.clubs.models.ClubSummary
 import com.bookclub.app.core.product.reactions.PageReactionRow
 import com.bookclub.app.core.product.reactions.PageReactionVisibility
 import com.bookclub.app.feature.reactions.composer.PageReactionAudienceChoice
@@ -102,20 +101,20 @@ internal fun PageReactionAudienceDialog(
                                         .fillMaxWidth()
                                         .heightIn(min = BookclubSpace.minimumTouchTarget)
                                         .clickable(enabled = !isSaving) {
-                                            selectedIDs = if (option.clubBookId in selectedIDs) {
-                                                selectedIDs - option.clubBookId
+                                            selectedIDs = if (option.clubBookID in selectedIDs) {
+                                                selectedIDs - option.clubBookID
                                             } else {
-                                                selectedIDs + option.clubBookId
+                                                selectedIDs + option.clubBookID
                                             }
                                         },
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(option.clubName, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
                                     Checkbox(
-                                        checked = option.clubBookId in selectedIDs,
+                                        checked = option.clubBookID in selectedIDs,
                                         onCheckedChange = if (isSaving) null else { checked ->
-                                            selectedIDs = if (checked) selectedIDs + option.clubBookId
-                                            else selectedIDs - option.clubBookId
+                                            selectedIDs = if (checked) selectedIDs + option.clubBookID
+                                            else selectedIDs - option.clubBookID
                                         },
                                     )
                                 }

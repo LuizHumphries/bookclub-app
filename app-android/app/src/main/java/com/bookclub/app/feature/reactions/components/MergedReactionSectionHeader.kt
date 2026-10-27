@@ -25,7 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.reactions.MergedReactionsSection
+import com.bookclub.app.feature.reactions.models.ReactionsFeedSection
 import com.bookclub.app.feature.reactions.models.reactionsCountLabel
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -35,7 +35,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun MergedReactionSectionHeader(
-    section: MergedReactionsSection,
+    section: ReactionsFeedSection,
     expanded: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,

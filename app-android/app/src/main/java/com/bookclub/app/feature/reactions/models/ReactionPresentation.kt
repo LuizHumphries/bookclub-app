@@ -15,11 +15,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.reactions.ReactionKind
-import com.bookclub.app.core.product.reactions.ReactionProjection
 import com.bookclub.app.core.product.reactions.ReactionsPrivacyFilter
-import com.bookclub.app.core.product.reactions.ReactionsScope
-import com.bookclub.app.core.product.userbook.UserBookAnnotationAudience
-import com.bookclub.app.core.product.userbook.UserBookAnnotationVisibility
 import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -61,63 +57,6 @@ internal fun reactionName(reaction: ReactionKind, copy: ProductCopy, language: P
     ReactionKind.Confused -> copy.text("reactionConfused", language)
     ReactionKind.Sad -> copy.text("reactionSad", language)
     is ReactionKind.Unknown -> copy.text("reactionUnknown", language)
-}
-
-internal fun reactionRowAccessibilityLabel(
-    row: ReactionProjection,
-    scope: ReactionsScope,
-    author: String,
-    copy: ProductCopy,
-    language: ProductLanguage,
-): String {
-    val page = row.page?.let { copy.text("reactionsPage", language, parameters = mapOf("page" to it.toString())) }
-        ?: copy.text("reactionsWholeBook", language)
-    val visibleAuthor = if (scope == ReactionsScope.Club) author else copy.text("reactionsYou", language)
-    return listOf(visibleAuthor, reactionName(row.reaction, copy, language), page).joinToString(", ")
-}
-
-internal fun reactionRowAccessibilityValue(
-    row: ReactionProjection,
-    scope: ReactionsScope,
-    copy: ProductCopy,
-    language: ProductLanguage,
-): String {
-    val values = mutableListOf(
-        copy.text(
-            if (row.text.isNullOrBlank()) "reactionsCommentaryAbsent" else "reactionsCommentaryPresent",
-            language,
-        ),
-    )
-    if (scope == ReactionsScope.Club) {
-        row.audience?.let { audience -> values += audienceLabel(audience, copy, language) }
-    } else {
-        row.audience?.let { audience -> values += audienceLabel(audience, copy, language) }
-    }
-    return values.joinToString(", ")
-}
-
-internal fun audienceLabel(
-    audience: UserBookAnnotationAudience,
-    copy: ProductCopy,
-    language: ProductLanguage,
-): String = when (audience.visibility) {
-    UserBookAnnotationVisibility.AllClubs -> copy.text("bookNoteAudienceAllClubs", language)
-    UserBookAnnotationVisibility.Club -> copy.text("bookNoteAudiencePerClub", language)
-    UserBookAnnotationVisibility.Private,
-    UserBookAnnotationVisibility.Unknown -> copy.text("bookNoteAudiencePrivate", language)
-}
-
-internal fun audienceIcon(audience: UserBookAnnotationAudience) = when (audience.visibility) {
-    UserBookAnnotationVisibility.AllClubs -> Icons.Outlined.Public
-    UserBookAnnotationVisibility.Club -> Icons.Outlined.Groups
-    UserBookAnnotationVisibility.Private, UserBookAnnotationVisibility.Unknown -> Icons.Outlined.Lock
-}
-
-@Composable
-internal fun audienceAccent(audience: UserBookAnnotationAudience): BookclubAccent = when (audience.visibility) {
-    UserBookAnnotationVisibility.AllClubs -> BookclubThemeValues.accents.moss
-    UserBookAnnotationVisibility.Club -> BookclubThemeValues.accents.amber
-    UserBookAnnotationVisibility.Private, UserBookAnnotationVisibility.Unknown -> BookclubThemeValues.accents.cobalt
 }
 
 internal fun privacyIcon(filter: ReactionsPrivacyFilter) = when (filter) {

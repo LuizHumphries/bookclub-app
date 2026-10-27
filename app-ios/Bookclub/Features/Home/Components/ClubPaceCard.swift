@@ -12,7 +12,7 @@ struct ClubPaceCard: View {
     }
 
     private var displayName: String {
-        club.isRestricted ? copy.clubRestrictedFallback : club.name
+        club.visibleName(restrictedFallback: copy.clubRestrictedFallback)
     }
 
     var body: some View {
@@ -35,7 +35,7 @@ struct ClubPaceCard: View {
     private var header: some View {
         Button(action: onOpen) {
             HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                BookclubAvatar(name: displayName, id: club.id, preset: club.avatarPreset, size: BookclubSpace.s6)
+                BookclubAvatar(name: displayName, id: club.avatarID, preset: club.avatarPreset, size: BookclubSpace.s6)
 
                 VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                     Text(displayName)

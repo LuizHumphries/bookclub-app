@@ -32,9 +32,9 @@ import com.bookclub.app.core.copy.advancedStatsRangeApply
 import com.bookclub.app.core.copy.advancedStatsRangeEnd
 import com.bookclub.app.core.copy.advancedStatsRangeStart
 import com.bookclub.app.core.copy.advancedStatsRangeTitle
-import com.bookclub.app.feature.library.LocalizedPickerContext
-import com.bookclub.app.feature.library.toLocalUtcDate
-import com.bookclub.app.feature.library.toUtcDayMillis
+import com.bookclub.app.ui.components.LocalizedPickerContext
+import com.bookclub.app.ui.components.toLocalUtcDate
+import com.bookclub.app.ui.components.toUtcDayMillis
 import com.bookclub.app.feature.readinginsights.models.ReadingInsightsRange
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -63,6 +63,8 @@ internal fun AdvancedStatsRangeSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         modifier = Modifier.semantics { testTagsAsResourceId = true },
     ) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),

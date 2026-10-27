@@ -5,15 +5,12 @@ import com.bookclub.app.feature.push.models.PushSessionBinding
 
 /** Cross-feature calls [AuthSessionLifecycle] needs, wired by the composition root. */
 internal interface AuthSessionHost {
-    val productHasLoaded: Boolean
-
     fun loadProduct(force: Boolean = false)
 
     fun loadBadges(force: Boolean = false)
 
-    fun loadStreak(month: java.time.LocalDate? = null)
-
-    fun loadReadingGoal(force: Boolean = false)
+    /** Refresh streak first so the goal uses the profile's authoritative reading date. */
+    fun loadReadingState()
 
     fun loadEntitlements(force: Boolean = false)
 
@@ -33,11 +30,7 @@ internal interface AuthSessionHost {
 
     fun setSubmitting(value: Boolean)
 
-    fun clearPendingCompletionCorrections()
-
     fun invalidateSessionScopedCaches()
-
-    fun resetFeatureStateForSignOut()
 
     fun openInvitation(token: String)
 

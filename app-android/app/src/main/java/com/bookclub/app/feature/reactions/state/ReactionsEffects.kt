@@ -2,32 +2,7 @@ package com.bookclub.app.feature.reactions.state
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.product.reactions.ReactionsScope
-
-/** Loads the owner reactions, audience options and the active Club feed for the visible scope. */
-@Composable
-internal fun ReactionsLoadEffects(
-    userBookId: String?,
-    scope: ReactionsScope,
-    activeClubId: String?,
-    activeClubBookId: String?,
-    actions: BookclubActions,
-) {
-    LaunchedEffect(userBookId) {
-        userBookId?.let {
-            actions.loadAnnotationAudienceOptions(it, false)
-            actions.loadUserBookReactions(it, false)
-        }
-    }
-    LaunchedEffect(scope, activeClubId, activeClubBookId) {
-        if (scope == ReactionsScope.Club && activeClubId != null && activeClubBookId != null) {
-            actions.loadClub(activeClubId, false)
-            actions.loadSharedClubBook(activeClubId, activeClubBookId)
-            actions.loadClubBookReactions(activeClubId, activeClubBookId, false)
-        }
-    }
-}
 
 /** Falls back to the personal scope when the Club choice disappears. */
 @Composable

@@ -23,8 +23,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.userbook.AnnotationKind
-import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.feature.userbook.models.UserBookAnnotationKind
+import com.bookclub.app.feature.userbook.models.APIUserBookAnnotation
 import com.bookclub.app.feature.userbook.models.ReviewSaveResult
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -44,7 +44,7 @@ internal fun ReviewEditorSheet(
     copy: ProductCopy,
     language: ProductLanguage,
     bookTitle: String,
-    editing: UserBookAnnotation?,
+    editing: APIUserBookAnnotation?,
     onSave: (text: String, sharesAnonymously: Boolean, onResult: (ReviewSaveResult) -> Unit) -> Unit,
     onEditExistingReview: () -> Unit,
     onDismiss: () -> Unit,
@@ -54,7 +54,7 @@ internal fun ReviewEditorSheet(
     var isSaving by remember { mutableStateOf(false) }
     var reviewExists by remember { mutableStateOf(false) }
 
-    val limit = editing?.editorMaxCodePoints ?: AnnotationKind.REVIEW_MAX_CODE_POINTS
+    val limit = editing?.characterLimit ?: UserBookAnnotationKind.reviewLimit
     val trimmed = text.trim()
     val count = trimmed.codePointCount(0, trimmed.length)
     val isOverLimit = count > limit

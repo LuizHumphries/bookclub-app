@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,65 +15,60 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import com.bookclub.app.app.AppRoute
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.feature.library.models.LibraryBook
+import com.bookclub.app.ui.LocalNavigation
 import com.bookclub.app.ui.components.BookclubChevron
-import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubIconSize
-import com.bookclub.app.ui.theme.BookclubRadius
-import com.bookclub.app.ui.theme.BookclubCoverMetric
-import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.BookclubSpace
 
-/** Cover plus title, author, publisher, status badges and the details link. */
+/** Cover plus title, author, publisher, badges and the details destination. */
 @Composable
 internal fun PersonalBookSummary(
-    entry: LibraryBook,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    actions: BookclubActions,
+    title: String,
+    author: String,
+    publisher: String,
+    detailsLabel: String,
+    detailsRoute: AppRoute,
+    cover: @Composable () -> Unit,
+    badges: @Composable () -> Unit,
 ) {
+    val navigate = LocalNavigation.current
     Row(
         modifier = Modifier.height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
         verticalAlignment = Alignment.Top,
     ) {
-        BookclubCover(
-            entry.book.title,
-            entry.book.normalizedCoverUrl,
-            width = BookclubCoverMetric.largeWidth,
-        )
+        cover()
         Column(
             Modifier.weight(1f).fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.detailMetadataGap),
         ) {
-            Text(entry.book.title, style = BookclubThemeValues.type.headlineMedium)
+            Text(title, style = BookclubThemeValues.type.headlineMedium)
             Text(
-                entry.book.authorLine,
+                author,
                 style = BookclubThemeValues.type.bodyMedium,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
             )
-            entry.book.publisher.takeIf(String::isNotBlank)?.let {
-                Text(it, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+            if (publisher.isNotEmpty()) {
+                Text(
+                    publisher,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
             }
-            PersonalBookBadges(entry, copy, language)
+            badges()
             Spacer(Modifier.weight(1f))
             Row(
                 modifier = Modifier
-                    .heightIn(min = BookclubSpace.minimumTouchTarget)
+                    .heightIn(min = BookclubSpace.tapTarget)
                     .testTag("book.details.open")
-                    .bookclubPress(
-                        role = Role.Button,
-                        shape = RoundedCornerShape(BookclubRadius.pill),
-                    ) { actions.openDetail(AppRoute.BookDetails(entry.id)) },
+                    .bookclubPress(role = Role.Button) { navigate(detailsRoute) },
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    copy.text("bookViewMoreDetails", language),
+                    detailsLabel,
                     style = BookclubThemeValues.type.labelBold,
                     color = BookclubThemeValues.colors.primary,
                 )

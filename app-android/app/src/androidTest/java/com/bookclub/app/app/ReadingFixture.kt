@@ -12,8 +12,8 @@ import com.bookclub.app.feature.readinggoal.services.ReadingGoalService
 import com.bookclub.app.core.entitlements.services.EntitlementService
 import com.bookclub.app.feature.readinginsights.services.ReadingInsightsService
 import com.bookclub.app.feature.libraryimport.services.LibraryImportService
-import com.bookclub.app.feature.clubs.models.displayName
-import com.bookclub.app.feature.clubs.invitations.models.memberCount
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -30,7 +30,6 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import org.junit.Assert.*
 import org.junit.Test
-import com.bookclub.app.core.product.clubs.*
 
 internal const val CLUB_ID = "club-1"
 internal const val CLUB_BOOK_ID = "club-book-1"
@@ -53,14 +52,28 @@ internal class ReadingFixture(
     initialReadingGoalTarget: Int? = null,
     private val includeReadingGoalResponses: Boolean = false,
     private val includeLibraryImportResponses: Boolean = false,
+    private val failSignOut: Boolean = false,
+    failReadingTimeZone: Boolean = false,
+    private val includeSearchAddResponses: Boolean = false,
+    private val readingStatsAsOfDate: String = "2026-10-08",
 ) : Interceptor {
     private val lock = Any()
     private val calls = mutableListOf<RecordedCall>()
+    private val responseOverrides = mutableMapOf<Pair<String, String>, PlannedResponse>()
+    private val responseGates = mutableMapOf<Pair<String, String>, CountDownLatch>()
     private val currentPage = AtomicInteger(if (existingRecord) 11 else 0)
     private var recordCreated = existingRecord
     @Volatile private var readingGoalTarget: Int? = initialReadingGoalTarget
     @Volatile private var importedCompletionYear: Int? = null
     @Volatile private var failLibraryRefresh = false
+    @Volatile private var readingTimeZoneFailed = failReadingTimeZone
+    @Volatile private var plannedYear: Int? = null
+    @Volatile private var plannedYearResponseGate: CountDownLatch? = null
+    @Volatile private var failPlannedYear = false
+    @Volatile private var readingStatsResponseGate: CountDownLatch? = null
+    @Volatile private var readingStatsRequestStarted: CountDownLatch? = null
+    @Volatile var plannedYearResponseDelivered = false
+        private set
 
     val completeAttempts: Int
         get() = synchronized(lock) { calls.count { it.method == "POST" && it.path.endsWith("/complete") } }
@@ -88,9 +101,38 @@ internal class ReadingFixture(
         copy = ProductCopy.load(context),
         preferences = AppPreferences(context),
         appIconManager = AppIconManager(context),
-    )
+        notificationRuntime = com.bookclub.app.feature.push.services.AndroidNotificationPermissionRuntime(context),
+    ).also { viewModel ->
+        // Match MainActivity: every accepted authenticated mutation reaches the session owner.
+        apiClient.onMutationSucceeded = viewModel::onAuthenticatedMutationSucceeded
+        apiClient.onSessionInvalidated = viewModel::invalidateSession
+    }
+
+    fun holdPlannedYearResponse(failing: Boolean = false) {
+        failPlannedYear = failing
+        plannedYearResponseGate = CountDownLatch(1)
+    }
+
+    fun releasePlannedYearResponse() { plannedYearResponseGate?.countDown() }
+
+    fun holdReadingStatsResponse() {
+        synchronized(lock) {
+            check(readingStatsResponseGate == null) { "Reading stats response is already held" }
+            readingStatsResponseGate = CountDownLatch(1)
+            readingStatsRequestStarted = CountDownLatch(1)
+        }
+    }
+
+    fun awaitReadingStatsRequestStarted(timeout: Long = 5, unit: TimeUnit = TimeUnit.SECONDS): Boolean =
+        readingStatsRequestStarted?.await(timeout, unit) ?: false
+
+    fun releaseReadingStatsResponse() { readingStatsResponseGate?.countDown() }
 
     fun close() {
+        releasePlannedYearResponse()
+        releaseReadingStatsResponse()
+        synchronized(lock) { responseGates.values.toList().also { responseGates.clear() } }
+            .forEach(CountDownLatch::countDown)
         credentials.delete(CredentialKey.SessionToken)
         httpClient.dispatcher.cancelAll()
         httpClient.dispatcher.executorService.shutdown()
@@ -124,6 +166,24 @@ internal class ReadingFixture(
         importedCompletionYear = year
     }
 
+    fun setReadingTimeZoneFailure(failed: Boolean) { readingTimeZoneFailed = failed }
+
+    fun respond(method: String, path: String, code: Int = 200, body: String) = synchronized(lock) {
+        responseOverrides[method to path] = PlannedResponse(code, body)
+    }
+
+    fun holdResponse(method: String, path: String) = synchronized(lock) {
+        responseGates[method to path] = CountDownLatch(1)
+    }
+
+    fun releaseResponse(method: String, path: String) {
+        synchronized(lock) { responseGates.remove(method to path) }?.countDown()
+    }
+
+    fun requestIndex(method: String, path: String, successfulOnly: Boolean = false): Int = synchronized(lock) {
+        calls.indexOfFirst { it.method == method && it.path == path && (!successfulOnly || it.responseCode in 200..299) }
+    }
+
     fun setLibraryRefreshFailure(failed: Boolean) {
         failLibraryRefresh = failed
     }
@@ -131,15 +191,30 @@ internal class ReadingFixture(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val body = requestBody(request)
+        val heldResponse = synchronized(lock) { responseGates[request.method to request.url.encodedPath] }
         val planned = synchronized(lock) {
-            plan(request.method, request.url.encodedPath, body).also { response ->
+            (responseOverrides[request.method to request.url.encodedPath]
+                ?: plan(request.method, request.url.encodedPath, body)).also { response ->
                 calls += RecordedCall(
                     method = request.method,
                     path = request.url.encodedPath,
                     body = body,
                     responseBody = response.body,
+                    responseCode = response.code,
                 )
             }
+        }
+        check(heldResponse?.await(30, TimeUnit.SECONDS) != false) { "Held HTTP response timed out" }
+        if (request.method == "GET" && request.url.encodedPath == "/v1/reading-stats") {
+            val gate = readingStatsResponseGate
+            if (gate != null) {
+                readingStatsRequestStarted?.countDown()
+                check(gate.await(30, TimeUnit.SECONDS)) { "Held reading stats response timed out" }
+            }
+        }
+        if (request.method == "PATCH" && request.url.encodedPath == "/v1/user-books/$USER_BOOK_ID") {
+            check(plannedYearResponseGate?.await(30, TimeUnit.SECONDS) != false) { "Held planned-year response timed out" }
+            plannedYearResponseDelivered = true
         }
         return Response.Builder()
             .request(request)
@@ -154,11 +229,36 @@ internal class ReadingFixture(
         method == "GET" && path == "/v1/auth/me" -> json(
             """{"user":{"id":"reader-1","name":"Test Reader","email":"reader@example.test","emailVerified":true},"age":{"ageStatus":"complete","ageBand":"18_plus","ageAssurance":"self_declared","canPurchase":false,"purchaseBlockReason":"AGE_ASSURANCE_INSUFFICIENT"}}""",
         )
+        method == "POST" && path == "/v1/auth/sign-out" && failSignOut -> PlannedResponse(503,
+            """{"code":"SERVICE_UNAVAILABLE","message":"Sign out intentionally failed"}""")
+        path == "/v1/engagement-settings" && readingTimeZoneFailed -> PlannedResponse(503,
+            """{"code":"SERVICE_UNAVAILABLE","message":"Timezone synchronization intentionally failed"}""")
         method == "GET" && path == "/v1/badges" -> json("""{"items":[],"families":[]}""")
+        method == "GET" && includeSearchAddResponses && path == "/v1/books/search" ->
+            json(searchBookPageJson())
+        method == "POST" && includeSearchAddResponses && path == "/v1/user-books" -> {
+            val externalID = Json.parseToJsonElement(body).jsonObject.getValue("externalId").jsonPrimitive.content
+            when (externalID) {
+                "google-search-1" -> PlannedResponse(
+                    201,
+                    searchAddedUserBookJson("added-user-book-1", "search-book-1", "Added Search Book One", externalID),
+                )
+                "google-search-2" -> PlannedResponse(
+                    201,
+                    searchAddedUserBookJson("added-user-book-2", "search-book-2", "Added Search Book Two", externalID),
+                )
+                else -> PlannedResponse(404, """{"code":"NOT_FOUND","message":"unknown search result"}""")
+            }
+        }
+        method == "GET" && includeSearchAddResponses && path == "/v1/user-books/added-user-book-1" ->
+            json(searchAddedUserBookJson("added-user-book-1", "search-book-1", "Added Search Book One", "google-search-1"))
+        method == "GET" && includeSearchAddResponses && path == "/v1/user-books/added-user-book-2" ->
+            json(searchAddedUserBookJson("added-user-book-2", "search-book-2", "Added Search Book Two", "google-search-2"))
         method == "GET" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
         method == "PATCH" && path == "/v1/engagement-settings" -> json(engagementSettingsJson())
+        method == "GET" && includeReadingGoalResponses && path == "/v1/reading-calendar" -> json("""{"days":[]}""")
         method == "GET" && includeReadingGoalResponses && path == "/v1/reading-stats" -> json(
-            """{"timeZone":"UTC","asOfDate":"2026-10-08","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}""",
+            """{"timeZone":"UTC","asOfDate":"$readingStatsAsOfDate","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}""",
         )
         method == "GET" && includeReadingGoalResponses && path.startsWith("/v1/reading-goals/") -> {
             val year = path.substringAfterLast('/').toInt()
@@ -205,6 +305,13 @@ internal class ReadingFixture(
         method == "GET" && path == "/v1/clubs/$CLUB_ID/shared-reading-polls" -> json(
             """{"polls":[],"page":1,"limit":100,"hasNextPage":false}""",
         )
+        method == "PATCH" && path == "/v1/user-books/$USER_BOOK_ID" -> {
+            if (failPlannedYear) PlannedResponse(503, """{"code":"DATABASE_BAD_CONNECTION","message":"Planned year intentionally failed"}""")
+            else {
+                plannedYear = Json.parseToJsonElement(body).jsonObject["plannedYear"]?.jsonPrimitive?.content?.toIntOrNull()
+                json(userBookJson())
+            }
+        }
         method == "POST" && path == "/v1/user-books/$USER_BOOK_ID/reading-records" -> {
             recordCreated = true
             PlannedResponse(201, readingRecordJson())
@@ -236,7 +343,7 @@ internal class ReadingFixture(
 
     private fun clubIdentityJson(includeSummary: Boolean): String = buildString {
         append(
-            """{"id":"$CLUB_ID","name":"Shared Readers","state":"open","readingMode":"shared_reading","sharedReadingDurationDays":30,"lateJoinPolicy":"join_current","viewerMembership":${membershipJson()},"availableActions":["edit"]""",
+            """{"id":"$CLUB_ID","name":"Shared Readers","description":null,"avatarPreset":null,"closedAt":null,"allowsReadingImport":true,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","state":"open","readingMode":"shared_reading","sharedReadingDurationDays":30,"lateJoinPolicy":"join_current","viewerMembership":${membershipJson()},"availableActions":["edit_club","delete_club"]""",
         )
         if (includeSummary) {
             append(
@@ -252,7 +359,7 @@ internal class ReadingFixture(
         """{"memberships":[${membershipJson()}],"policy":{"maxMembershipsPerClub":5,"totalMemberships":1}}"""
 
     private fun membershipJson(): String =
-        """{"id":"membership-1","role":"owner","state":"active","user":{"id":"reader-1","name":"Test Reader"},"availableActions":["edit"]}"""
+        """{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-09-01T00:00:00Z","blockedAt":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","user":{"id":"reader-1","name":"Test Reader"},"availableActions":["edit"]}"""
 
     private fun clubBooksJson(): String =
         """{"clubBooks":[{"id":"$CLUB_BOOK_ID","clubId":"$CLUB_ID","state":"available","book":${bookJson()}}],"policy":{"maxAvailableClubBooks":5,"availableClubBooks":1},"page":1,"limit":100,"hasNextPage":false}"""
@@ -264,13 +371,19 @@ internal class ReadingFixture(
         """[{"membershipId":"other-membership","user":{"id":"other-reader","name":"Other Reader"},"rating":4.0,"trackedPages":${currentPage.get()},"notesRestricted":false}]"""
 
     private fun sharedAnnotationsJson(): String =
-        """{"items":[{"annotationId":"annotation-1","author":{"membershipId":"other-membership","profile":{"userId":"other-reader","displayName":"Other Reader","image":null}},"text":"A shared note","reaction":null,"page":12,"totalPagesSnapshot":300,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"""
+        """{"items":[{"annotationId":"annotation-1","author":{"membershipId":"other-membership","profile":{"userId":"other-reader","displayName":"Other Reader","image":null}},"kind":"review","text":"A shared note","reaction":null,"page":12,"totalPagesSnapshot":300,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"""
 
     private fun roundsJson(): String =
-        """{"rounds":[{"id":"round-1","clubId":"$CLUB_ID","clubBookId":"$CLUB_BOOK_ID","state":"active","startsAt":"2026-09-01T00:00:00Z","deadlineAt":"2026-10-01T00:00:00Z","durationDays":30,"readings":[{"id":"club-reading-1","clubMembershipId":"membership-1","clubBookId":"$CLUB_BOOK_ID","lifecycle":"active","trackedPages":${currentPage.get()}}]}],"page":1,"limit":100,"hasNextPage":false}"""
+        """{"rounds":[{"id":"round-1","clubId":"$CLUB_ID","clubBookId":"$CLUB_BOOK_ID","state":"active","startsAt":"2026-09-01T00:00:00Z","deadlineAt":"2026-10-01T00:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","startedAt":"2026-09-01T00:00:00Z","finalizedAt":null,"readings":[{"id":"club-reading-1","clubMembershipId":"membership-1","clubBookId":"$CLUB_BOOK_ID","lifecycle":"active","trackedPages":${currentPage.get()}}]}],"page":1,"limit":100,"hasNextPage":false}"""
 
     private fun userBookJson(): String =
-        """{"id":"$USER_BOOK_ID","origin":"personal","rating":null,"notes":[],"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","book":${bookJson()}}"""
+        """{"id":"$USER_BOOK_ID","origin":"personal","plannedYear":${plannedYear?.toString() ?: "null"},"rating":null,"notes":[],"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","book":${bookJson()}}"""
+
+    private fun searchBookPageJson(): String =
+        """{"items":[{"id":"search-book-1","source":"google_books","externalId":"google-search-1","title":"Added Search Book One","authors":["Writer One"],"pageCount":210},{"id":"search-book-2","source":"google_books","externalId":"google-search-2","title":"Added Search Book Two","authors":["Writer Two"],"pageCount":180}],"page":1,"hasNextPage":false}"""
+
+    private fun searchAddedUserBookJson(id: String, bookID: String, title: String, externalID: String): String =
+        """{"id":"$id","origin":"personal","rating":null,"plannedYear":null,"notes":[],"annotations":[],"createdAt":"2026-10-26T12:00:00Z","updatedAt":"2026-10-26T12:00:00Z","book":{"id":"$bookID","source":"google_books","externalId":"$externalID","title":"$title","authors":["Author"],"pageCount":210}}"""
 
     private fun readingRecordJson(
         status: String = "reading",
@@ -302,6 +415,7 @@ internal class ReadingFixture(
         val path: String,
         val body: String,
         val responseBody: String,
+        val responseCode: Int,
     )
 
     private companion object {

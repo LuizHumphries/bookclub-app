@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import com.bookclub.app.core.product.clubs.ClubBook
+import com.bookclub.app.feature.clubs.models.APIClubBook
 import com.bookclub.app.feature.sharedreading.models.SharedReadingDrawPlan
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.theme.BookclubCoverMetric
@@ -33,7 +33,7 @@ import kotlin.math.sin
 
 @Composable
 internal fun SharedReadingDrawStage(
-    books: List<ClubBook>, plan: SharedReadingDrawPlan, position: () -> Float, revealed: Boolean, allowsMotion: Boolean = true,
+    books: List<APIClubBook>, plan: SharedReadingDrawPlan?, position: Float, revealed: Boolean, allowsMotion: Boolean = true,
 ) {
     val celebration by animateFloatAsState(if (revealed) 1f else 0f, tween(BookclubMotion.burstMillis, easing = BookclubMotion.burstEasing), label = "draw-celebration")
     val density = LocalDensity.current
@@ -44,17 +44,18 @@ internal fun SharedReadingDrawStage(
             val stride = with(density) { (BookclubCoverMetric.largeWidth + BookclubSelection.carouselSpacing).toPx() }
             Row(
                 Modifier.align(Alignment.CenterStart).wrapContentWidth(Alignment.Start, unbounded = true)
-                    .graphicsLayer { translationX = center - position() * stride },
+                    .graphicsLayer { translationX = center - position * stride },
                 horizontalArrangement = Arrangement.spacedBy(BookclubSelection.carouselSpacing),
             ) {
-                repeat(if (books.size == 1) 1 else plan.landingIndex + 3) { index ->
-                    val book = books.first { it.id == plan.bookIdAt(index) }
+                repeat(if (books.size == 1) 1 else (plan?.landingIndex ?: 0) + 3) { index ->
+                    val book = if (plan == null) books.firstOrNull() else books.firstOrNull { it.id == plan.bookID(index) }
+                    if (book != null)
                     BookclubCover(
-                        book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.largeWidth,
+                        book.book.title, book.book.coverURL, width = BookclubCoverMetric.largeWidth,
                         modifier = Modifier.graphicsLayer {
-                            val scale = if (index == plan.landingIndex) BookclubSelection.carouselScale + (1 - BookclubSelection.carouselScale) * celebration else BookclubSelection.carouselScale
+                            val scale = if (index == plan?.landingIndex) BookclubSelection.carouselScale + (1 - BookclubSelection.carouselScale) * celebration else BookclubSelection.carouselScale
                             scaleX = scale; scaleY = scale
-                            alpha = if (index == plan.landingIndex) 1f else 1 - (1 - BookclubSelection.quietOpacity) * celebration
+                            alpha = if (index == plan?.landingIndex) 1f else 1 - (1 - BookclubSelection.quietOpacity) * celebration
                         },
                     )
                 }

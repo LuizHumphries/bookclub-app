@@ -1,6 +1,7 @@
 package com.bookclub.app.feature.reactions.components
 
 import android.animation.ValueAnimator
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.bookclub.app.feature.badges.components.BadgeAwardSparkles
 import com.bookclub.app.ui.theme.BookclubMotion
 import kotlinx.coroutines.delay
 
@@ -30,10 +32,8 @@ internal fun ReactionSparkleBurst(
     }
 
     if (animatorsEnabled) {
-        com.bookclub.app.feature.badges.BadgeAwardSparkles(
-            visible = visible,
-            animate = true,
-            modifier = modifier.clearAndSetSemantics { },
-        )
+        Box(modifier = modifier.clearAndSetSemantics { }) {
+            BadgeAwardSparkles(isVisible = visible)
+        }
     }
 }

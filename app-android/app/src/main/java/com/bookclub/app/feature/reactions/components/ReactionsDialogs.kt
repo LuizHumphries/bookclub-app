@@ -1,25 +1,22 @@
 package com.bookclub.app.feature.reactions.components
 
 import androidx.compose.runtime.Composable
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
-import com.bookclub.app.core.product.clubs.ClubSummary
-import com.bookclub.app.feature.library.models.LibraryBook
+import com.bookclub.app.core.copy.bookclubCopy
+import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
+import com.bookclub.app.feature.clubs.models.ClubSummary
 import com.bookclub.app.core.product.reactions.*
-import com.bookclub.app.feature.reactions.ReactionsScreen
 import com.bookclub.app.feature.reactions.composer.PageReactionComposerDialog
 import com.bookclub.app.feature.reactions.state.ReactionsSubmissionState
 
-/** Dialog layer of the Reactions screen. State stays in [ReactionsScreen]; this only hosts dialogs. */
+/** Dialog layer of the Reactions view. State stays in the route-owned ReactionsModel. */
 @Composable
 internal fun ReactionsDialogs(
     userBookId: String?,
-    entry: LibraryBook?,
     pageComposer: ReactionsSubmissionState,
     pageReactionTarget: PageReactionTarget,
-    reactionBookPageCount: Int,
+    reactionBookPageCount: Long,
     audienceOptions: List<ClubBookAudienceOption>,
     audienceOptionsLoading: Boolean,
     audienceOptionsLoaded: Boolean,
@@ -29,27 +26,28 @@ internal fun ReactionsDialogs(
     isSavingPageReaction: Boolean,
     selectedClub: ClubBookAudienceOption?,
     clubPickerOpen: Boolean,
-    audienceAnnotationID: String?,
     pageAudienceTarget: PageReactionRow?,
-    deleteTarget: ReactionProjection?,
     pageDeleteTarget: PageReactionRow?,
     jumpDialogOpen: Boolean,
-    jumpValue: String,
-    exactPage: Int?,
-    totalPages: Int,
+    exactPage: Long?,
+    totalPages: Long,
     copy: ProductCopy,
     language: ProductLanguage,
-    actions: BookclubActions,
+    onRetryAudience: () -> Unit,
+    onPublish: (PageReactionCreateRequest) -> Unit,
+    onUpdateAudience: (PageReactionAudienceUpdateRequest) -> Unit,
+    onDelete: (PageReactionMutationRequest) -> Unit,
     onClubPickerOpenChange: (Boolean) -> Unit,
     onClubSelected: (ClubBookAudienceOption) -> Unit,
-    onAudienceAnnotationChange: (String?) -> Unit,
     onPageAudienceTargetChange: (PageReactionRow?) -> Unit,
-    onDeleteTargetChange: (ReactionProjection?) -> Unit,
     onPageDeleteTargetChange: (PageReactionRow?) -> Unit,
     onJumpDialogOpenChange: (Boolean) -> Unit,
-    onJumpValueChange: (String) -> Unit,
-    onExactPageChange: (Int?) -> Unit,
+    onExactPageChange: (Long?) -> Unit,
 ) {
+    if ((pageComposer.open && (pageReactionTarget.isOwner || pageReactionTarget.isClub)) ||
+        clubPickerOpen || pageAudienceTarget != null || pageDeleteTarget != null || jumpDialogOpen) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+    }
     if (pageComposer.open && (pageReactionTarget.isOwner || pageReactionTarget.isClub)) {
         PageReactionComposerDialog(
             pageCount = reactionBookPageCount,
@@ -57,9 +55,7 @@ internal fun ReactionsDialogs(
             audienceOptionsLoading = audienceOptionsLoading,
             audienceOptionsLoaded = audienceOptionsLoaded,
             audienceOptionsError = audienceOptionsError,
-            onRetryAudience = {
-                userBookId?.let { actions.loadAnnotationAudienceOptions(it, true) }
-            },
+            onRetryAudience = onRetryAudience,
             errorMessage = pageReactionError,
             isSaving = isSavingPageReaction,
             copy = copy,
@@ -73,7 +69,7 @@ internal fun ReactionsDialogs(
             onPublish = { page, content, visibility, clubBookIds ->
                 pageComposer.submissionStarted = true
                 pageComposer.observedSaving = false
-                actions.savePageReaction(
+                onPublish(
                     PageReactionCreateRequest(
                         target = pageReactionTarget,
                         bookPage = page,
@@ -100,22 +96,6 @@ internal fun ReactionsDialogs(
         )
     }
 
-    audienceAnnotationID?.let { annotationID ->
-        val annotation = entry?.noteAnnotations?.firstOrNull { it.annotationId == annotationID }
-        ReactionAudienceDialog(
-            annotation = annotation,
-            options = audienceOptions,
-            isLoading = audienceOptionsLoading,
-            copy = copy,
-            language = language,
-            onDismiss = { onAudienceAnnotationChange(null) },
-            onApply = { audience ->
-                userBookId?.let { actions.updateBookNoteAudience(it, annotationID, audience) }
-                onAudienceAnnotationChange(null)
-            },
-        )
-    }
-
     pageAudienceTarget?.let { row ->
         PageReactionAudienceDialog(
             row = row,
@@ -128,7 +108,7 @@ internal fun ReactionsDialogs(
             onDismiss = { onPageAudienceTargetChange(null) },
             onApply = { visibility, clubBookIds ->
                 userBookId?.let { userBookId ->
-                    actions.updatePageReactionAudience(
+                    onUpdateAudience(
                         PageReactionAudienceUpdateRequest(
                             target = PageReactionTarget(userBookId = userBookId),
                             bookPage = row.bookPage,
@@ -143,18 +123,6 @@ internal fun ReactionsDialogs(
         )
     }
 
-    deleteTarget?.let { row ->
-        ReactionsDeleteDialog(
-            copy = copy,
-            language = language,
-            onDismiss = { onDeleteTargetChange(null) },
-            onConfirm = {
-                if (userBookId != null) actions.deleteBookReaction(userBookId, row.annotationId)
-                onDeleteTargetChange(null)
-            },
-        )
-    }
-
     pageDeleteTarget?.let { row ->
         PageReactionDeleteDialog(
             isSaving = isSavingPageReaction,
@@ -162,7 +130,7 @@ internal fun ReactionsDialogs(
             language = language,
             onDismiss = { onPageDeleteTargetChange(null) },
             onConfirm = {
-                actions.deletePageReaction(
+                onDelete(
                     PageReactionMutationRequest(
                         target = pageReactionTarget,
                         bookPage = row.bookPage,
@@ -176,22 +144,17 @@ internal fun ReactionsDialogs(
 
     if (jumpDialogOpen) {
         ReactionsJumpDialog(
-            value = jumpValue,
-            onValueChange = onJumpValueChange,
-            hasExactPage = exactPage != null,
-            copy = copy,
-            language = language,
+            totalPages = totalPages,
+            initialPage = exactPage,
+            copy = copy.bookclubCopy(language),
             onDismiss = { onJumpDialogOpenChange(false) },
             onShowAll = {
                 onExactPageChange(null)
                 onJumpDialogOpenChange(false)
             },
-            onJump = {
-                val parsed = jumpValue.toIntOrNull()
-                if (parsed != null && parsed in 0..totalPages) {
-                    onExactPageChange(parsed)
-                    onJumpDialogOpenChange(false)
-                }
+            onJump = { page ->
+                onExactPageChange(page)
+                onJumpDialogOpenChange(false)
             },
         )
     }

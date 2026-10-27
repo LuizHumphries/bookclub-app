@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.badges
 
+import com.bookclub.app.feature.badges.models.*
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.HourglassBottom
@@ -10,9 +12,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.badges.BadgeDefinition
-import com.bookclub.app.core.product.badges.BadgeFamily
-import com.bookclub.app.core.product.badges.BadgeFamilyProgress
+import com.bookclub.app.feature.badges.models.BadgeDefinition
+import com.bookclub.app.feature.badges.models.BadgeFamily
+import com.bookclub.app.feature.badges.models.BadgeFamilyProgress
 import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Instant
@@ -20,31 +22,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-
-internal enum class BadgeDisplayState {
-    Earned,
-    InProgress,
-    Locked,
-}
-
-internal fun BadgeDefinition.displayState(familyProgress: BadgeFamilyProgress?): BadgeDisplayState {
-    if (earnedAt != null) return BadgeDisplayState.Earned
-    val current = familyProgress?.current
-    val thresholdValue = threshold
-    return if (
-        family.wireValue in setOf("library_milestones", "reading_milestones", "streak_milestones") &&
-        familyProgress?.family == family &&
-        current != null && current > 0L &&
-        familyProgress.nextBadgeId == id &&
-        familyProgress.nextThreshold != null &&
-        thresholdValue != null && thresholdValue == familyProgress.nextThreshold &&
-        current < thresholdValue
-    ) {
-        BadgeDisplayState.InProgress
-    } else {
-        BadgeDisplayState.Locked
-    }
-}
 
 /** Saturation and opacity for a badge's art by state; shared by raster and vector medallions (iOS `coinArt`). */
 internal fun badgeArtTreatment(state: BadgeDisplayState): Pair<Float, Float> = when (state) {
@@ -122,13 +99,6 @@ internal fun badgeCriterion(copy: ProductCopy, language: ProductLanguage, item: 
     else -> null
 }
 
-private val BadgeDisplayState.icon
-    get() = when (this) {
-        BadgeDisplayState.Earned -> Icons.Outlined.CheckCircle
-        BadgeDisplayState.InProgress -> Icons.Outlined.HourglassBottom
-        BadgeDisplayState.Locked -> Icons.Outlined.Lock
-    }
-
 private val BadgeDisplayState.labelKey
     get() = when (this) {
         BadgeDisplayState.Earned -> "badgeEarned"
@@ -138,14 +108,6 @@ private val BadgeDisplayState.labelKey
 
 internal fun BadgeDisplayState.label(copy: ProductCopy, language: ProductLanguage): String =
     copy.text(labelKey, language)
-
-@Composable
-internal fun BadgeDisplayState.color() =
-    when (this) {
-        BadgeDisplayState.Earned -> BookclubThemeValues.colors.tertiary
-        BadgeDisplayState.InProgress -> BookclubThemeValues.colors.primary
-        BadgeDisplayState.Locked -> BookclubThemeValues.colors.onSurfaceVariant
-    }
 
 internal fun badgeAccessibilityLabel(
     copy: ProductCopy,
@@ -161,7 +123,6 @@ internal fun badgeAccessibilityLabel(
     )
     badgeCriterion(copy, language, item)?.let(details::add)
     badgeDetailProgress(copy, language, item, familyProgress)?.let(details::add)
-    item.earnedAt?.let { badgeEarnedDate(copy, language, it)?.let(details::add) }
     return details.joinToString(". ")
 }
 
@@ -239,34 +200,3 @@ internal fun badgeEarnedDate(copy: ProductCopy, language: ProductLanguage, earne
         parameters = mapOf("formatter.string(from: date)" to date),
     )
 }
-
-internal fun List<BadgeDefinition>.groupedByFamily(): List<Pair<BadgeFamily, List<BadgeDefinition>>> {
-    val groups = linkedMapOf<BadgeFamily, MutableList<BadgeDefinition>>()
-    for (item in this) {
-        val family = BadgeFamily.fromWire(item.family.wireValue)
-        groups.getOrPut(family) { mutableListOf() }.add(item)
-    }
-    fun order(family: BadgeFamily): Int = when (family) {
-        BadgeFamily.FirstEvents -> 0
-        BadgeFamily.Specials -> 1
-        BadgeFamily.LibraryMilestones -> 2
-        BadgeFamily.ReadingMilestones -> 3
-        BadgeFamily.Duration -> 4
-        BadgeFamily.StreakMilestones -> 5
-        else -> 6
-    }
-    return groups.entries
-        .mapIndexed { index, entry -> index to (entry.key to entry.value) }
-        .sortedWith(compareBy({ order(it.second.first) }, { it.first }))
-        .map { it.second }
-}
-
-internal fun List<BadgeDefinition>.earned(): List<BadgeDefinition> =
-    withIndex()
-        .filter { it.value.earnedAt != null }
-        .sortedWith(
-            compareByDescending<IndexedValue<BadgeDefinition>> {
-                it.value.earnedAt?.let { value -> runCatching { Instant.parse(value) }.getOrNull() }
-            }.thenBy { it.index }.thenBy { it.value.id }
-        )
-        .map { it.value }

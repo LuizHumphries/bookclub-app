@@ -20,8 +20,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.sharedreading.models.SelectionGlyph
 import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -32,22 +31,21 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun SharedReadingDurationPreset(
-    days: Int, title: String, isSelected: Boolean, copy: ProductCopy, language: ProductLanguage,
-    modifier: Modifier = Modifier, enabled: Boolean, onClick: () -> Unit,
+    days: Int, title: String, isSelected: Boolean, copy: BookclubCopy, onSelect: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
 ) {
     val colors = BookclubThemeValues.colors
     val ink = if (isSelected) colors.onPrimaryFixedVariant else colors.onSurface
-    val label = copy.text("sharedReadingDays", language, parameters = mapOf("days" to days.toString()))
+    val label = copy.text("sharedReadingDays", parameters = mapOf("days" to days.toString()))
     SelectionSurface(
         modifier.fillMaxWidth().semantics { contentDescription = "$label, $title" }
-            .bookclubSelectable(isSelected, enabled, Role.RadioButton, RoundedCornerShape(BookclubRadius.input), onClick),
+            .bookclubSelectable(isSelected, enabled, Role.RadioButton, RoundedCornerShape(BookclubRadius.input), onSelect),
         fill = if (isSelected) colors.primaryFixed else colors.surfaceContainerLowest,
         rim = if (isSelected) colors.primaryTint10 else colors.surfaceContainerLow,
     ) {
         Column(Modifier.fillMaxWidth().padding(BookclubSpace.stackSm), verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro), verticalAlignment = Alignment.Bottom) {
                 Text(days.toString(), style = BookclubThemeValues.type.headlineLarge, color = ink)
-                Text(copy.text("sharedReadingDaysUnit", language), style = BookclubThemeValues.type.labelSmall, color = ink)
+                Text(copy.text("sharedReadingDaysUnit"), style = BookclubThemeValues.type.labelSmall, color = ink)
             }
             Canvas(Modifier.fillMaxWidth().height(BookclubSelection.calendarHeight)) {
                 val columns = BookclubSelection.calendarColumns

@@ -3,8 +3,9 @@ package com.bookclub.app.core.product
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.clubs.*
-import com.bookclub.app.core.product.library.*
+import com.bookclub.app.feature.library.models.*
 import com.bookclub.app.core.product.safety.*
+import com.bookclub.app.feature.clubs.services.contract.*
 import com.bookclub.app.core.product.sharedreading.*
 import com.bookclub.app.core.product.userbook.*
 import java.time.*
@@ -89,7 +90,7 @@ class SafetyRepositoryTest : ProductRepositoryTestBase() {
             val targetBody = requireNotNull(body["target"]).jsonObject
             assertEquals(expectedKeys, targetBody.keys)
             assertEquals(target.type, targetBody["type"]?.toString()?.trim('"'))
-            assertEquals(target.clubId, targetBody["clubId"]?.toString()?.trim('"'))
+            assertEquals(target.clubID, targetBody["clubId"]?.toString()?.trim('"'))
             when (target) {
                 is SafetyReportTarget.SharedNote -> {
                     assertEquals("book-${index + 1}", targetBody["clubBookId"]?.toString()?.trim('"'))

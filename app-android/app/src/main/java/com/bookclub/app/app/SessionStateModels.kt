@@ -11,11 +11,9 @@ import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.product.clubs.ClubMembership
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.library.LibraryFilter
-import com.bookclub.app.core.product.reactions.ReactionsUiState
+import com.bookclub.app.feature.library.models.LibraryFilter
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
-import com.bookclub.app.feature.clubs.invitations.models.memberCount
 import kotlinx.coroutines.CancellationException
 
 enum class AccountField {
@@ -162,8 +160,6 @@ data class BookclubUiState(
     val detailBackStack: List<AppRoute> = emptyList(),
     val appearance: BookclubAppearance = BookclubAppearance.Light,
     val appIcon: BookclubAppIcon = BookclubAppIcon.NooklingA1,
-    val product: ProductUiState = ProductUiState(),
-    val reactions: ReactionsUiState = ReactionsUiState(),
     val age: AgeUiState = AgeUiState(),
 )
 
@@ -281,83 +277,11 @@ internal fun resendVerificationState(
     )
 }
 
-/**
- * Resolves the first useful status filter for the initial Library projection. Keep this pure so
- * both the load path and unit tests exercise the same exact priority, including an empty shelf.
- */
-internal fun preferredLibraryFilter(entries: List<LibraryBook>): LibraryFilter {
-    val hasEntries: (LibraryFilter) -> Boolean = { filter -> entries.any(filter::matches) }
-    return listOf(
-        LibraryFilter.Reading,
-        LibraryFilter.WantToRead,
-        LibraryFilter.Paused,
-        LibraryFilter.Finished,
-        LibraryFilter.All,
-    ).firstOrNull(hasEntries) ?: LibraryFilter.All
-}
-
-/** Keeps a useful filter selected by the reader and replaces only an empty initial choice. */
-internal fun resolveInitialLibraryFilter(
-    current: LibraryFilter,
-    entries: List<LibraryBook>,
-): LibraryFilter {
-    val currentHasEntries = entries.any(current::matches)
-    return if (currentHasEntries) current else preferredLibraryFilter(entries)
-}
-
-/** Maps stable safety-report HTTP outcomes to product copy without exposing server text. */
-internal fun safetyReportErrorMessage(
-    error: Throwable,
-    language: ProductLanguage,
-    copy: ProductCopy,
-): String {
-    val failure = (error as? ApiCallException)?.failure
-    return when (failure) {
-        is ApiFailure.UnexpectedStatus -> when (failure.status) {
-            400 -> copy.text("safetyReportBadRequest", language)
-            403 -> copy.text("safetyReportForbidden", language)
-            404 -> copy.text("safetyReportNotFound", language)
-            409 -> copy.text("safetyReportConflict", language)
-            429 -> copy.text("safetyReportRateLimited", language)
-            else -> copy.text("safetyReportFailed", language)
-        }
-        else -> copy.text("safetyReportFailed", language)
-    }
-}
-
-/**
- * The cached roster after an accepted member action (null [updated] removes the member), with the
- * Clubs-list member count recomputed from it and no Club load left pending for it: a load already in
- * flight was requested before the action.
- */
-internal fun ClubsUiState.applyingMembershipChange(
-    clubId: String,
-    membershipId: String,
-    updated: ClubMembership?,
-): ClubsUiState {
-    val snapshot = snapshots[clubId] ?: return copy(loadingClubIds = loadingClubIds - clubId)
-    val memberships = if (updated == null) {
-        snapshot.memberships.filterNot { it.id == membershipId }
-    } else {
-        snapshot.memberships.map { if (it.id == updated.id) updated else it }
-            .let { rows -> if (rows.none { it.id == updated.id }) rows + updated else rows }
-    }
-    val summary = summaries[clubId]
-    return copy(
-        snapshots = snapshots + (clubId to snapshot.copy(memberships = memberships)),
-        summaries = if (summary == null) summaries else summaries + (
-            clubId to summary.copy(memberCount = memberships.count { it.state == "active" })
-        ),
-        loadingClubIds = loadingClubIds - clubId,
-    )
-}
-
 /** Every bottom-tab press is a root transition, including a press on the active tab. */
 internal fun BookclubUiState.selectingTab(tab: AppTab): BookclubUiState = copy(
     selectedTab = tab,
     detailRoute = null,
     detailBackStack = emptyList(),
-    product = product.copy(badges = product.badges.copy(selectedId = null)),
 )
 
 /** Coroutine failures must not turn lifecycle cancellation into a visible product error. */

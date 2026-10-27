@@ -1,148 +1,116 @@
 package com.bookclub.app.app
 
+import com.bookclub.app.core.auth.pendingmutations.AndroidPendingMutationJournal
+import com.bookclub.app.core.auth.pendingmutations.CredentialStorePendingMutationDataStore
+import com.bookclub.app.core.auth.pendingmutations.PendingMutationAccountScope
+import com.bookclub.app.core.auth.pendingmutations.PendingMutationExpiredError
+import com.bookclub.app.core.auth.pendingmutations.PendingMutationFieldClassification
+import com.bookclub.app.core.auth.pendingmutations.PendingMutationIntentDescriptor
+import com.bookclub.app.core.auth.pendingmutations.PendingMutationJournal
+import com.bookclub.app.core.auth.pendingmutations.PendingMutationPhase
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
-import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.ProductRepository
-import com.bookclub.app.core.product.reactions.*
-import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.CredentialStore
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+import java.time.Instant
 
-/** A descriptor is the only input accepted by the protected journal. */
-enum class MutationFieldClassification { Safe, Sensitive }
-
-data class MutationIntent(
-    val operation: String,
-    val target: String,
-    val payload: String? = null,
-    val classification: MutationFieldClassification = MutationFieldClassification.Safe,
-) {
-    val key: String = listOf(operation, target, payload.orEmpty()).joinToString("\u001F")
-
-    companion object {
-        fun safe(operation: String, target: String, payload: String? = null) =
-            MutationIntent(operation, target, payload, MutationFieldClassification.Safe)
-
-        fun sensitive(operation: String, target: String, payload: String? = null) =
-            MutationIntent(operation, target, payload, MutationFieldClassification.Sensitive)
-    }
-}
-
-enum class MutationPhase { Pending, Retryable, Completed, Abandoned, Expired }
-
-data class PendingMutationRecovery(
-    val accountId: String,
-    val operation: String,
-    val target: String,
-    val payload: String? = null,
-    val mutationId: String,
-    val createdAtEpochMillis: Long,
-    val phase: MutationPhase,
-)
-
-class MutationIntentExpiredException(
-    val operation: String,
-    val target: String,
-) : IllegalStateException(
-    "Pending mutation $operation for $target needs explicit reconciliation before retry",
-)
-
-@Serializable
-private data class PendingMutationJournalEntry(
-    val accountId: String,
-    val operation: String,
-    val target: String,
-    val payload: String? = null,
-    val mutationId: String,
-    val createdAtEpochMillis: Long,
-    val phase: String,
-)
-
-@Serializable
-private data class PendingMutationJournalDocument(
-    val version: Int = 3,
-    val entries: List<PendingMutationJournalEntry> = emptyList(),
-)
+// Transitional source aliases for legacy mutation callers. Persistence and account scoping
+// live in core.auth.pendingmutations; these aliases do not define a second journal model.
+typealias MutationFieldClassification = PendingMutationFieldClassification
+typealias MutationIntent = PendingMutationIntentDescriptor
+typealias MutationPhase = PendingMutationPhase
+typealias MutationIntentExpiredException = PendingMutationExpiredError
+typealias PendingMutationRecovery = com.bookclub.app.core.auth.pendingmutations.PendingMutationRecovery
 
 /**
- * Owns the idempotency key for one explicit user intent.
- *
- * A response-less request may already have committed on the server, so an explicit
- * retry replays the same key. A deterministic response ends that attempt, and dismissing
- * its UI abandons the key just like the iOS coordinators do.
+ * Adapts older controller call sites to the shared PendingMutationJournal contract. It keeps
+ * only launch-local request IDs; the protected, account-scoped history has one owner in
+ * [AndroidPendingMutationJournal]. New feature stores should depend on PendingMutationJournal
+ * directly.
  */
 class MutationIntentStore(
     private val idProvider: () -> String = ProductRepository::mutationId,
-    private val credentialStore: CredentialStore? = null,
+    credentialStore: CredentialStore? = null,
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
-    private val maxEntries: Int = MAX_ENTRIES,
+    maxEntries: Int = DEFAULT_MAX_ENTRIES,
+    journal: PendingMutationJournal? = null,
+    accountScope: PendingMutationAccountScope? = null,
 ) {
-    private val pendingIds = mutableMapOf<String, String>()
-    private val json = Json { ignoreUnknownKeys = true }
-    private var accountId: String? = null
-    var onExpired: ((MutationIntent) -> Unit)? = null
+    internal val pendingMutationJournal: PendingMutationJournal = journal ?: AndroidPendingMutationJournal(
+        dataStore = credentialStore?.let(::CredentialStorePendingMutationDataStore),
+        nowEpochMillis = nowEpochMillis,
+        maxEntries = maxEntries,
+    )
+    internal val pendingMutationAccountScope: PendingMutationAccountScope = accountScope
+        ?: PendingMutationAccountScope(journal = pendingMutationJournal)
+    private val pendingIDs = mutableMapOf<String, String>()
 
-    /** Selects the authenticated account whose pending IDs this instance may reuse. */
-    fun setAccount(accountId: String?) {
-        val normalized = accountId?.trim()?.takeIf(String::isNotEmpty)
-        if (this.accountId == normalized) return
+    var onExpired: ((PendingMutationIntentDescriptor) -> Unit)? = null
 
-        pendingIds.clear()
-        this.accountId?.let { previousAccount ->
-            writeJournal(readJournal().filterNot { it.accountId == previousAccount })
-        }
-        this.accountId = normalized
+    fun setAccount(accountID: String?) {
+        val previous = pendingMutationAccountScope.accountID
+        pendingMutationAccountScope.bind(accountID)
+        if (previous != pendingMutationAccountScope.accountID) pendingIDs.clear()
     }
 
     /** Legacy/unclassified intents remain launch-memory-only by design. */
-    fun idFor(intent: String): String = pendingIds.getOrPut(intent, idProvider)
+    fun idFor(intent: String): String = pendingIDs.getOrPut(intent, idProvider)
 
-    fun idFor(intent: MutationIntent): String {
-        pendingIds[intent.key]?.let { currentID ->
+    fun idFor(intent: PendingMutationIntentDescriptor): String {
+        pendingIDs[intent.key]?.let { currentID ->
             if (isExpired(intent)) {
                 onExpired?.invoke(intent)
-                throw MutationIntentExpiredException(intent.operation, intent.target)
+                throw PendingMutationExpiredError(intent.operation, intent.target)
             }
             return currentID
         }
 
-        val recovered = recover(intent)
-        if (recovered == null && isExpired(intent)) {
-            onExpired?.invoke(intent)
-            throw MutationIntentExpiredException(intent.operation, intent.target)
+        val accountID = pendingMutationAccountScope.accountID
+        if (intent.classification != PendingMutationFieldClassification.Safe || accountID == null) {
+            return idProvider().also { pendingIDs[intent.key] = it }
         }
-        val mutationId = recovered?.mutationId ?: idProvider()
-        if (recovered == null) persist(intent, mutationId, MutationPhase.Pending)
-        else persistExisting(intent, MutationPhase.Pending, mutationId)
-        pendingIds[intent.key] = mutationId
-        return mutationId
+        if (pendingMutationJournal.isExpired(intent, accountID)) {
+            onExpired?.invoke(intent)
+            throw PendingMutationExpiredError(intent.operation, intent.target)
+        }
+        val mutationID = pendingMutationJournal.mutationID(intent, accountID) ?: idProvider()
+        pendingMutationJournal.save(mutationID, intent, accountID, Instant.ofEpochMilli(nowEpochMillis()))
+        pendingIDs[intent.key] = mutationID
+        return mutationID
     }
 
     fun complete(intent: String) {
-        pendingIds.remove(intent)
+        pendingIDs.remove(intent)
     }
 
-    fun complete(intent: MutationIntent) {
-        val mutationId = pendingIds.remove(intent.key)
-        persistExisting(intent, MutationPhase.Completed, mutationId)
+    fun complete(intent: PendingMutationIntentDescriptor) {
+        val mutationID = pendingIDs.remove(intent.key) ?: return
+        val accountID = pendingMutationAccountScope.accountID ?: return
+        pendingMutationJournal.mark(
+            mutationID = mutationID,
+            intent = intent,
+            accountID = accountID,
+            phase = PendingMutationPhase.Completed,
+        )
     }
 
     fun fail(intent: String, error: Throwable) {
         if (!error.hasAmbiguousOutcome()) complete(intent)
     }
 
-    fun fail(intent: MutationIntent, error: Throwable) {
-        // Expiry is a reconciliation boundary, not a server response. Preserve the
-        // original journal identity until the user refreshes the affected projection.
-        if (error is MutationIntentExpiredException) return
+    fun fail(intent: PendingMutationIntentDescriptor, error: Throwable) {
+        if (error is PendingMutationExpiredError) return
+        val mutationID = pendingIDs[intent.key] ?: return
+        val accountID = pendingMutationAccountScope.accountID
         if (error.hasAmbiguousOutcome()) {
-            pendingIds[intent.key]?.let { mutationId ->
-                persistExisting(intent, MutationPhase.Retryable, mutationId)
+            if (intent.classification == PendingMutationFieldClassification.Safe && accountID != null) {
+                pendingMutationJournal.mark(
+                    mutationID = mutationID,
+                    intent = intent,
+                    accountID = accountID,
+                    phase = PendingMutationPhase.Retryable,
+                )
             }
         } else {
             complete(intent)
@@ -150,309 +118,107 @@ class MutationIntentStore(
     }
 
     /** Keeps a safe intent available for an explicit retry after a deterministic response. */
-    internal fun retainForExplicitRetry(intent: MutationIntent) {
-        if (intent.classification != MutationFieldClassification.Safe) return
-        pendingIds[intent.key]?.let { mutationId ->
-            persistExisting(intent, MutationPhase.Retryable, mutationId)
-        }
+    internal fun retainForExplicitRetry(intent: PendingMutationIntentDescriptor) {
+        if (intent.classification != PendingMutationFieldClassification.Safe) return
+        val mutationID = pendingIDs[intent.key] ?: return
+        val accountID = pendingMutationAccountScope.accountID ?: return
+        pendingMutationJournal.mark(
+            mutationID = mutationID,
+            intent = intent,
+            accountID = accountID,
+            phase = PendingMutationPhase.Retryable,
+        )
     }
 
     fun abandon(intent: String) {
-        pendingIds.remove(intent)
+        pendingIDs.remove(intent)
     }
 
-    fun abandon(intent: MutationIntent) {
-        val mutationId = pendingIds.remove(intent.key)
-        persistExisting(intent, MutationPhase.Abandoned, mutationId)
+    fun abandon(intent: PendingMutationIntentDescriptor) {
+        val mutationID = pendingIDs.remove(intent.key) ?: return
+        val accountID = pendingMutationAccountScope.accountID ?: return
+        pendingMutationJournal.mark(
+            mutationID = mutationID,
+            intent = intent,
+            accountID = accountID,
+            phase = PendingMutationPhase.Abandoned,
+        )
     }
 
     fun clear() {
-        pendingIds.clear()
-        val currentAccount = accountId
-        if (currentAccount != null) {
-            writeJournal(readJournal().filterNot { it.accountId == currentAccount })
-        }
-        accountId = null
+        pendingIDs.clear()
+        pendingMutationAccountScope.bind(null)
     }
 
-    internal fun pendingId(intent: String): String? = pendingIds[intent]
+    internal fun pendingId(intent: String): String? = pendingIDs[intent]
 
-    /** Returns the newest journal phase for an exact safe intent, including completed history. */
-    internal fun latest(intent: MutationIntent): PendingMutationRecovery? {
-        if (intent.classification != MutationFieldClassification.Safe) return null
-        val currentAccount = accountId ?: return null
-        return readJournal()
-            .mapNotNull { it.toRecoveryOrNull() }
-            .lastOrNull { it.accountId == currentAccount && it.matches(intent) }
+    internal fun latest(intent: PendingMutationIntentDescriptor): PendingMutationRecovery? {
+        if (intent.classification != PendingMutationFieldClassification.Safe) return null
+        val accountID = pendingMutationAccountScope.accountID ?: return null
+        return pendingMutationJournal.latest(intent, accountID)
+    }
+
+    fun recoverableIntents(): List<PendingMutationRecovery> {
+        val accountID = pendingMutationAccountScope.accountID ?: return emptyList()
+        return pendingMutationJournal.recoverableIntents(accountID)
+    }
+
+    fun isExpired(intent: PendingMutationIntentDescriptor): Boolean {
+        if (intent.classification != PendingMutationFieldClassification.Safe) return false
+        val accountID = pendingMutationAccountScope.accountID ?: return false
+        return pendingMutationJournal.isExpired(intent, accountID)
+    }
+
+    fun expiredIntents(): List<PendingMutationRecovery> {
+        val accountID = pendingMutationAccountScope.accountID ?: return emptyList()
+        return pendingMutationJournal.expiredIntents(accountID)
+    }
+
+    internal fun allIntents(): List<PendingMutationRecovery> {
+        val accountID = pendingMutationAccountScope.accountID ?: return emptyList()
+        return pendingMutationJournal.allIntents(accountID)
+    }
+
+    internal fun mark(recovery: PendingMutationRecovery, phase: PendingMutationPhase) {
+        val accountID = pendingMutationAccountScope.accountID ?: return
+        if (recovery.accountID != accountID) return
+        pendingMutationJournal.mark(
+            mutationID = recovery.mutationID,
+            intent = PendingMutationIntentDescriptor.safe(recovery.operation, recovery.target, recovery.payload),
+            accountID = accountID,
+            phase = phase,
+        )
+        pendingIDs.remove(
+            PendingMutationIntentDescriptor.safe(recovery.operation, recovery.target, recovery.payload).key,
+        )
+    }
+
+    fun reconcileExpired(intent: PendingMutationIntentDescriptor): String {
+        check(intent.classification == PendingMutationFieldClassification.Safe) {
+            "Sensitive mutation intents are memory-only and do not need reconciliation"
+        }
+        check(isExpired(intent)) { "Mutation intent is not expired" }
+        val accountID = pendingMutationAccountScope.accountID
+            ?: error("An account is required to reconcile a mutation")
+        val mutationID = idProvider()
+        pendingMutationJournal.reconcileExpired(intent, accountID, mutationID, Instant.ofEpochMilli(nowEpochMillis()))
+        pendingIDs[intent.key] = mutationID
+        return mutationID
+    }
+
+    fun retireExpired(intent: PendingMutationIntentDescriptor): Boolean {
+        if (intent.classification != PendingMutationFieldClassification.Safe) return false
+        val accountID = pendingMutationAccountScope.accountID ?: return false
+        if (!pendingMutationJournal.isExpired(intent, accountID)) return false
+        pendingMutationJournal.retireExpired(intent, accountID)
+        pendingIDs.remove(intent.key)
+        return true
     }
 
     internal fun hasAmbiguousOutcome(error: Throwable): Boolean = error.hasAmbiguousOutcome()
 
-    /** Returns restart-recoverable safe intent identities, including exact safe payloads. */
-    fun recoverableIntents(): List<PendingMutationRecovery> {
-        val currentAccount = accountId ?: return emptyList()
-        return readJournal()
-            .filter { it.accountId == currentAccount }
-            .mapNotNull { it.toRecoveryOrNull() }
-            .filter { it.phase == MutationPhase.Pending || it.phase == MutationPhase.Retryable }
-            .filter { nowEpochMillis() - it.createdAtEpochMillis <= MAX_AGE_MILLIS }
-    }
-
-    /** An expired safe intent must be explicitly acknowledged before a new ID is minted. */
-    fun isExpired(intent: MutationIntent): Boolean = expiredIntent(intent) != null
-
-    fun expiredIntents(): List<PendingMutationRecovery> {
-        val currentAccount = accountId ?: return emptyList()
-        return readJournal()
-            .filter { it.accountId == currentAccount }
-            .mapNotNull { it.toRecoveryOrNull() }
-            .filter { it.phase == MutationPhase.Pending || it.phase == MutationPhase.Retryable }
-            .filter { nowEpochMillis() - it.createdAtEpochMillis > MAX_AGE_MILLIS }
-            .map { it.copy(phase = MutationPhase.Expired) }
-    }
-
-    internal fun allIntents(): List<PendingMutationRecovery> {
-        val currentAccount = accountId ?: return emptyList()
-        return readJournal()
-            .filter { it.accountId == currentAccount }
-            .mapNotNull { it.toRecoveryOrNull() }
-    }
-
-    /** Marks a recovered journal entry after an authoritative projection proves its effect. */
-    internal fun mark(recovery: PendingMutationRecovery, phase: MutationPhase) {
-        val currentAccount = accountId ?: return
-        if (recovery.accountId != currentAccount) return
-        val entries = readJournal().toMutableList()
-        val index = entries.indexOfLast {
-            it.accountId == currentAccount &&
-                it.operation == recovery.operation &&
-                it.target == recovery.target &&
-                it.payload == recovery.payload &&
-                it.mutationId == recovery.mutationId
-        }
-        if (index < 0) return
-        entries[index] = entries[index].copy(phase = phase.name)
-        writeJournal(entries)
-        val key = MutationIntent.safe(recovery.operation, recovery.target, recovery.payload).key
-        if (pendingIds[key] == recovery.mutationId) pendingIds.remove(key)
-    }
-
-    /** Starts a new explicit idempotency window and retains the old attempt as expired history. */
-    fun reconcileExpired(intent: MutationIntent): String {
-        check(intent.classification == MutationFieldClassification.Safe) {
-            "Sensitive mutation intents are memory-only and do not need reconciliation"
-        }
-        check(isExpired(intent)) { "Mutation intent is not expired" }
-        val currentAccount = accountId ?: error("An account is required to reconcile a mutation")
-        val old = expiredIntent(intent) ?: error("Mutation intent is not expired")
-        val entries = readJournal().toMutableList()
-        val oldIndex = entries.indexOfLast {
-            it.accountId == currentAccount &&
-                it.operation == intent.operation &&
-                it.target == intent.target &&
-                it.payload == intent.payload &&
-                it.mutationId == old.mutationId
-        }
-        if (oldIndex >= 0) entries[oldIndex] = entries[oldIndex].copy(phase = MutationPhase.Expired.name)
-        val newMutationId = idProvider()
-        entries += PendingMutationJournalEntry(
-            accountId = currentAccount,
-            operation = intent.operation,
-            target = intent.target,
-            payload = intent.payload,
-            mutationId = newMutationId,
-            createdAtEpochMillis = nowEpochMillis(),
-            phase = MutationPhase.Pending.name,
-        )
-        writeJournal(entries)
-        pendingIds[intent.key] = newMutationId
-        return newMutationId
-    }
-
-    /** Retires an expired attempt after the affected domain has been refreshed. */
-    fun retireExpired(intent: MutationIntent): Boolean {
-        if (intent.classification != MutationFieldClassification.Safe) return false
-        val currentAccount = accountId ?: return false
-        val entries = readJournal().toMutableList()
-        val index = entries.indexOfLast {
-            it.accountId == currentAccount &&
-                it.operation == intent.operation &&
-                it.target == intent.target &&
-                it.payload == intent.payload &&
-                (it.phase == MutationPhase.Pending.name || it.phase == MutationPhase.Retryable.name) &&
-                nowEpochMillis() - it.createdAtEpochMillis > MAX_AGE_MILLIS
-        }
-        if (index < 0) return false
-        entries[index] = entries[index].copy(phase = MutationPhase.Expired.name)
-        writeJournal(entries)
-        pendingIds.remove(intent.key)
-        return true
-    }
-
-    private fun recover(intent: MutationIntent): PendingMutationRecovery? {
-        if (intent.classification != MutationFieldClassification.Safe) return null
-        val currentAccount = accountId ?: return null
-        return recoverableIntents().lastOrNull {
-            it.accountId == currentAccount &&
-                it.operation == intent.operation &&
-                it.target == intent.target &&
-                it.payload == intent.payload
-        }
-    }
-
-    private fun expiredIntent(intent: MutationIntent): PendingMutationRecovery? {
-        if (intent.classification != MutationFieldClassification.Safe) return null
-        val currentAccount = accountId ?: return null
-        return readJournal()
-            .filter { it.accountId == currentAccount }
-            .mapNotNull { it.toRecoveryOrNull() }
-            .lastOrNull {
-                it.operation == intent.operation &&
-                    it.target == intent.target &&
-                    it.payload == intent.payload &&
-                    (it.phase == MutationPhase.Pending || it.phase == MutationPhase.Retryable) &&
-                    nowEpochMillis() - it.createdAtEpochMillis > MAX_AGE_MILLIS
-            }
-    }
-
-    private fun persist(intent: MutationIntent, mutationId: String, phase: MutationPhase) {
-        if (intent.classification != MutationFieldClassification.Safe) return
-        val currentAccount = accountId ?: return
-        val entries = readJournal().toMutableList()
-        entries += PendingMutationJournalEntry(
-            accountId = currentAccount,
-            operation = intent.operation,
-            target = intent.target,
-            payload = intent.payload,
-            mutationId = mutationId,
-            createdAtEpochMillis = nowEpochMillis(),
-            phase = phase.name,
-        )
-        writeJournal(entries)
-    }
-
-    private fun persistExisting(intent: MutationIntent, phase: MutationPhase, mutationId: String?) {
-        if (intent.classification != MutationFieldClassification.Safe) return
-        val currentAccount = accountId ?: return
-        val entries = readJournal().toMutableList()
-        val index = entries.indexOfLast {
-            it.accountId == currentAccount &&
-                it.operation == intent.operation &&
-                it.target == intent.target &&
-                it.payload == intent.payload &&
-                it.mutationId == mutationId
-        }
-        if (index < 0) return
-        entries[index] = entries[index].copy(phase = phase.name)
-        writeJournal(entries)
-    }
-
-    private fun readJournal(): List<PendingMutationJournalEntry> {
-        val encoded = credentialStore?.read(CredentialKey.PendingMutationJournal) ?: return emptyList()
-        return runCatching {
-            val document = json.decodeFromString<PendingMutationJournalDocument>(encoded)
-            // Version 2 stored only digests, which cannot reconstruct a safe retry payload.
-            // Discard it instead of treating hash-only history as durable recovery state.
-            require(document.version == 3)
-            document.entries.filter {
-                it.accountId.isNotBlank() && it.operation.isNotBlank() &&
-                    it.target.isNotBlank() && it.mutationId.isNotBlank() &&
-                    it.createdAtEpochMillis > 0 && MutationPhase.entries.any { phase -> phase.name == it.phase }
-            }
-        }.getOrElse {
-            credentialStore.delete(CredentialKey.PendingMutationJournal)
-            emptyList()
-        }
-    }
-
-    private fun writeJournal(entries: List<PendingMutationJournalEntry>) {
-        val store = credentialStore ?: return
-        runCatching {
-            store.write(
-                CredentialKey.PendingMutationJournal,
-                json.encodeToString(PendingMutationJournalDocument(entries = trimEntries(entries))),
-            )
-        }
-    }
-
-    /** A soft limit: terminal history is evicted first, while unresolved entries stay. */
-    private fun trimEntries(entries: List<PendingMutationJournalEntry>): List<PendingMutationJournalEntry> {
-        if (entries.size <= maxEntries) return entries
-        val retained = entries.toMutableList()
-        while (retained.size > maxEntries) {
-            val index = retained.indexOfFirst { entry ->
-                when (entry.phase) {
-                    MutationPhase.Completed.name,
-                    MutationPhase.Abandoned.name,
-                    MutationPhase.Expired.name -> {
-                        val bookId = when (entry.operation) {
-                            "reading.correction.create" -> entry.target
-                            "reading.correction.delete" -> entry.payload
-                            else -> null
-                        }
-                        if (bookId == null) {
-                            true
-                        } else {
-                            // Retain the complete correction history while its newest
-                            // replacement still needs an explicit retry. Evict terminal
-                            // pairs as a group so an older Expired attempt cannot revive
-                            // after the newest completed tombstone is removed.
-                            val newestReplacement = retained.lastOrNull {
-                                it.accountId == entry.accountId &&
-                                    it.operation == "reading.correction.create" &&
-                                    it.target == bookId
-                            }
-                            newestReplacement == null || newestReplacement.phase !in setOf(
-                                MutationPhase.Pending.name,
-                                MutationPhase.Retryable.name,
-                                MutationPhase.Expired.name,
-                            )
-                        }
-                    }
-                    else -> false
-                }
-            }
-            if (index < 0) break
-            val candidate = retained[index]
-            val bookId = correctionBookId(candidate)
-            if (bookId != null) {
-                retained.removeAll { entry ->
-                    entry.accountId == candidate.accountId && correctionBookId(entry) == bookId
-                }
-            } else {
-                retained.removeAt(index)
-            }
-        }
-        return retained
-    }
-
-    private fun correctionBookId(entry: PendingMutationJournalEntry): String? = when (entry.operation) {
-        "reading.correction.create" -> entry.target
-        "reading.correction.delete" -> entry.payload
-        else -> null
-    }
-
-    private fun PendingMutationJournalEntry.toRecoveryOrNull(): PendingMutationRecovery? =
-        runCatching {
-            PendingMutationRecovery(
-                accountId = accountId,
-                operation = operation,
-                target = target,
-                payload = payload,
-                mutationId = mutationId,
-                createdAtEpochMillis = createdAtEpochMillis,
-                phase = MutationPhase.valueOf(phase),
-            )
-        }.getOrNull()
-
-    private fun PendingMutationRecovery.matches(intent: MutationIntent): Boolean =
-        operation == intent.operation &&
-            target == intent.target &&
-            payload == intent.payload
-
     private companion object {
-        const val MAX_ENTRIES = 64
-        const val MAX_AGE_MILLIS = 3 * 24 * 60 * 60 * 1000L
+        const val DEFAULT_MAX_ENTRIES = 64
     }
 }
 

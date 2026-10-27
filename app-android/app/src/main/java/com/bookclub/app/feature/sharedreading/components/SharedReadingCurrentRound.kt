@@ -1,90 +1,32 @@
 package com.bookclub.app.feature.sharedreading.components
 
 import androidx.compose.runtime.Composable
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.ClubBook
-import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.sharedreading.SharedReadingRound
-import com.bookclub.app.feature.sharedreading.models.formatSharedDate
-import com.bookclub.app.feature.sharedreading.models.parseInstant
+import com.bookclub.app.core.copy.BookclubCopy
+import com.bookclub.app.feature.clubs.services.contract.*
+import com.bookclub.app.feature.sharedreading.models.*
+import com.bookclub.app.feature.sharedreading.state.*
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.components.BookclubNotice
-import java.time.Instant
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun SharedReadingCurrentRound(
-    round: SharedReadingRound,
-    books: List<ClubBook>,
-    library: List<LibraryBook>,
-    viewerMembershipId: String?,
-    allowsReadingImport: Boolean,
-    allowParticipantSelection: Boolean,
-    canManage: Boolean,
-    isMutating: Boolean,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    actions: BookclubActions,
-    clubId: String,
-    onEdit: (SharedReadingRound) -> Unit,
-) {
-    val viewerReading = round.readings.firstOrNull {
-        it.clubMembershipId == viewerMembershipId && it.outcome == null
-    }
-    val deadlinePassed = parseInstant(round.deadlineAt)?.isBefore(Instant.now()) == true
-
-    SharedReadingRoundCard(
-        state = round.state,
-        title = books.firstOrNull { it.id == round.clubBookId }?.book?.title
-            ?: copy.text("sharedReadingBookFallback", language),
-        deadlineText = copy.text(
-            "sharedReadingDeadline",
-            language,
-            parameters = mapOf("date" to formatSharedDate(round.deadlineAt, language)),
-        ),
-        copy = copy,
-        language = language,
-    ) {
-        if (canManage) {
-            SharedReadingRoundActions(
-                round = round,
-                isMutating = isMutating,
-                copy = copy,
-                language = language,
-                onEdit = { onEdit(round) },
-                onAction = { action, days ->
-                    actions.sharedReadingRoundAction(clubId, round.id, action, days)
-                },
-            )
-        }
-
-        if (allowParticipantSelection && round.state == "active") {
-            when (viewerReading?.lifecycle) {
-                "pending" -> SharedReadingParticipantSelectionOptions(
-                    round = round,
-                    readingId = viewerReading.id,
-                    books = books,
-                    library = library,
-                    allowsReadingImport = allowsReadingImport,
-                    deadlinePassed = deadlinePassed,
-                    isMutating = isMutating,
-                    copy = copy,
-                    language = language,
-                    onSelect = { selection, recordId ->
-                        actions.selectPendingClubReading(
-                            clubId,
-                            viewerReading.id,
-                            selection,
-                            recordId,
-                        )
-                    },
-                )
-                "suspended" -> BookclubNotice(
-                    copy.text("sharedReadingSuspended", language),
-                    false,
-                )
-                else -> Unit
+internal fun SharedReadingCurrentRound(model: SharedReadingModel, round: APISharedReadingRound, copy: BookclubCopy) {
+    val scope = LocalBookclubTaskScope.current
+    val book = model.displayedBooks.firstOrNull { it.id == round.clubBookId }
+    val viewerReading = round.readings.firstOrNull { it.clubMembershipId == model.club?.viewerMembership?.id && it.outcome == null }
+    SharedReadingRoundCard(round.state, book?.book?.title ?: copy.text("sharedReadingBookFallback"),
+        copy.text("sharedReadingDeadline", parameters = mapOf("date" to model.formattedDate(round.deadlineAt))), copy) {
+        if (model.canManage) SharedReadingRoundActions(round.state, sharedReadingRoundCanStart(round), model.isSubmitting, copy,
+            { model.editingRound = round }, { scope.launch { model.perform(SharedReadingModel.RoundCommand.Start, round) } },
+            { scope.launch { model.cancel(round) } }, { days -> scope.launch { model.extend(round, days) } },
+            { scope.launch { model.perform(SharedReadingModel.RoundCommand.Finalize, round) } })
+        if (model.canSelectPendingParticipant && round.state == SharedReadingRoundState.Active && viewerReading != null) when (viewerReading.lifecycle) {
+            "pending" -> {
+                val passed = model.hasDeadlinePassed(round)
+                SharedReadingParticipantSelectionOptions(model.eligibleImportRecords(round, passed), model.preferredImportRecordID(round), passed,
+                    model.isSubmitting, model.errorMessage, copy, { selection, id -> model.select(viewerReading, selection, id) })
             }
+            "suspended" -> BookclubNotice(copy.text("sharedReadingSuspended"))
         }
     }
 }

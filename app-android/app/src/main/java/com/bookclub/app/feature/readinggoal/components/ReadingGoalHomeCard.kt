@@ -1,5 +1,7 @@
 package com.bookclub.app.feature.readinggoal.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -27,18 +32,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.copy.readingGoalBooksCount
 import com.bookclub.app.core.copy.readingGoalHomeTitle
 import com.bookclub.app.core.copy.readingGoalInvitation
 import com.bookclub.app.core.copy.readingGoalLoading
 import com.bookclub.app.core.copy.readingGoalPace
-import com.bookclub.app.core.copy.readingGoalReached
 import com.bookclub.app.core.copy.readingGoalSummary
 import com.bookclub.app.feature.readinggoal.models.ReadingGoalSnapshot
 import com.bookclub.app.feature.readinggoal.store.ReadingGoalStore
-import com.bookclub.app.ui.LocalProductLanguage
+import com.bookclub.app.ui.components.rememberBookclubPressIndication
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubSkeletonLine
 import com.bookclub.app.ui.theme.BookclubLayout
@@ -49,18 +52,17 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun ReadingGoalHomeCard(
     store: ReadingGoalStore,
-    copy: ProductCopy,
+    copy: BookclubCopy,
     onOpen: () -> Unit,
 ) {
     val goal by store.uiState.collectAsState()
-    val language = LocalProductLanguage.current
     val snapshot = goal.viewsByYear[store.currentYear]
     when {
-        snapshot != null -> ReadingGoalHomeCard(snapshot, copy, language, onOpen)
+        snapshot != null -> ReadingGoalHomeCard(snapshot, copy, onOpen)
         store.isInitialLoading -> BookclubCard(
             contentPadding = BookclubSpace.zero,
             modifier = Modifier.clearAndSetSemantics {
-                contentDescription = copy.readingGoalLoading(language)
+                contentDescription = copy.readingGoalLoading()
             },
         ) {
             Row(
@@ -84,45 +86,50 @@ internal fun ReadingGoalHomeCard(
 @Composable
 private fun ReadingGoalHomeCard(
     snapshot: ReadingGoalSnapshot,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     onOpen: () -> Unit,
 ) {
     val target = snapshot.targetBooks
-    val title = copy.readingGoalHomeTitle(snapshot.year, language)
+    val title = copy.readingGoalHomeTitle(snapshot.year)
     val summary = if (target == null) {
-        "$title. ${copy.readingGoalInvitation(snapshot.year, language)}"
+        "$title. ${copy.readingGoalInvitation(snapshot.year)}"
     } else {
-        "$title. ${copy.readingGoalSummary(snapshot.finishedCount, target, snapshot.pace, snapshot.isReached, language)}"
+        "$title. ${copy.readingGoalSummary(snapshot.finishedCount, target, snapshot.pace, snapshot.isReached)}"
     }
     val accessibilityLayout = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
     BookclubCard(
-        onClick = onOpen,
         contentPadding = BookclubSpace.zero,
         modifier = Modifier.testTag("home.reading-goal.card")
             .semantics(mergeDescendants = true) { contentDescription = summary },
     ) {
-        if (accessibilityLayout) {
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(min = BookclubSpace.minimumTouchTarget)
-                    .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
-                verticalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
-            ) {
-                ring(snapshot)
-                text(snapshot, copy, language)
-                chevron()
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = BookclubSpace.minimumTouchTarget)
-                    .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
-            ) {
-                ring(snapshot)
-                text(snapshot, copy, language, Modifier.weight(1f))
-                Spacer(Modifier.size(BookclubSpace.s1))
-                chevron()
+        Box(Modifier.fillMaxWidth().clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = rememberBookclubPressIndication(RectangleShape, restingShadow = null, pressShadow = null),
+            role = Role.Button,
+            onClick = onOpen,
+        )) {
+            if (accessibilityLayout) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = BookclubSpace.tapTarget)
+                        .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
+                ) {
+                    ring(snapshot)
+                    text(snapshot, copy)
+                    chevron()
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = BookclubSpace.tapTarget)
+                        .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
+                ) {
+                    ring(snapshot)
+                    text(snapshot, copy, Modifier.weight(1f))
+                    Spacer(Modifier.size(BookclubSpace.s1))
+                    chevron()
+                }
             }
         }
     }
@@ -146,23 +153,22 @@ private fun ring(snapshot: ReadingGoalSnapshot) {
 @Composable
 private fun text(
     snapshot: ReadingGoalSnapshot,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     modifier: Modifier = Modifier,
 ) {
     val target = snapshot.targetBooks
-    val title = copy.readingGoalHomeTitle(snapshot.year, language)
+    val title = copy.readingGoalHomeTitle(snapshot.year)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
         Text(title, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.primary)
         if (target != null) {
-            Text(copy.readingGoalBooksCount(snapshot.finishedCount, target, language), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.onSurface)
+            Text(copy.readingGoalBooksCount(snapshot.finishedCount, target), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.onSurface)
             if (snapshot.isReached) {
-                Text(copy.readingGoalReached(language), style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+                Text(copy.readingGoalReached, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
             } else snapshot.pace?.let { pace ->
-                Text(copy.readingGoalPace(pace.difference, pace.expectedBooks, language), style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+                Text(copy.readingGoalPace(pace.difference, pace.expectedBooks), style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
             }
         } else Text(
-            copy.readingGoalInvitation(snapshot.year, language),
+            copy.readingGoalInvitation(snapshot.year),
             style = BookclubThemeValues.type.bodyMedium,
             color = BookclubThemeValues.colors.onSurface,
         )

@@ -24,21 +24,14 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 internal fun SharedReadingChoiceButton(
     title: String,
     detail: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    systemImage: androidx.compose.ui.graphics.vector.ImageVector,
     tone: SharedReadingChoiceTone,
-    enabled: Boolean,
-    onClick: () -> Unit,
+    isLoading: Boolean,
+    action: () -> Unit,
+    enabled: Boolean = true,
 ) {
     val titleColor = tone.title
-    BookclubCard(
-        onClick = onClick,
-        onClickLabel = title,
-        containerColor = tone.fill,
-        contentPadding = BookclubSpace.cardPadding,
-        contentSpacing = BookclubSpace.zero,
-        restingShadow = if (tone == SharedReadingChoiceTone.Existing) BookclubShadows.level1() else null,
-        enabled = enabled,
-    ) {
+    SharedReadingChoiceButtonStyle(tone, isLoading).makeBody(enabled, action) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
@@ -49,7 +42,7 @@ internal fun SharedReadingChoiceButton(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = systemImage,
                     contentDescription = null,
                     modifier = Modifier.size(BookclubIconSize.large),
                     tint = titleColor,

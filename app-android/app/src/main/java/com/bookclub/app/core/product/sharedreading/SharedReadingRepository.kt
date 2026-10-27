@@ -1,5 +1,7 @@
 package com.bookclub.app.core.product.sharedreading
 
+import com.bookclub.app.feature.badges.models.*
+
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeDecoded
@@ -14,6 +16,7 @@ import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.mutationBody
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.safety.*
+import com.bookclub.app.feature.clubs.services.contract.*
 import com.bookclub.app.core.product.userbook.*
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive

@@ -22,8 +22,8 @@ internal fun BookclubCompletionStatsRow(
                 "completion.stat.pages",
                 ink = BookclubThemeValues.colors.tertiary,
             ),
-            stats.durationDays?.let { BookclubStatTileSpec(it, daysLabel, "completion.stat.days") },
-            stats.dayStreak?.let { BookclubStatTileSpec(it, streakLabel, "completion.stat.streak") },
+            stats.durationDays?.let { BookclubStatTileSpec(it.toLong(), daysLabel, "completion.stat.days") },
+            stats.dayStreak?.let { BookclubStatTileSpec(it.toLong(), streakLabel, "completion.stat.streak") },
         ),
     )
 }

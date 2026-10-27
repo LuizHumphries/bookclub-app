@@ -362,7 +362,7 @@ extension SharedReadingModel {
             ?? copy.sharedReadingBookFallback
         let clubName: String
         if let club {
-            clubName = club.isRestricted ? copy.clubRestrictedFallback : club.name
+            clubName = club.visibleName(restrictedFallback: copy.clubRestrictedFallback)
         } else {
             clubName = copy.clubRestrictedFallback
         }

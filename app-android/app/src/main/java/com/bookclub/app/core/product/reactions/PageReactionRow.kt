@@ -1,12 +1,12 @@
 package com.bookclub.app.core.product.reactions
 
-import com.bookclub.app.feature.clubs.models.displayName
+import com.bookclub.app.feature.reactions.models.APIPageReaction
 
 /** A lossless, restriction-safe row for the merged Android feed. */
 data class PageReactionRow(
     val reactionId: String,
-    val bookPage: Int,
-    val bookPageEnd: Int?,
+    val bookPage: Long,
+    val bookPageEnd: Long?,
     val content: PageReactionContent?,
     val visibility: PageReactionVisibility,
     val clubBookIds: List<String>,
@@ -20,7 +20,7 @@ data class PageReactionRow(
     val contentRestricted: Boolean,
 )
 
-fun APIUserBookPageReaction.toPageReactionRow(): PageReactionRow = PageReactionRow(
+fun APIPageReaction.toPageReactionRow(): PageReactionRow = PageReactionRow(
     reactionId = reactionId,
     bookPage = bookPage,
     bookPageEnd = bookPageEnd,
@@ -37,30 +37,27 @@ fun APIUserBookPageReaction.toPageReactionRow(): PageReactionRow = PageReactionR
     contentRestricted = contentRestricted,
 )
 
-fun APIClubBookPageReaction.toPageReactionRow(viewerMembershipId: String?): PageReactionRow = PageReactionRow(
+fun APIPageReaction.toClubPageReactionRow(viewerMembershipId: String?): PageReactionRow = PageReactionRow(
     reactionId = reactionId,
     bookPage = bookPage,
     bookPageEnd = bookPageEnd,
     content = content.takeUnless { contentRestricted },
     visibility = visibility,
-    clubBookIds = emptyList(),
+    clubBookIds = clubBookIds,
     createdAt = createdAt,
     updatedAt = updatedAt,
     authorName = author?.profile?.displayName,
     authorAvatarPreset = author?.profile?.avatarPreset.takeUnless { profileRestricted },
     membershipId = author?.membershipId,
-    isViewer = viewerMembershipId != null && author.membershipId == viewerMembershipId,
-    profileRestricted = profileRestricted || author.profile == null,
+    isViewer = viewerMembershipId != null && author?.membershipId == viewerMembershipId,
+    profileRestricted = profileRestricted || author?.profile == null,
     contentRestricted = contentRestricted,
 )
 
-fun pageReactionContainsPage(row: PageReactionRow, page: Int): Boolean =
+fun pageReactionContainsPage(row: PageReactionRow, page: Long): Boolean =
     page >= row.bookPage && page <= (row.bookPageEnd ?: row.bookPage)
 
-fun pageReactionContainsPage(reaction: APIUserBookPageReaction, page: Int): Boolean =
-    page >= reaction.bookPage && page <= (reaction.bookPageEnd ?: reaction.bookPage)
-
-fun pageReactionContainsPage(reaction: APIClubBookPageReaction, page: Int): Boolean =
+fun pageReactionContainsPage(reaction: APIPageReaction, page: Long): Boolean =
     page >= reaction.bookPage && page <= (reaction.bookPageEnd ?: reaction.bookPage)
 
 /**
@@ -69,7 +66,7 @@ fun pageReactionContainsPage(reaction: APIClubBookPageReaction, page: Int): Bool
  * Returning null is deliberate fail-closed behavior for an already-private or incomplete row.
  */
 fun pageReactionAudienceAfterHidingFromClub(
-    reaction: APIUserBookPageReaction,
+    reaction: APIPageReaction,
     clubBookId: String,
     eligibleClubBookIds: List<String>,
 ): Pair<PageReactionVisibility, List<String>>? = when (reaction.visibility) {
@@ -112,7 +109,7 @@ fun pageReactionRowsForPrivacy(
     }
 }
 
-private fun PageReactionRow.endSortKey(): Int = bookPageEnd ?: bookPage
+private fun PageReactionRow.endSortKey(): Long = bookPageEnd ?: bookPage
 
 /**
  * Canonical ordering is shared by the owner and Club projections.  It is deliberately based on

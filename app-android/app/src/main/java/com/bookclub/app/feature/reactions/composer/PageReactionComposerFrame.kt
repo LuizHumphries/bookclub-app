@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -28,7 +30,7 @@ internal fun PageReactionComposerFrame(
         ),
     ) {
         Surface(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
             color = BookclubThemeValues.colors.surface,
         ) {
             Column(

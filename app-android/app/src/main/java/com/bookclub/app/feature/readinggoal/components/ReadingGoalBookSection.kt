@@ -15,9 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.core.copy.readingGoalShowMore
-import com.bookclub.app.ui.LocalProductLanguage
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -45,12 +44,11 @@ internal fun ReadingGoalBookSection(
     items: List<ReadingGoalBookSection.Item>,
     hasNextPage: Boolean,
     isLoadingMore: Boolean,
-    copy: ProductCopy,
+    copy: BookclubCopy,
     identifier: String,
     onOpen: (String) -> Unit,
     onShowMore: () -> Unit,
 ) {
-    val language = LocalProductLanguage.current
     Column(Modifier.testTag(identifier), verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         BookclubSectionTitle(title)
         if (items.isEmpty()) {
@@ -75,7 +73,7 @@ internal fun ReadingGoalBookSection(
                 }
             }
             if (hasNextPage) BookclubButton(
-                label = copy.readingGoalShowMore(language),
+                label = copy.readingGoalShowMore(),
                 onClick = onShowMore,
                 modifier = Modifier.testTag("$identifier.more"),
                 variant = BookclubButtonVariant.Text,

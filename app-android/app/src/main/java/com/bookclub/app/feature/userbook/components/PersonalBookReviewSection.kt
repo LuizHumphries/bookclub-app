@@ -10,7 +10,7 @@ import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.userbook.UserBookAnnotation
+import com.bookclub.app.feature.userbook.models.APIUserBookAnnotation
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubNotice
@@ -21,12 +21,13 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 @Composable
 internal fun PersonalBookReviewSection(
     entry: LibraryBook,
+    notesLoadFailed: Boolean,
     isWorking: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
-    onEdit: (UserBookAnnotation) -> Unit,
+    onEdit: (APIUserBookAnnotation) -> Unit,
     onCreate: () -> Unit,
-    onDelete: (UserBookAnnotation) -> Unit,
+    onDelete: (APIUserBookAnnotation) -> Unit,
     onViewMore: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -48,7 +49,7 @@ internal fun PersonalBookReviewSection(
                 onDelete = { onDelete(review) },
                 onViewMore = onViewMore,
             )
-        } else if (entry.notesLoadFailed) {
+        } else if (notesLoadFailed) {
             BookclubNotice(copy.text("bookLoadFailed", language), true)
             BookclubButton(
                 label = copy.text("libraryRetry", language),

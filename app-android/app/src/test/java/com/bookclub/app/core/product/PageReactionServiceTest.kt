@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.SerializationException
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
@@ -19,13 +20,13 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.TimeUnit
-import com.bookclub.app.core.product.reactions.APIClubBookPageReaction
-import com.bookclub.app.core.product.reactions.APIUserBookPageReaction
+import com.bookclub.app.feature.reactions.models.APIPageReaction
 import com.bookclub.app.core.product.reactions.PageReactionContent
 import com.bookclub.app.core.product.reactions.PageReactionContentInput
 import com.bookclub.app.core.product.reactions.PageReactionService
@@ -35,6 +36,7 @@ import com.bookclub.app.core.product.reactions.PageReactionVisibility
 class PageReactionServiceTest {
     private lateinit var server: MockWebServer
     private lateinit var credentials: InMemoryCredentialStore
+    private lateinit var client: ApiClient
     private lateinit var service: PageReactionService
 
     @Before
@@ -43,9 +45,8 @@ class PageReactionServiceTest {
         server.start()
         credentials = InMemoryCredentialStore()
         credentials.write(CredentialKey.SessionToken, "session-1")
-        service = PageReactionService(
-            ApiClient(server.url("/"), OkHttpClient(), credentials),
-        )
+        client = ApiClient(server.url("/"), OkHttpClient(), credentials)
+        service = PageReactionService(client)
     }
 
     @After
@@ -95,8 +96,40 @@ class PageReactionServiceTest {
     }
 
     @Test
+    fun textClientLimitUsesGraphemesAndPreservesServerCodePointRejection() {
+        val text = "e\u0301".repeat(101)
+        server.enqueue(
+            MockResponse.Builder()
+                .code(400)
+                .body("""{"code":"PAGE_REACTION_TOO_LONG","message":"too long"}""")
+                .build(),
+        )
+
+        val error = assertThrows(ApiCallException::class.java) {
+            runBlocking {
+                service.createOwner(
+                    userBookId = "book-1",
+                    bookPage = 4,
+                    content = PageReactionContentInput.Text(text),
+                    visibility = PageReactionVisibility.Private,
+                    clientMutationId = "mutation-1",
+                )
+            }
+        }
+
+        val failure = error.failure as ApiFailure.UnexpectedStatus
+        assertEquals(400, failure.status)
+        assertEquals("PAGE_REACTION_TOO_LONG", failure.code?.rawValue)
+        assertEquals(1, server.requestCount)
+        val request = server.takeRequest()
+        val content = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+            .getValue("content").jsonObject
+        assertEquals(text, content.getValue("text").toString().trim('"'))
+    }
+
+    @Test
     fun responseDecodesTextWithEmojiAndRestrictionMetadata() {
-        val response = Json.decodeFromString<APIUserBookPageReaction>(
+        val response = client.json.decodeFromString<APIPageReaction>(
             ownerReactionJson(
                 content = "{\"kind\":\"text\",\"text\":\"Caption\",\"emoji\":\"\uD83D\uDD25\"}",
                 restricted = true,
@@ -111,7 +144,7 @@ class PageReactionServiceTest {
 
     @Test
     fun responseDecodesLoneEmojiContent() {
-        val response = Json.decodeFromString<APIClubBookPageReaction>(
+        val response = client.json.decodeFromString<APIPageReaction>(
             """{
                 "reactionId":"reaction-1",
                 "author":{"membershipId":"membership-1","profile":null},
@@ -126,6 +159,48 @@ class PageReactionServiceTest {
         assertEquals(PageReactionContent.Emoji("\uD83D\uDC4F"), response.content)
         assertFalse(response.contentRestricted)
         assertFalse(response.profileRestricted)
+    }
+
+    @Test
+    fun sharedResponseModelKeepsSwiftNullableDefaultsAndRequiredIntegralPage() {
+        val response = client.json.decodeFromString<APIPageReaction>(
+            """{
+                "reactionId":"reaction-1",
+                "bookPage":4,
+                "createdAt":"2026-09-01T00:00:00Z",
+                "updatedAt":"2026-09-01T00:00:00Z",
+                "visibility":"club",
+                "futureField":"ignored"
+            }""".trimIndent(),
+        )
+
+        assertNull(response.author)
+        assertNull(response.ownerUserBookId)
+        assertEquals(emptyList<String>(), response.clubBookIds)
+        assertFalse(response.contentRestricted)
+        assertFalse(response.profileRestricted)
+
+        val largePage = client.json.decodeFromString<APIPageReaction>(
+            """{
+                "reactionId":"reaction-large-page",
+                "bookPage":9007199254740991,
+                "createdAt":"2026-09-01T00:00:00Z",
+                "updatedAt":"2026-09-01T00:00:00Z",
+                "visibility":"club"
+            }""".trimIndent(),
+        )
+        assertEquals(9_007_199_254_740_991L, largePage.bookPage)
+        assertThrows(SerializationException::class.java) {
+            client.json.decodeFromString<APIPageReaction>(
+                """{
+                    "reactionId":"reaction-1",
+                    "bookPage":4.5,
+                    "createdAt":"2026-09-01T00:00:00Z",
+                    "updatedAt":"2026-09-01T00:00:00Z",
+                    "visibility":"club"
+                }""".trimIndent(),
+            )
+        }
     }
 
     @Test
@@ -149,7 +224,7 @@ class PageReactionServiceTest {
     fun paginationAcceptsEmptyFirstPageWhenTerminal(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, emptyList(), false)).build())
 
-        assertEquals(emptyList<APIUserBookPageReaction>(), service.listOwner("book-1", pageLimit = 1))
+        assertEquals(emptyList<APIPageReaction>(), service.listOwner("book-1", pageLimit = 1))
         assertEquals(1, server.requestCount)
     }
 

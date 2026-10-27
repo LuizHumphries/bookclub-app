@@ -1,6 +1,6 @@
 package com.bookclub.app.feature.reactions.models
 
-import com.bookclub.app.core.product.clubs.ClubBookAudienceOption
+import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
 
 internal data class PageReactionAudienceClubRow(
     val id: String,

@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.*
 import com.bookclub.app.core.product.reactions.*
+import com.bookclub.app.feature.clubs.models.ClubBookAudienceOption
 import com.bookclub.app.feature.reactions.models.PageReactionComposerAudience
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubTextButton
@@ -85,7 +85,7 @@ internal fun PageReactionComposerAudienceStep(
     }
     if (audience == PageReactionComposerAudience.Personalized && validSelectedClubBookIDs.isNotEmpty()) {
         Text(
-            audienceOptions.filter { it.clubBookId in validSelectedClubBookIDs }
+            audienceOptions.filter { it.clubBookID in validSelectedClubBookIDs }
                 .joinToString { it.clubName },
             style = BookclubThemeValues.type.labelSmall,
             color = BookclubThemeValues.accents.amber.ink,

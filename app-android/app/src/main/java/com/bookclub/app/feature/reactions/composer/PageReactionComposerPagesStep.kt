@@ -9,9 +9,9 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @Composable
 internal fun PageReactionComposerPagesStep(
-    pageCount: Int,
+    pageCount: Long,
     startPage: String,
-    parsedStart: Int?,
+    parsedStart: Long?,
     pagesValid: Boolean,
     enabled: Boolean,
     focusRequester: FocusRequester,
@@ -32,8 +32,8 @@ internal fun PageReactionComposerPagesStep(
     PageReactionNumberField(
         label = copy.text("reactionsPagePlaceholder", language),
         value = startPage,
-        onValueChange = { onStartPageChange(it.filter(Char::isDigit).take(8)) },
-        isError = startPage.isNotBlank() && (parsedStart == null || parsedStart !in 1..pageCount),
+        onValueChange = { onStartPageChange(it.filter(Char::isDigit)) },
+        isError = startPage.isNotBlank() && (parsedStart == null || parsedStart !in 1L..pageCount),
         enabled = enabled,
         accent = BookclubThemeValues.accents.amber,
         prominent = true,

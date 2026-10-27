@@ -2,7 +2,6 @@ package com.bookclub.app.core.product
 
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.product.badges.BadgesApi
-import com.bookclub.app.core.product.accountexport.AccountExportApi
 import com.bookclub.app.core.product.catalog.CatalogApi
 import com.bookclub.app.core.product.clubs.ClubBooksApi
 import com.bookclub.app.core.product.clubs.ClubInvitationsApi
@@ -22,7 +21,6 @@ import java.util.UUID
  */
 class ProductRepository private constructor(parts: ProductRepositoryParts) :
     BadgesApi by parts.badges,
-    AccountExportApi by parts.accountExports,
     UserBookApi by parts.userBooks,
     UserBookAnnotationsApi by parts.annotations,
     CatalogApi by parts.catalog,

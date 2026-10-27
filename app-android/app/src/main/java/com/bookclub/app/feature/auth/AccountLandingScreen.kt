@@ -15,9 +15,10 @@ import androidx.compose.ui.platform.testTag
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
+import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
-import com.bookclub.app.feature.account.LegalAccessLinks
+import com.bookclub.app.feature.account.components.LegalAccessLinks
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubNotice
@@ -77,7 +78,7 @@ internal fun AccountLandingScreen(
                     variant = BookclubButtonVariant.Text,
                 )
             }
-            LegalAccessLinks(legalAccess, copy, state.language, centered = true, showsSupport = true)
+            LegalAccessLinks(legalAccess, copy.bookclubCopy(state.language), centered = true, showsSupport = true)
         }
     }
 }

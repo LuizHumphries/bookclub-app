@@ -35,11 +35,12 @@ import com.bookclub.app.app.AccountField
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.app.BookclubUiState
+import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.feature.account.openExternalDestination
-import com.bookclub.app.feature.account.LegalAccessLinks
+import com.bookclub.app.feature.account.components.LegalAccessLinks
 import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubField
@@ -224,9 +225,8 @@ internal fun CreateAccountScreen(
             }
         }
         LegalAccessLinks(
-            configuration = legalAccess,
-            copy = copy,
-            language = state.language,
+            legalAccess = legalAccess,
+            copy = copy.bookclubCopy(state.language),
             showsTerms = false,
         )
         FormNotice(state.form)

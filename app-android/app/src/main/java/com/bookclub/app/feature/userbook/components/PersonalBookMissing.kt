@@ -1,8 +1,6 @@
 package com.bookclub.app.feature.userbook.components
 
 import androidx.compose.runtime.Composable
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.ui.components.BookclubBackHeader
@@ -13,14 +11,14 @@ import com.bookclub.app.ui.theme.PageBackdrop
 
 @Composable
 internal fun PersonalBookMissing(
-    state: BookclubUiState,
+    isInitialLoad: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
-    actions: BookclubActions,
+    onBack: () -> Unit,
 ) {
     BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.None) {
-        BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
-        if (state.product.library.isInitialLoad) {
+        BookclubBackHeader(copy.text("backAction", language), onBack)
+        if (isInitialLoad) {
             PersonalBookLoadingState(copy.text("libraryLoading", language))
         } else {
             BookclubNotice(copy.text("bookLoadFailed", language), true)

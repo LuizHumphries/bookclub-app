@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
-import com.bookclub.app.core.copy.ProductCopy
-import com.bookclub.app.core.copy.ProductLanguage
+import androidx.compose.ui.window.DialogProperties
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.sharedreading.models.SharedReadingCompletion
 import com.bookclub.app.ui.components.BookclubCompletionBurst
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -18,17 +18,17 @@ import com.bookclub.app.ui.theme.BookclubSpace
 @Composable
 internal fun SharedReadingCompletionCelebration(
     completion: SharedReadingCompletion,
-    copy: ProductCopy,
-    language: ProductLanguage,
+    copy: BookclubCopy,
     onDismiss: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    com.bookclub.app.ui.NativeSheetPresentationEffect()
+    Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
         Box(
             Modifier
                 .widthIn(max = com.bookclub.app.ui.theme.BookclubCompletion.cardWidth)
                 .padding(vertical = BookclubSpace.s6 * 2),
         ) {
-            SharedReadingCompletionCard(completion, copy, language, onDismiss)
+            SharedReadingCompletionCard(completion, copy, onDismiss)
             BookclubCompletionBurst(
                 Modifier
                     .align(Alignment.TopCenter)

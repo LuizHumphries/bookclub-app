@@ -1,6 +1,6 @@
 package com.bookclub.app.core.product.clubs
 
-import com.bookclub.app.core.product.catalog.CatalogBook
+import com.bookclub.app.feature.userbook.models.APIBook
 import kotlinx.serialization.Serializable
 
 /** A list-only projection. It is intentionally not a [ClubSnapshot]: collection details
@@ -23,7 +23,7 @@ data class ClubBookConnection(
 @Serializable
 data class ClubViewerReadingSummary(
     val clubBookId: String,
-    val book: CatalogBook,
+    val book: APIBook,
     val trackedPages: Int = 0,
     val readerCount: Int = 0,
 )

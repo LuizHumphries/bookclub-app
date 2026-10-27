@@ -3,68 +3,97 @@ package com.bookclub.app.feature.userbook.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.bookclub.app.app.BookclubActions
-import com.bookclub.app.core.copy.ProductCopy
+import androidx.compose.ui.Modifier
+import com.bookclub.app.app.AppRoute
+import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.core.copy.ProductLanguage
-import com.bookclub.app.core.product.clubs.Club
 import com.bookclub.app.feature.library.models.LibraryBook
-import com.bookclub.app.core.product.userbook.ReadingStatus
-import com.bookclub.app.feature.clubs.models.displayName
 import com.bookclub.app.feature.userbook.models.BookMenuAction
+import com.bookclub.app.feature.userbook.models.PersonalBookMenuItem
+import com.bookclub.app.feature.userbook.models.ReadingStatus
+import com.bookclub.app.feature.userbook.models.bookCategory
+import com.bookclub.app.feature.userbook.models.bookMenuActions
+import com.bookclub.app.feature.userbook.models.bookMenuLabel
+import com.bookclub.app.feature.userbook.models.bookMenuSymbol
+import com.bookclub.app.feature.userbook.models.statusLabel
+import com.bookclub.app.feature.userbook.state.UserBookModel
+import com.bookclub.app.ui.LocalBookclubTaskScope
 import com.bookclub.app.ui.components.BookclubClubTape
+import com.bookclub.app.ui.components.BookclubCover
+import com.bookclub.app.ui.components.BookclubZoomScope
+import com.bookclub.app.ui.components.bookclubZoomSource
 import com.bookclub.app.ui.theme.BookclubSpace
+import kotlinx.coroutines.launch
 
-/** Club tape when a club reads the book too, the back/menu bar and the cover-and-title summary. */
+/** Club tape, back/menu row, and the book summary. */
 @Composable
 internal fun PersonalBookHeader(
     entry: LibraryBook,
-    club: Club?,
-    menuActions: List<BookMenuAction>,
-    isWorking: Boolean,
-    copy: ProductCopy,
+    clubName: String?,
+    hasPendingCompletionCorrection: Boolean,
+    copy: BookclubCopy,
     language: ProductLanguage,
-    actions: BookclubActions,
-    onCorrect: () -> Unit,
+    namespace: BookclubZoomScope? = null,
+    model: UserBookModel,
 ) {
-    var menuOpen by remember(entry.id) { mutableStateOf(false) }
+    val taskScope = LocalBookclubTaskScope.current
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-        club?.let {
-            val displayName = it.displayName(copy, language)
+        clubName?.let { name ->
             BookclubClubTape(
-                clubName = displayName,
-                active = entry.status == ReadingStatus.Reading,
+                clubName = name,
+                active = entry.status == ReadingStatus.reading,
                 accessibilityLabel = copy.text(
                     "bookReadingWithClubAccessibility",
-                    language,
-                    parameters = mapOf("clubName" to displayName),
+                    parameters = mapOf("clubName" to name),
                 ),
             )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             PersonalBookTopBar(
-                backLabel = copy.text("backAction", language),
-                onBack = actions.closeDetail,
+                backLabel = copy.text("backAction"),
+                onBack = model::leave,
                 menu = {
+                    val items = bookMenuActions(entry, hasPendingCompletionCorrection).map { action ->
+                        PersonalBookMenuItem(
+                            action = action,
+                            label = bookMenuLabel(action, copy),
+                            symbol = bookMenuSymbol(action),
+                        )
+                    }
                     PersonalBookMenu(
-                        entry = entry,
-                        menuActions = menuActions,
-                        isWorking = isWorking,
-                        expanded = menuOpen,
-                        copy = copy,
-                        language = language,
-                        actions = actions,
-                        onExpandedChange = { menuOpen = it },
-                        onCorrect = onCorrect,
+                        items = items,
+                        isWorking = model.isWorking,
+                        moreLabel = copy.text("bookMoreActions"),
+                        removeLabel = copy.text("bookRemove"),
+                        onAction = { action -> taskScope.launch { model.performMenuAction(action) } },
+                        onRemove = { model.isConfirmingRemove = true },
                     )
                 },
             )
 
-            PersonalBookSummary(entry, copy, language, actions)
+            PersonalBookSummary(
+                title = entry.book.title,
+                author = entry.book.authorLine,
+                publisher = entry.book.publisher,
+                detailsLabel = copy.text("bookViewMoreDetails"),
+                detailsRoute = AppRoute.BookDetails(entry.id),
+                cover = {
+                    BookclubCover(
+                        entry.book.title,
+                        entry.book.coverURL,
+                        modifier = Modifier.bookclubZoomSource(entry.id, namespace),
+                        width = com.bookclub.app.ui.theme.BookclubCoverMetric.largeWidth,
+                    )
+                },
+                badges = {
+                    PersonalBookBadges(
+                        statusLabel = statusLabel(entry, copy),
+                        isProgress = entry.status == ReadingStatus.reading || entry.status == ReadingStatus.completed,
+                        category = bookCategory(entry, copy),
+                    )
+                },
+            )
         }
     }
 }

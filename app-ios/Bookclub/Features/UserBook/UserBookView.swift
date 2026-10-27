@@ -76,7 +76,7 @@ struct UserBookView: View {
         BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
             PersonalBookHeader(
                 entry: entry,
-                clubName: store.connectedClub(for: entry)?.name,
+                clubName: store.connectedClub(for: entry)?.visibleName(restrictedFallback: copy.clubRestrictedFallback),
                 hasPendingCompletionCorrection: store.hasPendingCompletionCorrection(for: bookID),
                 copy: copy,
                 language: settings.language,

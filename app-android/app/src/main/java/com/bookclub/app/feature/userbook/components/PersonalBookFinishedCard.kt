@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import com.bookclub.app.app.BookclubActions
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
@@ -33,9 +32,8 @@ internal fun PersonalBookFinishedCard(
     copy: ProductCopy,
     language: ProductLanguage,
     isWorking: Boolean,
-    actions: BookclubActions,
+    onReadAgain: () -> Unit,
     onCorrect: () -> Unit,
-    onDeletePending: () -> Unit,
 ) {
     BookclubCard(
         contentPadding = BookclubSpace.cardPadding,
@@ -65,27 +63,9 @@ internal fun PersonalBookFinishedCard(
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            if (entry.record?.confirmationPending == true) {
-                BookclubButton(
-                    copy.text("bookConfirmImportedReading", language),
-                    onClick = {
-                        entry.record.let { actions.confirmImportedReadingRecord(it.id) }
-                    },
-                    variant = BookclubButtonVariant.Tonal,
-                    size = BookclubButtonSize.Medium,
-                    enabled = !isWorking,
-                )
-                BookclubButton(
-                    copy.text("bookRejectImportedReading", language),
-                    onClick = onDeletePending,
-                    variant = BookclubButtonVariant.Ghost,
-                    size = BookclubButtonSize.Medium,
-                    enabled = !isWorking,
-                )
-            }
             BookclubButton(
                 copy.text("bookReadAgain", language),
-                onClick = { actions.startOrResumeReading(entry.id) },
+                onClick = onReadAgain,
                 leadingIcon = Icons.Outlined.Book,
                 variant = BookclubButtonVariant.Solid,
                 size = BookclubButtonSize.Medium,

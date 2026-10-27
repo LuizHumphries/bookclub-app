@@ -64,6 +64,8 @@ internal fun LibraryImportBookResolver(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         modifier = Modifier.semantics { testTagsAsResourceId = true },
     ) {
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
+
         Column(Modifier.fillMaxWidth().heightIn(max = maxHeight)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = BookclubSpace.pageHorizontalInset),

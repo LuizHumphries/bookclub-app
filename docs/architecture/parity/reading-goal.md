@@ -59,10 +59,10 @@ lifecycle contract remains in the paired store test files above.
 Android supplies app-wide `copy`, `language`, and the editor dismiss action through Compose
 `CompositionLocal`s; SwiftUI reads the corresponding environment values. These are stack-native
 environment adapters. Android `coverURL` is `String?`; iOS uses `URL?`. The year stepper keeps
-iOS's 44pt painted circle and 14pt SF symbol. Android uses a 48dp transparent `IconButton` hit
-target for accessibility, with an inset 44dp painted circle and 14dp Material icon. The ring
-geometry is identical. All other copy, tags, ordering, enabled states, and observable behavior
-match. The summary card uses the same button
+iOS's44pt layout circle and14pt glyph geometry, using the corresponding Material glyph.
+Compose's native clickable expands its hit bounds to48dp without reserving48dp layout. The
+ring uses the shared token geometry. Copy, tags, ordering and behavior still require the
+source/native gates described below; the file inventory does not prove them. The summary card uses the same button
 variant and size (`tonal`/`md` and `Tonal`/`Medium`), resolving to each platform's `labelBold`
 style at 14/20 and weight 700. Its card uses the shared level-1 shadow token on both platforms: 8% primary/cobalt,
 15pt/dp radius and 10pt/dp vertical offset. Compose renders the explicit shape shadow with
@@ -91,12 +91,9 @@ order.
 | User-book planned-year view | `app-ios/Bookclub/Features/UserBook/UserBookView.swift` | `app-android/app/src/main/java/com/bookclub/app/feature/userbook/UserBookView.kt` |
 | Transport and persistence owners | `app-ios/Bookclub/Features/UserBook/Services/UserBookService+Library.swift` | `app-android/app/src/main/java/com/bookclub/app/core/product/userbook/UserBookApi.kt`, `UserBookRepository.kt` |
 
-Android shell wiring is in `BookclubApplication.kt` (service construction), `SessionViewModel.kt`
-(store lifetime and lifecycle refresh), `feature/streak/StreakController.kt` (awaiting the account
-date refresh before recomputing a goal year), `ProductUiState.kt` (state projection), `BookclubApp.kt`
-(copy/language environment), `NavigationHost.kt` / `SignedInApp.kt` (route and host composition),
-and `SessionSignOutReset.kt` (session-loss clearing). These files connect the feature; the goal
-business rules remain in `ReadingGoalStore`.
+ReadingGoalStore now owns its observable snapshot; it neither writes SessionStore/ProductUiState nor reads a global Streak projection. Constructor inputs are the typed service, CalendarDay today provider and timezone preparation callback. Root wires profile-local today from StreakStore and performs ordered lifecycle refresh. All source async methods are suspend; native button callbacks launch in LocalBookclubTaskScope and task/refresh handlers await them. ReadingGoalList lives in the Store file on both platforms. Separate request/load generations preserve the accepted save against held GETs while still clearing the held read's busy marker. Session loss cannot republish old data or clear a newer save/page marker. selectedFailed requires both no selected snapshot and an authoritative failed year; transient refresh failure retains valid content.
+
+The retained owner suite now uses real typed owner calls, fake calendar-day providers and session clearing rather than a whole-app preferences fixture. Held HTTP GET/PUT and controlled page requests preserve the save/session/year regressions; a real404 case distinguishes first failure from retained valid data. Final execution belongs to the integration gate.
 
 `LibraryPlannedYearMenu` takes `entry`, `copy`, `currentYear`, and `onSelect` on both platforms.
 Compose also takes `content`, `onOpenBook`, and `modifier`: Android's long-press `combinedClickable`
@@ -149,3 +146,10 @@ parent/year route on both platforms, including one failed write, the local error
 explicit retry. The awaited `setPlannedYear(year, forID)` returns the applied `LibraryBook?` and
 throws failures; Library catches them locally just like Swift. The pre-existing personal-book
 event adapter preserves its inline error and Saved-toast behavior.
+
+
+Goal year arrows, editor step controls, Home card minimum and detail Back now reserve the source `tapTarget`44 layout, using Compose clickable's native48dp hit expansion rather than reserving48dp visible layout. The native Stepper remains the documented two-button control adapter. Home's remaining controls already use44 source minima; no blanket replacement of unrelated control tokens was applied.
+
+The Home Goal entry uses a static level1 Card shadow with a scale-only clickable label, matching Swift `BookclubPressStyle`; it does not swap shadow tokens while pressed. The native inner label wrapper preserves outer background/shadow geometry and merged accessible button action.
+
+The five Goal leaf copy inputs now use the existing canonical `BookclubCopy`; each leaf reads the passed copy's language instead of a competing ambient language. ReadingGoalView adapts the immutable catalog at its environment boundary. Canonical Goal copy functions remain in `BookclubCopy+ReadingGoal.kt`; older internal catalog consumers delegate there without passing ProductCopy through public feature component inputs.

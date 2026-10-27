@@ -1,8 +1,5 @@
-# Club readings controller (Android)
+# Club reading ownership
 
-`SessionViewModel` delegates club reading creation and withdrawal, pending-reading selection and activation, the returned-reading install, marking a club book past-read and the accepted-mutation club refresh to `feature/clubs/ClubReadingsController`.
+The old ClubReadingsController/ClubReadingsHost bridge is removed. Detail SharedReading concerns, the route-local SharedReadingModel and ClubReadingWithdrawalCoordinator own their matching source responsibilities. Personal shelf writes use BookSearchService then LibraryStore.insert; no ProductUiState.library projection or LibraryHost bridge owns those writes.
 
-- Moved verbatim with the same private member names. The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
-- Sheet, product and club loading, club state, mutation and failure helpers, shared reading loading, library `insertUserBook`, the projection refresh and `productHasLoaded` reach the controller through `ClubReadingsHost`.
-- A few ViewModel delegates (`loadSharedReadingRounds`, `insertUserBook`, `refreshClubProjectionsAfterLibraryMutation` and the matching host overrides) gained explicit `Unit` return types to break Kotlin type-inference cycles. No behavior effect.
-- verify_split against `HEAD` (`--ignore-visibility`): 4 removed (those retyped delegate lines); added lines are only constructor, delegate and wiring declarations.
+See [Clubs parity](clubs.md) and [SharedReading parity](shared-reading.md) for actual source pairs, public boundaries and native lifetime adapters. The previous controller-split receipts are historical, not current verification.

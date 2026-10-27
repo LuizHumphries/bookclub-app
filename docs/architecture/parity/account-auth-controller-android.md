@@ -1,15 +1,22 @@
-# Account and Auth controllers (Android)
+# Remaining signed-out auth controllers (Android)
 
-`SessionViewModel` stays a facade; the former 713-line `AccountController` is split by responsibility in `feature/account` and is no longer baselined. `AccountControllers` is the composition root the ViewModel builds once.
+Authenticated Account ownership now lives in `AccountTabViewModel`, with profile, verification,
+password mail, deletion, signout and export lifetimes matching Swift. `AccountController` and
+`AccountExportController` are removed; the Account host/components no longer read whole shell state
+or call a broad action bundle.
 
-| Type | Owns |
+The following existing signed-out flows remain in their historical shell arrangement:
+
+| Type | Remaining responsibility |
 | --- | --- |
-| `AccountController` | profile name and image, password change, account deletion |
-| `AccountVerificationController` | send and resend verification email with cooldown, retry, confirm email |
-| `AuthController` | sign in, create account, password reset, auth form field updates, reset-link opening |
-| `AuthFormWriter` | shared auth form writes (`fail`, `setSubmitting`, `beginSubmission`, `updateField`, `validEmail`) and the screen fences `authScreenGeneration`, `passwordResetRequestInFlight` (not a controller; injected) |
-| `AuthMessages` | maps auth and API failures to product copy (not a controller; injected) |
+| `AccountVerificationController` | Signed-out verification resend cooldown, link retry and confirmation |
+| `AuthController` | Sign in, create account, reset link/form flows |
+| `AuthFormWriter` | Existing auth form writes and screen-generation fences |
+| `AuthMessages` | Existing localized auth/API error mapping |
+| `AccountControllers` | Constructs those signed-out collaborators |
+| `AccountHost` | Accepted user/auth-result callbacks into the one session authority |
 
-- Members moved verbatim with the same names. The only text changes are call-site qualification (`authMessages.`, `authForm.`) and `private` to `internal` on the shared collaborators' members.
-- `applyAuthResult` and `installAuthenticatedUser` stay in the ViewModel and reach the controllers through `AccountHost`.
-- The ViewModel keeps one-line delegates, so the public API and the single `BookclubUiState` flow are unchanged.
+This arrangement is not required by Compose. It is outside the authenticated Account host migration
+and remains a distinct strict-ownership migration if the signed-out auth scope is expanded. The new
+`core/auth/AuthService` is a typed account/service boundary over the existing `AuthRepository`,
+not another token cache or session authority.

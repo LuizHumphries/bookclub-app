@@ -22,7 +22,7 @@ data class SharedClubBookAnnotation(
     val author: SharedClubBookAnnotationAuthor,
     val text: String? = null,
     val reaction: String? = null,
-    val kind: String = AnnotationKind.NOTE,
+    val kind: String? = null,
     val page: Int? = null,
     val totalPagesSnapshot: Int? = null,
     val createdAt: String = "",

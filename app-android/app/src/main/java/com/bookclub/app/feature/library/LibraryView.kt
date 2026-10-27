@@ -1,5 +1,8 @@
 package com.bookclub.app.feature.library
 
+import com.bookclub.app.feature.library.components.*
+
+import com.bookclub.app.feature.library.models.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,28 +15,40 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.bookclub.app.ui.components.BookclubZoomScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.bookclub.app.R
-import com.bookclub.app.app.AppRoute
-import com.bookclub.app.app.AppTab
-import com.bookclub.app.app.BookclubUiState
+import com.bookclub.app.feature.home.HomeRoute
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.feature.library.models.LibraryBook
 import com.bookclub.app.feature.library.components.LibraryStatsAction
 import com.bookclub.app.core.copy.bookclubCopy
 import com.bookclub.app.core.copy.plannedYearFailed
-import com.bookclub.app.core.product.library.LibraryFilter
+import com.bookclub.app.feature.library.models.LibraryFilter
 import com.bookclub.app.feature.library.models.LibraryQuery
-import com.bookclub.app.app.BookclubActions
+import com.bookclub.app.feature.library.store.LibraryStore
+import com.bookclub.app.feature.library.store.loadIfNeeded
+import com.bookclub.app.feature.library.store.reload
+import com.bookclub.app.feature.library.store.setPlannedYear
+import com.bookclub.app.feature.library.store.preferredLibraryFilter
+import com.bookclub.app.feature.library.store.entries
+import com.bookclub.app.ui.LocalAuthService
+import com.bookclub.app.ui.LocalBookclubTaskScope
+import com.bookclub.app.ui.rememberBookclubRouteState
+import com.bookclub.app.ui.LocalProductCopy
+import com.bookclub.app.ui.LocalProductLanguage
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubEmptyStateTone
 import com.bookclub.app.ui.components.BookclubPage
@@ -43,6 +58,7 @@ import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.BookclubViewMode
 import com.bookclub.app.ui.theme.PageBackdrop
 import java.time.LocalDate
 import java.time.ZoneId
@@ -51,50 +67,88 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LibraryView(
-    state: BookclubUiState,
-    copy: ProductCopy,
-    actions: BookclubActions,
-    canOpenStats: Boolean,
+    store: LibraryStore,
+    filter: MutableState<LibraryFilter>,
+    isFilterRequested: Boolean = false,
+    onNavigate: (HomeRoute) -> Unit,
+    onOpenBook: (String) -> Unit,
+    plannedYearBase: Int = LocalDate.now().year,
+    canOpenStats: Boolean = false,
+    onOpenStats: () -> Unit = {},
+    namespace: BookclubZoomScope? = null,
 ) {
-    val library = state.product.library
-    val language = state.language
-    var query by remember { mutableStateOf(LibraryQuery()) }
-    var isDateRangePickerPresented by remember { mutableStateOf(false) }
-    var failedPlannedYearBookId by remember { mutableStateOf<String?>(null) }
+    val copy: ProductCopy = LocalProductCopy.current
+    val language: ProductLanguage = LocalProductLanguage.current
+    val libraryState by store.state.collectAsState()
+    val viewMode = rememberBookclubRouteState("LibraryView.viewMode") { mutableStateOf(BookclubViewMode.Grid) }
+    var hasResolvedInitialFilter by rememberBookclubRouteState("LibraryView.hasResolvedInitialFilter") { mutableStateOf(false) }
+    val query = rememberBookclubRouteState("LibraryView.query") { mutableStateOf(LibraryQuery()) }
+    var isDateRangePickerPresented by rememberBookclubRouteState("LibraryView.isDateRangePresented") { mutableStateOf(false) }
+    var failedPlannedYearBookId by rememberBookclubRouteState("LibraryView.plannedYearFailed") { mutableStateOf<String?>(null) }
+    val customRangeStart = rememberBookclubRouteState("LibraryView.customRangeStart") { mutableStateOf(LocalDate.now().minusMonths(1)) }
+    val customRangeEnd = rememberBookclubRouteState("LibraryView.customRangeEnd") { mutableStateOf(LocalDate.now()) }
     val scope = rememberCoroutineScope()
+    val taskScope = LocalBookclubTaskScope.current
+    val auth = LocalAuthService.current
+    val featureCopy = copy.bookclubCopy(language)
     val onSetPlannedYear: (String, Int?) -> Unit = { id, year ->
-        scope.launch {
+        val accountID = auth.currentUser?.id
+        val session = auth.sessionGeneration
+        fun isCurrentSession() = auth.currentUser?.id == accountID && auth.sessionGeneration == session
+        taskScope.launch {
             try {
-                actions.setPlannedYear(year, id)
+                if (!isCurrentSession()) return@launch
+                store.setPlannedYear(year, forID = id)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Throwable) {
-                failedPlannedYearBookId = id
+                if (isCurrentSession()) failedPlannedYearBookId = id
             }
         }
     }
-    val categoryOptions = remember(library.entries, language) {
-        libraryCategoryOptions(library.entries, copy, language)
+    val entries = libraryState.books
+    val categoryOptions = remember(entries, language) {
+        libraryCategoryOptions(entries, copy, language)
     }
-    val years = remember(library.entries) {
-        (library.entries.mapNotNull { it.selectedLibraryDate?.atZone(ZoneId.systemDefault())?.year } + LocalDate.now().year)
+    val years = remember(entries) {
+        (entries.mapNotNull { it.selectedLibraryDate?.atZone(ZoneId.systemDefault())?.year } + LocalDate.now().year)
             .distinct()
             .sortedDescending()
     }
-    val plannedYears = remember(library.entries) {
-        library.entries.filter { it.isWantToRead }
+    val plannedYears = remember(entries) {
+        entries.filter { it.isWantToRead }
             .mapNotNull { it.userBook.plannedYear }
             .distinct()
             .sorted()
     }
-    val entries = libraryEntries(library.entries, library.filter, query)
+    val visibleEntries = store.entries(filter.value, query.value)
+
+    LaunchedEffect(store) {
+        store.loadIfNeeded()
+    }
+
+    LaunchedEffect(
+        libraryState.books.map(LibraryBook::id),
+        libraryState.isLoading,
+        libraryState.loadFailed,
+        filter.value,
+        isFilterRequested,
+    ) {
+        if (hasResolvedInitialFilter || libraryState.isInitialLoad || libraryState.isLoading || libraryState.loadFailed) {
+            return@LaunchedEffect
+        }
+        if (!isFilterRequested && store.entries(filter.value).isEmpty()) {
+            filter.value = store.preferredLibraryFilter
+        }
+        hasResolvedInitialFilter = true
+    }
 
     BookclubPage(
         flow = BookclubPageFlow.Page,
         backdrop = PageBackdrop.None,
         modifier = Modifier.testTag("tab.library.content"),
-        isRefreshing = library.isLoading && !library.isInitialLoad,
-        onRefresh = { actions.loadProduct(true) },
+        isRefreshing = libraryState.isLoading && !libraryState.isInitialLoad,
+        onRefresh = { scope.launch { store.reload() } },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -103,90 +157,101 @@ fun LibraryView(
                 style = BookclubThemeValues.type.headlineLarge,
             )
             BookclubViewModeToggle(
-                showsGrid = library.showsGrid,
+                mode = viewMode,
                 gridLabel = copy.text("libraryGridView", language),
                 listLabel = copy.text("libraryListView", language),
-                onGridSelected = { actions.setLibraryGrid(true) },
-                onListSelected = { actions.setLibraryGrid(false) },
             )
         }
 
         if (canOpenStats) {
-            LibraryStatsAction(copy.bookclubCopy(language), onOpen = { actions.openDetail(AppRoute.AdvancedStats) })
+            LibraryStatsAction(copy.bookclubCopy(language), onOpen = onOpenStats)
         }
 
         when {
-            library.libraryLoadFailed && library.entries.isEmpty() && !library.isInitialLoad -> BookclubEmptyState(
+            libraryState.loadFailed && entries.isEmpty() && !libraryState.isInitialLoad -> BookclubEmptyState(
                 title = copy.text("libraryLoadFailedTitle", language),
                 body = copy.text("libraryLoadFailed", language),
                 icon = Icons.AutoMirrored.Outlined.LibraryBooks,
                 tone = BookclubEmptyStateTone.Neutral,
                 action = copy.text("libraryRetry", language),
-                onAction = { actions.loadProduct(true) },
+                onAction = { scope.launch { store.reload() } },
             )
-            library.entries.isEmpty() && library.isInitialLoad ->
-                LibraryLoadingState(copy.text("libraryLoading", language), library.showsGrid)
-            library.entries.isEmpty() -> BookclubEmptyState(
+            entries.isEmpty() && libraryState.isInitialLoad ->
+                LibraryLoadingState(copy.text("libraryLoading", language), viewMode.value == BookclubViewMode.Grid)
+            entries.isEmpty() -> BookclubEmptyState(
                 title = copy.text("libraryEmptyTitle", language),
                 body = copy.text("libraryEmptyBody", language),
                 icon = Icons.AutoMirrored.Outlined.LibraryBooks,
                 accent = BookclubThemeValues.accents.moss,
                 action = copy.text("addFirstBook", language),
-                onAction = { actions.selectTab(AppTab.Search) },
+                onAction = { onNavigate(HomeRoute.Search) },
                 illustration = R.drawable.library_empty,
             )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
                     LibraryFilterChips(
-                        selected = library.filter,
+                        selected = filter.value,
                         label = { libraryFilterLabel(copy, language, it) },
                         accent = { libraryFilterAccent(it) },
-                        onSelect = actions.selectLibraryFilter,
+                        onSelect = { filter.value = it },
                     )
                     LibraryQueryControls(
-                        query = query,
-                        onQueryChange = { query = it },
+                        query = query.value,
+                        onQueryChange = { query.value = it },
                         categories = categoryOptions,
                         years = years,
                         plannedYears = plannedYears,
+                        customRangeStart = customRangeStart,
+                        customRangeEnd = customRangeEnd,
                         copy = copy,
                         language = language,
                         isDateRangePickerPresented = isDateRangePickerPresented,
                         onDateRangePickerPresentedChange = { isDateRangePickerPresented = it },
                     )
-                    if (entries.isEmpty()) {
-                        if (query.hasContentFilters &&
-                            libraryEntries(library.entries, library.filter, query.withoutContentFilters).isNotEmpty()
+                    if (visibleEntries.isEmpty()) {
+                        if (query.value.hasContentFilters &&
+                            store.entries(filter.value, query.value.withoutContentFilters).isNotEmpty()
                         ) {
                             LibraryQueryEmptyState(copy, language) {
-                                query = query.withoutContentFilters
+                                query.value = query.value.withoutContentFilters
                             }
                         } else {
-                            LibraryFilterEmptyState(library.filter, copy, language) { actions.selectTab(AppTab.Search) }
+                            LibraryFilterEmptyState(filter.value, copy, language) { onNavigate(HomeRoute.Search) }
                         }
-                    } else if (library.showsGrid) {
+                    } else if (viewMode.value == BookclubViewMode.Grid) {
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap)) {
-                            entries.chunked(BookclubLibraryCardMetric.gridColumnCount).forEach { rowEntries ->
+                            visibleEntries.chunked(libraryGridColumns).forEach { rowEntries ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap),
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     rowEntries.forEach { entry ->
-                                        LibraryTile(entry, copy, language, Modifier.weight(1f), state.product.streak.today.year, onSetPlannedYear) {
-                                            actions.openDetail(AppRoute.PersonalBook(entry.id))
-                                        }
+                                        LibraryTile(
+                                            entry = entry,
+                                            copy = featureCopy,
+                                            modifier = Modifier.weight(1f),
+                                            plannedYearBase = plannedYearBase,
+                                            onSetPlannedYear = { year -> onSetPlannedYear(entry.id, year) },
+                                            namespace = namespace,
+                                            onOpen = { onOpenBook(entry.id) },
+                                        )
                                     }
-                                    repeat(BookclubLibraryCardMetric.gridColumnCount - rowEntries.size) {
+                                    repeat(libraryGridColumns - rowEntries.size) {
                                         Spacer(Modifier.weight(1f))
                                     }
                                 }
                             }
                         }
                     } else {
-                        LibraryList(entries, copy, language, state.product.streak.today.year, onSetPlannedYear) { id ->
-                            actions.openDetail(AppRoute.PersonalBook(id))
-                        }
+                        LibraryList(
+                            entries = visibleEntries,
+                            copy = featureCopy,
+                            plannedYearBase = plannedYearBase,
+                            onSetPlannedYear = onSetPlannedYear,
+                            namespace = namespace,
+                            onOpenBook = onOpenBook,
+                        )
                     }
                 }
             }
@@ -194,10 +259,8 @@ fun LibraryView(
     }
 
     failedPlannedYearBookId?.let { id ->
+        com.bookclub.app.ui.NativeSheetPresentationEffect()
         val dismissAlert = {
-            if (state.product.library.operationErrors[id] == copy.plannedYearFailed(language)) {
-                actions.clearBookOperationError(id)
-            }
             failedPlannedYearBookId = null
         }
         AlertDialog(
@@ -211,12 +274,6 @@ fun LibraryView(
         )
     }
 }
-
-private fun libraryEntries(
-    entries: List<LibraryBook>,
-    filter: LibraryFilter,
-    query: LibraryQuery = LibraryQuery(),
-): List<LibraryBook> = query.applyTo(entries, filter)
 
 private fun libraryFilterLabel(copy: ProductCopy, language: ProductLanguage, filter: LibraryFilter): String = copy.text(
     when (filter) {

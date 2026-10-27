@@ -1,10 +1,11 @@
 package com.bookclub.app.core.product.clubs
 
+import com.bookclub.app.feature.badges.models.*
+
 import com.bookclub.app.core.product.badges.*
 import com.bookclub.app.core.product.catalog.*
 import com.bookclub.app.core.product.reactions.*
 import com.bookclub.app.core.product.sharedreading.*
-import com.bookclub.app.core.product.streak.*
 import com.bookclub.app.core.product.userbook.*
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope

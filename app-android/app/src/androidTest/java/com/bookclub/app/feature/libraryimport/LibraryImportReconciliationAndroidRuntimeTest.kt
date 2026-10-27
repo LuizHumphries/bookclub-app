@@ -15,10 +15,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,20 +45,18 @@ class LibraryImportReconciliationAndroidRuntimeTest {
         }
         try {
             withTimeout(20_000) {
-                viewModel.state.first { state ->
-                    state.session is SessionState.Authenticated &&
-                        state.product.library.entries.any { it.id == USER_BOOK_ID } &&
-                        !state.product.library.isInitialLoad && !state.product.library.isLoading
+                viewModel.state.first { it.session is SessionState.Authenticated }
+                viewModel.libraryStore.state.first { state ->
+                    state.books.any { it.id == USER_BOOK_ID } && !state.isInitialLoad && !state.isLoading
                 }
             }
             val year = withContext(Dispatchers.Main) { viewModel.readingGoalStore.currentYear }
             withTimeout(20_000) {
-                viewModel.state.first { state ->
-                    state.product.readingGoal.viewsByYear[year]?.targetBooks == 12 &&
-                        year !in state.product.readingGoal.loadingYears
+                viewModel.readingGoalStore.uiState.first { state ->
+                    state.viewsByYear[year]?.targetBooks == 12 && year !in state.loadingYears
                 }
             }
-            assertEquals(0, viewModel.state.value.product.readingGoal.viewsByYear[year]?.finishedCount)
+            assertEquals(0, viewModel.readingGoalStore.viewsByYear[year]?.finishedCount)
 
             fixture.completeLibraryImport(year)
             fixture.setLibraryRefreshFailure(true)
@@ -68,19 +64,13 @@ class LibraryImportReconciliationAndroidRuntimeTest {
 
             assertEquals("reconcile", viewModel.libraryImportStore.uiState.error)
             assertEquals(1, viewModel.libraryImportStore.uiState.snapshot?.importedRows)
-            assertTrue(viewModel.state.value.product.library.libraryLoadFailed)
-            val refreshed = withTimeoutOrNull(5_000) {
-                viewModel.state.first { state ->
-                    state.product.readingGoal.viewsByYear[year]?.finishedCount == 1 &&
-                        year !in state.product.readingGoal.loadingYears
+            assertTrue(viewModel.libraryStore.loadFailed)
+            val refreshed = withTimeout(5_000) {
+                viewModel.readingGoalStore.uiState.first { state ->
+                    state.viewsByYear[year]?.finishedCount == 1 && year !in state.loadingYears
                 }
             }
-            assertNotNull(
-                "Committed import must update the goal even when Library reload fails; actual count=" +
-                    viewModel.state.value.product.readingGoal.viewsByYear[year]?.finishedCount,
-                refreshed,
-            )
-            val goal = requireNotNull(refreshed).product.readingGoal.viewsByYear[year]
+            val goal = refreshed.viewsByYear[year]
             assertEquals(1, goal?.finishedCount)
             assertEquals(listOf(RECORD_ID), goal?.finishedBooks?.items?.map { it.readingRecordId })
 
@@ -90,9 +80,9 @@ class LibraryImportReconciliationAndroidRuntimeTest {
 
             assertEquals(1, viewModel.libraryImportStore.uiState.snapshot?.importedRows)
             assertNull(viewModel.libraryImportStore.uiState.error)
-            assertFalse(viewModel.state.value.product.library.libraryLoadFailed)
+            assertFalse(viewModel.libraryStore.loadFailed)
             assertTrue(fixture.requestCount("GET", "/v1/user-books") > beforeRetry)
-            assertEquals(1, viewModel.state.value.product.readingGoal.viewsByYear[year]?.finishedCount)
+            assertEquals(1, viewModel.readingGoalStore.viewsByYear[year]?.finishedCount)
         } finally {
             instrumentation.runOnMainSync { owner.clear() }
             AppPreferences(context).removeLibraryImportID("reader-1")
