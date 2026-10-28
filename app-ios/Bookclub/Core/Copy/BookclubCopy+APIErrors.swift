@@ -39,6 +39,7 @@ extension BookclubCopy {
         case "ENTITLEMENT_PROVIDER_EVENT_CONFLICT", "ENTITLEMENT_PROVIDER_UNAVAILABLE": return apiErrorBadGateway
         case "FORBIDDEN": return apiErrorForbidden
         case "IDEMPOTENCY_KEY_REUSED": return apiErrorRequestAlreadyUsed
+        case "IMPORT_ROW_PROCESSING": return apiErrorImportRowProcessing
         case "INTERNAL_SERVER_ERROR": return apiErrorInternal
         case "INVALID_BODY", "INVALID_PARAMS", "INVALID_QUERY", "UNPROCESSABLE_ENTITY":
             return apiErrorInvalidInput
@@ -66,7 +67,9 @@ extension BookclubCopy {
         case "PASSWORD_TOO_LONG": return apiErrorPasswordTooLong
         case "PASSWORD_TOO_SHORT": return passwordTooShort
         case "PAYLOAD_TOO_LARGE": return apiErrorPayloadTooLarge
+        case "PERK_REQUIRED": return apiErrorPerkRequired
         case "READING_RECORD_CONNECTED": return apiErrorReadingConnected
+        case "RETROSPECTIVA_LOCKED": return retrospectivaNotAvailable
         case "REVIEW_ALREADY_EXISTS": return bookReviewExists
         case "SERVICE_UNAVAILABLE": return apiErrorBadGateway
         case "SHARED_READING_DEADLINE": return apiErrorRoundDeadline
@@ -104,6 +107,12 @@ extension BookclubCopy {
 
     var apiErrorBadGateway: String {
         localized("The service is unavailable right now. Try again later.", "O serviço está indisponível agora. Tente novamente mais tarde.")
+    }
+    var apiErrorImportRowProcessing: String {
+        localized("This book is still being imported. Check progress and try again.", "Este livro ainda está sendo importado. Verifique o progresso e tente de novo.")
+    }
+    var apiErrorPerkRequired: String {
+        localized("This feature isn't available for your account.", "Este recurso não está disponível para sua conta.")
     }
     var apiErrorBadRequest: String {
         localized("Check the information and try again.", "Confira as informações e tente novamente.")
