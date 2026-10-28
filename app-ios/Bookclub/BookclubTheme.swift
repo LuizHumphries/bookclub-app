@@ -522,6 +522,14 @@ enum BookclubCoverMetric {
     static let compactTitleInset: CGFloat = 6
 }
 
+/// `components.readingGoalSelection` — a chosen book and its bookmark.
+enum BookclubReadingGoalSelectionMetric {
+    static let coverTiltDegrees: Double = -3
+    static let bookmarkNotchFraction: CGFloat = 0.25
+    static let bookmarkWidth = BookclubSpace.s4
+    static let bookmarkHeight = BookclubSpace.s5
+}
+
 /// `components.progressBar` — every reading track has one measurable thickness.
 enum BookclubProgressBarMetric {
     static let trackHeight: CGFloat = 8

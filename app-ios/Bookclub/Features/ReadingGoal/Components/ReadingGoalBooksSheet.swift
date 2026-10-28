@@ -39,45 +39,95 @@ struct ReadingGoalBooksSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Button(copy.readingGoalAddBook) { isSearchingBooks = true }
-                    .accessibilityIdentifier("reading-goal.add-book")
-                if selected.count >= 500 { Text(copy.readingGoalSelectionLimit) }
-                if books.isEmpty {
-                    if isLoading {
-                        ProgressView(copy.libraryLoading)
-                    } else if loadFailed {
-                        Text(copy.libraryLoadFailed)
-                        Button(copy.libraryRetry, action: onRetry)
-                    } else {
-                        Text(copy.readingGoalNoLibraryBooks)
-                    }
-                }
-                ForEach(books.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }) { book in
-                    Button {
-                        if selected.contains(book.id) { selected.remove(book.id) } else if selected.count < 500 { selected.insert(book.id) }
-                    } label: {
-                        HStack {
-                            BookclubCover(title: book.title, url: book.coverURL, size: .sm).accessibilityHidden(true)
-                            Text(book.title).foregroundStyle(BookclubColor.onSurface)
-                            Spacer()
-                            if selected.contains(book.id) { Image(systemName: "checkmark").foregroundStyle(BookclubColor.primary) }
+            VStack(alignment: .leading, spacing: BookclubSpace.zero) {
+                Text(copy.readingGoalChooseBooks)
+                    .bookclubText(.headlineSm)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+                    .padding(.top, BookclubSpace.s1)
+                    .accessibilityAddTraits(.isHeader)
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        Button {
+                            isSearchingBooks = true
+                        } label: {
+                            HStack(spacing: BookclubSpace.s1) {
+                                Image(systemName: "plus").bookclubIcon(BookclubIcon.md).accessibilityHidden(true)
+                                Text(copy.readingGoalAddBook)
+                            }
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                        .accessibilityIdentifier("reading-goal.add-book")
+                        .padding(.bottom, BookclubSpace.s1)
+                        if selected.count >= 500 { Text(copy.readingGoalSelectionLimit) }
+                        if books.isEmpty {
+                            if isLoading {
+                                ProgressView(copy.libraryLoading)
+                            } else if loadFailed {
+                                Text(copy.libraryLoadFailed)
+                                Button(copy.libraryRetry, action: onRetry)
+                            } else {
+                                Text(copy.readingGoalNoLibraryBooks)
+                            }
+                        }
+                        ForEach(books.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }) { book in
+                            let isSelected = selected.contains(book.id)
+                            Button {
+                                if isSelected { selected.remove(book.id) } else if selected.count < 500 { selected.insert(book.id) }
+                            } label: {
+                                HStack(spacing: BookclubSpace.s2) {
+                                    BookclubCover(title: book.title, url: book.coverURL, size: .sm).accessibilityHidden(true)
+                                        .rotationEffect(.degrees(isSelected ? BookclubReadingGoalSelectionMetric.coverTiltDegrees : 0))
+                                    Text(book.title)
+                                        .bookclubText(isSelected ? .headlineSm : .labelBold)
+                                        .foregroundStyle(isSelected ? BookclubColor.onPrimaryFixedVariant : BookclubColor.onSurface)
+                                    Spacer()
+                                    if isSelected {
+                                        Color.clear.frame(width: BookclubReadingGoalSelectionMetric.bookmarkWidth)
+                                    }
+                                }
+                                .padding(isSelected ? BookclubSpace.s2 : BookclubSpace.s1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background {
+                                    if isSelected {
+                                        RoundedRectangle(cornerRadius: BookclubRadius.card)
+                                            .fill(BookclubColor.primaryFixed)
+                                            .bookclubShadow(.level2)
+                                    }
+                                }
+                                .overlay(alignment: .topTrailing) {
+                                    if isSelected { ReadingGoalBookmark().padding(.trailing, BookclubSpace.s2) }
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                            .accessibilityIdentifier("reading-goal.book.\(book.id)")
+                            .disabled(!isSelected && selected.count >= 500)
                         }
                     }
-                    .accessibilityAddTraits(selected.contains(book.id) ? .isSelected : [])
-                    .accessibilityIdentifier("reading-goal.book.\(book.id)")
-                    .disabled(!selected.contains(book.id) && selected.count >= 500)
+                    .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+                    .padding(.vertical, BookclubSpace.s2)
                 }
-                if saveFailed { BookclubNotice(text: copy.readingGoalSaveFailed, isError: true) }
-            }
-            .navigationTitle(copy.readingGoalChooseBooks)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(copy.cancelAction, action: onCancel) }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(copy.readingGoalSaveAction) { onSave(selected.sorted()) }.disabled(isSaving || selected.count > 500)
-                        .accessibilityIdentifier("reading-goal.books.save")
+                .background(BookclubColor.surface)
+                .safeAreaInset(edge: .bottom, spacing: BookclubSpace.zero) {
+                    VStack(spacing: BookclubSpace.s1) {
+                        if saveFailed { BookclubNotice(text: copy.readingGoalSaveFailed, isError: true) }
+                        Button(copy.readingGoalSaveAction) { onSave(selected.sorted()) }
+                            .buttonStyle(BookclubButtonStyle())
+                            .disabled(isSaving || selected.count > 500)
+                            .accessibilityIdentifier("reading-goal.books.save")
+                        Button(copy.cancelAction, action: onCancel)
+                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                    }
+                    .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+                    .padding(.top, BookclubSpace.s1)
+                    .padding(.bottom, BookclubSpace.s1)
+                    .background(BookclubColor.surface)
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $isSearchingBooks, onDismiss: { goal.clearSaveFailure() }) {
             ReadingGoalSearchSheet(sourceModel: searchModel, library: library, goal: goal, year: year, copy: copy,
@@ -86,6 +136,34 @@ struct ReadingGoalBooksSheet: View {
             }
         }
         .presentationDetents([.large])
+    }
+}
+
+private struct ReadingGoalBookmark: View {
+    var body: some View {
+        ReadingGoalBookmarkShape()
+            .fill(BookclubColor.primary)
+            .frame(width: BookclubReadingGoalSelectionMetric.bookmarkWidth, height: BookclubReadingGoalSelectionMetric.bookmarkHeight)
+            .overlay(alignment: .top) {
+                Image(systemName: "checkmark")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(BookclubColor.onPrimary)
+                    .padding(.top, BookclubSpace.s1)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+private struct ReadingGoalBookmarkShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - rect.height * BookclubReadingGoalSelectionMetric.bookmarkNotchFraction))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.closeSubpath()
+        }
     }
 }
 

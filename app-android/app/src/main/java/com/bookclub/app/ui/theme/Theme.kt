@@ -624,6 +624,14 @@ object BookclubCoverMetric {
     val compactTitleInset = 6.dp
 }
 
+/** `components.readingGoalSelection` — a chosen book and its bookmark. */
+object BookclubReadingGoalSelectionMetric {
+    const val coverTiltDegrees = -3f
+    const val bookmarkNotchFraction = 0.25f
+    val bookmarkWidth = BookclubSpace.s4
+    val bookmarkHeight = BookclubSpace.s5
+}
+
 /** `components.progressBar`: every reading track has one measurable thickness. */
 object BookclubProgressBarMetric {
     val trackHeight = 8.dp

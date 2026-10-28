@@ -18,6 +18,8 @@ invalidates in-flight completions. Only selected books completed in the goal yea
 
 An editable goal has one book-management action. Its library picker also offers catalogue search, which adds a chosen title to the library and saves the displayed year's goal with the editor's in-progress selection. The search explains when adding will also save pending edits and enforces the 500-book limit against that draft. Existing library matches are reused. A library book also offers an action to add it to the account-local current year's goal; that shortcut reloads the selection before saving. Both paths report failures; if the library addition succeeded but the goal save failed, the reader can retry.
 
+The picker starts with a full-width tonal Add book action with a plus, followed by a scrollable library list; Save goal and Cancel sit together in a bottom action area on both platforms. Each selected book appears on a raised primary-fixed surface, with a gently tilted cover, display title and cobalt bookmark with a check. Both platforms use `components.readingGoalSelection` for the geometry and the same level-2 shadow; an unselected row has a clear background. Native check glyphs are equivalent. The entire row remains a selectable accessibility element and its draft/save behavior is unchanged.
+
 ## Mirrored files
 
 | Responsibility | iOS | Android |
