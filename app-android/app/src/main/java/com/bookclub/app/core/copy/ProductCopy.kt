@@ -103,6 +103,7 @@ class ProductCopy private constructor(
             "ENTITLEMENT_PROVIDER_EVENT_CONFLICT", "ENTITLEMENT_PROVIDER_UNAVAILABLE" -> "apiErrorBadGateway"
             "FORBIDDEN" -> "apiErrorForbidden"
             "IDEMPOTENCY_KEY_REUSED" -> "apiErrorRequestAlreadyUsed"
+            "IMPORT_ROW_PROCESSING" -> "apiErrorImportRowProcessing"
             "INTERNAL_SERVER_ERROR" -> "apiErrorInternal"
             "INVALID_BODY", "INVALID_PARAMS", "INVALID_QUERY", "UNPROCESSABLE_ENTITY" ->
                 "apiErrorInvalidInput"
@@ -131,7 +132,9 @@ class ProductCopy private constructor(
             "PASSWORD_TOO_LONG" -> "apiErrorPasswordTooLong"
             "PASSWORD_TOO_SHORT" -> "passwordTooShort"
             "PAYLOAD_TOO_LARGE" -> "apiErrorPayloadTooLarge"
+            "PERK_REQUIRED" -> "apiErrorPerkRequired"
             "READING_RECORD_CONNECTED" -> "apiErrorReadingConnected"
+            "RETROSPECTIVA_LOCKED" -> "retrospectivaNotAvailable"
             "SERVICE_UNAVAILABLE" -> "apiErrorBadGateway"
             "SHARED_READING_DEADLINE" -> "apiErrorRoundDeadline"
             "SHARED_READING_DEADLINE_PASSED" -> "sharedReadingDeadlinePassed"
