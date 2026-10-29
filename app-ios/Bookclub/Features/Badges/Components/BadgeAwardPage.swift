@@ -9,7 +9,7 @@ struct BadgeAwardPage: View {
     @State private var sparklesVisible = false
 
     var body: some View {
-        VStack(spacing: BookclubSpace.stackMd) {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
             BadgeEntrance(itemID: item.id, animatesEntrance: animatesEntrance) { isVisible in
                 sparklesVisible = isVisible
             } content: {
@@ -27,23 +27,20 @@ struct BadgeAwardPage: View {
                 }
             }
 
-            VStack(spacing: BookclubSpace.relatedSiblings) {
+            VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
                 Text(copy.badgeAwardTitle)
                     .bookclubText(.labelBold)
                     .foregroundStyle(BookclubColor.primary)
-                    .multilineTextAlignment(.center)
                 Text(copy.badgeTitle(id: item.id, fallback: item.title))
                     .bookclubText(.headlineSm)
                     .foregroundStyle(BookclubColor.onSurface)
-                    .multilineTextAlignment(.center)
                 Text(copy.badgeAwardBody)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .multilineTextAlignment(.center)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
     }
 }

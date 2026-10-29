@@ -14,13 +14,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.clubs.models.APIClubBook
 import com.bookclub.app.feature.sharedreading.models.SharedReadingDrawPlan
@@ -55,20 +53,20 @@ internal fun SharedReadingRandomDraw(books: List<APIClubBook>, copy: BookclubCop
         }
         revealed = true
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-        Text(copy.text("sharedReadingDrawTitle"), style = BookclubThemeValues.type.headlineLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+        Text(copy.text("sharedReadingDrawTitle"), style = BookclubThemeValues.type.headlineLarge, modifier = Modifier.semantics { heading() })
         if (plan == null) {
             BookclubNotice(copy.text("sharedReadingNoEligibleBooks"), false)
         } else {
             SharedReadingDrawStage(drawBooks, plan, position.value, revealed, allowsMotion)
             Text(
                 copy.text(if (revealed) "sharedReadingDrawWinner" else "sharedReadingDrawing"),
-                style = BookclubThemeValues.type.headlineMedium, textAlign = TextAlign.Center,
+                style = BookclubThemeValues.type.headlineMedium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             if (revealed && winner != null) {
-                Text(winner.book.title, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.primary, textAlign = TextAlign.Center)
-                Text(winner.book.authors.joinToString(", "), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(winner.book.title, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.primary)
+                Text(winner.book.authors.joinToString(", "), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
                 BookclubButton(copy.text("sharedReadingUseBook"), onClick = { onChoose(winner.id) })
                 BookclubButton(
                     copy.text("sharedReadingReroll"),
