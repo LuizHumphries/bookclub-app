@@ -10,6 +10,9 @@ struct BadgeAwardPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+            // The art is the card's top layer: a full-bleed band that glows from a
+            // light primary tint into the card surface. The medallion stays centered;
+            // only the copy below follows the left-aligned text rule.
             BadgeEntrance(itemID: item.id, animatesEntrance: animatesEntrance) { isVisible in
                 sparklesVisible = isVisible
             } content: {
@@ -26,6 +29,15 @@ struct BadgeAwardPage: View {
                     )
                 }
             }
+            .frame(maxWidth: .infinity)
+            .padding(.top, BookclubSpace.pageSection)
+            .background {
+                LinearGradient(
+                    colors: [BookclubColor.primaryFixed, BookclubColor.surfaceContainerLowest],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
 
             VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
                 Text(copy.badgeAwardTitle)
@@ -39,6 +51,7 @@ struct BadgeAwardPage: View {
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
             }
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, BookclubSpace.pageHorizontalInset)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)

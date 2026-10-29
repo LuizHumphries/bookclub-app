@@ -86,7 +86,6 @@ struct BadgeAwardModal: View {
                                             animatesEntrance: animatesEntrance && index == boundedIndex
                                         )
                                         .tag(index)
-                                        .padding(.horizontal, BookclubSpace.pageHorizontalInset)
                                         .background {
                                             GeometryReader { pageProxy in
                                                 Color.clear.preference(
@@ -95,62 +94,72 @@ struct BadgeAwardModal: View {
                                                 )
                                             }
                                         }
+                                        .frame(maxHeight: .infinity, alignment: .top)
                                     }
                                 }
                                 .tabViewStyle(.page(indexDisplayMode: .never))
                                 // TabView has no useful intrinsic height. Page preferences
-                                // measure the full coin-plus-copy stack, then the surrounding
-                                // scroll view handles any overflow at large Dynamic Type.
-                                .frame(height: max(pagerHeight, initialPagerHeight))
+                                // measure the full hero-plus-copy stack; the estimate only
+                                // covers the first frame. The surrounding scroll view handles
+                                // any overflow at large Dynamic Type.
+                                .frame(height: pagerHeight > 0 ? pagerHeight : initialPagerHeight)
                                 .onPreferenceChange(BadgeAwardPageHeightKey.self) { heights in
                                     pagerHeight = heights.values.max() ?? pagerHeight
                                 }
 
-                                if displayedItems.count > 1 {
+                                VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                                    if displayedItems.count > 1 {
+                                        HStack(spacing: BookclubSpace.stackSm) {
+                                            Button {
+                                                move(to: boundedIndex - 1)
+                                            } label: {
+                                                Image(systemName: "chevron.left")
+                                                    .bookclubIcon(BookclubIcon.sm)
+                                                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                            }
+                                            .buttonStyle(BookclubPressStyle())
+                                            .accessibilityLabel(copy.badgeAwardPrevious)
+                                            .disabled(boundedIndex == 0)
+
+                                            Text(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
+                                                .bookclubText(.labelBold)
+                                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                                .accessibilityLabel(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
+
+                                            Button {
+                                                move(to: boundedIndex + 1)
+                                            } label: {
+                                                Image(systemName: "chevron.right")
+                                                    .bookclubIcon(BookclubIcon.sm)
+                                                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                            }
+                                            .buttonStyle(BookclubPressStyle())
+                                            .accessibilityLabel(copy.badgeAwardNext)
+                                            .disabled(boundedIndex == displayedItems.count - 1)
+                                        }
+                                        // Pull the 44pt hit area out so the chevron glyph
+                                        // lines up with the left-aligned copy above.
+                                        .padding(.leading, -(BookclubSpace.tapTarget - BookclubIcon.sm) / 2)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+
+                                    // One emphasized action: browsing the collection is the
+                                    // invitation; Done stays quiet beside it.
                                     HStack(spacing: BookclubSpace.stackSm) {
-                                        Button {
-                                            move(to: boundedIndex - 1)
-                                        } label: {
-                                            Image(systemName: "chevron.left")
-                                                .bookclubIcon(BookclubIcon.sm)
-                                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                        Button(copy.badgeAwardDone) {
+                                            requestDismissal(.done)
                                         }
-                                        .buttonStyle(BookclubPressStyle())
-                                        .accessibilityLabel(copy.badgeAwardPrevious)
-                                        .disabled(boundedIndex == 0)
+                                        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, fullWidth: true))
 
-                                        Text(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
-                                            .bookclubText(.labelBold)
-                                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                            .accessibilityLabel(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
-
-                                        Button {
-                                            move(to: boundedIndex + 1)
-                                        } label: {
-                                            Image(systemName: "chevron.right")
-                                                .bookclubIcon(BookclubIcon.sm)
-                                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                        Button(copy.badgeAwardViewAll) {
+                                            requestDismissal(.viewAll)
                                         }
-                                        .buttonStyle(BookclubPressStyle())
-                                        .accessibilityLabel(copy.badgeAwardNext)
-                                        .disabled(boundedIndex == displayedItems.count - 1)
+                                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: true))
                                     }
                                 }
-
-                                VStack(spacing: BookclubSpace.stackSm) {
-                                    Button(copy.badgeAwardViewAll) {
-                                        requestDismissal(.viewAll)
-                                    }
-                                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: true))
-
-                                    Button(copy.badgeAwardDone) {
-                                        requestDismissal(.done)
-                                    }
-                                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: true))
-                                }
+                                .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+                                .padding(.bottom, BookclubSpace.pageSection)
                             }
-                            .padding(.horizontal, BookclubSpace.pageHorizontalInset)
-                            .padding(.vertical, BookclubSpace.pageSection)
                         }
                         .padding(.horizontal, BookclubSpace.pageHorizontalInset)
 

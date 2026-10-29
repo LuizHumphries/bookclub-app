@@ -145,11 +145,10 @@ internal fun BadgeAwardModal(
                     verticalArrangement = Arrangement.Center) {
                     Spacer(Modifier.height(BookclubSpace.pageSection))
                     BookclubCard(contentPadding = 0.dp) {
-                        Column(Modifier.padding(horizontal = BookclubSpace.pageHorizontalInset,
-                            vertical = BookclubSpace.pageSection),
-                            verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
                             if (displayedItems.isNotEmpty()) HorizontalPager(state = pager,
-                                modifier = Modifier.height(maxOf(pagerHeight, initialPagerHeight))) { index ->
+                                modifier = Modifier.height(if (pagerHeight > 0.dp) pagerHeight else initialPagerHeight),
+                                verticalAlignment = Alignment.Top) { index ->
                                 Box(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)
                                     .onSizeChanged { measured ->
                                         pageHeights[displayedItems[index].id] = with(density) { measured.height.toDp() }
@@ -157,23 +156,31 @@ internal fun BadgeAwardModal(
                                     BadgeAwardPage(displayedItems[index], copy, animatesEntrance && index == boundedIndex)
                                 }
                             }
-                            if (displayedItems.size > 1) Row(Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm, Alignment.CenterHorizontally),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                BookclubIconButton(Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                                    contentDescription = copy.text("badgeAwardPrevious"), enabled = boundedIndex > 0,
-                                    onClick = { animationScope.launch { pager.animateScrollToPage(boundedIndex - 1) } })
-                                Text(copy.text("badgeAwardPage", parameters = mapOf("page" to (boundedIndex + 1).toString(),
-                                    "total" to displayedItems.size.toString())), style = BookclubThemeValues.type.labelBold,
-                                    color = BookclubThemeValues.colors.onSurfaceVariant)
-                                BookclubIconButton(Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                    contentDescription = copy.text("badgeAwardNext"), enabled = boundedIndex < displayedItems.lastIndex,
-                                    onClick = { animationScope.launch { pager.animateScrollToPage(boundedIndex + 1) } })
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                                BookclubButton(copy.text("badgeAwardViewAll"), { requestDismissal(Dismissal.ViewAll) },
-                                    variant = BookclubButtonVariant.Text)
-                                BookclubButton(copy.text("badgeAwardDone"), { requestDismissal(Dismissal.Done) })
+                            Column(Modifier.padding(start = BookclubSpace.pageHorizontalInset, end = BookclubSpace.pageHorizontalInset,
+                                bottom = BookclubSpace.pageSection),
+                                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+                                // Pull the 44dp hit area out so the chevron glyph lines up with the copy above.
+                                if (displayedItems.size > 1) Row(Modifier.fillMaxWidth()
+                                    .offset(x = -(BookclubSpace.tapTarget - BookclubIconSize.medium) / 2),
+                                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    BookclubIconButton(Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+                                        contentDescription = copy.text("badgeAwardPrevious"), enabled = boundedIndex > 0,
+                                        onClick = { animationScope.launch { pager.animateScrollToPage(boundedIndex - 1) } })
+                                    Text(copy.text("badgeAwardPage", parameters = mapOf("page" to (boundedIndex + 1).toString(),
+                                        "total" to displayedItems.size.toString())), style = BookclubThemeValues.type.labelBold,
+                                        color = BookclubThemeValues.colors.onSurfaceVariant)
+                                    BookclubIconButton(Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                        contentDescription = copy.text("badgeAwardNext"), enabled = boundedIndex < displayedItems.lastIndex,
+                                        onClick = { animationScope.launch { pager.animateScrollToPage(boundedIndex + 1) } })
+                                }
+                                // One emphasized action: browsing the collection is the invitation; Done stays quiet beside it.
+                                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                                    BookclubButton(copy.text("badgeAwardDone"), { requestDismissal(Dismissal.Done) },
+                                        Modifier.weight(1f), variant = BookclubButtonVariant.Ghost)
+                                    BookclubButton(copy.text("badgeAwardViewAll"), { requestDismissal(Dismissal.ViewAll) },
+                                        Modifier.weight(1f))
+                                }
                             }
                         }
                     }
