@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -95,14 +96,14 @@ class BadgeAwardModalAndroidRuntimeTest {
             current = snapshot("reader-a", 2L)
             auth.sessionDidChange()
         }
-        rule.onNodeWithContentDescription(copy.text("badgeAwardNext")).performClick()
-        rule.onNodeWithText(copy.text("badgeAwardPage", parameters = mapOf("page" to "2", "total" to "2"))).assertExists()
+        nextPage(from = 1)
+        rule.onNodeWithContentDescription(pageLabel(2)).assertExists()
         rule.runOnIdle { assertEquals(listOf(1L to first.id), pages) }
 
         // The new session can observe both pages when the shell gives it a new presentation.
         rule.runOnIdle { presentation.intValue++ }
         rule.waitUntil(timeoutMillis = 10_000) { pages.lastOrNull() == (2L to first.id) }
-        rule.onNodeWithContentDescription(copy.text("badgeAwardNext")).performClick()
+        nextPage(from = 1)
         rule.waitUntil(timeoutMillis = 10_000) { pages.lastOrNull() == (2L to second.id) }
         assertEquals(listOf(1L to first.id, 2L to first.id, 2L to second.id), pages)
     }
@@ -121,6 +122,14 @@ class BadgeAwardModalAndroidRuntimeTest {
         rule.waitForIdle()
         rule.onNodeWithText("Short award").assertIsDisplayed()
         rule.onNodeWithText(copy.text("badgeAwardDone")).assertIsDisplayed()
+    }
+
+    private fun pageLabel(page: Int) = copy.text("badgeAwardPage", parameters = mapOf("page" to "$page", "total" to "2"))
+
+    /** The page dots are the pager's only control; TalkBack pages them through their scroll action. */
+    private fun nextPage(from: Int) {
+        rule.onNodeWithContentDescription(pageLabel(from)).performSemanticsAction(SemanticsActions.ScrollBy) { it(1f, 0f) }
+        rule.waitForIdle()
     }
 
     private fun show(items: () -> List<BadgeDefinition>) {

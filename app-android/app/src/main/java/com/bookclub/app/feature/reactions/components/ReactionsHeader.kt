@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.core.copy.ProductCopy
@@ -40,45 +39,39 @@ internal fun ReactionsHeader(
         modifier = Modifier
             .fillMaxWidth(),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = BookclubReactionsPageMetric.rowActionBox),
-        ) {
+        Box(Modifier.heightIn(min = BookclubReactionsPageMetric.rowActionBox), contentAlignment = Alignment.CenterStart) {
             BookclubIconButton(
                 icon = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = copy.text("backAction", language),
                 onClick = onBack,
-                modifier = Modifier.align(Alignment.CenterStart),
-            )
-            Text(
-                copy.text("reactionsTitle", language),
-                modifier = Modifier.align(Alignment.Center).semantics { heading() },
-                style = BookclubThemeValues.type.headlineLarge,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = BookclubSpace.s1),
-            verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.labelControl),
         ) {
             Text(
-                bookTitle,
-                modifier = Modifier.fillMaxWidth(),
-                style = BookclubThemeValues.type.bodyLarge,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                copy.text("reactionsTitle", language),
+                modifier = Modifier.semantics { heading() },
+                style = BookclubThemeValues.type.headlineLarge,
             )
-            if (clubIdentity != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap)) {
                 Text(
-                    clubIdentity,
+                    bookTitle,
                     modifier = Modifier.fillMaxWidth(),
-                    style = BookclubThemeValues.type.labelBold,
+                    style = BookclubThemeValues.type.bodyLarge,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
+                if (clubIdentity != null) {
+                    Text(
+                        clubIdentity,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = BookclubThemeValues.type.labelBold,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                }
             }
         }
         if (hasBothScopes) {

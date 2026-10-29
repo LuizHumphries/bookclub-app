@@ -21,11 +21,10 @@ struct SharedReadingRandomDraw: View {
     }
 
     var body: some View {
-        VStack(spacing: BookclubSpace.stackMd) {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
             Text(copy.sharedReadingDrawTitle)
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
-                .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
 
             if books.isEmpty {
@@ -40,7 +39,7 @@ struct SharedReadingRandomDraw: View {
                 )
                 .accessibilityHidden(true)
 
-                VStack(spacing: BookclubSpace.stackSm) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                     Text(revealed ? copy.sharedReadingDrawWinner : copy.sharedReadingDrawing)
                         .bookclubText(.headlineMd)
                         .foregroundStyle(BookclubColor.onSurface)
@@ -62,7 +61,7 @@ struct SharedReadingRandomDraw: View {
                             .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                     }
                 }
-                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .task(id: drawAttempt) { await draw() }

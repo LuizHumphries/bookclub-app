@@ -86,7 +86,6 @@ struct BadgeAwardModal: View {
                                             animatesEntrance: animatesEntrance && index == boundedIndex
                                         )
                                         .tag(index)
-                                        .padding(.horizontal, BookclubSpace.pageHorizontalInset)
                                         .background {
                                             GeometryReader { pageProxy in
                                                 Color.clear.preference(
@@ -95,62 +94,71 @@ struct BadgeAwardModal: View {
                                                 )
                                             }
                                         }
+                                        .frame(maxHeight: .infinity, alignment: .top)
+                                        .background { BadgeAwardPagerBounceLock() }
                                     }
                                 }
                                 .tabViewStyle(.page(indexDisplayMode: .never))
                                 // TabView has no useful intrinsic height. Page preferences
-                                // measure the full coin-plus-copy stack, then the surrounding
-                                // scroll view handles any overflow at large Dynamic Type.
-                                .frame(height: max(pagerHeight, initialPagerHeight))
+                                // measure the full hero-plus-copy stack; the estimate only
+                                // covers the first frame. The surrounding scroll view handles
+                                // any overflow at large Dynamic Type.
+                                .frame(height: pagerHeight > 0 ? pagerHeight : initialPagerHeight)
                                 .onPreferenceChange(BadgeAwardPageHeightKey.self) { heights in
                                     pagerHeight = heights.values.max() ?? pagerHeight
                                 }
 
-                                if displayedItems.count > 1 {
+                                VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                                    if displayedItems.count > 1 {
+                                        // A swipeable carousel reads its position from dots, the
+                                        // same marker the Home carousels use, instead of a
+                                        // "Badge 1 of 3" sentence. VoiceOver keeps the sentence
+                                        // and swipes up/down to change page.
+                                        HStack(spacing: BookclubSpace.micro) {
+                                            ForEach(displayedItems.indices, id: \.self) { index in
+                                                Circle()
+                                                    .fill(
+                                                        index == boundedIndex
+                                                            ? BookclubColor.onSurface
+                                                            : BookclubColor.onSurfaceVariant.opacity(
+                                                                BookclubEmphasis.homeCarouselInactiveDotOpacity
+                                                            )
+                                                    )
+                                                    .frame(
+                                                        width: BookclubCoverMetric.compactTitleInset,
+                                                        height: BookclubCoverMetric.compactTitleInset
+                                                    )
+                                            }
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        .accessibilityElement(children: .ignore)
+                                        .accessibilityLabel(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
+                                        .accessibilityAdjustableAction { direction in
+                                            switch direction {
+                                            case .increment: move(to: boundedIndex + 1)
+                                            case .decrement: move(to: boundedIndex - 1)
+                                            @unknown default: break
+                                            }
+                                        }
+                                    }
+
+                                    // One emphasized action: browsing the collection is the
+                                    // invitation; Done stays quiet beside it.
                                     HStack(spacing: BookclubSpace.stackSm) {
-                                        Button {
-                                            move(to: boundedIndex - 1)
-                                        } label: {
-                                            Image(systemName: "chevron.left")
-                                                .bookclubIcon(BookclubIcon.sm)
-                                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                        Button(copy.badgeAwardDone) {
+                                            requestDismissal(.done)
                                         }
-                                        .buttonStyle(BookclubPressStyle())
-                                        .accessibilityLabel(copy.badgeAwardPrevious)
-                                        .disabled(boundedIndex == 0)
+                                        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, fullWidth: true))
 
-                                        Text(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
-                                            .bookclubText(.labelBold)
-                                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                            .accessibilityLabel(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
-
-                                        Button {
-                                            move(to: boundedIndex + 1)
-                                        } label: {
-                                            Image(systemName: "chevron.right")
-                                                .bookclubIcon(BookclubIcon.sm)
-                                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                        Button(copy.badgeAwardViewAll) {
+                                            requestDismissal(.viewAll)
                                         }
-                                        .buttonStyle(BookclubPressStyle())
-                                        .accessibilityLabel(copy.badgeAwardNext)
-                                        .disabled(boundedIndex == displayedItems.count - 1)
+                                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: true))
                                     }
                                 }
-
-                                VStack(spacing: BookclubSpace.stackSm) {
-                                    Button(copy.badgeAwardViewAll) {
-                                        requestDismissal(.viewAll)
-                                    }
-                                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: true))
-
-                                    Button(copy.badgeAwardDone) {
-                                        requestDismissal(.done)
-                                    }
-                                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: true))
-                                }
+                                .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+                                .padding(.bottom, BookclubSpace.pageSection)
                             }
-                            .padding(.horizontal, BookclubSpace.pageHorizontalInset)
-                            .padding(.vertical, BookclubSpace.pageSection)
                         }
                         .padding(.horizontal, BookclubSpace.pageHorizontalInset)
 
@@ -278,6 +286,30 @@ struct BadgeAwardModal: View {
             cardOpacity = 1
             cardOffset = 0
             scrimOpacity = 1
+        }
+    }
+}
+
+/// The paged TabView rubber-bands past its first and last award, exposing the bare card
+/// behind the hero band. SwiftUI has no modifier for that, so this finds the pager's own
+/// paging scroll view (not the outer vertical one) and stops it bouncing at the edges.
+private struct BadgeAwardPagerBounceLock: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        DispatchQueue.main.async {
+            var ancestor = uiView.superview
+            while let current = ancestor {
+                if let scrollView = current as? UIScrollView, scrollView.isPagingEnabled {
+                    scrollView.bounces = false
+                    return
+                }
+                ancestor = current.superview
+            }
         }
     }
 }

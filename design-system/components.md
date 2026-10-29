@@ -470,8 +470,10 @@ awards. Every authenticated `GET /v1/badges` queues each item with `earnedAt != 
 `seenAt == nil` once, including awards earned before the current launch. The pending batch remains
 queued while another sheet or finish celebration is visible. Each visible page sends the server
 `POST /v1/badges/{badgeId}/seen` acknowledgement; the server's durable `seenAt` suppresses the
-award across later launches. The modal uses a horizontal swipeable carousel with previous/next
-arrows and a localized page count. Each page keeps its 200pt/dp interactive medallion, title, and
+award across later launches. The modal uses a horizontal swipeable carousel marked by page dots
+(the Home carousel dot style) instead of arrows or a visible page count, and the pager stops flush at
+the first and last award with no edge overscroll. The dots form one adjustable accessibility element
+that reads the localized page count and changes page through VoiceOver/TalkBack adjust actions. Each page keeps its 200pt/dp interactive medallion, title, and
 award copy. The shared full-screen scrim is stationary and fades independently from the card's
 bounded entrance/exit; the app advances the store only after the card has finished leaving. Done or
 a background dismissal acknowledges the displayed batch. View all acknowledges the displayed batch
