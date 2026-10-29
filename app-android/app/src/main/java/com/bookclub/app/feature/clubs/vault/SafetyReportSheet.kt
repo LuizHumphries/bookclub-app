@@ -96,7 +96,7 @@ internal fun SafetyReportSheet(target: SafetyReportTarget, service: ClubContract
             }
             errorMessage?.let { BookclubNotice(it, true) }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.labelControl)) {
                 Text(copy.text("safetyReportReasonLabel"), style = BookclubThemeValues.type.labelBold)
                 Box {
                     TextButton(enabled = !isSubmitting, onClick = { choosingReason = true }) { Text(draft.reason?.let(::reasonLabel) ?: copy.text("safetyReportChooseReason")) }
@@ -109,7 +109,7 @@ internal fun SafetyReportSheet(target: SafetyReportTarget, service: ClubContract
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.labelControl)) {
                 Text(copy.text("safetyReportExplanationLabel"), style = BookclubThemeValues.type.labelBold)
                 OutlinedTextField(draft.explanation, { draft = draft.setExplanation(it); if (draft.phase == SafetyReportDraft.Phase.Editing) errorMessage = null },
                     modifier = Modifier.fillMaxWidth().heightIn(min = BookclubSafetyReportMetric.editorMinimumHeight),
