@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.badges.*
 import com.bookclub.app.feature.badges.components.color
@@ -39,7 +40,7 @@ internal fun BadgeDetailSheet(item: BadgeDefinition, familyProgress: BadgeFamily
                         familyProgress = familyProgress, animatesOnAppear = false, isInteractive = true)
                 }
             }
-            Text(badgeTitle(catalog, copy.language, item), style = BookclubThemeValues.type.headlineSmall,
+            Text(badgeTitle(catalog, copy.language, item), Modifier.testTag("badges.detail.title"), style = BookclubThemeValues.type.headlineSmall,
                 color = BookclubThemeValues.colors.onSurface)
             Text(displayState.label(catalog, copy.language), style = BookclubThemeValues.type.labelBold,
                 color = if (displayState == BadgeDisplayState.Earned) displayState.color else BookclubThemeValues.colors.onSurfaceVariant)
@@ -53,7 +54,7 @@ internal fun BadgeDetailSheet(item: BadgeDefinition, familyProgress: BadgeFamily
             }
         }
         BookclubIconButton(icon = Icons.Outlined.Close, contentDescription = copy.text("badgeClose"),
-            onClick = dismiss, modifier = Modifier.align(Alignment.TopEnd)
+            onClick = dismiss, modifier = Modifier.align(Alignment.TopEnd).testTag("badges.detail.close")
                 .padding(top = BookclubSpace.s2, end = BookclubSpace.pageHorizontalInset)
                 .background(BookclubThemeValues.colors.primaryFixed, CircleShape),
             tint = BookclubThemeValues.colors.onSurface, shape = CircleShape)

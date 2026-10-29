@@ -76,6 +76,7 @@ struct ProfileGroup: View {
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
                         .accessibilityHidden(true)
                 }
+                .accessibilityIdentifier("account.badges.open")
             }
         }
         .sheet(isPresented: $isChoosingAvatar) {

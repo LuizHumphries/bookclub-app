@@ -18,6 +18,7 @@ struct BadgeDetailSheet: View {
                 .bookclubText(.headlineSm)
                 .foregroundStyle(BookclubColor.onSurface)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("badges.detail.title")
             Text(copy.badgeState(displayState))
                 .bookclubText(.labelBold)
                 .foregroundStyle(displayState == .earned ? displayState.color : BookclubColor.onSurfaceVariant)
@@ -91,6 +92,7 @@ struct BadgeDetailSheet: View {
                     .background(BookclubColor.primaryFixed, in: Circle())
                 }
             .accessibilityLabel(copy.badgeClose)
+            .accessibilityIdentifier("badges.detail.close")
             .padding(.top, BookclubSpace.s2)
             .padding(.trailing, BookclubSpace.pageHorizontalInset)
         }

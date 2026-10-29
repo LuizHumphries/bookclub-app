@@ -37,7 +37,7 @@ internal fun ProfileGroup(user: AuthUser?, copy: BookclubCopy, model: AccountTab
         if (badges != null) {
             BookclubDivider()
             BookclubSettingsRow(title = copy.text("badgeRow"), note = copy.text("badgeRowNote"),
-                actionTone = true, onClick = onOpenBadges, showsChevron = true)
+                actionTone = true, onClick = onOpenBadges, showsChevron = true, modifier = Modifier.testTag("account.badges.open"))
         }
     }
     if (isChoosingAvatar) com.bookclub.app.feature.account.AccountSheet(onDismiss = { isChoosingAvatar = false }) {

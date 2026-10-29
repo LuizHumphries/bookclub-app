@@ -1,0 +1,75 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - badges.detail-sheet
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript: ../scripts/maestro/fixture-enable-goal-badge.js
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.badges.open
+- tapOn:
+    id: account.badges.open
+- extendedWaitUntil:
+    visible:
+      id: badges.tile.first_reading_goal
+    timeout: 10000
+# A tile tap must open its detail sheet (Android once read selection without observing it).
+- tapOn:
+    id: badges.tile.first_reading_goal
+- extendedWaitUntil:
+    visible:
+      id: badges.detail.title
+    timeout: 10000
+- assertVisible:
+    id: badges.detail.close
+- tapOn:
+    id: badges.detail.close
+- extendedWaitUntil:
+    notVisible:
+      id: badges.detail.title
+    timeout: 10000
+# Closing clears the selection, so the same tile opens the sheet again.
+- tapOn:
+    id: badges.tile.first_reading_goal
+- extendedWaitUntil:
+    visible:
+      id: badges.detail.title
+    timeout: 10000
