@@ -105,7 +105,7 @@ struct SafetyReportSheet: View {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
             } else {
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                VStack(alignment: .leading, spacing: BookclubSpace.labelControl) {
                     Text(copy.safetyReportReasonLabel)
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.onSurface)
@@ -129,7 +129,7 @@ struct SafetyReportSheet: View {
                     .disabled(isSubmitting)
                 }
 
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                VStack(alignment: .leading, spacing: BookclubSpace.labelControl) {
                     Text(copy.safetyReportExplanationLabel)
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.onSurface)
@@ -157,8 +157,8 @@ struct SafetyReportSheet: View {
                                 Text(copy.safetyReportExplanationPlaceholder)
                                     .bookclubText(.bodyMd)
                                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                    .padding(.horizontal, BookclubSpace.stackSm + 4)
-                                    .padding(.vertical, BookclubSpace.stackSm + 4)
+                                    .padding(.horizontal, BookclubSpace.s2)
+                                    .padding(.vertical, BookclubSpace.s2)
                                     .allowsHitTesting(false)
                             }
                         }

@@ -15,7 +15,7 @@ struct PersonalBookReviewPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubCard(padding: BookclubSpace.stackSm, fill: accent.fill) {
+            BookclubCard(padding: BookclubSpace.cardPadding, fill: accent.fill) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
                         Button { model.composerTarget = ReviewEditorTarget(annotation: review) } label: {

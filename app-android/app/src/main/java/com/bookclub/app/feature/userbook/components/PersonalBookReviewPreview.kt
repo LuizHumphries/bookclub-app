@@ -62,7 +62,7 @@ internal fun PersonalBookReviewPreview(
             .testTag("review.section")
             .clip(RoundedCornerShape(BookclubRadius.card))
             .background(accent.fill)
-            .padding(BookclubSpace.stackSm),
+            .padding(BookclubSpace.cardPadding),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
