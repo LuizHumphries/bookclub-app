@@ -48,7 +48,8 @@ internal fun BadgesView(store: BadgesStore) {
             else -> BadgeCollection(store, copy, LocalDensity.current.fontScale)
         }
     }
-    store.selectedItem?.let { item ->
+    // Read selection from the collected snapshot so a tile tap recomposes this scope and opens the sheet.
+    snapshot.selectedID?.let { id -> snapshot.items.firstOrNull { it.id == id } }?.let { item ->
         val close = { if (isCurrentSession() && store.selectedID == item.id) store.clearSelection() }
         ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             NativeSheetPresentationEffect()

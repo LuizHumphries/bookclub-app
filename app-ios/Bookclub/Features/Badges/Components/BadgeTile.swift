@@ -37,6 +37,7 @@ struct BookclubAchievementTile: View {
         }
         .buttonStyle(BookclubPressStyle())
         .accessibilityLabel(label)
+        .accessibilityIdentifier("badges.tile.\(item.id)")
         .accessibilityFocused($accessibilityFocused)
         .task(id: focusOnAppear) {
             guard focusOnAppear else { return }

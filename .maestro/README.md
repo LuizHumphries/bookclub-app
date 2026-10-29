@@ -38,6 +38,7 @@ Settings export.
 | `community.absent.yaml` | A book with no community rating or notes shows no community rating on the card or detail and no notes block (iOS and Android). |
 | `book.review.yaml` | Library book: "Write your review" opens the Review editor (2,000-character counter, "Share anonymously" toggle), saves, then Edit review reopens it (iOS and Android). |
 | `reading.page-reaction.yaml` | Page reaction composer has the emoji slot and 200-character counter and no media picker; a text reaction publishes (iOS and Android). |
+| `badges.detail-sheet.yaml` | Account → Badges: tapping a collection tile opens its detail sheet, Close dismisses it, and the same tile reopens it (iOS and Android). |
 | `account.avatar-preset.yaml` | Account avatar opens the preset picker (24 presets plus "Use initials") and choosing one returns to the account (iOS and Android). |
 | `account.retrospectiva.yaml` | Opens the unlocked annual recap, checks story pages and identity-off preview, opens the native share chooser, and confirms lapsed access preserves 2024 (iOS and Android). |
 | `account.import-goodreads.yaml` | Selects a synthetic CSV through the platform document picker, resolves one unmatched row, skips another, and verifies completion (iOS and Android). |

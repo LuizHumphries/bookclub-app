@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import com.bookclub.app.core.copy.BookclubCopy
 import com.bookclub.app.feature.badges.badgeAccessibilityLabel
@@ -24,7 +25,7 @@ internal fun BookclubAchievementTile(item: BadgeDefinition, familyProgress: Badg
     val label = badgeAccessibilityLabel(LocalProductCopy.current, copy.language, item, familyProgress)
     val requester = remember { FocusRequester() }
     LaunchedEffect(focusOnAppear) { if (focusOnAppear) { withFrameNanos {}; requester.requestFocus() } }
-    Box(modifier.heightIn(min = BookclubSpace.tapTarget).focusRequester(requester)
+    Box(modifier.heightIn(min = BookclubSpace.tapTarget).focusRequester(requester).testTag("badges.tile.${item.id}")
         .clickable(remember { MutableInteractionSource() }, rememberBookclubPressIndication(RectangleShape, null, null), role = Role.Button, onClick = onTap)
         .semantics(mergeDescendants = true) { contentDescription = label }, contentAlignment = Alignment.Center) {
         BookclubAchievementMedallion(item, copy, BookclubBadgeMetric.art, familyProgress)
