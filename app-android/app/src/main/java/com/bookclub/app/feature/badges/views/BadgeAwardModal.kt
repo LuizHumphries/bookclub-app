@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -159,20 +157,31 @@ internal fun BadgeAwardModal(
                             Column(Modifier.padding(start = BookclubSpace.pageHorizontalInset, end = BookclubSpace.pageHorizontalInset,
                                 bottom = BookclubSpace.pageSection),
                                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-                                // Pull the 44dp hit area out so the chevron glyph lines up with the copy above.
+                                // A swipeable carousel reads its position from dots, the same marker the Home
+                                // carousels use; TalkBack keeps the "Badge 1 of 3" sentence and can scroll pages.
                                 if (displayedItems.size > 1) Row(Modifier.fillMaxWidth()
-                                    .offset(x = -(BookclubSpace.tapTarget - BookclubIconSize.medium) / 2),
-                                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                                    .clearAndSetSemantics {
+                                        contentDescription = copy.text("badgeAwardPage", parameters = mapOf(
+                                            "page" to (boundedIndex + 1).toString(), "total" to displayedItems.size.toString()))
+                                        horizontalScrollAxisRange = ScrollAxisRange({ boundedIndex.toFloat() },
+                                            { displayedItems.lastIndex.toFloat() })
+                                        scrollBy { x, _ ->
+                                            val target = boundedIndex + if (x > 0) 1 else if (x < 0) -1 else 0
+                                            if (target != boundedIndex && target in displayedItems.indices) {
+                                                animationScope.launch { pager.animateScrollToPage(target) }
+                                            }
+                                            x != 0f
+                                        }
+                                    },
+                                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro, Alignment.CenterHorizontally),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    BookclubIconButton(Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                                        contentDescription = copy.text("badgeAwardPrevious"), enabled = boundedIndex > 0,
-                                        onClick = { animationScope.launch { pager.animateScrollToPage(boundedIndex - 1) } })
-                                    Text(copy.text("badgeAwardPage", parameters = mapOf("page" to (boundedIndex + 1).toString(),
-                                        "total" to displayedItems.size.toString())), style = BookclubThemeValues.type.labelBold,
-                                        color = BookclubThemeValues.colors.onSurfaceVariant)
-                                    BookclubIconButton(Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                        contentDescription = copy.text("badgeAwardNext"), enabled = boundedIndex < displayedItems.lastIndex,
-                                        onClick = { animationScope.launch { pager.animateScrollToPage(boundedIndex + 1) } })
+                                    repeat(displayedItems.size) { index ->
+                                        Box(Modifier.size(BookclubCoverMetric.compactTitleInset).background(
+                                            color = if (index == boundedIndex) BookclubThemeValues.colors.onSurface
+                                            else BookclubThemeValues.colors.onSurfaceVariant.copy(
+                                                alpha = BookclubEmphasis.homeCarouselInactiveDotOpacity),
+                                            shape = CircleShape))
+                                    }
                                 }
                                 // One emphasized action: browsing the collection is the invitation; Done stays quiet beside it.
                                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {

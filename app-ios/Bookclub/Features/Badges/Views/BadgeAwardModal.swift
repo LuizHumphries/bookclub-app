@@ -109,38 +109,36 @@ struct BadgeAwardModal: View {
 
                                 VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                                     if displayedItems.count > 1 {
-                                        HStack(spacing: BookclubSpace.stackSm) {
-                                            Button {
-                                                move(to: boundedIndex - 1)
-                                            } label: {
-                                                Image(systemName: "chevron.left")
-                                                    .bookclubIcon(BookclubIcon.sm)
-                                                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                        // A swipeable carousel reads its position from dots, the
+                                        // same marker the Home carousels use, instead of a
+                                        // "Badge 1 of 3" sentence. VoiceOver keeps the sentence
+                                        // and swipes up/down to change page.
+                                        HStack(spacing: BookclubSpace.micro) {
+                                            ForEach(displayedItems.indices, id: \.self) { index in
+                                                Circle()
+                                                    .fill(
+                                                        index == boundedIndex
+                                                            ? BookclubColor.onSurface
+                                                            : BookclubColor.onSurfaceVariant.opacity(
+                                                                BookclubEmphasis.homeCarouselInactiveDotOpacity
+                                                            )
+                                                    )
+                                                    .frame(
+                                                        width: BookclubCoverMetric.compactTitleInset,
+                                                        height: BookclubCoverMetric.compactTitleInset
+                                                    )
                                             }
-                                            .buttonStyle(BookclubPressStyle())
-                                            .accessibilityLabel(copy.badgeAwardPrevious)
-                                            .disabled(boundedIndex == 0)
-
-                                            Text(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
-                                                .bookclubText(.labelBold)
-                                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                                .accessibilityLabel(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
-
-                                            Button {
-                                                move(to: boundedIndex + 1)
-                                            } label: {
-                                                Image(systemName: "chevron.right")
-                                                    .bookclubIcon(BookclubIcon.sm)
-                                                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                                            }
-                                            .buttonStyle(BookclubPressStyle())
-                                            .accessibilityLabel(copy.badgeAwardNext)
-                                            .disabled(boundedIndex == displayedItems.count - 1)
                                         }
-                                        // Pull the 44pt hit area out so the chevron glyph
-                                        // lines up with the left-aligned copy above.
-                                        .padding(.leading, -(BookclubSpace.tapTarget - BookclubIcon.sm) / 2)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .frame(maxWidth: .infinity)
+                                        .accessibilityElement(children: .ignore)
+                                        .accessibilityLabel(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
+                                        .accessibilityAdjustableAction { direction in
+                                            switch direction {
+                                            case .increment: move(to: boundedIndex + 1)
+                                            case .decrement: move(to: boundedIndex - 1)
+                                            @unknown default: break
+                                            }
+                                        }
                                     }
 
                                     // One emphasized action: browsing the collection is the
