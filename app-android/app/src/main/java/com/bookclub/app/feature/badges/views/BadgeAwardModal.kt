@@ -144,7 +144,8 @@ internal fun BadgeAwardModal(
                     Spacer(Modifier.height(BookclubSpace.pageSection))
                     BookclubCard(contentPadding = 0.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-                            if (displayedItems.isNotEmpty()) HorizontalPager(state = pager,
+                            // No overscroll: the pager stops at the first and last award instead of stretching.
+                            if (displayedItems.isNotEmpty()) HorizontalPager(state = pager, overscrollEffect = null,
                                 modifier = Modifier.height(if (pagerHeight > 0.dp) pagerHeight else initialPagerHeight),
                                 verticalAlignment = Alignment.Top) { index ->
                                 Box(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)

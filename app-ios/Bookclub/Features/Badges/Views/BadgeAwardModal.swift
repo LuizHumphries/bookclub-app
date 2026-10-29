@@ -95,6 +95,7 @@ struct BadgeAwardModal: View {
                                             }
                                         }
                                         .frame(maxHeight: .infinity, alignment: .top)
+                                        .background { BadgeAwardPagerBounceLock() }
                                     }
                                 }
                                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -285,6 +286,30 @@ struct BadgeAwardModal: View {
             cardOpacity = 1
             cardOffset = 0
             scrimOpacity = 1
+        }
+    }
+}
+
+/// The paged TabView rubber-bands past its first and last award, exposing the bare card
+/// behind the hero band. SwiftUI has no modifier for that, so this finds the pager's own
+/// paging scroll view (not the outer vertical one) and stops it bouncing at the edges.
+private struct BadgeAwardPagerBounceLock: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        DispatchQueue.main.async {
+            var ancestor = uiView.superview
+            while let current = ancestor {
+                if let scrollView = current as? UIScrollView, scrollView.isPagingEnabled {
+                    scrollView.bounces = false
+                    return
+                }
+                ancestor = current.superview
+            }
         }
     }
 }
