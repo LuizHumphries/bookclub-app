@@ -121,7 +121,9 @@ description/criterion to `bodyMedium`. In-progress state text uses `onSurfaceVar
 state retains its earned semantic color. The `bodyMediumStrong` mirror preserves same-size bold
 inline topic labels in annotated body text. The award modal maps its earned heading to `labelBold`,
 badge title to `headlineSmall`, and supporting copy to `bodyMedium`, preserving the existing
-Material typography roles and font scaling.
+Material typography roles and font scaling. Its page dots are one cleared semantics node carrying
+the page-count content description, a horizontal scroll range, and a `scrollBy` page action; the
+`HorizontalPager` passes `overscrollEffect = null` so the first and last awards stop flush.
 In-progress medallions use `0.30` saturation and `0.80` opacity without the earned highlight sheen;
 earned medallions retain the shared highlight and locked medallions remain grayscale at reduced opacity.
 

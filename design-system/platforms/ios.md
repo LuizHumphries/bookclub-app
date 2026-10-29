@@ -185,7 +185,9 @@ opens the unselected collection. Reduce Motion and backgrounding leave the coin 
 Badge detail uses the existing `headline-sm` title in `on-surface`, `label-bold` state, and `body-md`
 description roles. In-progress state text stays in `on-surface-variant`, while earned state keeps
 the earned semantic color. The award modal uses `label-bold` for its earned heading, `headline-sm`
-for the badge title, and `body-md` for its supporting copy; no new type sizes are introduced.
+for the badge title, and `body-md` for its supporting copy; no new type sizes are introduced. Its
+page dots are one `accessibilityAdjustableAction` element labelled with the page count, and the
+paged `TabView` scroll view has bouncing disabled so the first and last awards stop flush.
 
 The shell owns one shared `NavigationStack` path across the five roots. The shared pushed routes are personal book, create club,
 club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the
