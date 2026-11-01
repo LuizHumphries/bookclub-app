@@ -110,6 +110,65 @@ class ReadingGoalStoreTests {
         assertFalse(store.isEditable(2027)); assertTrue(store.isEditable(2038)); assertFalse(store.isEditable(2039))
     }
 
+    @Test fun currentGoalFollowsAccountYearWhenItChangesDuringLoading(): Unit = runBlocking {
+        for (refresh in listOf(false, true)) {
+            var day = CalendarDay(2026, 12, 31)
+            val service = object : ReadingGoalFetching {
+                override suspend fun getGoal(year: Int, page: Int): ReadingGoalSnapshot {
+                    day = CalendarDay(2027, 1, 1)
+                    return ReadingGoalSnapshot(year)
+                }
+                override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot = error("must not save")
+            }
+            val store = ReadingGoalStore(service, today = { day })
+
+            if (refresh) store.refresh() else store.loadIfNeeded()
+
+            assertEquals(2027, store.selectedYear)
+            assertEquals(2027, store.currentView?.year)
+            assertFalse(store.isInitialLoading)
+        }
+    }
+
+    @Test fun yearChangeKeepsAChosenYearAndLoadsTheNewCurrentGoal(): Unit = runBlocking {
+        var day = CalendarDay(2026, 12, 31)
+        var advanceOnGet = false
+        val service = object : ReadingGoalFetching {
+            override suspend fun getGoal(year: Int, page: Int): ReadingGoalSnapshot {
+                if (advanceOnGet) day = CalendarDay(2027, 1, 1)
+                return ReadingGoalSnapshot(year)
+            }
+            override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot = error("must not save")
+        }
+        val store = ReadingGoalStore(service, today = { day })
+        store.select(2028)
+        advanceOnGet = true
+
+        store.refresh()
+
+        assertEquals(2028, store.selectedYear)
+        assertEquals(2028, store.selectedView?.year)
+        assertEquals(2027, store.currentView?.year)
+    }
+
+    @Test fun newCurrentYearShowsFailureWhenItsGoalCannotLoad(): Unit = runBlocking {
+        var day = CalendarDay(2026, 12, 31)
+        val service = object : ReadingGoalFetching {
+            override suspend fun getGoal(year: Int, page: Int): ReadingGoalSnapshot {
+                if (year == 2027) error("offline")
+                day = CalendarDay(2027, 1, 1)
+                return ReadingGoalSnapshot(year)
+            }
+            override suspend fun putGoal(year: Int, targetBooks: Int, selectedBookIds: List<String>?): ReadingGoalSnapshot = error("must not save")
+        }
+        val store = ReadingGoalStore(service, today = { day })
+
+        store.refresh()
+
+        assertTrue(store.hasHomeLoadFailure)
+        assertFalse(store.isInitialLoading)
+    }
+
     @Test fun saveCompletingAfterSessionLossCannotRepublishOrClearTheNewSessionSave(): Unit = runBlocking {
         val firstStarted = CountDownLatch(1); val releaseFirst = CountDownLatch(1)
         val secondStarted = CountDownLatch(1); val releaseSecond = CountDownLatch(1)

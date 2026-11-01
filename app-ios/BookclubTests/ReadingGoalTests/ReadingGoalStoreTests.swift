@@ -88,6 +88,50 @@ final class ReadingGoalStoreTests: XCTestCase {
         XCTAssertEqual(store.selectedYear, 2027, "A year the reader picked is kept")
     }
 
+    func testCurrentGoalFollowsAccountYearWhenItChangesDuringLoading() async {
+        for refresh in [false, true] {
+            var accountToday = CalendarDay(year: 2026, month: 12, day: 31)
+            let service = StubGoalService()
+            service.onGet = { _ in accountToday = CalendarDay(year: 2027, month: 1, day: 1) }
+            let store = ReadingGoalStore(service: service, today: { accountToday })
+
+            if refresh { await store.refresh() } else { await store.loadIfNeeded() }
+
+            XCTAssertEqual(store.selectedYear, 2027)
+            XCTAssertEqual(store.currentView?.year, 2027)
+            XCTAssertFalse(store.isInitialLoading)
+        }
+    }
+
+    func testYearChangeKeepsAChosenYearAndLoadsTheNewCurrentGoal() async {
+        var accountToday = CalendarDay(year: 2026, month: 12, day: 31)
+        let service = StubGoalService()
+        let store = ReadingGoalStore(service: service, today: { accountToday })
+        await store.select(year: 2028)
+        service.onGet = { _ in accountToday = CalendarDay(year: 2027, month: 1, day: 1) }
+
+        await store.refresh()
+
+        XCTAssertEqual(store.selectedYear, 2028)
+        XCTAssertEqual(store.selectedView?.year, 2028)
+        XCTAssertEqual(store.currentView?.year, 2027)
+    }
+
+    func testNewCurrentYearShowsFailureWhenItsGoalCannotLoad() async {
+        var accountToday = CalendarDay(year: 2026, month: 12, day: 31)
+        let service = StubGoalService()
+        service.onGet = { [weak service] _ in
+            accountToday = CalendarDay(year: 2027, month: 1, day: 1)
+            service?.failGet = true
+        }
+        let store = ReadingGoalStore(service: service, today: { accountToday })
+
+        await store.refresh()
+
+        XCTAssertTrue(store.hasHomeLoadFailure)
+        XCTAssertFalse(store.isInitialLoading)
+    }
+
     func testPastYearsAreReadOnlyAndNeverSaved() async {
         let service = StubGoalService()
         let store = ReadingGoalStore(service: service, today: { self.today })
@@ -256,11 +300,13 @@ private final class SelectionGoalService: ReadingGoalFetching {
 private final class StubGoalService: ReadingGoalFetching {
     var failGet = false
     var failPut = false
+    var onGet: ((Int) -> Void)?
     private(set) var puts: [PutReadingGoalRequest] = []
     private var target: Int?
 
     func getGoal(year: Int, page: Int) async throws -> ReadingGoalSnapshot {
         if failGet { throw URLError(.notConnectedToInternet) }
+        onGet?(year)
         return snapshot(year: year)
     }
 

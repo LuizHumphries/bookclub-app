@@ -55,15 +55,24 @@ final class ReadingGoalStore {
     var isSelectedLoading: Bool { selectedView == nil && !failedYears.contains(selectedYear) }
     var selectedFailed: Bool { selectedView == nil && failedYears.contains(selectedYear) }
 
-    func loadIfNeeded() async {
-        if currentView == nil { await load(year: currentYear) }
-    }
+    func loadIfNeeded() async { await loadCurrentYear(refresh: false) }
 
     /// Reloads the current year and, when different, the year on screen.
-    func refresh() async {
-        if !hasChosenYear { selectedYear = currentYear }
-        await load(year: currentYear)
-        if selectedYear != currentYear { await load(year: selectedYear) }
+    func refresh() async { await loadCurrentYear(refresh: true) }
+
+    private func loadCurrentYear(refresh: Bool) async {
+        let sessionToken = sessionGeneration
+        while !Task.isCancelled {
+            let year = currentYear
+            if !hasChosenYear { selectedYear = year }
+            if refresh || viewsByYear[year] == nil { await load(year: year) }
+            guard sessionGeneration == sessionToken else { return }
+            // The account-local year can change while the request is in flight.
+            if currentYear != year { continue }
+            if refresh, selectedYear != year { await load(year: selectedYear) }
+            guard sessionGeneration == sessionToken else { return }
+            if currentYear == year { return }
+        }
     }
 
     func select(year: Int) async {
