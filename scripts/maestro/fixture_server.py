@@ -546,9 +546,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if rollover and old_year is not None:
             if path == f"/v1/reading-goals/{old_year}":
                 goal_started.set()
-                release_goal.wait(20)
+                release_goal.wait(60)
             elif path == "/v1/reading-stats":
-                goal_started.wait(20)
+                goal_started.wait(30)
             elif path == "/v1/reading-calendar" and parse_qs(parsed.query).get("from", [""])[0].startswith(str(old_year + 1)):
                 calendar_loaded.set()
             elif path == f"/v1/reading-goals/{old_year + 1}":
@@ -695,10 +695,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     STATE.goal_rollover_armed = True
                     self._write(200, {})
                     return
+                goal_started = STATE.goal_rollover_started
                 calendar_loaded = STATE.goal_rollover_calendar
                 release_goal = STATE.goal_rollover_release
                 new_goal = STATE.goal_rollover_new_goal
-            if action == "release" and calendar_loaded.wait(15):
+            if action == "release" and calendar_loaded.wait(15) and goal_started.is_set():
                 release_goal.set()
                 self._write(200, {})
             elif action == "await" and new_goal.wait(15):
