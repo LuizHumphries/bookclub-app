@@ -465,7 +465,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
         path = parsed.path
         if path == "/__fixture/status":
             with STATE.lock:
-                self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books)})
+                self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books),
+                    "goalYears": sorted(STATE.reading_goal_targets)})
             return
         if path == "/__fixture/goal-badge-status":
             with STATE.lock: self._write(200, {"earned": STATE.goal_badge_earned, "seen": STATE.goal_badge_seen})
