@@ -64,8 +64,8 @@ def account_today(time_zone: str) -> date:
     return datetime.now(ZoneInfo(time_zone)).date()
 
 
-def reading_stats(time_zone: str = "UTC") -> dict:
-    today = account_today(time_zone)
+def reading_stats(time_zone: str = "UTC", today: date | None = None) -> dict:
+    today = today or account_today(time_zone)
     return {
         "timeZone": time_zone,
         "asOfDate": today.isoformat(),
@@ -303,6 +303,8 @@ class FixtureState:
             # Never leave a held Terms request from a previous flow waiting.
             if getattr(self, "terms_release", None) is not None:
                 self.terms_release.set()
+            if getattr(self, "goal_rollover_release", None) is not None:
+                self.goal_rollover_release.set()
             self.perks_enabled = False
             self.unlocked_years: list[int] = []
             self.import_snapshot: dict | None = None
@@ -321,6 +323,14 @@ class FixtureState:
             self.goal_badge_seen = False
             self.reading_goal_targets: dict[int, int] = {}
             self.reading_goal_books: dict[int, list[str]] = {}
+            self.goal_rollover_year: int | None = None
+            self.goal_rollover_date: date | None = None
+            self.goal_rollover_armed = False
+            self.goal_rollover_active = False
+            self.goal_rollover_started = threading.Event()
+            self.goal_rollover_calendar = threading.Event()
+            self.goal_rollover_release = threading.Event()
+            self.goal_rollover_new_goal = threading.Event()
             self.reading_page = 0
             self.reading_time_zone = "UTC"
             self.reading_time_zone_events: list[dict] = []
@@ -465,7 +475,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
         path = parsed.path
         if path == "/__fixture/status":
             with STATE.lock:
-                self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books)})
+                self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books),
+                    "goalYears": sorted(STATE.reading_goal_targets)})
             return
         if path == "/__fixture/goal-badge-status":
             with STATE.lock: self._write(200, {"earned": STATE.goal_badge_earned, "seen": STATE.goal_badge_seen})
@@ -522,6 +533,26 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return
         if not self._guard(path):
             return
+
+        # The rollover flow pauses the old-year goal until the app has consumed
+        # the new account date (proved by its new-year calendar request).
+        with STATE.lock:
+            rollover = STATE.goal_rollover_active
+            old_year = STATE.goal_rollover_year
+            goal_started = STATE.goal_rollover_started
+            calendar_loaded = STATE.goal_rollover_calendar
+            release_goal = STATE.goal_rollover_release
+            new_goal = STATE.goal_rollover_new_goal
+        if rollover and old_year is not None:
+            if path == f"/v1/reading-goals/{old_year}":
+                goal_started.set()
+                release_goal.wait(60)
+            elif path == "/v1/reading-stats":
+                goal_started.wait(30)
+            elif path == "/v1/reading-calendar" and parse_qs(parsed.query).get("from", [""])[0].startswith(str(old_year + 1)):
+                calendar_loaded.set()
+            elif path == f"/v1/reading-goals/{old_year + 1}":
+                new_goal.set()
 
         with STATE.lock:
             if path == "/v1/entitlements":
@@ -607,7 +638,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                         "seenAt": "2026-01-01T12:01:00Z" if STATE.goal_badge_seen else None})
                 self._write(200, {"items": items, "families": []})
             elif path == "/v1/reading-stats":
-                self._write(200, reading_stats(STATE.reading_time_zone))
+                self._write(200, reading_stats(STATE.reading_time_zone, STATE.goal_rollover_date))
             elif path.startswith("/v1/reading-goals/"):
                 year = int(path.rsplit("/", 1)[-1])
                 self._write(200, reading_goal_view(
@@ -649,6 +680,32 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if path == "/__fixture/reset":
             STATE.reset()
             self._write(204)
+            return
+        if path.startswith("/__fixture/goal-rollover/"):
+            action = path.rsplit("/", 1)[-1]
+            with STATE.lock:
+                if action == "prepare":
+                    # Keep the synthetic date in the API's editable range on every host date.
+                    year = datetime.now(timezone.utc).year + 1
+                    STATE.goal_rollover_year = year
+                    STATE.goal_rollover_date = date(year, 12, 31)
+                    self._write(200, {"nextYear": year + 1})
+                    return
+                if action == "arm" and STATE.goal_rollover_year is not None:
+                    STATE.goal_rollover_armed = True
+                    self._write(200, {})
+                    return
+                goal_started = STATE.goal_rollover_started
+                calendar_loaded = STATE.goal_rollover_calendar
+                release_goal = STATE.goal_rollover_release
+                new_goal = STATE.goal_rollover_new_goal
+            if action == "release" and calendar_loaded.wait(15) and goal_started.is_set():
+                release_goal.set()
+                self._write(200, {})
+            elif action == "await" and new_goal.wait(15):
+                self._write(200, {})
+            else:
+                self._write(409, {"code": "GOAL_ROLLOVER_NOT_OBSERVED"})
             return
         if path == "/__fixture/restricted-club":
             with STATE.lock:
@@ -1028,6 +1085,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 else:
                     STATE.reading_goal_targets.pop(year, None)
                     STATE.reading_goal_books.pop(year, None)
+                if STATE.goal_rollover_armed and STATE.goal_rollover_year == year:
+                    STATE.goal_rollover_armed = False
+                    STATE.goal_rollover_active = True
+                    STATE.goal_rollover_date = date(year + 1, 1, 1)
                 self._write(200, reading_goal_view(
                     year, STATE.reading_goal_targets.get(year), STATE.user_books, STATE.reading_time_zone, STATE.reading_goal_books.get(year, [])))
             return

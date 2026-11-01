@@ -5,9 +5,11 @@ import com.bookclub.app.feature.readinggoal.services.ReadingGoalFetching
 import com.bookclub.app.feature.streak.models.CalendarDay
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 
 /** StateFlow is the native observation adapter for Swift's session-owned observable fields. */
 data class ReadingGoalUiState(
@@ -54,11 +56,20 @@ internal class ReadingGoalStore(
     val isSelectedLoading get() = selectedView == null && selectedYear !in failedYears
     val selectedFailed get() = selectedView == null && selectedYear in failedYears
 
-    suspend fun loadIfNeeded() { if (currentView == null) load(currentYear) }
-    suspend fun refresh() {
-        if (!hasChosenYear) selectedYear = currentYear
-        load(currentYear)
-        if (selectedYear != currentYear) load(selectedYear)
+    suspend fun loadIfNeeded() = loadCurrentYear(refresh = false)
+    suspend fun refresh() = loadCurrentYear(refresh = true)
+    private suspend fun loadCurrentYear(refresh: Boolean) {
+        val sessionToken = sessionGeneration
+        while (currentCoroutineContext().isActive) {
+            val year = currentYear
+            if (!hasChosenYear) selectedYear = year
+            if (refresh || viewsByYear[year] == null) load(year)
+            if (sessionGeneration != sessionToken) return
+            // The account-local year can change while the request is in flight.
+            if (currentYear != year) continue
+            if (refresh && selectedYear != year) load(selectedYear)
+            if (sessionGeneration != sessionToken || currentYear == year) return
+        }
     }
     suspend fun select(year: Int) {
         if (year !in years) return

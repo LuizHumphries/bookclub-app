@@ -1106,6 +1106,15 @@
       "androidEvidence": ["ReadingGoalView", "ReadingGoalBooksSheet", "ReadingGoalServiceTests"]
     },
     {
+      "id": "reading-goal.account-year-refresh",
+      "area": "reading-goal",
+      "given": ["the account-local year changes while a goal request is in flight"],
+      "action": "finish refreshing the goal",
+      "expect": ["load the new current year's goal", "follow the new year unless the reader chose a year", "show a retryable error in the goal screen if the selected new year cannot load"],
+      "iosEvidence": ["ReadingGoalStore", "ReadingGoalStoreTests"],
+      "androidEvidence": ["ReadingGoalStore", "ReadingGoalStoreTests"]
+    },
+    {
       "id": "library.stats",
       "area": "membership-perks",
       "given": ["an authenticated account with or without the advanced-stats entitlement"],

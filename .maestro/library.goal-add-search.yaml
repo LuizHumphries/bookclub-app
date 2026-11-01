@@ -39,10 +39,10 @@ tags:
     visible:
       id: shell
     timeout: 20000
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: home.reading-goal.card
-    centerElement: true
+    timeout: 15000
 - tapOn:
     id: home.reading-goal.card
 - extendedWaitUntil:
