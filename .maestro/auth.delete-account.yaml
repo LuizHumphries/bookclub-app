@@ -42,8 +42,18 @@ tags:
     file: ../scripts/maestro/fixture-auth-mode.js
     env:
       AUTH_CASE: delete-invalid-password
-- tapOn:
-    id: account.delete.confirm
+# Android's keyboard can cover the button; its Go action submits the same form.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: account.delete.confirm
 - extendedWaitUntil:
     visible:
       text: "That password isn't right.|Essa senha não confere."
