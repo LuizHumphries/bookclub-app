@@ -993,9 +993,10 @@ def check_reactions() -> None:
         "\nstruct ", 1
     )[0]
     ios_header = ios_reactions.split("struct ReactionsHeader<ScopeSelector: View>: View", 1)[1].split("\nstruct ", 1)[0]
-    for marker in ("BookclubPage(flow: .form, backdrop: .reactions", "frame(minHeight: BookclubReactionsPageMetric.rowActionBox)"):
-        if marker not in ios_reactions:
-            fail(f"iOS Reactions destination is missing {marker}")
+    if "BookclubPage(flow: .form, backdrop: .reactions" not in ios_reactions:
+        fail("iOS Reactions destination is missing its page backdrop")
+    if "frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)" not in ios_header:
+        fail("iOS Reactions back action must use the full row-action target")
     if re.search(r"(?:height|frame)\([^\n]*(?:320|260)", ios_header):
         fail("iOS Reactions header must not reserve a fixed 320/260pt hero")
     header_at = ios_controls_item.find("ReactionsHeader(")
